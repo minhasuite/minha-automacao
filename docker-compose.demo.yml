@@ -11,6 +11,8 @@
 # MESMO ambiente pela âncora.
 
 x-app-env: &app-env
+  # glibc: menos arenas de memória por thread (o Ruby com o malloc padrão incha); 30/11/2026
+  MALLOC_ARENA_MAX: "2"
   RAILS_ENV: production
   DATABASE_URL: postgresql://${MINHA_AUTOMACAO_DB_USER:-minha_automacao}:${MINHA_AUTOMACAO_DB_PASSWORD:-${POSTGRES_PASSWORD}}@ms-postgres:5432/minha_automacao_prod
   SECRET_KEY_BASE: ${MINHA_AUTOMACAO_SECRET_KEY_BASE:?set MINHA_AUTOMACAO_SECRET_KEY_BASE}
@@ -62,7 +64,7 @@ services:
       - ms-minha-automacao-storage:/app/storage
     environment:
       <<: *app-env
-      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
       RAILS_MAX_THREADS: ${RAILS_MAX_THREADS:-3}
     expose:
       - "3000"

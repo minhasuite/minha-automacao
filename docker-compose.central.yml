@@ -36,6 +36,7 @@ services:
       # Um processo com a fila dentro (memória da VPS); ouvintes de aparelho não têm o que olhar aqui.
       SOLID_QUEUE_IN_PUMA: "1"
       WEB_CONCURRENCY: "0"
+      MALLOC_ARENA_MAX: "2"
       RAILS_MAX_THREADS: "3"
       JOB_CONCURRENCY: "1"
       DB_POOL: "8"
