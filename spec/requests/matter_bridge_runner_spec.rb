@@ -57,9 +57,10 @@ RSpec.describe "Ponte Matter: ligar pela tela" do
       follow_redirect!
       expect(response.body).not_to include(sent)
 
-      # Local novo com a ponte ligada entra na chave.
+      # Local novo com a ponte ligada entra na chave, mesmo com um local da chave já apagado.
+      within(tenant) { other.destroy! }
       novo = within(tenant) { create(:site, name: "Sítio") }
-      expect(key.reload.site_ids).to include(novo.id)
+      expect(key.reload.site_ids).to contain_exactly(site.id, novo.id)
 
       # Ligando (sem situação ainda) → recarrega sozinha; com a situação → ligada.
       live(manual: false, state: "running")
@@ -78,6 +79,24 @@ RSpec.describe "Ponte Matter: ligar pela tela" do
       expect(ServiceApiKey.find_by_token(sent)).to be_nil
       expect(AuditEvent.where(action: "matter_bridge.off").count).to eq(1)
       expect(tenant.reload.settings.dig("matter_bridge", "enabled")).to be(false)
+      expect(Bridges.status(Bridges::MatterBridge, tenant)).to be_nil
+      live(manual: false, state: nil)
+      get path
+      expect(response.body).not_to include("data-qr=", "3497-011-2332")
+    end
+
+    it "religar troca a chave só depois do supervisor confirmar" do
+      stub_request(:post, "#{base}/system/matter-bridge").to_return(body: { data: { state: "running" } }.to_json)
+      post "/locais/#{site.id}/pontes/matter/servico"
+      first = keys.sole
+      stub_request(:post, "#{base}/system/matter-bridge").to_return(status: 503, body: { error: "fora do ar" }.to_json)
+      post "/locais/#{site.id}/pontes/matter/servico"
+      expect(first.reload.revoked_at).to be_nil
+      expect(tenant.reload.settings.dig("matter_bridge", "key_id")).to eq(first.id)
+      stub_request(:post, "#{base}/system/matter-bridge").to_return(body: { data: { state: "running" } }.to_json)
+      post "/locais/#{site.id}/pontes/matter/servico"
+      expect(first.reload.revoked_at).to be_present
+      expect(keys.count { |k| k.revoked_at.nil? }).to eq(1)
     end
 
     it "falha do supervisor revoga a chave recém-emitida e mostra o erro" do

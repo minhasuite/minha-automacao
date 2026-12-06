@@ -33,7 +33,7 @@ module Bridges
     def enable!(tenant, user)
       raise Error, I18n.t("matter_bridge.no_supervisor") unless available?
 
-      revoke!(tenant)
+      old = current_key(tenant)
       key, plain = ActsAsTenant.with_tenant(tenant) do
         ServiceApiKey.issue(user, name: I18n.t("matter_bridge.key_name"), scopes: %w[read command], site_ids: Site.pluck(:id))
       end
@@ -43,21 +43,25 @@ module Bridges
         key.revoke!
         raise Error, e.message
       end
+      old&.revoke! # só depois do supervisor confirmar: se ele falhar, a chave anterior segue valendo
+      Rails.cache.delete(Bridges.status_key(Bridges::MatterBridge, tenant))
       save!(tenant, "enabled" => true, "key_id" => key.id, "user_id" => user.id)
     end
 
     def disable!(tenant)
       Apps::Supervisor.request(:delete, PATH) if available?
       revoke!(tenant)
+      Rails.cache.delete(Bridges.status_key(Bridges::MatterBridge, tenant)) # sem QR/pareada velhos na tela, e religar volta a "ligando"
       save!(tenant, "enabled" => false, "key_id" => nil)
     rescue Apps::Supervisor::Error => e
       raise Error, e.message
     end
 
     # Local novo entra na chave da ponte ligada (o serviço passa a ver o que for exposto nele).
+    # Recalcula pelos locais que existem: um local apagado na chave a deixaria inválida.
     def site_added(site)
       key = current_key(site.tenant) or return
-      key.update!(site_ids: (key.site_ids | [ site.id ]))
+      key.update!(site_ids: ActsAsTenant.without_tenant { Site.where(tenant_id: site.tenant_id).pluck(:id) })
     end
 
     def current_key(tenant)
