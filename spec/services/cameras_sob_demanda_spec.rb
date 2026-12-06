@@ -11,6 +11,13 @@ RSpec.describe "Câmeras sob demanda" do
   let(:cache) { ActiveSupport::Cache::MemoryStore.new }
   let(:digest) { { "WWW-Authenticate" => 'Digest realm="DVR", nonce="abc123", qop="auth"' } }
   let(:jpeg) { "\xFF\xD8\xFF\xE0quadro".b }
+  let!(:cameras) do
+    import([ { name: "DVR Intelbras", host: "192.168.0.20", username: "admin", password: password,
+               streams: [ { "name" => "Garagem", "path" => "/cam/realmonitor?channel=3&subtype=1" } ] },
+             { name: "NVR Hikvision", host: "192.168.0.30", username: "admin", password: password,
+               streams: [ { "name" => "Portão", "path" => "/Streaming/Channels/1702" } ] },
+             { name: "Avulsa", host: "192.168.0.40", streams: [ { "name" => "Quintal", "path" => "/live" } ] } ])
+  end
 
   around do |ex|
     old = ENV.to_h.slice("GO2RTC_URL", "CAMERA_PRELOAD")
@@ -26,14 +33,6 @@ RSpec.describe "Câmeras sob demanda" do
 
   def import(list) = Drivers::Go2rtc.import!(site, list.map(&:stringify_keys))
   def stream(name) = Point.find_by!(name: name)
-
-  let!(:cameras) do
-    import([ { name: "DVR Intelbras", host: "192.168.0.20", username: "admin", password: password,
-               streams: [ { "name" => "Garagem", "path" => "/cam/realmonitor?channel=3&subtype=1" } ] },
-             { name: "NVR Hikvision", host: "192.168.0.30", username: "admin", password: password,
-               streams: [ { "name" => "Portão", "path" => "/Streaming/Channels/1702" } ] },
-             { name: "Avulsa", host: "192.168.0.40", streams: [ { "name" => "Quintal", "path" => "/live" } ] } ])
-  end
 
   describe "pré-carga (critério 1)" do
     it "vem desligada: sem a variável ou com off fica desligada; só on liga" do
