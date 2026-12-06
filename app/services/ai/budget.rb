@@ -17,6 +17,8 @@ module Ai
     def limit_calls = @cfg["limit_calls"]&.to_i
     def cost = AiCall.this_month.charged.sum(:cost).to_f
     def calls = AiCall.this_month.charged.count
+    # Chamadas puladas no mês (quadro igual; não contam no limite).
+    def skipped = AiCall.this_month.skipped.count
 
     def exceeded?
       (limit_usd && cost >= limit_usd) || (limit_calls && calls >= limit_calls) || false

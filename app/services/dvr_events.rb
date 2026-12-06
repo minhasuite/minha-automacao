@@ -5,14 +5,17 @@ require "net/http"
 # (no Intelbras/Dahua com a "detecção inteligente" ligada, só pessoa ou veículo; árvore, sombra e bicho não).
 #
 # Aparelho `go2rtc` do DVR com `address.events` = chave de um protocolo em PROTOCOLS liga o ouvinte; cada ponto
-# `stream` dele com canal (pelo caminho RTSP) ganha um ponto `motion` (`address` {dvr_event: "motion", channel:}),
-# na área da câmera. Protocolo novo (Hikvision ISAPI, ...) = classe com `path`, `parse(texto)` e `channel(ponto)`
+# `stream` dele com canal (pelo caminho RTSP) ganha três pontos `motion` na área da câmera (`address`
+# {dvr_event:, channel:}): "Movimento" (dvr_event "motion", aceso por qualquer código: VideoMotion e os dois do
+# SMD), "Pessoa" ("person", só SmartMotionHuman) e "Veículo" ("vehicle", só SmartMotionVehicle; issues#134).
+# Pessoa/Veículo só acendem com o SMD (detecção inteligente) ligado no canal, no próprio DVR. Protocolo novo (Hikvision ISAPI, ...) = classe com `path`, `parse(texto)` e `channel(ponto)`
 # + chave em PROTOCOLS (aberto/fechado). O ouvinte roda no worker (`DvrEvents::Listener`, DVR_EVENTS=off desliga).
 module DvrEvents
   # Intelbras e Dahua: `eventManager.cgi?action=attach` (multipart sem fim, Digest), uma linha por evento:
   # `Code=VideoMotion;action=Start;index=0;data={...}`. index começa em 0 (canal 1).
   module Dahua
-    CODES = %w[VideoMotion SmartMotionHuman SmartMotionVehicle].freeze
+    KINDS = { "VideoMotion" => "motion", "SmartMotionHuman" => "person", "SmartMotionVehicle" => "vehicle" }.freeze
+    CODES = KINDS.keys.freeze
     LINE = /Code=(\w+);action=(\w+);index=(\d+)/
     CHANNEL = /[?&]channel=(\d+)/
 
@@ -23,9 +26,9 @@ module DvrEvents
     # [[tipo, canal, ligado], ...] das linhas completas do texto (Start = true, Stop = false; Pulse = true).
     def parse(text)
       text.to_s.scan(LINE).filter_map do |code, action, index|
-        next unless CODES.include?(code)
+        kind = KINDS[code] or next
 
-        [ "motion", index.to_i + 1, action != "Stop" ]
+        [ kind, index.to_i + 1, action != "Stop" ]
       end
     end
 
@@ -34,32 +37,56 @@ module DvrEvents
 
   PROTOCOLS = { "dahua" => Dahua }.freeze
 
+  # Tipo do evento → nome do ponto ("<prefixo> · <câmera>"). A ordem é a de criação.
+  KINDS = { "motion" => "Movimento", "person" => "Pessoa", "vehicle" => "Veículo" }.freeze
+
+  # Estado de uma conexão: que tipos estão ativos em cada canal. O "Movimento" junta os três (liga no Start de
+  # qualquer um e só apaga quando todos os que começaram naquele canal pararam); Pessoa e Veículo seguem só o
+  # próprio código. `apply(eventos)` → {[tipo, canal] → ligado}.
+  class Tracker
+    def initialize
+      @active = Hash.new { |h, ch| h[ch] = Set.new }
+    end
+
+    def apply(events)
+      events.each_with_object({}) do |(kind, ch, on), changes|
+        on ? @active[ch] << kind : @active[ch].delete(kind)
+        changes[[ kind, ch ]] = on unless kind == "motion"
+        changes[[ "motion", ch ]] = @active[ch].any?
+      end
+    end
+  end
+
   module_function
 
   def protocol(device) = PROTOCOLS[device.address["events"].to_s]
 
   def devices = Device.where(driver: "go2rtc", disabled: false).where("devices.address->>'events' IS NOT NULL")
 
-  # Um ponto de movimento por câmera do DVR (idempotente). → os pontos de movimento.
+  # Os pontos de evento do DVR (Movimento, Pessoa, Veículo) do aparelho.
+  def event_points(device) = device.points.where(capability: "motion").select { |p| KINDS.key?(p.address["dvr_event"]) }
+
+  # Movimento, Pessoa e Veículo por câmera do DVR (idempotente: o que já existe fica com o mesmo id). → os pontos.
   def ensure_points!(device)
     proto = protocol(device) or return []
-    existing = device.points.where(capability: "motion").select { |p| p.address["dvr_event"] == "motion" }.index_by { |p| p.address["channel"].to_i }
-    device.points.where(capability: "stream").order(:name).filter_map do |stream|
-      ch = proto.channel(stream) or next
-      existing[ch] || device.points.create!(site: device.site, area: stream.area || device.area, name: "Movimento · #{stream.name}",
-                                            capability: "motion", device_class: "motion", writable: false, history: "on_change",
-                                            value: false, address: { "dvr_event" => "motion", "channel" => ch })
+    existing = event_points(device).index_by { |p| [ p.address["dvr_event"], p.address["channel"].to_i ] }
+    device.points.where(capability: "stream").order(:name).flat_map do |stream|
+      ch = proto.channel(stream) or next []
+      KINDS.map do |kind, prefix|
+        existing[[ kind, ch ]] || device.points.create!(site: device.site, area: stream.area || device.area, name: "#{prefix} · #{stream.name}",
+                                                       capability: "motion", device_class: "motion", writable: false, history: "on_change",
+                                                       value: false, address: { "dvr_event" => kind, "channel" => ch })
+      end
     end
   end
 
-  # Grava o que chegou: {canal → ligado}; sem canal (caiu) = todos indisponíveis.
+  # Grava o que chegou: {[tipo, canal] → ligado}; caiu (quality != good) = todos indisponíveis.
   def report(device, changes, quality: "good")
-    pts = device.points.where(capability: "motion").select { |p| p.address["dvr_event"] == "motion" }
-    pts.each do |p|
-      ch = p.address["channel"].to_i
-      next unless quality != "good" || changes.key?(ch)
+    event_points(device).each do |p|
+      key = [ p.address["dvr_event"], p.address["channel"].to_i ]
+      next unless quality != "good" || changes.key?(key)
 
-      value = quality == "good" ? changes[ch] : p.value
+      value = quality == "good" ? changes[key] : p.value
       p.report!(value, quality: quality) unless p.value == value && p.quality == quality
     end
   end
@@ -68,8 +95,7 @@ module DvrEvents
   # (o evento de qualidade marca a volta para a Saúde, regra "Cai e volta"); `Point#report!` sem valor novo não
   # chama `Automations.on_change`, então gatilho e espelhamento não disparam.
   def restore(device)
-    device.points.where(capability: "motion", quality: "unavailable").select { |p| p.address["dvr_event"] == "motion" }
-          .each { |p| p.report!(p.value, quality: "good") }
+    event_points(device).select { |p| p.quality == "unavailable" }.each { |p| p.report!(p.value, quality: "good") }
   end
 
   # Uma linha por vez do fluxo do DVR, no padrão do Onvif::Listener: uma thread por aparelho, nova tentativa com
@@ -124,6 +150,7 @@ module DvrEvents
         opened = false
         seen = 0
         buffer = +""
+        tracker = Tracker.new
         Net::HTTP.start(cfg[:host], cfg[:port], open_timeout: 5, read_timeout: READ_TIMEOUT) do |http|
           path = cfg[:proto].path
           first = http.request(Net::HTTP::Get.new(path))
@@ -140,7 +167,7 @@ module DvrEvents
               events = cfg[:proto].parse(lines)
               next if events.empty?
 
-              changes = events.to_h { |_kind, ch, on| [ ch, on ] }
+              changes = tracker.apply(events)
               with_device(device_id) { |d| DvrEvents.report(d, changes) }
               seen += events.size
               raise StopIteration if limit && seen >= limit

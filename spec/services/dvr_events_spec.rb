@@ -16,19 +16,31 @@ RSpec.describe DvrEvents do
 
   around { |ex| ActsAsTenant.with_tenant(tenant) { ex.run } }
 
-  def motion(ch) = dvr.points.where(capability: "motion").find { |p| p.address["channel"] == ch }
+  def event_point(kind, ch) = dvr.points.where(capability: "motion").find { |p| p.address["dvr_event"] == kind && p.address["channel"] == ch }
+  def motion(ch) = event_point("motion", ch)
+  def person(ch) = event_point("person", ch)
+  def vehicle(ch) = event_point("vehicle", ch)
 
   it "lê as linhas do Dahua: Start liga, Stop desliga, código fora da lista e batimento ignorados" do
     text = "--myboundary\r\nContent-Type: text/plain\r\n\r\nCode=VideoMotion;action=Start;index=0;data={\"SmartMotionEnable\" : true}\r\n" \
            "Code=SmartMotionHuman;action=Stop;index=1\r\nCode=HeartBeat;action=Pulse;index=0\r\nCode=VideoBlind;action=Start;index=2\r\n"
-    expect(DvrEvents::Dahua.parse(text)).to eq([ [ "motion", 1, true ], [ "motion", 2, false ] ])
+    expect(DvrEvents::Dahua.parse(text)).to eq([ [ "motion", 1, true ], [ "person", 2, false ] ])
     expect(DvrEvents::Dahua.channel(cam2)).to eq(2)
   end
 
-  it "um ponto de movimento por câmera, na área dela, sem duplicar" do
+  it "lê o tipo pelo código: VideoMotion, SmartMotionHuman e SmartMotionVehicle" do
+    text = "Code=VideoMotion;action=Start;index=0\r\nCode=SmartMotionHuman;action=Start;index=0\r\nCode=SmartMotionVehicle;action=Stop;index=2\r\n"
+    expect(DvrEvents::Dahua.parse(text)).to eq([ [ "motion", 1, true ], [ "person", 1, true ], [ "vehicle", 3, false ] ])
+  end
+
+  it "Movimento, Pessoa e Veículo por câmera, na área dela, sem duplicar" do
     pts = described_class.ensure_points!(dvr)
-    expect(pts.map(&:name)).to contain_exactly("Movimento · Câmera Frente Esquerda", "Movimento · Câmera Frente Direita")
+    expect(pts.map(&:name)).to contain_exactly("Movimento · Câmera Frente Esquerda", "Movimento · Câmera Frente Direita",
+                                               "Pessoa · Câmera Frente Esquerda", "Pessoa · Câmera Frente Direita",
+                                               "Veículo · Câmera Frente Esquerda", "Veículo · Câmera Frente Direita")
     expect(pts.map(&:area)).to all(eq(frente))
+    expect(pts.map(&:device_class)).to all(eq("motion"))
+    expect(person(2).address).to eq("dvr_event" => "person", "channel" => 2)
     expect { described_class.ensure_points!(dvr) }.not_to(change { Point.count })
     dvr.update!(address: dvr.address.except("events"))
     expect(described_class.ensure_points!(dvr)).to eq([])
@@ -63,6 +75,43 @@ RSpec.describe DvrEvents do
     moves = Event.where(point_id: motion(1).id, kind: "quality").order(:at).map { |e| e.payload.values_at("from", "to") }
     expect(moves.last(2)).to eq([ %w[good unavailable], %w[unavailable good] ])
     expect(Automations).not_to have_received(:on_change)
+  end
+
+  it "instalação antiga: o Movimento que já existia fica com o mesmo id e endereço; só Pessoa e Veículo nascem" do
+    old = create(:point, device: dvr, area: frente, name: "Movimento · Câmera Frente Esquerda", capability: "motion", device_class: "motion",
+                         address: { "dvr_event" => "motion", "channel" => 1 })
+    expect { described_class.ensure_points!(dvr) }.to change { Point.count }.by(5)
+    expect(motion(1).id).to eq(old.id)
+    expect(motion(1).address).to eq("dvr_event" => "motion", "channel" => 1)
+  end
+
+  it "Pessoa e Veículo seguem o próprio código; o Movimento junta os três e só apaga no último Stop" do
+    body = "Code=SmartMotionHuman;action=Start;index=0\r\n"
+    stub_request(:get, url).to_return(status: 200, body: body)
+    DvrEvents::Listener.run_once(dvr.id, limit: 1)
+    expect([ motion(1), person(1), vehicle(1) ].map { |p| p.reload.value }).to eq([ true, true, false ])
+
+    tracker = DvrEvents::Tracker.new
+    expect(tracker.apply([ [ "person", 1, true ], [ "vehicle", 1, true ] ]))
+      .to eq([ "person", 1 ] => true, [ "vehicle", 1 ] => true, [ "motion", 1 ] => true)
+    expect(tracker.apply([ [ "person", 1, false ] ])).to eq([ "person", 1 ] => false, [ "motion", 1 ] => true)
+    expect(tracker.apply([ [ "vehicle", 1, false ] ])).to eq([ "vehicle", 1 ] => false, [ "motion", 1 ] => false)
+    expect(tracker.apply([ [ "motion", 2, true ], [ "person", 2, true ], [ "motion", 2, false ] ]))
+      .to eq([ "motion", 2 ] => true, [ "person", 2 ] => true)
+
+    body = "Code=SmartMotionHuman;action=Start;index=0\r\nCode=SmartMotionVehicle;action=Start;index=0\r\n" \
+           "Code=SmartMotionHuman;action=Stop;index=0\r\n"
+    stub_request(:get, url).to_return(status: 200, body: body)
+    DvrEvents::Listener.run_once(dvr.id, limit: 3)
+    expect([ motion(1), person(1), vehicle(1) ].map { |p| p.reload.value }).to eq([ true, false, true ])
+
+    stub_request(:get, url).to_return(status: 200, body: "Code=SmartMotionVehicle;action=Start;index=0\r\nCode=SmartMotionVehicle;action=Stop;index=0\r\n")
+    DvrEvents::Listener.run_once(dvr.id, limit: 2)
+    expect([ motion(1), person(1), vehicle(1) ].map { |p| p.reload.value }).to eq([ false, false, false ])
+
+    stub_request(:get, url).to_raise(Errno::EHOSTUNREACH)
+    DvrEvents::Listener.run_once(dvr.id)
+    expect([ motion(1), person(1), vehicle(1), motion(2) ].map { |p| p.reload.quality }).to all(eq("unavailable"))
   end
 
   it "Digest: responde ao desafio do DVR" do

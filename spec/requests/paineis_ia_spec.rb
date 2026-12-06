@@ -70,6 +70,8 @@ RSpec.describe "Painéis: IA, rodar automação, selos e agenda" do
       AiCall.create!(site: site, automation: vigia, source: "automacao", provider: "anthropic", model: "claude-haiku-5-5",
                      cost: 0, status: "error", error: "Tempo esgotado")
       AiCall.create!(site: site, source: "pergunta", provider: "anthropic", model: "claude-haiku-5-5", cost: 0.002, status: "ok")
+      # Pulada (quadro igual, issues#134): não chamou o provedor e fica fora das contagens.
+      AiCall.create!(site: site, automation: vigia, source: "automacao", provider: "anthropic", cost: 0, status: "skipped")
     end
     dash = publish(result.definition)
     resolved = within(tenant) { Dashboards::Resolver.new(dash, role: "owner").call }

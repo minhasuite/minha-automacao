@@ -6,7 +6,7 @@ class AiCall < ApplicationRecord
 
   SOURCES = { "automacao" => "Automação", "pergunta" => "Perguntar à casa", "teste" => "Teste de conexão", "voz" => "Assistente de voz",
               "painel" => "Montar painel" }.freeze
-  STATUSES = { "ok" => "Ok", "error" => "Erro", "blocked" => "Bloqueada (limite)" }.freeze
+  STATUSES = { "ok" => "Ok", "error" => "Erro", "blocked" => "Bloqueada (limite)", "skipped" => "Pulada (quadro igual)" }.freeze
 
   belongs_to :site, optional: true
   belongs_to :automation, optional: true
@@ -15,7 +15,13 @@ class AiCall < ApplicationRecord
   validates :status, inclusion: { in: STATUSES.keys }
 
   scope :this_month, -> { where(created_at: Time.current.beginning_of_month..) }
-  scope :charged, -> { where.not(status: "blocked") }
+  # Pulada (issues#134: "Pedir à IA" com quadro igual ao último enviado) não chamou o provedor: fica fora do gasto,
+  # do limite e das contagens de uso, e só aparece no número "puladas" de Configurações → IA e na tabela de uso.
+  NOT_CHARGED = %w[blocked skipped].freeze
+
+  scope :charged, -> { where.not(status: NOT_CHARGED) }
+  scope :made, -> { where.not(status: "skipped") }
+  scope :skipped, -> { where(status: "skipped") }
 
   def tokens = input_tokens + output_tokens
   def self.source_text(source) = I18n.t("ai_settings.sources.#{source}", default: SOURCES.fetch(source, source).to_s)
