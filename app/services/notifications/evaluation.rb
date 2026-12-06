@@ -30,17 +30,22 @@ module Notifications
     end
 
     # O conjunto do local: cria (nome no idioma da instalação) ou completa os campos que faltam.
+    # Duas avaliações ao mesmo tempo no primeiro uso do local: quem perde a corrida
+    # do índice único (site_id, key) usa o conjunto que a outra criou.
     def dataset_for(site)
-      ds = Dataset.find_by(site_id: site.id, key: KEY)
-      unless ds
-        name = I18n.t("notifications.evaluation.dataset", locale: I18n.default_locale)
-        return Dataset.create!(site: site, key: KEY, name: name, fields: FIELDS.map { |n, t| { "name" => n, "type" => t } })
-      end
+      ds = Dataset.find_by(site_id: site.id, key: KEY) || create_dataset(site)
       return ds if ds.free?
 
       missing = FIELDS.except(*ds.field_names).first([ Dataset::MAX_FIELDS - ds.fields.size, 0 ].max)
       ds.update!(fields: ds.fields + missing.map { |n, t| { "name" => n, "type" => t } }) if missing.any?
       ds
+    end
+
+    def create_dataset(site)
+      name = I18n.t("notifications.evaluation.dataset", locale: I18n.default_locale)
+      Dataset.create!(site: site, key: KEY, name: name, fields: FIELDS.map { |n, t| { "name" => n, "type" => t } })
+    rescue ActiveRecord::RecordNotUnique
+      Dataset.find_by!(site_id: site.id, key: KEY)
     end
 
     def values_for(notification, ev)

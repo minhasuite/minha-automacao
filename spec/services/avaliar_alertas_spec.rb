@@ -96,6 +96,16 @@ RSpec.describe "Avaliar alertas: ação, push, conjunto e resumo" do
       expect(ds.records.sole.data).to include("result" => "correto", "title" => "Calçada")
     end
 
+    it "corrida no primeiro uso do local: quem perde usa o conjunto da outra e grava a linha" do
+      allow(Dataset).to receive(:create!).and_wrap_original do |original, **attrs|
+        original.call(**attrs) # a outra avaliação cria primeiro
+        raise ActiveRecord::RecordNotUnique, "index_datasets_on_site_id_and_key"
+      end
+      expect(Rails.error).not_to receive(:report)
+      expect(notice.evaluate!("ma-ia-ok", owner)).to be true
+      expect(Dataset.where(site: site, key: "ia_retornos").sole.records.sole.data["result"]).to eq("correto")
+    end
+
     it "erro ao gravar não desfaz a avaliação" do
       Dataset.create!(site: site, name: "IA retornos", key: "ia_retornos", fields: [ { "name" => "result", "type" => "number" } ])
       expect(Rails.error).to receive(:report)
