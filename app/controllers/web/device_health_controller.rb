@@ -25,7 +25,6 @@ module Web
       return redirect_to(sites_path, notice: t("device_health.need_site")) if @sites.empty?
 
       @report = SignalReport.build(@sites, tenant: current_user.tenant)
-      @reveal = reveal_sensitive?
     end
 
     # Um reparo do achado: o achado é refeito agora (o reparo só vale se ainda se aplica).

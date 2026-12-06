@@ -62,7 +62,7 @@ module SignalReport
   # --- quem está sem sinal ---
 
   def candidates(site)
-    site.devices.listed.where(disabled: false, removed_at: nil).where.not(driver: "virtual").includes(:area, :integration).order(:name)
+    site.devices.listed.where(disabled: false, removed_at: nil).where.not(driver: "virtual").includes(:area, :integration, :points).order(:name)
   end
 
   # Desde quando está sem sinal (último contato, ou o cadastro) ou nil. Mesma
@@ -208,21 +208,27 @@ module SignalReport
   def dedup_key(tenant, day) = "relatorio-sem-sinal:#{tenant.id}:#{day.iso8601}"
 
   # Aviso único do dia para dono e administradores (sem `user`). Sem pendência, nada.
+  # O dia só fica marcado depois do envio: erro no meio deixa para o próximo tick
+  # (o dedup_key impede aviso em dobro).
   def report!(tenant, now = Time.current)
     day = local(tenant, now).to_date
+    sent = notify_report(tenant, day, now) unless Shadow.global?(tenant) || Notification.exists?(dedup_key: dedup_key(tenant, day))
     store!(tenant) { |s| s["reported_on"] = day.iso8601 }
-    return nil if Shadow.global?(tenant) || Notification.exists?(dedup_key: dedup_key(tenant, day))
+    sent
+  rescue Shadow::Blocked
+    store!(tenant) { |s| s["reported_on"] = day.iso8601 }
+    nil
+  end
 
+  def notify_report(tenant, day, now)
     I18n.with_locale(I18n.default_locale) do
       report = build(Site.order(:name).to_a, tenant: tenant, now: now)
-      return nil if report.pending.empty?
+      next nil if report.pending.empty?
 
       Notifier.notify!(kind: "sistema", title: title(report), body: body(report),
                        data: { "url" => URL, "tag" => TAG, "priority" => (report.critical.any? ? "high" : nil) }.compact,
                        dedup_key: dedup_key(tenant, day))
     end
-  rescue Shadow::Blocked
-    nil
   end
 
   def title(report)
@@ -243,7 +249,7 @@ module SignalReport
   # O relatório dos locais pedidos (a página filtra pelos que a pessoa cadastra).
   def build(sites, tenant:, now: Time.current)
     day = local(tenant, now).to_date
-    repairs = DeviceRepair.where(day: day, site_id: sites.map(&:id)).index_by(&:device_id)
+    repairs = DeviceRepair.where(day: day, site_id: sites.map(&:id)).includes(device: [ :area, :integration, :points ]).index_by(&:device_id)
     list = sites.map do |site|
       ctx = Diagnostics::Context.new(site, now: now)
       lost = pending(site, now)

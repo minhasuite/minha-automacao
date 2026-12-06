@@ -203,6 +203,19 @@ RSpec.describe SignalReport do
       expect(described_class.report!(tenant, now + 1.minute)).to be_nil
     end
 
+    it "erro no envio não marca o dia: o próximo tick tenta de novo" do
+      device("Teste Lâmpada", seen: 3.hours.ago)
+      described_class.repair!(tenant, now)
+      allow(Notifier).to receive(:notify!).and_raise(ActiveRecord::ConnectionTimeoutError)
+      expect { described_class.report!(tenant, now) }.to raise_error(ActiveRecord::ConnectionTimeoutError)
+      expect(described_class.state(tenant)["reported_on"]).to be_nil
+
+      allow(Notifier).to receive(:notify!).and_call_original
+      described_class.run(tenant, now + 10.minutes)
+      expect(Notification.where(dedup_key: described_class.dedup_key(tenant, Date.new(2026, 12, 6))).count).to eq(1)
+      expect(described_class.state(tenant)["reported_on"]).to eq("2026-12-06")
+    end
+
     it "separa novo de antigo, crítico no topo por ponto crítico, capacidade ou nome" do
       lamp = device("Teste Lâmpada", seen: 3.hours.ago)
       velho = device("Teste Tomada", seen: 3.days.ago)
