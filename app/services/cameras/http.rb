@@ -28,7 +28,7 @@ module Cameras
 
         res.body.to_s
       end
-    rescue SystemCallError, SocketError, Timeout::Error, IOError, OpenSSL::SSL::SSLError
+    rescue SystemCallError, SocketError, Timeout::Error, IOError, OpenSSL::SSL::SSLError, Net::HTTPBadResponse, Net::ProtocolError
       raise Error, I18n.t("cameras.playback.offline")
     end
 

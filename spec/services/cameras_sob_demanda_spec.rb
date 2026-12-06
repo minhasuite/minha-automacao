@@ -115,6 +115,12 @@ RSpec.describe "Câmeras sob demanda" do
       expect(Cameras::Still.target(stream("Garagem")).join).not_to include(d.credential)
     end
 
+    it "resposta HTTP malformada do DVR vira Cameras::Error (o Still cai no go2rtc)" do
+      stub_request(:get, "http://192.168.0.20/cgi-bin/snapshot.cgi?channel=3").to_raise(Net::HTTPBadResponse)
+      http = Cameras::Http.new(host: "192.168.0.20", port: 80, username: "admin", password: password)
+      expect { http.get("/cgi-bin/snapshot.cgi?channel=3") }.to raise_error(Cameras::Error)
+    end
+
     it "a IA e o aviso usam o ponto único" do
       stub_request(:get, "http://192.168.0.20/cgi-bin/snapshot.cgi?channel=3").to_return(status: 200, body: jpeg)
       ctx = Struct.new(:points) { def point(id) = points[id] }.new({ stream("Garagem").id => stream("Garagem") })
