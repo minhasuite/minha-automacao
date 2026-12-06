@@ -158,6 +158,18 @@ RSpec.describe "Integrador: registro por código" do
       expect(Integrator.reporting?).to be(false)
     end
 
+    it "sem empresa ainda (instalador antes da primeira configuração) registra sem AuditEvent; data de envio inválida vira nil" do
+      stub_registro
+      expect(Tenant.count).to eq(0)
+      expect(Rails.logger).not_to receive(:warn)
+      expect(Integrator.register!(central, "ABCD-2345")).to eq("Casa do João")
+      expect(AuditEvent.count).to eq(0)
+
+      Integrator.save_state!("sent_at" => "não é data")
+      expect(Integrator.last_sent_at).to be_nil
+      expect(Integrator.technical_to_integrator?).to be(false)
+    end
+
     it "o .env vale primeiro e não deixa registrar nem desligar" do
       ENV["INTEGRATOR_URL"] = "https://outra.exemplo.com"
       ENV["INTEGRATOR_TOKEN"] = "ma_inst_env"

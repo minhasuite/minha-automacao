@@ -130,6 +130,8 @@ module Integrator
 
   def audit!(user, action, details)
     tenant_id = user&.tenant_id || Tenant.order(:created_at).first&.id
+    return unless tenant_id # instalador antes da primeira configuração: ainda não há empresa para registrar
+
     AuditEvent.create!(tenant_id: tenant_id, user_id: user&.id, action: action, auditable_type: "Tenant", auditable_id: tenant_id, details: details.compact)
   rescue StandardError => e
     Rails.logger.warn("[audit] #{e.class}: #{e.message}")
@@ -164,11 +166,16 @@ module Integrator
   def technical_to_integrator?(now = Time.current)
     return false unless reporting?
 
-    st = state
-    sent = st["sent_at"].presence && Time.zone.parse(st["sent_at"])
-    st["technical_alerts"] == "integrator" && sent.present? && sent > now - TECHNICAL_FALLBACK
+    sent = last_sent_at
+    state["technical_alerts"] == "integrator" && sent.present? && sent > now - TECHNICAL_FALLBACK
+  end
+
+  # Último resumo aceito pela central; nil se nunca enviou ou se o storage/integrator.json traz data inválida.
+  def last_sent_at
+    raw = state["sent_at"].presence
+    raw && Time.zone.parse(raw)
   rescue ArgumentError
-    false
+    nil
   end
 
   # Manda o resumo; → a resposta da central (Hash). Falha fica no estado e o próximo envio tenta de novo.
