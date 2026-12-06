@@ -120,6 +120,18 @@ RSpec.describe "Perfil leve/padrão do instalador" do
 
   # Atualizar (bin/ma-update) só troca IMAGE= e o compose vem da imagem nova: as chaves do perfil precisam
   # continuar lidas pelo compose com o padrão igual ao do perfil padrão.
+  it "rodar de novo sem MA_TAG nem MA_IMAGE mantém o IMAGE= do .env; com MA_TAG troca" do
+    File.write(env_path, segredos)
+    run = ->(vars) { Open3.capture2e(vars, "bash", "-c", %(source "$1"; imagem_escolher "$2"; echo "IMAGE=$IMAGE"), "bash", install_sh, env_path) }
+    out, = run.call({ "MA_TAG" => nil, "MA_IMAGE" => nil })
+    expect(out).to include("IMAGE=ghcr.io/minhasuite/minha-automacao:v1.0.0")
+    out, = run.call({ "MA_TAG" => "v2.0.0", "MA_IMAGE" => nil })
+    expect(out).to include("IMAGE=ghcr.io/minhasuite/minha-automacao:v2.0.0")
+    FileUtils.rm_f(env_path)
+    out, = run.call({ "MA_TAG" => nil, "MA_IMAGE" => nil })
+    expect(out).to include("IMAGE=ghcr.io/minhasuite/minha-automacao:latest-stable")
+  end
+
   it "o compose lê cada chave do perfil com o padrão igual ao do install.sh, e o ma-update só troca IMAGE=" do
     compose = Rails.root.join("docker-compose.local.yml").read
     padrao = leve.keys.to_h do |k|

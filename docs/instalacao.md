@@ -28,7 +28,7 @@ O `install.sh` (na raiz do repo, versionado):
    usado e como trocar.
 
 Rodar de novo é seguro (não troca segredo nem apaga dado). Variáveis opcionais:
-`MA_DIR`, `MA_TAG` (padrão `latest-stable`; ex.: `v0.9.0`), `MA_PORT` (padrão 80),
+`MA_DIR`, `MA_TAG` (sem ela, rodando de novo, fica o `IMAGE=` do `.env`; na primeira vez, `latest-stable`; ex.: `v0.9.0`), `MA_PORT` (padrão 80),
 `MA_IMAGE` (repositório da imagem), `MA_PERFIL` (`leve` ou `padrao`; seção seguinte).
 A variável vai depois do `sudo` (`... | sudo MA_PERFIL=leve bash`). Imagem já carregada na máquina (`docker load`,
 sem internet, como no roteiro da imagem pronta) também serve: o instalador, o

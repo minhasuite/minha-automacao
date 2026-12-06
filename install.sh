@@ -8,7 +8,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/minhasuite/minha-automacao/master/install.sh | sudo bash
 #
-# Variáveis (opcionais): MA_DIR (/opt/minha-automacao), MA_TAG (latest-stable =
+# Variáveis (opcionais): MA_DIR (/opt/minha-automacao), MA_TAG (sem ela: o IMAGE= do .env ou latest-stable =
 # última versão numerada; ex.: v0.9.0), MA_PORT (80), MA_IMAGE (repositório da imagem),
 # MA_PERFIL (leve|padrao; sem ela: o que já está no .env, `padrao` em instalação
 # antiga sem perfil e, em instalação nova, `leve` com até 4,5 GB de memória).
@@ -102,8 +102,20 @@ perfil_aplicar() {
   sed -i '/^MA_PERFIL=/d' "$env" && echo "MA_PERFIL=$perfil" >> "$env"
 }
 
+# Imagem a usar: rodar de novo sem MA_TAG nem MA_IMAGE (por exemplo, só para trocar o
+# perfil) mantém o IMAGE= do .env $1, que pode ser uma versão fixada pelo bin/ma-update.
+imagem_escolher() {
+  local atual
+  [ -z "${MA_TAG:-}" ] && [ -z "${MA_IMAGE:-}" ] && [ -f "$1" ] || return 0
+  atual=$(sed -n 's/^IMAGE=//p' "$1" | tail -n1)
+  [ -n "$atual" ] && IMAGE=$atual
+  return 0
+}
+
 # `source install.sh` (spec/services/perfil_leve_spec.rb) só carrega as funções acima.
 if (return 0 2>/dev/null); then return 0; fi
+
+imagem_escolher "$DIR/.env"
 
 case "${MA_PERFIL:-}" in ""|leve|padrao) ;; *) die "MA_PERFIL=$MA_PERFIL não existe; use MA_PERFIL=leve ou MA_PERFIL=padrao." ;; esac
 
