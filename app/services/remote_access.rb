@@ -61,10 +61,10 @@ module RemoteAccess
     live = Apps::Supervisor.request(:get, "/system/remote")["data"] || {}
     central = s["enabled"] == true && s["provider"] == IntegratorTunnel.key
     state = if live["manual"] then "manual"
-            elsif central then live["state"] == "running" ? "running" : "starting"
-            elsif s["enabled"] == true then "other"
-            else "off"
-            end
+    elsif central then live["state"] == "running" ? "running" : "starting"
+    elsif s["enabled"] == true then "other"
+    else "off"
+    end
     { "state" => state, "url" => (s["url"] if %w[running starting].include?(state)) }.compact
   rescue Apps::Supervisor::Error
     { "state" => "offline" }

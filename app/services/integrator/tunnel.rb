@@ -123,9 +123,9 @@ module Integrator
       n = CloudflareApi.connections(installation.tunnel_id)
       installation.update_columns(tunnel_checked_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
       key = if n.positive? then "connected"
-            elsif reported == "error" then "error"
-            else "waiting"
-            end
+      elsif reported == "error" then "error"
+      else "waiting"
+      end
       { "key" => key, "stale" => false }
     rescue CloudflareApi::Error
       { "key" => reported, "stale" => true }
