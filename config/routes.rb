@@ -444,6 +444,7 @@ Rails.application.routes.draw do
     get "desde", to: "since_last_visit#show", as: :since_last_visit
     # Saúde dos aparelhos (Diagnostics): achados, reparos seguros, silenciar e ajustes do local.
     get "saude-aparelhos", to: "device_health#show", as: :device_health
+    get "saude-aparelhos/relatorio", to: "device_health#report", as: :device_health_report
     post "saude-aparelhos/reparar", to: "device_health#fix", as: :device_health_fix
     post "saude-aparelhos/silenciar", to: "device_health#snooze", as: :device_health_snooze
     patch "saude-aparelhos/ajustes", to: "device_health#update_settings", as: :device_health_settings
@@ -581,6 +582,7 @@ Rails.application.routes.draw do
       # ondaC1 (C2): o serviço ble-scanner manda os anúncios do adaptador do servidor.
       post "bluetooth/advertisements", to: "bluetooth#advertisements"
       post "dhcp/leases", to: "dhcp#leases" # resto (7.23): escuta passiva de DHCP
+      post "tuya/announces", to: "tuya_announces#create" # issues#115: anúncio UDP dos aparelhos Tuya
 
       # Pacote 3: pessoas, voz, pacotes e ferramentas de desenvolvedor.
       get "sites/:site_id/people", to: "people#index"

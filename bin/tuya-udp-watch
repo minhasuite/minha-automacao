@@ -1,0 +1,63 @@
+#!/usr/bin/env ruby
+# Escuta do anúncio UDP dos aparelhos Tuya (issues#115, docs/confiabilidade.md):
+# ouve na rede do host as portas 6666 (3.1), 6667 (3.3/3.4) e 6699 (3.5),
+# decodifica com o TuyaAnnounce e manda ao MA (POST /api/v1/tuya/announces) o
+# device_id, o IP e a versão. Só ouve: não responde nem fala com o aparelho.
+# O aparelho anuncia a cada poucos segundos: só manda ao ver IP novo para o
+# device_id ou uma vez a cada RESEND_S por aparelho. Pacote que não decodifica é
+# ignorado. Ruby puro, sem Rails nem banco; roda no serviço `tuya-udp-watch` do
+# docker-compose.local.yml (perfil `tuya-udp`, desligado), com rede do host.
+#
+#   MA_URL       endereço da web (padrão http://127.0.0.1:80)
+#   MA_API_KEY   chave de integração com permissão "write" (TUYA_UDP_WATCH_KEY no .env)
+#   TUYA_UDP_PORTS  portas (padrão 6666,6667,6699)
+require "json"
+require "net/http"
+require "socket"
+require_relative "../app/services/tuya_announce"
+
+RESEND_S = 30 * 60
+url = URI("#{ENV.fetch('MA_URL', 'http://127.0.0.1:80').chomp('/')}/api/v1/tuya/announces")
+key = ENV["MA_API_KEY"].to_s
+abort "[tuya-udp] defina MA_API_KEY (chave de integração com permissão de escrita)" if key.empty?
+$stdout.sync = true
+
+socks = ENV.fetch("TUYA_UDP_PORTS", "6666,6667,6699").split(",").map do |port|
+  s = UDPSocket.new
+  s.setsockopt(Socket::SOL_SOCKET, Socket::SO_REUSEADDR, true)
+  s.setsockopt(Socket::SOL_SOCKET, Socket::SO_BROADCAST, true)
+  s.bind("0.0.0.0", Integer(port))
+  s
+end
+puts "[tuya-udp] ouvindo nas portas #{socks.map { |s| s.addr[1] }.join(', ')}"
+
+http = Net::HTTP.new(url.host, url.port)
+sent = {} # device_id → [ip, quando mandou]
+pending = {}
+last = Time.now
+loop do
+  ready, = IO.select(socks, nil, nil, 1)
+  Array(ready).each do |sock|
+    data, = sock.recvfrom(4096)
+    a = TuyaAnnounce.parse(data) or next
+    ip, at = sent[a["device_id"]]
+    pending[a["device_id"]] = a if ip != a["ip"] || at.nil? || Time.now - at >= RESEND_S
+  rescue StandardError => e
+    warn "[tuya-udp] pacote ignorado: #{e.class}"
+  end
+  next if pending.empty? || Time.now - last < 5
+
+  begin
+    res = http.post(url.path, { announces: pending.values }.to_json, "Content-Type" => "application/json", "X-Api-Key" => key)
+    if res.is_a?(Net::HTTPSuccess)
+      pending.each_value { |a| sent[a["device_id"]] = [ a["ip"], Time.now ] }
+      pending.clear
+    else
+      warn "[tuya-udp] MA respondeu #{res.code}"
+      pending.clear if res.code.to_i.between?(400, 499) # chave errada: não insiste a cada 5 s
+    end
+  rescue SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout => e
+    warn "[tuya-udp] #{e.class}: #{e.message}"
+  end
+  last = Time.now
+end

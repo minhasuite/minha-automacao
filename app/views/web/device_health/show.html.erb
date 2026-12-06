@@ -2,6 +2,7 @@
 <% open = Diagnostics.problems(@all) %>
 <%# Dentro de Configurações (mesmo quadro e subnavegação das outras, shell-sino). %>
 <%= render "web/shared/header", title: t("settings.title"), subtitle: t("device_health.subtitle", site: @site.name) do %>
+  <%= link_to device_health_report_path, class: "ss-btn ss-btn-ghost", data: { signal_report: "link" } do %><%= icon("status-offline", "size-4") %><%= t("signal_report.link") %><% end %>
   <%= link_to site_devices_path(@site), class: "ss-btn ss-btn-ghost" do %><%= icon("chip", "size-4") %><%= t("device_health.devices") %><% end %>
   <% if current_user.admin? %>
     <%= link_to settings_health_path, class: "ss-btn ss-btn-ghost" do %><%= icon("shield-check", "size-4") %><%= t("device_health.system_health") %><% end %>

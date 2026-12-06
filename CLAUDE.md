@@ -119,8 +119,11 @@ local `Tapo::Client` atrás do `FeatureFlag` `tapo_control`;
 `docs/cameras.md`). + **Confiabilidade**: nova tentativa só quando nada saiu
 (`Transient`), anúncio único por conta da Alexa com ritmo (`Alexa::Throttle`),
 execuções sem dono fechadas (`Automations::Sweeper`, status `interrupted`),
-automação não comanda aparelho sem sinal (`Reliability`, comando `skipped`) e
-avisos de falha repetida pela Saúde e pelo vigia da fila
+automação não comanda aparelho sem sinal (`Reliability`, comando `skipped`),
+avisos de falha repetida pela Saúde e pelo vigia da fila, e aparelho sem sinal
+só pelo relatório das 08:00 (`SignalReport`: reparo às 07:30 no fuso da
+instalação, IP pelo anúncio UDP do `bin/tuya-udp-watch`, página
+`/saude-aparelhos/relatorio`; a Saúde mostra mas não avisa)
 (`docs/confiabilidade.md`).
 
 ## Rodar

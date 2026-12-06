@@ -19,8 +19,16 @@ module Drivers
     # movimento da câmera) ignora o estado completo, que repete a última;
     # ponto `accumulate` (energia `add_ele`) soma o acréscimo ao total.
     # `cloud`: veio da nuvem (TuyaCloud.report), que só grava o contato dela.
+    #
+    # Aparelho com IP sem sinal na rede local: o valor da nuvem entra, mas o
+    # ponto indisponível continua indisponível (quem devolve o "bom" é a
+    # resposta local). Antes, a conferência da nuvem (CloudListener, a cada
+    # 10 min) punha o ponto em "bom" e a leitura local o derrubava de novo, e
+    # cada volta era um evento de qualidade e uma mudança na contagem de pontos
+    # indisponíveis (o aviso repetido de aparelho sem sinal, issues#115).
     def self.report(device, dps, at: Time.current, push: false, cloud: false)
       cloud ? TuyaCloud.seen!(device, at: at) : device.update_columns(status: "online", last_seen_at: at)
+      held = cloud && device.local_address? && Reliability::NO_SIGNAL.include?(device.status)
       device.points.each do |point|
         dp = point.address["dps"]&.to_s
         next unless dp && dps.key?(dp) && (push || !point.address["push_only"])
@@ -32,7 +40,9 @@ module Drivers
         Points::Reset.release!(point) if push
         value = point.from_raw(dps[dp])
         value = point.value.to_f + value if point.address["accumulate"] && value.is_a?(Numeric) # acréscimo → total
-        point.report!(value, at: at) unless value.nil? && point.address["decode"] # decodificado nil = mensagem de outro tipo
+        next if value.nil? && point.address["decode"] # decodificado nil = mensagem de outro tipo
+
+        point.report!(value, at: at, quality: held && point.quality == "unavailable" ? "unavailable" : "good")
       end
     end
 

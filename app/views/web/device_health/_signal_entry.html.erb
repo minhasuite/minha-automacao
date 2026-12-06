@@ -1,0 +1,36 @@
+<%# locals: (e:, repaired:, reveal:) -%>
+<% safe = ->(s) { s.present? && !reveal ? Sensitive.scrub(s) : s } %>
+<% d = e.device %>
+<li class="py-3 flex items-start gap-3" data-device="<%= d.id %>" data-critical="<%= e.critical %>">
+  <%= icon(repaired ? "check-circle" : "status-offline", "size-5 shrink-0 mt-0.5 #{repaired ? 'text-success' : (e.critical ? 'text-danger' : 'text-warn')}") %>
+  <div class="min-w-0 flex-1">
+    <p class="flex flex-wrap items-center gap-2">
+      <%= link_to d.name, device_path(d), class: "font-semibold text-ink no-underline hover:text-accent break-words", aria: { label: t("signal_report.see_device", name: d.name) } %>
+      <% ctx = [ d.area&.name, d.integration&.name ].compact_blank %>
+      <% if ctx.any? %><span class="text-sm text-muted break-words"><%= ctx.join(" · ") %></span><% end %>
+      <% if repaired %>
+        <span class="ss-badge ss-badge-success"><%= t("signal_report.back_badge") %></span>
+      <% else %>
+        <% if e.critical %><span class="ss-badge ss-badge-danger"><%= t("signal_report.critical") %></span><% end %>
+        <span class="ss-badge ss-badge-<%= e.fresh ? "warn" : "muted" %>"><%= t(e.fresh ? "signal_report.fresh" : "signal_report.old") %></span>
+        <span class="ss-badge ss-badge-muted"><%= t("signal_report.causes.#{e.cause}") %></span>
+      <% end %>
+    </p>
+    <% unless repaired %>
+      <p class="text-sm text-ink-2 mt-1 break-words">
+        <%= t("signal_report.since", at: l(e.since, format: :short), ago: Diagnostics::Rule.ago(e.since, Time.current)) %>
+        <% if e.cloud_at %>
+          · <%= t("signal_report.since_local", at: e.local_at ? l(e.local_at, format: :short) : t("signal_report.never")) %>
+          · <%= t("signal_report.since_cloud", at: l(e.cloud_at, format: :short)) %>
+        <% end %>
+      </p>
+    <% end %>
+    <% steps = e.repair&.steps.to_a.reject { |s| s["result"] == "unsupported" && e.repair.steps.size > 1 } %>
+    <p class="text-sm text-muted mt-1 break-words"><span class="font-semibold"><%= t("signal_report.tried") %>:</span>
+      <%= steps.any? ? steps.map { |s| safe.(t("signal_report.steps.#{s['step']}.#{s['result']}", detail: s["detail"].to_s)) }.join(" · ") : t("signal_report.not_tried") %>
+    </p>
+    <% unless repaired %>
+      <p class="text-sm text-ink mt-1 break-words"><span class="font-semibold"><%= t("signal_report.need_label") %>:</span> <%= e.need_text %></p>
+    <% end %>
+  </div>
+</li>

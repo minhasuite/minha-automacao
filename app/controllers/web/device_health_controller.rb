@@ -17,6 +17,17 @@ module Web
       @reveal = reveal_sensitive?
     end
 
+    # Relatório da rotina diária de aparelhos sem sinal (SignalReport): os
+    # locais em que a pessoa cadastra (técnico+), agrupado por local. O push das
+    # 08:00 leva para cá (web e app pelo AppScreen).
+    def report
+      manageable_sites
+      return redirect_to(sites_path, notice: t("device_health.need_site")) if @sites.empty?
+
+      @report = SignalReport.build(@sites, tenant: current_user.tenant)
+      @reveal = reveal_sensitive?
+    end
+
     # Um reparo do achado: o achado é refeito agora (o reparo só vale se ainda se aplica).
     def fix
       load_site!
@@ -55,10 +66,14 @@ module Web
 
     # Só os locais em que a pessoa cadastra (técnico+); o do parâmetro, o do Início ou o primeiro.
     def pick_site
-      @sites = Site.visible_to(current_user).order(:name).select { |s| SiteMembership.allowed?(s.role_for(current_user), :manage) }
+      manageable_sites
       @site = @sites.find { |s| s.id == params[:site_id] } || @sites.find { |s| s.id == current_user.dashboard_prefs["site"] } || @sites.first
       authorize_site!(@site, :manage) if @site
       @site
+    end
+
+    def manageable_sites
+      @sites = Site.visible_to(current_user).order(:name).select { |s| SiteMembership.allowed?(s.role_for(current_user), :manage) }
     end
 
     def load_site!

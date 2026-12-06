@@ -48,7 +48,8 @@ module Health
           points = site.points.where(quality: "unavailable", disabled: false, hidden: false).count
           long = offline.any? { |d| d.last_seen_at.nil? || d.last_seen_at < OFFLINE_ALERT.ago }
           see = { label: text(:see), url: Rails.application.routes.url_helpers.site_devices_path(site) }
-          [ item(key: "#{site.id}:offline", status: offline.empty? ? "ok" : (long ? "error" : "warn"), title: text(:offline, site: site.name), fix: (see if offline.any?),
+          # Sem sinal não avisa daqui: só o relatório das 08:00 (SignalReport).
+          [ item(key: "#{site.id}:offline", status: offline.empty? ? "ok" : (long ? "error" : "warn"), title: text(:offline, site: site.name), fix: (see if offline.any?), quiet: true,
                  detail: offline.empty? ? text(:all_ok) : "#{offline.size}: #{names(offline, since: true)}"),
             item(key: "#{site.id}:stale", status: stale.empty? ? "ok" : "warn", title: text(:stale, site: site.name), fix: (see if stale.any?),
                  detail: stale.empty? ? text(:fresh) : "#{stale.size}: #{names(stale)}"),
@@ -243,7 +244,8 @@ module Health
     # `dead_device_hours` (a automação já não comanda; só informa), ponto com
     # comandos falhando em seguida, automação falhando/interrompida em
     # seguida e pico de comandos com falha. Os itens com erro viram aviso
-    # diário (um por problema) pelo HealthCheckJob.
+    # diário (um por problema) pelo HealthCheckJob, menos o de aparelho sem
+    # sinal (`quiet`: assunto do relatório das 08:00, SignalReport).
     class Reliability < Check
       describe key: "reliability", label: "Confiabilidade", icon: "shield-check"
       texts "pt-BR" => { dead: "%{site}: aparelhos sem sinal há mais de %{h} h", none_dead: "Nenhum", skipped: "automações não os comandam (pessoas ainda podem)",
@@ -271,7 +273,7 @@ module Health
         Site.order(:name).map do |site|
           list = ::Reliability.dead_devices(site)
           detail = list.empty? ? text(:none_dead) : "#{list.first(8).map { |d, s| "#{d.name} (#{::Reliability.duration_text(s)})" }.join(', ')} · #{text(:skipped)}"
-          item(key: "#{site.id}:dead", status: list.empty? ? "ok" : "warn", title: text(:dead, site: site.name, h: hours), detail: detail,
+          item(key: "#{site.id}:dead", status: list.empty? ? "ok" : "warn", title: text(:dead, site: site.name, h: hours), detail: detail, quiet: true,
                fix: ({ label: text(:see), url: url.site_devices_path(site, situacao: "offline") } if list.any?))
         end
       end

@@ -305,6 +305,21 @@ services:
       MA_URL: http://127.0.0.1:${WEB_PORT:-80}
       MA_API_KEY: ${DHCP_WATCH_KEY:-}
 
+  # Anúncio UDP dos aparelhos Tuya (issues#115; bin/tuya-udp-watch, perfil
+  # `tuya-udp`: `docker compose --profile tuya-udp up -d tuya-udp-watch`). Ouve
+  # as portas 6666/6667/6699 e manda device_id, IP e versão; a rotina diária de
+  # aparelhos sem sinal e o "Usar o IP novo" trocam o IP. Só ouve. Chave de
+  # integração "write" própria (TUYA_UDP_WATCH_KEY). Sem ele, a rotina segue sem esse passo.
+  tuya-udp-watch:
+    image: ${IMAGE:-ghcr.io/minhasuite/minha-automacao:latest}
+    restart: unless-stopped
+    profiles: ["tuya-udp"]
+    network_mode: host
+    command: ruby bin/tuya-udp-watch
+    environment:
+      MA_URL: http://127.0.0.1:${WEB_PORT:-80}
+      MA_API_KEY: ${TUYA_UDP_WATCH_KEY:-}
+
   # Descoberta pelo app: anuncia `_minhaautomacao._tcp` na rede de casa
   # (bin/mdns-announce, Ruby puro). Rede do host porque o multicast não chega
   # na bridge; só UDP 5353, sem banco e sem segredo. Parar não afeta o resto.

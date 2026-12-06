@@ -44,6 +44,8 @@ module Accounts
           installations: Installation.order(:created_at).map { |r| r.as_json(except: %w[tenant_id token_digest]) },
           external_refs: ExternalRef.order(:created_at).map { |r| r.as_json(except: "tenant_id") },
           shadow_reports: ShadowReport.order(:created_at).map { |r| r.as_json(except: "tenant_id") },
+          # Rotina diária de aparelhos sem sinal (SignalReport): o que tentou, por aparelho e dia (30 dias).
+          device_repairs: DeviceRepair.order(:day, :created_at).map { |r| r.as_json(except: "tenant_id") },
           # Integrações (F8): sem as credenciais.
           integrations: Integration.order(:created_at).map { |r| r.as_json(except: %w[tenant_id credentials inventory]) }
         }

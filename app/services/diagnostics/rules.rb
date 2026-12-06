@@ -102,10 +102,10 @@ module Diagnostics
       describe key: "ip_changed", label: "IP mudou", icon: "refresh",
                description: "A varredura da conta mostra um IP diferente do cadastrado."
       texts "pt-BR" => { reason: "O roteador deu outro IP ao aparelho (DHCP). Use o IP novo; para não voltar a acontecer, reserve o IP no roteador.",
-                         detail: "Cadastrado %{old} · na conta %{new}" },
+                         detail: "Cadastrado %{old} · na conta %{new}", detail_udp: "Cadastrado %{old} · anunciado na rede %{new}" },
             en: { label: "IP changed", description: "The account scan shows an IP different from the registered one.",
                   reason: "The router gave the device another IP (DHCP). Use the new IP; to keep it from happening again, reserve the IP on the router.",
-                  detail: "Registered %{old} · in the account %{new}" },
+                  detail: "Registered %{old} · in the account %{new}", detail_udp: "Registered %{old} · announced on the network %{new}" },
             es: { label: "La IP cambió", description: "El escaneo de la cuenta muestra una IP distinta de la registrada.",
                   reason: "El router dio otra IP al dispositivo (DHCP). Usa la IP nueva; para que no vuelva a pasar, reserva la IP en el router.",
                   detail: "Registrada %{old} · en la cuenta %{new}" }
@@ -114,7 +114,8 @@ module Diagnostics
       def self.fixes(_device, _ctx) = %w[apply_ip reconnect scan]
 
       def self.finding(device, ctx)
-        super(device, ctx, detail: text(:detail, old: device.address.to_h["host"], new: Fixes::ApplyIp.new_host(device)))
+        host, source = Fixes::ApplyIp.candidate(device)
+        super(device, ctx, detail: text(source == "udp" ? :detail_udp : :detail, old: device.address.to_h["host"], new: host))
       end
     end
 
