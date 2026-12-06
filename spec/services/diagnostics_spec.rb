@@ -249,6 +249,145 @@ RSpec.describe "Saúde dos aparelhos: diagnóstico (Diagnostics)" do
     end
   end
 
+  describe "cai e volta e reiniciou" do
+    # Queda de `minutes` min do ponto, começando em `at` (eventos de qualidade como o Point#report! grava).
+    def drop(point, at, minutes: 5, to: "unavailable")
+      Event.create!(site: site, point: point, kind: "quality", payload: { "from" => "good", "to" => to }, at: at)
+      Event.create!(site: site, point: point, kind: "quality", payload: { "from" => to, "to" => "good" }, at: at + minutes.minutes)
+    end
+
+    def drops(device, n, start: 3.days.ago.change(sec: 0))
+      n.times { |i| drop(device.points.first, start + (i * 2).hours) }
+    end
+
+    def uptime(device, field: "uptime", unit: "h")
+      create(:point, device: device, site: site, name: "#{device.name} ligado há", capability: "measure", unit: unit, address: { "field" => field })
+    end
+
+    def readings(point, values, start: 2.days.ago)
+      rows = values.each_with_index.map do |v, i|
+        { point_id: point.id, at: start + i.hours, value: (v if v.is_a?(Numeric)), value_text: (v unless v.is_a?(Numeric)) }
+      end
+      Reading.insert_all!(rows, returning: false)
+    end
+
+    def found(key) = run.select { |f| f.rule.key == key }.index_by(&:name)
+
+    it "abaixo do limite não acusa, no limite é aviso e no dobro é erro" do
+      drops(dev("Teste Pouco"), 2)
+      drops(dev("Teste Limite"), 3)
+      drops(dev("Teste Dobro"), 6)
+      f = found("unstable")
+      expect(f.keys).to contain_exactly("Teste Limite", "Teste Dobro")
+      expect(f["Teste Limite"]).to have_attributes(severity: "warn", fixes: include("edit")) # reconectar só onde o driver deixa
+      expect(Diagnostics::Rules::Unstable.fixes(nil, nil)).to eq(%w[reconnect edit])
+      expect(f["Teste Limite"].detail).to match(/\A3 quedas em 7 dias · última há \d+ (h|dias)\z/)
+      expect(f["Teste Limite"].reason).to include("energia", "rede", "superaquecimento")
+      expect(f["Teste Dobro"].severity).to eq("error")
+    end
+
+    it "quedas no mesmo minuto contam uma só" do
+      d = dev("Teste Câmera")
+      extra = create(:point, device: d, site: site, name: "Teste Câmera movimento", capability: "motion")
+      at = 2.days.ago.change(sec: 0)
+      [ d.points.first, extra ].each { |p| drop(p, at) }
+      drop(d.points.first, at + 1.hour)
+      expect(Diagnostics::Context.new(site, now: now).drops[d.id].size).to eq(2)
+      expect(found("unstable")).to be_empty
+    end
+
+    it "stale não conta, erro conta" do
+      d = dev("Teste Sensor")
+      3.times { |i| drop(d.points.first, 2.days.ago + i.hours, to: "stale") }
+      expect(found("unstable")).to be_empty
+      3.times { |i| drop(d.points.first, 1.day.ago + i.hours, to: "error") }
+      expect(found("unstable").keys).to eq([ "Teste Sensor" ])
+    end
+
+    it "queda curta não conta" do
+      d = dev("Teste Pisca")
+      3.times { |i| Event.create!(site: site, point: d.points.first, kind: "quality", payload: { "to" => "unavailable" }, at: 2.days.ago + i.hours) }
+      3.times { |i| Event.create!(site: site, point: d.points.first, kind: "quality", payload: { "to" => "good" }, at: 2.days.ago + i.hours + 20.seconds) }
+      expect(found("unstable")).to be_empty
+    end
+
+    it "queda em massa (servidor, rede, integração) não conta para ninguém" do
+      list = Array.new(5) { |i| dev("Teste Massa #{i}") }
+      3.times { |h| list.each { |d| drop(d.points.first, 2.days.ago.change(sec: 0) + h.hours) } }
+      expect(found("unstable")).to be_empty
+      site.update!(settings: site.settings.deep_merge("device_health" => { "values" => { "unstable_mass_devices" => 6 } }))
+      expect(found("unstable").size).to eq(5)
+    end
+
+    it "aparelho sem sinal agora fica só com Sem sinal; removido não entra" do
+      drops(dev("Teste Fora", status: "offline", last_seen_at: 3.hours.ago), 3)
+      drops(dev("Teste Removido", removed_at: 1.hour.ago), 3)
+      expect(keys).to contain_exactly([ "offline", "Teste Fora" ], [ "removed", "Teste Removido" ])
+    end
+
+    it "aparelho coberto por hub fora não entra" do
+      hub = dev("Teste Hub", status: "offline", last_seen_at: 2.hours.ago, external_id: "hub1")
+      child = dev("Teste Filho", address: { "via" => "hub1" })
+      drops(child, 3)
+      readings(uptime(child), [ 10, 0.1, 1, 0.2, 5, 0.5 ])
+      expect(Diagnostics::Context.new(site, now: now).covered?(child)).to be(true)
+      expect(keys).to contain_exactly([ "offline", hub.name ])
+    end
+
+    it "o limiar e a janela mudados no local valem" do
+      d = dev("Teste Roteador")
+      drops(d, 2, start: 3.days.ago)
+      expect(found("unstable")).to be_empty
+      Diagnostics.update_settings!(site, { "unstable_drops" => "2" })
+      expect(found("unstable").keys).to eq([ "Teste Roteador" ])
+      Diagnostics.update_settings!(site, { "unstable_days" => "1" })
+      expect(found("unstable")).to be_empty
+    end
+
+    it "tempo ligado que volta a zero conta reinício, e quem reiniciou não tem também Cai e volta" do
+      router = dev("Teste Roteador")
+      readings(uptime(router), [ 10, 11, 0.1, 1, 0.2, 5, 0.5 ])
+      drops(router, 3)
+      smlight = dev("Teste Coordenador")
+      readings(uptime(smlight, unit: "s"), [ 100, 200, 300 ])
+      other = dev("Teste Outro")
+      readings(uptime(other, unit: "%"), [ 10, 1, 10, 1, 10, 1 ])
+      f = found("rebooted")
+      expect(f.keys).to eq([ "Teste Roteador" ])
+      expect(f["Teste Roteador"]).to have_attributes(severity: "warn", fixes: include("edit"))
+      expect(Diagnostics::Rules::Rebooted.fixes(nil, nil)).to eq(%w[reconnect edit])
+      expect(f["Teste Roteador"].detail).to start_with("Reiniciou 3 vezes em 7 dias · última há")
+      expect(f["Teste Roteador"].reason).to include("watchdog", "superaquecimento", "energia")
+      expect(found("unstable")).to be_empty
+    end
+
+    it "ligado desde (Sistema) que oscila 1 min não conta, o que pula conta" do
+      server = dev("Teste Servidor")
+      p = create(:point, device: server, site: site, name: "Servidor ligado desde", capability: "datetime", address: { "field" => "host_up_since" })
+      base = Time.zone.parse("2026-11-01 08:00")
+      readings(p, [ base, base + 1.minute, base, base + 1.minute ].map(&:iso8601))
+      expect(found("rebooted")).to be_empty
+      readings(p, [ base + 1.day, base + 2.days, base + 3.days ].map(&:iso8601), start: 1.day.ago)
+      expect(found("rebooted").keys).to eq([ "Teste Servidor" ])
+    end
+
+    it "avisa pelo unstable_notify, sem depender do battery_notify" do
+      drops(dev("Teste DVR"), 3)
+      bat = create(:point, device: dev("Teste Sensor"), site: site, name: "Teste Bateria", capability: "measure", device_class: "battery", value: 8)
+      Diagnostics.update_settings!(site, { "battery_notify" => "0" })
+      expect { Diagnostics.notify!(tenant) }.to change(Notification, :count).by(1)
+      expect(Notification.last.title).to eq("Cai e volta: Teste DVR")
+      expect { Diagnostics.notify!(tenant) }.not_to change(Notification, :count)
+      Notification.delete_all
+      Diagnostics.update_settings!(site, { "battery_notify" => "1", "unstable_notify" => "0" })
+      expect { Diagnostics.notify!(tenant) }.to change(Notification, :count).by(1)
+      expect(Notification.last.title).to eq("Bateria baixa: #{bat.name}")
+      Notification.delete_all
+      Diagnostics.update_settings!(site, { "battery_notify" => "0" })
+      expect { Diagnostics.notify!(tenant) }.not_to change(Notification, :count)
+    end
+  end
+
   describe "reparos" do
     it "reconectar só lê (PollDeviceJob com reconnect) e varrer pede a varredura" do
       i = tuya_integration([])

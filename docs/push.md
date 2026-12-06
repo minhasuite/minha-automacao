@@ -191,7 +191,8 @@ Notificações.
 `Notifications::Digest::SECTIONS` (`describe key:, icon:` +
 `lines(user, sites, range)`): aberturas (pontos com aviso/alerta que ficaram
 verdadeiros ou "open" pelo histórico), alertas, comandos com falha, bateria
-baixa (`devices.battery_point_id` ≤ 20%) e avisos. A tela mostra as mesmas partes.
+baixa (`devices.battery_point_id` ≤ 20%), aparelhos instáveis (quem caiu e voltou ou
+reiniciou, pela contagem da Saúde dos aparelhos, `Diagnostics::Drops`) e avisos. A tela mostra as mesmas partes.
 
 **Central** (`/notificacoes`, `Notifications::Filter`): filtros por tipo,
 área (pelo ponto do aviso), nível e não lidas; "Marcar estas como lidas"

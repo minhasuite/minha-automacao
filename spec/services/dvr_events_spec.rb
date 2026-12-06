@@ -48,6 +48,23 @@ RSpec.describe DvrEvents do
     expect(described_class.devices).to include(dvr)
   end
 
+  it "ao reabrir o fluxo o movimento volta a good com o mesmo valor, sem disparar automação" do
+    stub_request(:get, url).to_return(status: 200, body: "Code=VideoMotion;action=Start;index=0\r\n")
+    DvrEvents::Listener.run_once(dvr.id, limit: 1)
+    stub_request(:get, url).to_raise(Errno::ECONNREFUSED)
+    DvrEvents::Listener.run_once(dvr.id)
+    expect(motion(1).reload).to have_attributes(quality: "unavailable", value: true)
+
+    allow(Automations).to receive(:on_change)
+    stub_request(:get, url).to_return(status: 200, body: "")
+    expect(DvrEvents::Listener.run_once(dvr.id)).to be(true)
+    expect(motion(1).reload).to have_attributes(quality: "good", value: true)
+    expect(motion(2).reload.quality).to eq("good")
+    moves = Event.where(point_id: motion(1).id, kind: "quality").order(:at).map { |e| e.payload.values_at("from", "to") }
+    expect(moves.last(2)).to eq([ %w[good unavailable], %w[unavailable good] ])
+    expect(Automations).not_to have_received(:on_change)
+  end
+
   it "Digest: responde ao desafio do DVR" do
     challenge = 'Digest realm="Login to DVR", qop="auth", nonce="abc", opaque="xyz"'
     stub_request(:get, url).with { |r| r.headers["Authorization"].nil? }.to_return(status: 401, headers: { "WWW-Authenticate" => challenge })

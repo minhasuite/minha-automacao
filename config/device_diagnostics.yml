@@ -11,6 +11,15 @@ settings:
   # Sem sinal há mais que isso (horas) = achado; mais que `offline_error_days` = erro.
   offline_hours: 1
   offline_error_days: 2
+  # Cai e volta / Reiniciou: tantas quedas (ou reinícios) em `unstable_days` dias = achado;
+  # o dobro = erro. Avisar (uma vez por aparelho por semana) liga em `unstable_notify`.
+  unstable_drops: 3
+  unstable_days: 7
+  unstable_notify: true
+  # Não editáveis na tela: queda que voltou em menos que isso (s) não conta, e o minuto em que
+  # tantos aparelhos do local caíram juntos também não (foi servidor, rede ou integração).
+  unstable_min_down_s: 60
+  unstable_mass_devices: 5
 
 # Ajustes do local que a tela mostra no formulário (tipo e faixa aceita).
 editable:
@@ -19,6 +28,9 @@ editable:
   battery_notify: { type: boolean }
   offline_hours: { type: integer, min: 1, max: 720 }
   offline_error_days: { type: integer, min: 1, max: 60 }
+  unstable_drops: { type: integer, min: 2, max: 50 }
+  unstable_days: { type: integer, min: 1, max: 30 }
+  unstable_notify: { type: boolean }
 
 # Aparelho sem pontos só vira achado depois desse tempo do cadastro (horas):
 # a varredura e a adoção ainda podem estar trazendo os pontos.
@@ -30,6 +42,16 @@ hub_min_children: 1
 integration_min_devices: 2
 # Prazos oferecidos no "Silenciar por…" (dias).
 snooze_days: [1, 7, 30]
+# Pontos de tempo ligado (regra "Reiniciou"), achados pelo campo da integração (`address.field`
+# igual ou terminando em `_<field>`), sem nada por integração no código:
+#   units: unidades aceitas no ponto numérico (h ou s); reinício = o valor cai entre duas leituras seguidas.
+#   since: o valor é o instante em que ligou (texto ISO, ex. `host_up_since` do Sistema); reinício = o valor
+#          novo é mais de `jitter_s` depois do anterior (o Sistema arredonda ao minuto e oscila 1 min).
+# Hoje: Fritz, UniFi, Synology, UPnP e SMLIGHT (`uptime`) e o Sistema (`host_up_since`).
+uptime_points:
+  - { field: uptime, units: [h, s] }
+  - { field: host_up_since, since: true, jitter_s: 300 }
+
 # Pulo absurdo: olha as leituras das últimas tantas horas.
 jump_lookback_hours: 24
 

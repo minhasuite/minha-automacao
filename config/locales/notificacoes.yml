@@ -86,6 +86,7 @@ pt-BR:
         alerts: "Alertas"
         failures: "Falhas"
         battery: "Bateria baixa"
+        unstable: "Aparelhos instáveis"
         notices: "Avisos"
       opening:
         one: "%{name}: %{value} %{count} vez"
@@ -97,6 +98,16 @@ pt-BR:
         one: "%{count} comando com falha: %{names}"
         other: "%{count} comandos com falha: %{names}"
       battery: "Bateria baixa: %{names}"
+      unstable: "Aparelhos instáveis: %{names}"
+      unstable_dropped:
+        one: "%{name} caiu %{count} vez"
+        other: "%{name} caiu %{count} vezes"
+      unstable_rebooted:
+        one: "%{name} reiniciou %{count} vez"
+        other: "%{name} reiniciou %{count} vezes"
+      unstable_more:
+        one: "e mais %{count}"
+        other: "e mais %{count}"
       notices:
         one: "%{count} aviso"
         other: "%{count} avisos"
@@ -208,6 +219,7 @@ en:
         alerts: "Alerts"
         failures: "Failures"
         battery: "Low battery"
+        unstable: "Unstable devices"
         notices: "Notifications"
       opening:
         one: "%{name}: %{value} %{count} time"
@@ -219,6 +231,16 @@ en:
         one: "%{count} failed command: %{names}"
         other: "%{count} failed commands: %{names}"
       battery: "Low battery: %{names}"
+      unstable: "Unstable devices: %{names}"
+      unstable_dropped:
+        one: "%{name} dropped %{count} time"
+        other: "%{name} dropped %{count} times"
+      unstable_rebooted:
+        one: "%{name} rebooted %{count} time"
+        other: "%{name} rebooted %{count} times"
+      unstable_more:
+        one: "and %{count} more"
+        other: "and %{count} more"
       notices:
         one: "%{count} notification"
         other: "%{count} notifications"
@@ -330,6 +352,7 @@ es:
         alerts: "Alertas"
         failures: "Fallas"
         battery: "Batería baja"
+        unstable: "Dispositivos inestables"
         notices: "Avisos"
       opening:
         one: "%{name}: %{value} %{count} vez"
@@ -341,6 +364,16 @@ es:
         one: "%{count} comando con falla: %{names}"
         other: "%{count} comandos con falla: %{names}"
       battery: "Batería baja: %{names}"
+      unstable: "Dispositivos inestables: %{names}"
+      unstable_dropped:
+        one: "%{name} se cayó %{count} vez"
+        other: "%{name} se cayó %{count} veces"
+      unstable_rebooted:
+        one: "%{name} se reinició %{count} vez"
+        other: "%{name} se reinició %{count} veces"
+      unstable_more:
+        one: "y %{count} más"
+        other: "y %{count} más"
       notices:
         one: "%{count} aviso"
         other: "%{count} avisos"

@@ -19,7 +19,8 @@ module Diagnostics
     class << self
       attr_reader :key, :subject, :severity, :icon
 
-      def describe(key:, label:, description:, subject: :device, severity: "warn", icon: "exclamation-circle", notify: false)
+      def describe(key:, label:, description:, subject: :device, severity: "warn", icon: "exclamation-circle", notify: false,
+                   notify_setting: "battery_notify")
         raise ArgumentError, "severidade inválida: #{severity}" unless SEVERITIES.include?(severity)
 
         @key = key
@@ -29,10 +30,13 @@ module Diagnostics
         @severity = severity
         @icon = icon
         @notify = notify
+        @notify_setting = notify_setting
       end
 
-      # Avisa (notificação semanal) quando o local liga o aviso (bateria).
+      # Avisa (notificação semanal) quando o local liga o ajuste da regra (`notify_setting`, booleano do
+      # `config/device_diagnostics.yml`: `battery_notify` na bateria, `unstable_notify` em quedas e reinícios).
       def notify? = @notify == true
+      def notify_setting = @notify_setting
 
       def applies?(_subject, _ctx) = raise(NotImplementedError)
       def fixes(_subject, _ctx) = []
