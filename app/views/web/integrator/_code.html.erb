@@ -3,7 +3,7 @@
 <section class="ss-card ss-card-grad p-4 mb-4" role="status" aria-labelledby="inst-code-t">
   <h2 id="inst-code-t" class="flex items-center gap-2"><%= icon("link", "size-4") %><%= title %></h2>
   <p class="text-sm text-muted mt-1"><%= t("integrator.code.copy_now", days: Installation::CODE_TTL.in_days.to_i) %></p>
-  <%= render Ss::CodeBlockComponent.new(text: code, label: t("integrator.code.label"), id: "inst-code", css: "mt-3 max-w-xs text-2xl") %>
+  <%= render Ss::CodeBlockComponent.new(text: code, label: t("integrator.code.label"), id: "inst-code", css: "mt-3 max-w-xs [&_.ss-code]:text-2xl [&_.ss-code]:font-semibold [&_.ss-code]:tracking-widest [&_.ss-code]:py-3") %>
   <p class="text-xs text-muted mt-2"><%= t("integrator.code.where", url: request.base_url) %></p>
   <% if token %>
     <details class="mt-3">

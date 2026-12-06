@@ -4,11 +4,11 @@
     <%= render(Ss::CalloutComponent.new(tone: :success, title: (name.present? ? t("onboarding.integrator.linked", name: name) : t("onboarding.integrator.linked_server")), css: "max-w-lg")) do %>
       <span class="num break-all"><%= url %></span>
     <% end %>
-    <%= render "web/onboarding/nav", step: step %>
+    <%= render "web/onboarding/nav", step: step, skip: false %>
   <% else %>
     <div class="grid gap-4 max-w-lg">
       <%= f.ss_text_field :code, label: t("onboarding.integrator.code"), value: ctx.data[:code], placeholder: "ABCD-2345", autocomplete: "off", autocapitalize: "characters",
-                                 spellcheck: false, maxlength: 12, class: "num uppercase tracking-widest", wrapper_class: "max-w-56", autofocus: true,
+                                 spellcheck: false, maxlength: 12, class: "num uppercase tracking-widest max-w-56", autofocus: true,
                                  help: t("onboarding.integrator.code_hint") %>
       <%= f.ss_text_field :url, inputmode: "url", spellcheck: false, label: t("onboarding.integrator.url"), value: ctx.data[:url].presence || Integrator::DEFAULT_URL, class: "num", autocomplete: "off",
                                help: t("onboarding.integrator.url_hint") %>

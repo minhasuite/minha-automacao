@@ -26,7 +26,7 @@
   <% else %>
     <%= ss_form_with url: settings_integrator_path, class: "mt-3 grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)] items-start max-w-3xl", data: { turbo: false } do |f| %>
       <%= f.ss_text_field :code, label: t("settings.system.integrator.code"), value: code, placeholder: "ABCD-2345", autocomplete: "off", autocapitalize: "characters",
-                                 spellcheck: false, maxlength: 12, required: true, class: "num uppercase tracking-widest" %>
+                                 spellcheck: false, maxlength: 12, required: true, autofocus: code.present?, class: "num uppercase tracking-widest" %>
       <%= f.ss_text_field :url, label: t("settings.system.integrator.url"), value: url.presence || Integrator::DEFAULT_URL, inputmode: "url", spellcheck: false,
                                 autocomplete: "off", class: "num" %>
       <p class="text-xs text-muted sm:col-span-2"><%= t("settings.system.integrator.code_hint") %></p>
