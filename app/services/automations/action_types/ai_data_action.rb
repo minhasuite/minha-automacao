@@ -11,10 +11,10 @@ module Automations
                          f("areas", :areas, "Contexto: áreas", en: "Context: areas", es: "Contexto: áreas"),
                          f("tags", :tags, "Contexto: etiquetas", en: "Context: tags", es: "Contexto: etiquetas"),
                          f("history", :duration, "Resumo do histórico de (ex.: 24h; vazio = só o estado agora)", en: "History summary for (e.g. 24h; empty = current state only)", es: "Resumen del historial de (ej.: 24h; vacío = solo el estado actual)") ] + FIELDS
-      returns "{data (texto ou os campos), provider, model, tokens, cost}"
+      returns "{data (texto ou os campos), provider, model, tokens, cost, skipped}"
       texts "pt-BR" => { context: "escolha pontos, áreas ou etiquetas para o contexto." },
-            en: { label: "Generate data with AI", returns: "{data (text or the fields), provider, model, tokens, cost}", context: "choose points, areas or tags for the context." },
-            es: { label: "Generar datos con IA", returns: "{data (texto o los campos), provider, model, tokens, cost}", context: "elige puntos, áreas o etiquetas para el contexto." }
+            en: { label: "Generate data with AI", returns: "{data (text or the fields), provider, model, tokens, cost, skipped}", context: "choose points, areas or tags for the context." },
+            es: { label: "Generar datos con IA", returns: "{data (texto o los campos), provider, model, tokens, cost, skipped}", context: "elige puntos, áreas o etiquetas para el contexto." }
 
       def self.rules(node)
         msgs = super
