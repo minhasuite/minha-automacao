@@ -56,6 +56,17 @@ RSpec.describe Secrets do
     end
   end
 
+  describe Secrets::Sources::HttpActions do
+    it "a mesma cifra na definição e no rascunho conta uma vez; cifras diferentes contam cada uma" do
+      node = ->(enc) { { "type" => "http", "secret" => { "enc" => enc } } }
+      definition = { "actions" => [ node.("cifra-a"), { "then" => [ node.("cifra-b") ] } ] }
+      draft = { "actions" => [ node.("cifra-a"), node.("cifra-b"), node.("cifra-c") ] }
+      found = [ definition, draft ].flat_map { described_class.secrets_in(_1) }
+      expect(found.uniq.size).to eq(3)
+      expect(described_class.secrets_in({ "type" => "http", "secret" => "" })).to eq([])
+    end
+  end
+
   describe Health::Checks::Secrets do
     it "vencido, vazio e sem data = aviso (os do servidor juntos, com a contagem); fábrica = erro; sem valor nem nome no resumo" do
       stub_const("ENV", ENV.to_h.merge("DB_PASSWORD" => "x" * 24, "MQTT_PASSWORD" => "y" * 24))
@@ -87,12 +98,14 @@ RSpec.describe Secrets do
           DB_PASSWORD=SenhaDoBancoSecreta123
           DATABASE_URL=postgresql://minha_automacao:SenhaDoBancoSecreta123@db:5432/minha_automacao
           export MQTT_PASSWORD="SenhaMqtt-999"
+          MQTT_URL=mqtt://ma:Arroba@NoMeio77@mqtt:1883
           QUALQUER_OUTRA='valor-escondido'
           CF_TUNNEL_TOKEN=
         ENV
         out, status = Open3.capture2e("sh", script, env)
         expect(status).to be_success
-        expect(out).not_to include("SenhaDoBancoSecreta123", "SenhaMqtt-999", "valor-escondido")
+        expect(out).not_to include("SenhaDoBancoSecreta123", "SenhaMqtt-999", "valor-escondido", "Arroba", "NoMeio77")
+        expect(out).to include("mqtt://ma:***@mqtt:1883")
         expect(out).to include("APP_HOST                             192.168.0.10")
         expect(out).to match(/DB_PASSWORD\s+definida \(22 caracteres\)/)
         expect(out).to include("postgresql://minha_automacao:***@db:5432/minha_automacao")

@@ -59,11 +59,11 @@ input | awk -v listfile="${list:-/dev/null}" -v q="'" '
     seen[name] = 1
     if (value == "") { printf "%-36s vazia\n", name; next }
     if (kind[name] == "public") { printf "%-36s %s\n", name, value; next }
-    if (match(value, /^[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\/:@]+:[^@]*@/)) {
-      head = substr(value, 1, RLENGTH); rest = substr(value, RLENGTH + 1)
-      p = index(head, "://"); cred = substr(head, p + 3); c = index(cred, ":")
-      printf "%-36s definida (%d caracteres) %s%s:***@%s\n", name, length(value), substr(head, 1, p + 2), substr(cred, 1, c - 1), rest
-      next
+    # URL usuario:senha@host: a senha vai até o ÚLTIMO "@" (senha com "@" sem codificar não vaza o resto).
+    if (match(value, /^[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\/:@]+:/)) {
+      head = substr(value, 1, RLENGTH); tail = substr(value, RLENGTH + 1); at = 0
+      for (i = length(tail); i > 0; i--) if (substr(tail, i, 1) == "@") { at = i; break }
+      if (at > 0) { printf "%-36s definida (%d caracteres) %s***@%s\n", name, length(value), head, substr(tail, at + 1); next }
     }
     printf "%-36s definida (%d caracteres)\n", name, length(value)
   }

@@ -59,7 +59,8 @@ module Secrets
     class HttpActions
       def self.entries(tenant, now)
         Automation.includes(:site).order(:name).flat_map do |a|
-          count = [ a.definition, a.draft ].compact.sum { |defn| secrets_in(defn) }
+          # O rascunho copia a definição publicada: a mesma cifra nos dois é um segredo só.
+          count = [ a.definition, a.draft ].compact.flat_map { |defn| secrets_in(defn) }.uniq.size
           next [] if count.zero?
 
           Array.new(count) do |n|
@@ -71,12 +72,14 @@ module Secrets
         end
       end
 
-      # Quantos nós "http" com segredo cifrado ({"enc" => …}) há na definição (em qualquer profundidade).
+      # As cifras ({"enc" => …}) dos nós "http" com segredo na definição (em qualquer profundidade). Só a cifra, nunca o valor.
       def self.secrets_in(node)
         case node
-        when Hash then (node["type"] == "http" && node["secret"].is_a?(Hash) && node["secret"]["enc"].present? ? 1 : 0) + node.values.sum { secrets_in(_1) }
-        when Array then node.sum { secrets_in(_1) }
-        else 0
+        when Hash
+          own = node["type"] == "http" && node["secret"].is_a?(Hash) && node["secret"]["enc"].present? ? [ node["secret"]["enc"] ] : []
+          own + node.values.flat_map { secrets_in(_1) }
+        when Array then node.flat_map { secrets_in(_1) }
+        else []
         end
       end
     end
