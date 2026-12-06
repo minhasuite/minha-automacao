@@ -78,7 +78,7 @@
 <div class="<%= fallbacks.keys.map { |s| "ss-hide-#{s}" }.join(" ") %>">
 <% if view["sections"].all? { |s| s["widgets"].empty? } %>
   <div class="ss-card ss-empty mt-4">
-    <%= render "web/shared/empty_art", art: "board", title: t("dashboards.empty"), text: (t("dashboards.empty_hint") if @resolved["can_edit"]) %>
+    <%= render "web/shared/empty_art", art: "board", title: t("dashboards.empty"), text: (@resolved["can_edit"] ? t("dashboards.empty_hint") : t("dashboards.empty_ask")) %>
     <% if @resolved["can_edit"] %><%= link_to t("dashboards.edit_dashboard"), edit_dashboard_path(@dashboard, view: view["id"]), class: "ss-btn ss-btn-primary" %><% end %>
   </div>
 <% else %>

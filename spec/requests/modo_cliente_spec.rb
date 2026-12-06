@@ -144,7 +144,8 @@ RSpec.describe "Modo cliente" do
       within(tenant) { scene.destroy! }
       dashboard, errors = within(tenant) { Dashboards::Presets.create!(site, Dashboards::Presets["client_home"], {}, author: owner) }
       expect(errors).to eq([])
-      expect(dashboard.definition["views"].first["sections"]).to eq([])
+      expect(dashboard.definition["views"].pluck("title")).to eq(%w[Sala Quarto]) # sem a "Casa" (só teria a faixa)
+      expect(dashboard.definition.to_json).not_to include("scene_bar")
 
       within(tenant) { create(:point, device: device, name: "Teste Luz 2") }
       resolved = within(tenant) { Dashboards::Resolver.new(dashboard.reload, role: "resident").call }
@@ -152,6 +153,13 @@ RSpec.describe "Modo cliente" do
       ids = sala_view.dig("sections", 0, "widgets", 0, "data", "point_ids")
       names = ids.map { |id| resolved["points"][id]["name"] }
       expect(names).to contain_exactly("Teste Luz", "Teste Luz 2")
+    end
+
+    it "sem cena nem cômodo comandável, a Casa vazia (a tela mostra o vazio ilustrado)" do
+      empty = within(tenant) { create(:site, name: "Teste Vazio MC") }
+      definition = within(tenant) { Dashboards::Presets["client_home"].build(empty, {}) }
+      expect(definition["views"]).to eq([ { "id" => "casa", "title" => "Casa", "icon" => "home", "sections" => [] } ])
+      expect(Dashboards::Schema.errors(definition)).to eq([])
     end
 
     it "o morador abre o Casa do cliente no Início quando o padrão do local é só do técnico (web e API)" do
@@ -187,7 +195,7 @@ RSpec.describe "Modo cliente" do
       expect(response.parsed_body["data"].first).not_to have_key("key")
       sign_in(morador)
       get "/pontos/#{lamp.id}"
-      expect(response.body).not_to include("Nome técnico", "dp 1", "interruptor.l1")
+      expect(response.body).not_to include("Nome técnico", "dp 1", "interruptor.l1", I18n.t("points.show.automation"))
 
       tecnico = person("technician")
       api(:get, "/api/v1/points/#{lamp.id}", tecnico)

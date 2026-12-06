@@ -856,7 +856,8 @@ as pílulas dos cartões de área (antes o número saía grande em DM Mono no `.
 
 Predefinição `ClientHomePreset` (`/locais/:id/paineis/prontos/client_home`), para quem mora na casa do integrador
 (o modo cliente, `User#client_mode?`). Primeira visão "Casa" com as cenas em botões grandes (`scene_bar` com
-`size: "large"`; local sem cena = sem a faixa, e sem cena nem cômodo a visão mostra o vazio ilustrado de sempre).
+`size: "large"`). Local sem cena não ganha a "Casa" (o painel abre no primeiro cômodo); sem cena nem cômodo, a
+"Casa" vazia mostra o vazio ilustrado de sempre, com "peça ao técnico" para quem não edita (`dashboards.empty_ask`).
 Depois uma visão por área (não andar) com ao menos um ponto que se comanda, com o ícone da área: um `query_list`
 em tiles com `area=<id> capability=onoff,dimmer,color,gate,setpoint,climate,media commandable=true
 automation=false system=false sort=name`. **Por consulta, e não `auto`**: o `auto` da área traz sensores e pontos

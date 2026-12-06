@@ -353,6 +353,7 @@ en:
     summary: Summary
     views: Dashboard views
     empty: This view is still empty.
+    empty_ask: Ask your installer to place the devices in the rooms.
     empty_hint: Open the editor and add sections and widgets.
     section: Section
   updates:

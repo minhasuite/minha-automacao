@@ -46,6 +46,8 @@
 </div>
 <% if @point.capability == "stream" && @device.driver == "go2rtc" %><%= render "web/points/camera", point: @point, site: @site %><% end %>
 
+<%# issues#126: no modo cliente a página do ponto não mostra a automação dele (é configuração e leva a telas fechadas). %>
+<% unless current_user.client_mode? %>
 <p class="ss-section mt-6 mb-3"><%= t("points.show.automation") %></p>
 <% if @point.capability == "onoff" && @point.writable %>
   <section class="ss-card ss-card-pad mb-4 flex flex-wrap items-center gap-3" aria-labelledby="auto-off-title">
@@ -65,6 +67,7 @@
 <% end %>
 <% if can?(:manage) && Points::Reset.allowed?(@point) %><%= render "web/points/reset", point: @point %><% end %>
 <%= render "web/automation/lists", site: @site, point: @point %>
+<% end %>
 
 <section class="ss-card ss-card-pad mt-4" aria-labelledby="timeline-title">
   <h2 id="timeline-title"><%= t("points.show.timeline") %></h2>

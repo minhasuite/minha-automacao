@@ -31,10 +31,11 @@ module Dashboards
 
       def self.build(site, _form)
         list = rooms(site)
-        # Sem cena, sem a faixa; sem cena e sem cômodo, a "Casa" fica vazia e a tela mostra o vazio ilustrado de sempre.
+        # Sem cena, sem a faixa: o painel abre no primeiro cômodo. Sem cena e sem cômodo, a "Casa" fica vazia e a tela
+        # mostra o vazio ilustrado de sempre (Ss::EmptyStateComponent na web, SsEmptyState no app).
         home = []
         home << section("cl-scenes", text("gen.scenes"), "sparkles", [ widget("cl-scene-bar", "scene_bar", desktop: 12, size: "large") ]) if site.scenes.exists?
-        views = [ { "id" => "casa", "title" => text("gen.home"), "icon" => "home", "sections" => home } ]
+        views = home.any? || list.empty? ? [ { "id" => "casa", "title" => text("gen.home"), "icon" => "home", "sections" => home } ] : []
         list.each do |area|
           slug = "c-#{area.name.parameterize.presence || area.id.first(8)}".first(40)
           slug = "#{slug}-#{area.id.first(4)}" if views.any? { |v| v["id"] == slug }

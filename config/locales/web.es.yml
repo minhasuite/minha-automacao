@@ -353,6 +353,7 @@ es:
     summary: Resumen
     views: Vistas del panel
     empty: Esta vista todavía está vacía.
+    empty_ask: Pida al técnico de la instalación que ponga los aparatos en los ambientes.
     empty_hint: Abre el editor y agrega secciones y widgets.
     section: Sección
   updates:

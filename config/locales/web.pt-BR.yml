@@ -353,6 +353,7 @@ pt-BR:
     summary: Resumo
     views: Visões do painel
     empty: Esta visão ainda está vazia.
+    empty_ask: Peça ao técnico da instalação para pôr os aparelhos nos cômodos.
     empty_hint: Abra o editor e adicione seções e widgets.
     section: Seção
   updates:
