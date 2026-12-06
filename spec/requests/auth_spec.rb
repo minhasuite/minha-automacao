@@ -12,6 +12,7 @@ RSpec.describe "Auth e conta" do
     end
 
     it "recusa senha curta e e-mail repetido" do
+      open_signup!
       create(:user, email: "ana@ex.com")
       post "/api/v1/auth/signup", params: { name: "Ana", email: "ana@ex.com", password: "123" }
       expect(response).to have_http_status(:unprocessable_content)

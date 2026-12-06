@@ -17,6 +17,7 @@ module Web
       if user&.password_digest.present? && !user.disabled? && user.authenticate(params[:password].to_s)
         finish_login(user)
       else
+        BCrypt::Password.create("timing") unless user&.password_digest.present? # iguala o tempo (não revela a conta)
         flash.now[:alert] = t("flash.bad_login")
         render :new, status: :unprocessable_content
       end
@@ -35,6 +36,8 @@ module Web
       finish_login(user)
     rescue GoogleLogin::Error
       redirect_to login_path, alert: t("flash.google_failed")
+    rescue Signup::Closed
+      redirect_to login_path, alert: t("flash.signup_closed")
     rescue ActiveRecord::RecordInvalid => e
       redirect_to login_path, alert: e.record.errors.full_messages.to_sentence
     end
@@ -72,7 +75,9 @@ module Web
       render json: { error: t("security.passkeys.failed") }, status: :unauthorized
     end
 
-    def new_signup; end
+    def new_signup
+      redirect_to login_path, alert: t("flash.signup_closed") unless Signup.open?
+    end
 
     # appweb: link de uso único do app (AppScreen.bridge_token) → sessão web e o destino.
     def bridge
@@ -86,6 +91,8 @@ module Web
     end
 
     def signup
+      return redirect_to(login_path, alert: t("flash.signup_closed")) unless Signup.open?
+
       user = nil
       ActiveRecord::Base.transaction do
         tenant = Tenant.create!(name: t("onboarding.account.tenant_name", name: params[:name].to_s.split.first || "-"))

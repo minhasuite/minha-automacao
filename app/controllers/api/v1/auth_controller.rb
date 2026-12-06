@@ -10,6 +10,8 @@ module Api
 
       # POST /auth/signup { name, email, password, device_name? } — cria uma instalação nova.
       def signup
+        return signup_closed! unless Signup.open?
+
         user = nil
         ActiveRecord::Base.transaction do
           tenant = Tenant.create!(name: "Casa de #{params[:name].to_s.split.first || 'você'}")
@@ -27,7 +29,7 @@ module Api
 
           issue(user, :created)
         else
-          BCrypt::Password.create("timing") unless user # iguala o tempo de resposta
+          BCrypt::Password.create("timing") unless user&.password_digest.present? # iguala o tempo de resposta
           render_error(:invalid_credentials, "E-mail ou senha inválidos.", status: :unauthorized)
         end
       end
@@ -54,6 +56,8 @@ module Api
         issue(user, :created)
       rescue GoogleLogin::Error
         render_error(:invalid_token, "Token do Google inválido.", status: :unauthorized)
+      rescue Signup::Closed
+        signup_closed!
       end
 
       # POST /auth/refresh { refresh_token }
@@ -126,6 +130,8 @@ module Api
       end
 
       private
+
+      def signup_closed! = render_error(:signup_closed, I18n.t("flash.signup_closed"), status: :forbidden)
 
       def forgot_throttled?(email)
         count = Rails.cache.increment("password_forgot/#{Digest::SHA256.hexdigest(email)}", 1, expires_in: 1.hour)

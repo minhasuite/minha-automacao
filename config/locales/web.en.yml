@@ -4,6 +4,7 @@ en:
     owner_only: Only the owner can do that.
     locale_saved: Language changed.
     too_many: Too many attempts. Wait a minute.
+    signup_closed: This installation only takes new accounts by invitation. Ask the administrator for a link.
     bad_login: Invalid e-mail or password.
     welcome: Welcome to Minha Automação!
     bye: See you soon!

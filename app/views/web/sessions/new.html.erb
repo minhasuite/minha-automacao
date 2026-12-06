@@ -17,4 +17,6 @@
   <%= render Ss::ButtonComponent.new(label: t("security.login.passkey"), icon: icon("finger-print", ""), variant: :outline, block: true, class: "min-h-12", data: { action: "passkey#login" }) %>
   <p class="text-sm text-danger mt-2 text-center" data-passkey-target="error" role="alert" hidden></p>
 </div>
+<% if Signup.open? %>
 <p class="mt-6 text-sm text-muted text-center"><%= t("sessions.no_account") %> <%= link_to t("sessions.create_free"), signup_path, class: "text-accent font-bold" %></p>
+<% end %>

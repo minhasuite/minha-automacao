@@ -114,6 +114,7 @@ RSpec.describe "Entrar com Google" do
       expect(response.body).not_to include('data-controller="google-signin"')
 
       google_login_on!
+      open_signup!
       get "/entrar"
       expect(response.body).to include('data-controller="google-signin"', GoogleIdTokenHelpers::GOOGLE_TEST_CLIENT)
       get "/criar-conta"

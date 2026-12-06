@@ -50,6 +50,7 @@ class User < ApplicationRecord
     name = payload["name"].presence || email.split("@").first
     return invite.accept!(name: name, email: email, google_uid: sub) if invite
 
+    Signup.ensure_open!
     transaction do
       tenant = Tenant.create!(name: I18n.t("onboarding.account.tenant_name", name: name.split.first))
       create!(tenant: tenant, name: name, email: email, google_uid: sub)
@@ -69,6 +70,12 @@ class User < ApplicationRecord
     return false unless password_digest.present? || passkeys.exists?
 
     update!(google_uid: nil)
+  end
+
+  # Trocou a senha: os tokens do app caem (menos o do aparelho que trocou, `except`). Alexa, Google Home e
+  # MCP são vínculos de integração e seguem; redefinir pelo e-mail (AuthController) derruba todos.
+  def revoke_app_tokens!(except: nil)
+    api_tokens.active.app.where.not(id: except&.id).update_all(revoked_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end
 
   # Desativada: não entra (web, API, chave de integração) até ser reativada.
