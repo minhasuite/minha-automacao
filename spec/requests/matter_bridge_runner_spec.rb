@@ -213,7 +213,7 @@ end
 RSpec.describe "Supervisor: ponte Matter" do
   let(:token) { "t" * 40 }
   let(:docker) { FakeDocker.new }
-  let(:app) { Supervisor::App.new(docker: docker, token: token, network: "ma-apps", project: "minha-automacao", env: { "WEB_PORT" => "8080" }) }
+  let(:app) { Supervisor::App.new(docker: docker, token: token, network: "ma-apps", project: "minha-automacao", env: { "WEB_PORT" => "8080", "RELEASE_TAG" => "v1.4.0-beta.2" }) }
   let(:key) { "svc_#{'a' * 43}" }
   let(:logs) { [] }
 
@@ -224,7 +224,6 @@ RSpec.describe "Supervisor: ponte Matter" do
 
   before do
     allow(Supervisor).to receive(:log) { |m| logs << m }
-    stub_const("ENV", ENV.to_h.merge("RELEASE_TAG" => "v1.4.0-beta.2"))
   end
 
   it "sobe fora do compose com rede do host, o volume do perfil, teto de memória e a chave só no Env" do

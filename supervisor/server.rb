@@ -103,6 +103,7 @@ module Supervisor
 
     def initialize(docker:, token:, network:, project:, env: ENV)
       @web_port = env["WEB_PORT"].to_s.match?(/\A\d{1,5}\z/) ? env["WEB_PORT"].to_s : "80"
+      @release_tag = env["RELEASE_TAG"].to_s
       @docker = docker
       @token = token.to_s
       @network = network
@@ -431,7 +432,7 @@ module Supervisor
 
     # A imagem da versão em uso (RELEASE_TAG gravada pelo CI); sem ela ou sem acesso ao GHCR, a :local construída à mão.
     def matter_image
-      tag = ENV["RELEASE_TAG"].to_s
+      tag = @release_tag
       if tag.match?(/\A[\w][\w.-]{0,63}\z/)
         ref = "#{MATTER_REPO}:#{tag}"
         begin

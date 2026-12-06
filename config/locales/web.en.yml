@@ -772,4 +772,4 @@ en:
       not_passing: Scenes and scripts don't go through the bridge, and sirens have no Matter type. Use the Alexa skill or a routine in the app itself for them.
       gate: The gate shows up as a Lock. Like every critical point, it is never checked by default and only goes in with the expose confirmation.
       by_type: What each assistant accepts
-      source: Alexa source, Amazon's official list of Matter device types (docs/integracoes.md). What it doesn't make clear is to be confirmed in the pilot.
+      source: 'Alexa source: Amazon''s official list of Matter device types. What it doesn''t make clear shows as "to be confirmed".'

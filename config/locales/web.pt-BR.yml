@@ -772,4 +772,4 @@ pt-BR:
       not_passing: Cenas e scripts não passam pela ponte, e sirene não tem tipo Matter. Use a skill da Alexa ou uma rotina do próprio app para eles.
       gate: O portão aparece como Fechadura. Como todo ponto crítico, ele nunca vem marcado e só entra com a confirmação de expor.
       by_type: O que cada assistente aceita
-      source: Fonte da Alexa, a lista oficial de tipos Matter da Amazon (docs/integracoes.md). O que ela não deixa claro fica a confirmar no piloto.
+      source: 'Fonte da Alexa: a lista oficial de tipos Matter da Amazon. O que ela não deixa claro aparece como "a confirmar".'
