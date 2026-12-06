@@ -58,7 +58,7 @@ module Updates
       patch = { "notified_at" => st["at"] }
       patch["failed_tag"] = tag unless st["state"] == "done"
       Updates.save_settings!(patch)
-      return if stale?(st["at"])
+      return if stale?(st["at"]) || Integrator.technical_to_integrator? # issues#141: com a central, só o integrador
 
       title = I18n.t("updates.result.#{st['state']}", to: tag)
       Tenant.find_each do |tenant|

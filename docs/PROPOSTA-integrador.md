@@ -44,17 +44,27 @@ subdomínio próprios). Não é a instância de demonstração da VPS: aquela ex
 teste, e não pode ver cliente. Reaproveita login, papéis, avisos com push para o celular do Herlon, a tela no padrão
 Lista Clara e o app. Nada de produto novo. A tela só aparece onde `INTEGRATOR_HUB=1`.
 
-- **Lista de clientes** com semáforo (ok / atenção / com erro), visto por último, versão, temperatura, disco,
-  backup e o problema principal. Ordenada por quem precisa de atenção.
+- **Painel de frota** (issues#141): no topo, quantas instalações em cada situação (clicar filtra a lista por
+  `?status=`) e quantas em cada versão.
+- **Lista de clientes** com semáforo (ok / atenção / com erro), visto por último, versão e onda, backup fora de
+  casa (data da última cópia, "não configurado", "com falha", restauração que falhou), temperatura, disco e o
+  problema principal. Ordenada por quem precisa de atenção.
 - **Página do cliente**: o último resumo, gráfico de temperatura/disco/memória (os resumos viram leituras, então
   o gráfico e o histórico que já existem servem), e o atalho para o acesso remoto dele.
-- **Avisos para o integrador** (não para o cliente), com o "voltou" quando resolve:
+- **Avisos para o integrador** (não para o cliente), com o "voltou" quando resolve. Com a instalação ligada à
+  central, os avisos técnicos do servidor do cliente (Saúde, menos as verificações da casa; temperatura e quedas
+  do `ServerVitals`; resultado da atualização sozinha) vão **só para o integrador** (ajuste por instalação na
+  página dela, ligado por padrão; a resposta do resumo leva `technical_alerts`). Se a central ficar mais de 1 hora
+  sem responder, voltam ao dono. Bateria baixa, alertas e avisos das automações continuam com o dono, e a tela
+  Saúde do cliente mostra tudo do mesmo jeito. Os avisos:
   - sem sinal há 15 min;
   - temperatura acima de 90 °C;
   - disco acima de 85%;
-  - backup fora do local atrasado (mais de 36 h) ou teste de restauração falhou;
+  - sem backup fora de casa configurado ou cópia falhando (com erro); cópia fora de casa atrasada (mais de 36 h,
+    só a cópia fora de casa conta, o dump local não esconde) ou teste de restauração falhou;
   - worker parado ou fila atrasada;
-  - versão atrás da estável há mais de 7 dias;
+  - versão atrás da **liberada para a onda dela** há mais de 7 dias (sem freio nenhum, a régua é a maior versão
+    que a frota usa; a central não consulta as releases);
   - ficou sem rede (com a duração).
 - O token de cada instalação nasce na central ("Nova instalação" → token para o `.env` do cliente).
 - **Aparelhos homologados** (issues#130): `/integrador/aparelhos` mostra, por driver/integração e modelo, o que
@@ -70,8 +80,12 @@ está vivo (nada de temperatura, backup ou problemas), por isso fica como plano 
   e não mais por `bin/deploy-local`. É o piloto do que o cliente vai receber.
 - **Clientes no canal Estável**, atualizando sozinhos na janela da madrugada. A estável só sai quando a beta
   passou 48 h na casa do Herlon (já é a regra do `promover-estavel.yml`).
-- **Freio**: o sinal de vida recebe da central a versão mais nova liberada. Se uma estável der problema, o
-  Herlon segura na central e nenhum cliente atualiza para ela até liberar. Quem já atualizou aparece na lista.
+- **Ondas Piloto e Todos** (issues#141): cada instalação é de uma onda (escolhida na página dela) e o integrador
+  libera uma versão por onda em `/integrador`, primeiro para o Piloto e depois para Todos (liberar para Todos uma
+  versão que nenhuma casa do Piloto usa pede confirmação). A versão por onda é da empresa (`tenants.settings`).
+- **Freio**: o sinal de vida recebe da central a versão mais nova liberada (`max_version`): a menor entre a da onda
+  e o freio da própria instalação. Se uma estável der problema, o Herlon segura na central e nenhum cliente
+  atualiza para ela até liberar. Quem já atualizou aparece na lista e na contagem por versão.
 - A central mostra quem está em qual versão e quem atualizou ou voltou sozinho (o aviso que já existe no fim de
   toda atualização passa a ir também no resumo).
 
@@ -130,5 +144,8 @@ está vivo (nada de temperatura, backup ou problemas), por isso fica como plano 
 - 24/11/2026, noite: central no ar em `https://central-automacao.minhasuite.com` (`docker-compose.central.yml`, um
   container, ~530 MB; job `deploy-central` do CI; infra em `minha-infra/platform/minha-automacao-central`). A casa
   do Herlon é a primeira instalação ("Casa Herlon") e já manda o resumo.
-- Fora por enquanto: o aviso "versão atrás da estável há mais de 7 dias" (pede a central consultar as releases).
+- 06/12/2026 (issues#141): painel de frota (contagem por situação e por versão, filtro), coluna e avisos do backup
+  fora de casa (`offsite_configured` no resumo; `offsite_missing`, `offsite_error`, `backup_late` só pela cópia fora
+  de casa), aviso de versão atrasada pela régua da onda, ondas Piloto/Todos e avisos técnicos só para o integrador
+  com volta ao dono.
 

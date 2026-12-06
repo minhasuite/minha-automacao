@@ -6,7 +6,9 @@ require "json"
 #
 # - **Instalação** (`INTEGRATOR_URL` + `INTEGRATOR_TOKEN`): a cada 5 min o `IntegratorReportJob` manda o resumo
 #   (`Integrator::Report`) para a central e guarda a resposta (versão liberada pela central) em
-#   `storage/integrator.json`. Sem as duas variáveis, desligado.
+#   `storage/integrator.json`. Sem as duas variáveis, desligado. Com `technical_alerts: "integrator"` na resposta
+#   (issues#141) e a central respondendo há menos de TECHNICAL_FALLBACK, os avisos técnicos do servidor (Saúde,
+#   `ServerVitals`, resultado da atualização sozinha) vão só para o integrador; central sumida = voltam ao dono.
 # - **Central** (`INTEGRATOR_HUB=1`): recebe os resumos em `POST /api/v1/integrador/resumo` (token de cada
 #   instalação), mostra a lista em `/integrador` e avisa o integrador (`Integrator::Watch`).
 #
@@ -17,6 +19,7 @@ module Integrator
 
   SEND_EVERY = 5.minutes
   TIMEOUT = 10
+  TECHNICAL_FALLBACK = 1.hour
 
   module_function
 
@@ -41,6 +44,18 @@ module Integrator
   # Versão mais nova que a central libera (freio de atualização); nil = sem limite.
   def max_version = state["max_version"].presence
 
+  # Os avisos técnicos do servidor ficam só com o integrador? Só ligado à central, com ela pedindo ("integrator") e
+  # o último envio bem-sucedido há menos de TECHNICAL_FALLBACK; fora disso, tudo vai ao dono como sempre.
+  def technical_to_integrator?(now = Time.current)
+    return false unless reporting?
+
+    st = state
+    sent = st["sent_at"].presence && Time.zone.parse(st["sent_at"])
+    st["technical_alerts"] == "integrator" && sent.present? && sent > now - TECHNICAL_FALLBACK
+  rescue ArgumentError
+    false
+  end
+
   # Manda o resumo; → a resposta da central (Hash). Falha fica no estado e o próximo envio tenta de novo.
   def send_report!(payload = Report.build, now: Time.current)
     uri = URI.join(url, "/api/v1/integrador/resumo")
@@ -50,7 +65,8 @@ module Integrator
     raise Error, "a central respondeu #{res.code}" unless res.is_a?(Net::HTTPSuccess)
 
     body = JSON.parse(res.body.presence || "{}")
-    save_state!("sent_at" => now.iso8601, "error" => nil, "max_version" => body["max_version"])
+    save_state!("sent_at" => now.iso8601, "error" => nil, "max_version" => body["max_version"],
+                "technical_alerts" => body["technical_alerts"].presence_in(%w[integrator owner]))
     body
   rescue SystemCallError, SocketError, Timeout::Error, IOError, OpenSSL::SSL::SSLError, JSON::ParserError, Error => e
     save_state!("error" => e.message.truncate(200), "error_at" => now.iso8601)

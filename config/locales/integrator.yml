@@ -31,7 +31,7 @@ pt-BR:
     offline_now: Sem internet agora
     online: Conectado
     last_outage: Última queda
-    backup_offsite: Backup fora do local
+    backup_offsite: Backup fora de casa
     restore: Teste de restauração
     ok: ok
     failed: falhou
@@ -62,6 +62,9 @@ pt-BR:
       restore_failed: Teste de restauração falhou
       queue: Fila parada
       health: Saúde com erro
+      offsite_missing: Sem backup fora de casa
+      offsite_error: Backup fora de casa falhando
+      version_behind: Versão atrasada
     alerts:
       offline: sem sinal desde %{since}
       hot: servidor a %{temp} °C
@@ -71,6 +74,10 @@ pt-BR:
       restore_failed: o teste de restauração do backup falhou
       queue: '%{n} comandos parados na fila'
       health: Saúde com erro em %{checks}
+      offsite_missing: sem backup fora de casa configurado
+      offsite_error: a cópia do backup fora de casa está falhando
+      backup_never: nenhuma cópia fora de casa até agora
+      version_behind: na versão %{version} há mais de 7 dias; a liberada é %{target}
     checks:
       integrations: Integrações
       devices: Aparelhos
@@ -118,6 +125,48 @@ pt-BR:
       no_match_hint: Confira a busca ou volte para a lista inteira.
       clear: Limpar filtro
       source_hint: A lista vem do arquivo config/homologacao.yml do repositório; para mudar uma situação, abra um PR (passo a passo em docs/aparelhos-homologados.md).
+    fleet:
+      title: Frota
+      filter: Situação das instalações
+      all: Todas (%{n})
+      count:
+        offline: Sem sinal (%{n})
+        error: Com erro (%{n})
+        warn: Atenção (%{n})
+        waiting: Aguardando (%{n})
+        ok: Ok (%{n})
+      versions: 'Versões:'
+      version_count: '%{version} · %{n}'
+      no_match: Nenhuma instalação nessa situação
+      no_match_hint: Volte para a lista inteira para ver as outras.
+      clear: Limpar filtro
+    offsite:
+      missing: não configurado
+      never: nenhuma cópia
+      error: com falha
+      restore_failed: restauração falhou
+    waves:
+      title: Ondas de atualização
+      hint: 'Libere a versão primeiro para o Piloto e, quando estiver boa, para Todos. Vazio = sem freio da onda; o freio da instalação continua valendo.'
+      names:
+        pilot: Piloto
+        all: Todos
+      desc:
+        pilot: Algumas casas que recebem a versão antes.
+        all: As demais instalações.
+      version: Versão liberada
+      release: Liberar
+      'on': '%{on} de %{total} instalações já estão na %{version}.'
+      free: 'Sem freio: %{total} instalações atualizam até a mais nova.'
+      confirm_all: 'Nenhuma instalação do Piloto usa esta versão (Piloto: %{pilot}). Liberar para Todos mesmo assim?'
+      saved: Versão da onda %{wave} salva.
+      invalid: 'Versão inválida: use o formato v0.9.3.'
+      field: Onda de atualização
+      field_hint: 'Versão liberada para esta instalação: %{version}.'
+      no_brake: sem freio
+    technical:
+      label: Avisos técnicos só para o integrador
+      hint: 'Saúde do servidor, temperatura, quedas e o resultado da atualização não avisam o cliente; voltam a avisar se a central ficar mais de 1 hora sem responder. Bateria e automações continuam com o cliente.'
     flash:
       saved: Instalação salva.
       removed: Instalação %{name} removida.
@@ -185,6 +234,9 @@ en:
       restore_failed: Restore test failed
       queue: Queue stuck
       health: Health error
+      offsite_missing: No off-site backup
+      offsite_error: Off-site backup failing
+      version_behind: Version behind
     alerts:
       offline: no signal since %{since}
       hot: server at %{temp} °C
@@ -194,6 +246,10 @@ en:
       restore_failed: the backup restore test failed
       queue: '%{n} commands stuck in the queue'
       health: Health error in %{checks}
+      offsite_missing: no off-site backup configured
+      offsite_error: the off-site backup copy is failing
+      backup_never: no off-site copy so far
+      version_behind: on %{version} for more than 7 days; the released one is %{target}
     checks:
       integrations: Integrations
       devices: Devices
@@ -241,6 +297,48 @@ en:
       no_match_hint: Check the search or go back to the full list.
       clear: Clear filter
       source_hint: The list comes from the repository file config/homologacao.yml; to change a status, open a PR (steps in docs/aparelhos-homologados.md).
+    fleet:
+      title: Fleet
+      filter: Installation status
+      all: All (%{n})
+      count:
+        offline: Offline (%{n})
+        error: Error (%{n})
+        warn: Attention (%{n})
+        waiting: Waiting (%{n})
+        ok: Ok (%{n})
+      versions: 'Versions:'
+      version_count: '%{version} · %{n}'
+      no_match: No installation with this status
+      no_match_hint: Go back to the full list to see the others.
+      clear: Clear filter
+    offsite:
+      missing: not configured
+      never: no copy
+      error: failing
+      restore_failed: restore failed
+    waves:
+      title: Update waves
+      hint: 'Release the version to the Pilot first and, when it is good, to Everyone. Empty = no wave brake; the installation brake still applies.'
+      names:
+        pilot: Pilot
+        all: Everyone
+      desc:
+        pilot: A few homes that get the version first.
+        all: All other installations.
+      version: Released version
+      release: Release
+      'on': '%{on} of %{total} installations are already on %{version}.'
+      free: 'No brake: %{total} installations update up to the newest.'
+      confirm_all: 'No Pilot installation runs this version (Pilot: %{pilot}). Release it to Everyone anyway?'
+      saved: '%{wave} wave version saved.'
+      invalid: 'Invalid version: use the v0.9.3 format.'
+      field: Update wave
+      field_hint: 'Version released for this installation: %{version}.'
+      no_brake: no brake
+    technical:
+      label: Technical alerts only to the integrator
+      hint: 'Server health, temperature, outages and the update result do not alert the client; they alert again if the hub goes more than 1 hour without answering. Battery and automations stay with the client.'
     flash:
       saved: Installation saved.
       removed: Installation %{name} removed.
@@ -277,7 +375,7 @@ es:
     offline_now: Sin internet ahora
     online: Conectado
     last_outage: Última caída
-    backup_offsite: Copia fuera del lugar
+    backup_offsite: Copia fuera de casa
     restore: Prueba de restauración
     ok: ok
     failed: falló
@@ -308,6 +406,9 @@ es:
       restore_failed: Prueba de restauración falló
       queue: Cola detenida
       health: Salud con error
+      offsite_missing: Sin copia fuera de casa
+      offsite_error: Copia fuera de casa fallando
+      version_behind: Versión atrasada
     alerts:
       offline: sin señal desde %{since}
       hot: servidor a %{temp} °C
@@ -317,6 +418,10 @@ es:
       restore_failed: la prueba de restauración falló
       queue: '%{n} comandos detenidos en la cola'
       health: Salud con error en %{checks}
+      offsite_missing: sin copia fuera de casa configurada
+      offsite_error: la copia fuera de casa está fallando
+      backup_never: ninguna copia fuera de casa hasta ahora
+      version_behind: en la versión %{version} hace más de 7 días; la liberada es %{target}
     checks:
       integrations: Integraciones
       devices: Aparatos
@@ -364,6 +469,48 @@ es:
       no_match_hint: Revise la búsqueda o vuelva a la lista completa.
       clear: Limpiar filtro
       source_hint: La lista viene del archivo config/homologacao.yml del repositorio; para cambiar un estado, abra un PR (pasos en docs/aparelhos-homologados.md).
+    fleet:
+      title: Flota
+      filter: Situación de las instalaciones
+      all: Todas (%{n})
+      count:
+        offline: Sin señal (%{n})
+        error: Con error (%{n})
+        warn: Atención (%{n})
+        waiting: Esperando (%{n})
+        ok: Ok (%{n})
+      versions: 'Versiones:'
+      version_count: '%{version} · %{n}'
+      no_match: Ninguna instalación en esta situación
+      no_match_hint: Vuelva a la lista completa para ver las demás.
+      clear: Limpiar filtro
+    offsite:
+      missing: no configurada
+      never: ninguna copia
+      error: con fallo
+      restore_failed: restauración falló
+    waves:
+      title: Oleadas de actualización
+      hint: 'Libere la versión primero para el Piloto y, cuando esté buena, para Todos. Vacío = sin freno de la oleada; el freno de la instalación sigue valiendo.'
+      names:
+        pilot: Piloto
+        all: Todos
+      desc:
+        pilot: Algunas casas que reciben la versión antes.
+        all: Las demás instalaciones.
+      version: Versión liberada
+      release: Liberar
+      'on': '%{on} de %{total} instalaciones ya están en la %{version}.'
+      free: 'Sin freno: %{total} instalaciones actualizan hasta la más nueva.'
+      confirm_all: 'Ninguna instalación del Piloto usa esta versión (Piloto: %{pilot}). ¿Liberar para Todos de todos modos?'
+      saved: Versión de la oleada %{wave} guardada.
+      invalid: 'Versión inválida: use el formato v0.9.3.'
+      field: Oleada de actualización
+      field_hint: 'Versión liberada para esta instalación: %{version}.'
+      no_brake: sin freno
+    technical:
+      label: Avisos técnicos solo para el integrador
+      hint: 'La salud del servidor, la temperatura, las caídas y el resultado de la actualización no avisan al cliente; vuelven a avisar si la central pasa más de 1 hora sin responder. Batería y automatizaciones siguen con el cliente.'
     flash:
       saved: Instalación guardada.
       removed: Instalación %{name} quitada.
