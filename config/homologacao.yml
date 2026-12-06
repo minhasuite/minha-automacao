@@ -1,0 +1,133 @@
+# Aparelhos homologados (issues#130): o que o integrador pode vender com segurança.
+# Fonte única da tela /integrador/aparelhos (central, INTEGRATOR_HUB=1); lida e validada por `Homologacao`
+# (app/services/homologacao.rb). Regras, critério de cada status e passo a passo em docs/aparelhos-homologados.md.
+#
+# Uma linha por driver/integração e modelo:
+#   chave:  driver de Drivers::REGISTRY (menos `virtual`) ou `key` de um plugin de Integrations.plugins
+#   modelo: modelo ou família (texto livre)
+#   status: testado_em_casa | so_simulador | nao_testado   (na dúvida, o mais baixo)
+#   data:   AAAA-MM-DD do último teste (obrigatória fora de nao_testado; nunca no futuro)
+#   onde:   onde testou (obrigatório em testado_em_casa)
+#   obs:    o que funciona e o que não, curto
+# Chave sem linha aparece na tela como nao_testado, modelo "qualquer". Nunca comande aparelho real para homologar.
+
+aparelhos:
+  # --- Testado em casa (casa piloto; servidor Dell até 12/11/2026, depois o hdx-ma) ---
+  - chave: tuya_local
+    modelo: Tomadas, interruptores, lâmpadas e sensores Tuya (protocolo 3.3)
+    status: testado_em_casa
+    data: 2026-11-09
+    onde: casa piloto (Dell e hdx-ma)
+    obs: liga/desliga, cor e temperatura da lâmpada e leitura pela LAN; aparelho de conexão única recusa 2º cliente
+  - chave: tuya
+    modelo: Conta Smart Life (login por QR)
+    status: testado_em_casa
+    data: 2026-10-30
+    onde: casa piloto (Dell)
+    obs: login, varredura e adoção; conectar no MA não derrubou a integração do HA
+  - chave: tuya_cloud
+    modelo: Aparelhos da conta Smart Life (sensor do portão e afins)
+    status: testado_em_casa
+    data: 2026-11-10
+    onde: casa piloto (Dell)
+    obs: comando e tempo real pela nuvem; evento perdido na queda de internet (conferência a cada 10 min)
+  - chave: xiaomi_miot
+    modelo: xiaomi.vacuum.d109gl (X20 Max)
+    status: testado_em_casa
+    data: 2026-11-15
+    onde: casa piloto (hdx-ma)
+    obs: só leitura; limpar não testado
+  - chave: alexa
+    modelo: Echo (lista de Echo da conta)
+    status: testado_em_casa
+    data: 2026-11-24
+    onde: casa piloto (hdx-ma)
+    obs: conta e lista de Echo reais; anúncio e fala estão em só simulador
+  - chave: go2rtc
+    modelo: DVR da casa por RTSP (substream)
+    status: testado_em_casa
+    data: 2026-11-15
+    onde: casa piloto (hdx-ma)
+    obs: ao vivo e quadro; marca a confirmar (Hikvision no CLAUDE.md, MHDX 3216 em docs/cameras.md)
+
+  # --- Só simulador (spec com fake/WebMock ou aparelho de mentira, sem uso real registrado) ---
+  - chave: alexa
+    modelo: Echo (anúncio e fala)
+    status: so_simulador
+    data: 2026-12-06
+    obs: nenhuma Echo real foi comandada pelo MA; validação no piloto pendente
+  - chave: go2rtc
+    modelo: DVR Intelbras/Dahua (gravações e movimento)
+    status: so_simulador
+    data: 2026-12-06
+    obs: linha do tempo, reprodução e movimento (DvrEvents) só com DVR falso
+  - chave: tapo
+    modelo: Câmeras TP-Link Tapo
+    status: so_simulador
+    data: 2026-12-06
+    obs: ONVIF, falar e controles só com WebMock; nenhuma Tapo na casa
+  - chave: mqtt
+    modelo: Broker Mosquitto (tópicos genéricos)
+    status: so_simulador
+    data: 2026-12-06
+    obs: spec com broker falso; MQTT genérico sem uso registrado fora do zigbee2mqtt
+  - chave: zigbee2mqtt
+    modelo: Rede Zigbee pelo zigbee2mqtt
+    status: so_simulador
+    data: 2026-12-06
+    obs: spec com broker falso; há uso na casa com falhas corrigidas em 11/2026, falta conferir para subir
+  - chave: esphome
+    modelo: Placas ESPHome (API nativa com Noise)
+    status: so_simulador
+    data: 2026-12-06
+    obs: Noise conferido só contra o responder do spec
+  - chave: daikin
+    modelo: Ar-condicionado Daikin
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas
+  - chave: midea
+    modelo: Ar-condicionado Midea (V3)
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas; V2 e descoberta UDP fora
+  - chave: lg_thinq
+    modelo: LG ThinQ
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas
+  - chave: sunspec
+    modelo: Inversor solar SunSpec (Modbus TCP)
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas
+  - chave: growatt
+    modelo: Inversor Growatt (nuvem)
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas
+  - chave: dirigera
+    modelo: IKEA Dirigera
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas
+  - chave: sonos
+    modelo: Caixas Sonos
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas
+  - chave: govee
+    modelo: Luzes Govee (LAN)
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas
+  - chave: zwave_js
+    modelo: Z-Wave JS UI
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas; sem ouvinte de eventos
+  - chave: ble_proxy
+    modelo: Proxy Bluetooth ESPHome
+    status: so_simulador
+    data: 2026-12-06
+    obs: só respostas gravadas; BTHome cifrado e MiBeacon fora

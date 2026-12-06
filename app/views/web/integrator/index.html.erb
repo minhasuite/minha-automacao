@@ -21,6 +21,14 @@
   <% end %>
 <% end %>
 
+<section class="ss-card ss-card-pad mt-4 flex flex-wrap items-center justify-between gap-3" aria-labelledby="homolog-t">
+  <div class="min-w-0">
+    <h2 id="homolog-t" class="flex items-center gap-2"><%= icon("badge-check", "size-4") %><%= t("integrator.homolog.title") %></h2>
+    <p class="text-sm text-muted mt-1"><%= t("integrator.homolog.link_hint") %></p>
+  </div>
+  <%= render Ss::ButtonComponent.new(label: t("integrator.homolog.open"), href: integrator_devices_path, variant: :outline) %>
+</section>
+
 <section class="ss-card ss-card-pad mt-4" aria-labelledby="criar-inst-t">
   <h2 id="criar-inst-t"><%= t("integrator.new") %></h2>
   <p class="text-sm text-muted mt-1"><%= t("integrator.new_hint") %></p>

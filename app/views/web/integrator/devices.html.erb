@@ -1,0 +1,30 @@
+<%# Aparelhos homologados (issues#130): só leitura, a fonte é config/homologacao.yml (docs/aparelhos-homologados.md). -%>
+<% tones = { "testado_em_casa" => :success, "so_simulador" => :warn, "nao_testado" => :muted } %>
+<%= render "web/shared/header", title: t("integrator.homolog.title"), subtitle: t("integrator.homolog.subtitle"), back: integrator_path %>
+<%= render layout: "web/settings/frame", locals: { current: :integrator } do %>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <%= render Ss::SegmentedComponent.new(label: t("integrator.homolog.filter"), scroll: true, items: [
+        { label: t("integrator.homolog.all", n: @total), href: integrator_devices_path(q: @q.presence), current: @status.nil? },
+        *Homologacao::STATUSES.map { |s| { label: t("integrator.homolog.count.#{s}", n: @counts[s].to_i), href: integrator_devices_path(status: s, q: @q.presence), current: @status == s } }
+      ]) %>
+  <%= ss_form_with url: integrator_devices_path, method: :get, class: "flex gap-2", role: "search" do |f| %>
+    <%= hidden_field_tag :status, @status if @status %>
+    <%= f.ss_search_field :q, label: t("integrator.homolog.search"), hide_label: true, value: @q, id: "q", class: "w-56", placeholder: t("integrator.homolog.search_hint") %>
+    <%= render Ss::ButtonComponent.new(icon: icon("search", ""), type: :submit, variant: :ghost, aria: { label: t("integrator.homolog.search") }) %>
+  <% end %>
+</div>
+
+<% if @entries.empty? %>
+  <%= render Ss::EmptyStateComponent.new(variant: :busca, css: "ss-card", title: t("integrator.homolog.no_match"), text: t("integrator.homolog.no_match_hint"),
+        primary: { label: t("integrator.homolog.clear"), url: integrator_devices_path }) %>
+<% else %>
+  <%= render Ss::DataTableComponent.new(rows: @entries, id: "homologados", caption: t("integrator.homolog.title"), tools: false, max_height: "none") do |tb| %>
+    <% tb.column :name, t("integrator.homolog.integration") do |e| %><span class="font-semibold text-ink"><%= e.name %></span><% if e.name != e.key %><span class="block text-xs text-muted num"><%= e.key %></span><% end %><% end %>
+    <% tb.column :model, t("integrator.homolog.model") do |e| %><%= e.model == Homologacao::ANY_MODEL ? t("integrator.homolog.any_model") : e.model %><% end %>
+    <% tb.column :status, t("integrator.homolog.status") do |e| %><%= render Ss::BadgeComponent.new(label: t("integrator.homolog.statuses.#{e.status}"), tone: tones[e.status], dot: true) %><% end %>
+    <% tb.column :tested_on, t("integrator.homolog.tested_on") do |e| %><span class="num"><%= e.tested_on ? l(e.tested_on) : "—" %></span><% if e.where %><span class="block text-xs text-muted"><%= e.where %></span><% end %><% end %>
+    <% tb.column :note, t("integrator.homolog.note") do |e| %><%= e.note || "—" %><% end %>
+  <% end %>
+<% end %>
+<p class="text-sm text-muted mt-4"><%= t("integrator.homolog.source_hint") %></p>
+<% end %>

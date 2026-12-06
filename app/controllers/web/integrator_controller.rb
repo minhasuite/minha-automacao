@@ -13,6 +13,16 @@ module Web
       @installations = Installation.order(:name).to_a.sort_by { |i| [ ORDER.index(i.status) || 9, i.name ] }
     end
 
+    # Aparelhos homologados (issues#130): só leitura; a fonte é config/homologacao.yml (mudança por PR).
+    def devices
+      all = Homologacao.entries
+      @counts = all.group_by(&:status).transform_values(&:size)
+      @status = params[:status].presence_in(Homologacao::STATUSES)
+      @q = params[:q].to_s.strip
+      @entries = Homologacao.filter(all, status: @status, q: @q)
+      @total = all.size
+    end
+
     def show
       @samples = @installation.samples.where(at: 2.days.ago..).order(:at).to_a
     end

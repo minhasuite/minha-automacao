@@ -3,6 +3,10 @@
 As integrações mais instaladas do Home Assistant, como plugins do MA. Todas
 entram por `Integrations::PLUGINS`, sem mexer no núcleo.
 
+Integração existir no catálogo não quer dizer que foi testada com aparelho real: o que foi testado na casa
+piloto, o que só passou em simulador e o que nunca foi testado está em
+[aparelhos-homologados.md](aparelhos-homologados.md) (fonte: `config/homologacao.yml`).
+
 ## Como uma integração do catálogo é feita (`Integrations::SchemaPlugin`)
 
 ```ruby

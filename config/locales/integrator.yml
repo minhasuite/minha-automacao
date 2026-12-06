@@ -91,6 +91,33 @@ pt-BR:
       outage:
         'off': '%{name}: o servidor ficou desligado por %{duration}'
         network: '%{name}: o servidor ficou sem internet por %{duration}'
+    homolog:
+      title: Aparelhos homologados
+      subtitle: 'O que foi testado de verdade antes de vender: na casa piloto, só em simulador ou nunca.'
+      link_hint: Veja o que foi testado em casa, o que só passou em simulador e o que nunca foi testado, por integração e modelo.
+      open: Ver aparelhos homologados
+      filter: Situação do teste
+      all: Todos (%{n})
+      count:
+        testado_em_casa: Testado em casa (%{n})
+        so_simulador: Só simulador (%{n})
+        nao_testado: Não testado (%{n})
+      statuses:
+        testado_em_casa: Testado em casa
+        so_simulador: Só simulador
+        nao_testado: Não testado
+      search: Buscar integração
+      search_hint: Nome, chave ou modelo
+      integration: Integração
+      model: Modelo
+      any_model: qualquer
+      status: Situação
+      tested_on: Último teste
+      note: Observação
+      no_match: Nenhum aparelho com esse filtro
+      no_match_hint: Confira a busca ou volte para a lista inteira.
+      clear: Limpar filtro
+      source_hint: A lista vem do arquivo config/homologacao.yml do repositório; para mudar uma situação, abra um PR (passo a passo em docs/aparelhos-homologados.md).
     flash:
       saved: Instalação salva.
       removed: Instalação %{name} removida.
@@ -187,6 +214,33 @@ en:
       outage:
         'off': '%{name}: the server was off for %{duration}'
         network: '%{name}: the server had no internet for %{duration}'
+    homolog:
+      title: Certified devices
+      subtitle: 'What was really tested before you sell it: in the pilot home, only in a simulator, or never.'
+      link_hint: See what was tested at home, what only passed in a simulator and what was never tested, by integration and model.
+      open: See certified devices
+      filter: Test status
+      all: All (%{n})
+      count:
+        testado_em_casa: Tested at home (%{n})
+        so_simulador: Simulator only (%{n})
+        nao_testado: Not tested (%{n})
+      statuses:
+        testado_em_casa: Tested at home
+        so_simulador: Simulator only
+        nao_testado: Not tested
+      search: Search integration
+      search_hint: Name, key or model
+      integration: Integration
+      model: Model
+      any_model: any
+      status: Status
+      tested_on: Last test
+      note: Note
+      no_match: No device matches this filter
+      no_match_hint: Check the search or go back to the full list.
+      clear: Clear filter
+      source_hint: The list comes from the repository file config/homologacao.yml; to change a status, open a PR (steps in docs/aparelhos-homologados.md).
     flash:
       saved: Installation saved.
       removed: Installation %{name} removed.
@@ -283,6 +337,33 @@ es:
       outage:
         'off': '%{name}: el servidor estuvo apagado por %{duration}'
         network: '%{name}: el servidor estuvo sin internet por %{duration}'
+    homolog:
+      title: Dispositivos homologados
+      subtitle: 'Lo que se probó de verdad antes de vender: en la casa piloto, solo en simulador o nunca.'
+      link_hint: Vea lo que se probó en casa, lo que solo pasó en simulador y lo que nunca se probó, por integración y modelo.
+      open: Ver dispositivos homologados
+      filter: Estado de la prueba
+      all: Todos (%{n})
+      count:
+        testado_em_casa: Probado en casa (%{n})
+        so_simulador: Solo simulador (%{n})
+        nao_testado: No probado (%{n})
+      statuses:
+        testado_em_casa: Probado en casa
+        so_simulador: Solo simulador
+        nao_testado: No probado
+      search: Buscar integración
+      search_hint: Nombre, clave o modelo
+      integration: Integración
+      model: Modelo
+      any_model: cualquiera
+      status: Estado
+      tested_on: Última prueba
+      note: Observación
+      no_match: Ningún dispositivo con este filtro
+      no_match_hint: Revise la búsqueda o vuelva a la lista completa.
+      clear: Limpiar filtro
+      source_hint: La lista viene del archivo config/homologacao.yml del repositorio; para cambiar un estado, abra un PR (pasos en docs/aparelhos-homologados.md).
     flash:
       saved: Instalación guardada.
       removed: Instalación %{name} quitada.

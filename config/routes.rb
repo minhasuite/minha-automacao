@@ -426,6 +426,8 @@ Rails.application.routes.draw do
     # Central do integrador (Integrator, só INTEGRATOR_HUB=1): as instalações dos clientes.
     get "integrador", to: "integrator#index", as: :integrator
     post "integrador", to: "integrator#create"
+    # Aparelhos homologados (issues#130): antes do integrador/:id, senão o :id captura "aparelhos".
+    get "integrador/aparelhos", to: "integrator#devices", as: :integrator_devices
     get "integrador/:id", to: "integrator#show", as: :integrator_installation
     patch "integrador/:id", to: "integrator#update"
     delete "integrador/:id", to: "integrator#destroy"
