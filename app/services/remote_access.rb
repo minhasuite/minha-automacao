@@ -131,7 +131,7 @@ module RemoteAccess
   # "cloudflare". Só reaplica quando o token muda ou o container não está rodando (POST recria o container e
   # derrubaria o acesso a cada 5 min). Nunca passa por cima do túnel manual do compose nem do token colado pelo dono.
   class IntegratorTunnel < Provider
-    describe key: "central", icon: "server"
+    describe key: "central", icon: "desktop-computer"
     URL = %r{\Ahttps://[a-z0-9.-]+\z}
 
     def self.editable? = false
