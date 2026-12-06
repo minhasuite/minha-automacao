@@ -59,6 +59,7 @@ module Automations
 
       points = @site.points.includes(:device).order(:name).to_a.select { |p| Points::Query.exists?(p) }.first(MAX_POINTS)
       raise Error, err("no_points") if points.empty?
+      @points_by_id = points.index_by(&:id)
       raise Error.new(err("no_ai"), reason: :no_ai) unless account
 
       data = ask(points)
@@ -170,7 +171,7 @@ module Automations
     def label(node, kind)
       plugin = Dsl.spec(kind, node["type"])
       name = plugin ? plugin.label : node["type"].to_s.first(40).presence || "?"
-      point = @site.points.find_by(id: node["point"]) if node["point"].is_a?(String) && node["point"].match?(Automation::UUID)
+      point = @points_by_id[node["point"]] if node["point"].is_a?(String)
       point ? "#{name} (#{point.name})" : name
     end
   end
