@@ -88,7 +88,13 @@ module Health
   # SendPushJob (Reliability::Watchdog: a fila pode estar parada).
   def alert!(tenant, now: Time.current, only: nil, push_now: false)
     # Só roda as verificações que avisam (as só informativas, como o diagnóstico dos aparelhos, ficam para a tela).
-    run(tenant, only: only || checks.select(&:alerts?).map(&:key)).select { |r| r.check.alerts? }.flat_map do |r|
+    # Ligada à central com os avisos técnicos para o integrador (Integrator.technical_to_integrator?, issues#141): só a
+    # verificação "custom" (as da casa) continua avisando o dono; a tela Saúde mostra tudo do mesmo jeito.
+    keys = Array(only || checks.select(&:alerts?).map(&:key))
+    keys &= [ Checks::Custom.key ] if Integrator.technical_to_integrator?(now)
+    return [] if keys.empty?
+
+    run(tenant, only: keys).select { |r| r.check.alerts? }.flat_map do |r|
       r.items.select { |i| i.status == "error" && !i.ignored && !i.quiet }.filter_map do |i|
         ActsAsTenant.with_tenant(tenant) do
           n = Notifier.notify!(kind: "sistema", title: "#{r.check.label}: #{i.title}", body: i.detail, push: !push_now,

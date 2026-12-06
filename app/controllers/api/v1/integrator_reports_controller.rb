@@ -2,7 +2,8 @@ module Api
   module V1
     # Central do integrador: `POST /api/v1/integrador/resumo` com o resumo da instalação (Integrator::Report, JSON
     # até 64 KB) e `Authorization: Bearer <token da instalação>`, sem login. Grava, avalia os avisos na hora e
-    # responde a versão que a central libera (freio). 404 fora da central (sem INTEGRATOR_HUB=1) ou token errado.
+    # responde a versão que a central libera (freio: a menor entre a da onda e a da instalação, issues#141) e para
+    # quem vão os avisos técnicos (`technical_alerts`). 404 fora da central (sem INTEGRATOR_HUB=1) ou token errado.
     class IntegratorReportsController < ActionController::API
       MAX_BYTES = 65_536
 
@@ -18,7 +19,7 @@ module Api
           installation.receive!(payload)
           Integrator::Watch.evaluate!(installation)
         end
-        render json: { max_version: installation.max_version, status: installation.status }
+        render json: { max_version: installation.released_version, status: installation.status, technical_alerts: installation.technical_alerts }
       end
 
       private

@@ -22,7 +22,8 @@ module Integrator
           "queue_late" => queue_late
         },
         "backup" => {
-          "local_at" => system.last_backup&.iso8601, "offsite_at" => backup["uploaded_at"], "offsite_error" => backup["error"].present?,
+          "local_at" => system.last_backup&.iso8601, "offsite_configured" => Backups.configured?, # só o sim/não (LGPD)
+          "offsite_at" => backup["uploaded_at"], "offsite_error" => backup["error"].present?,
           "restored_at" => backup["restored_at"], "restore_ok" => (Backups.restore_ok?(now) if backup["restored_at"])
         },
         "health" => health(tenants),

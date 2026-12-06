@@ -112,6 +112,8 @@ module ServerVitals
   def outage(from, to) = { "from" => from.iso8601, "to" => to.iso8601, "seconds" => (to - from).to_i }
 
   def notify(kind, info)
+    return if Integrator.technical_to_integrator? # issues#141: vai só para o integrador (a central avisa)
+
     title, body = case kind
     when :off then [ I18n.t("server_vitals.off.title", duration: duration(info["seconds"])), I18n.t("server_vitals.off.body", **span(info)) ]
     when :network then [ I18n.t("server_vitals.network.title", duration: duration(info["seconds"])), I18n.t("server_vitals.network.body", **span(info)) ]

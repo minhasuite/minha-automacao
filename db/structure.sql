@@ -855,7 +855,9 @@ CREATE TABLE public.installations (
     alerts jsonb DEFAULT '{}'::jsonb NOT NULL,
     notes text,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    wave character varying DEFAULT 'all'::character varying NOT NULL,
+    technical_alerts_to_integrator boolean DEFAULT true NOT NULL
 );
 
 

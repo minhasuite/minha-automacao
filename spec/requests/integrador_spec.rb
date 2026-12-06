@@ -141,4 +141,148 @@ RSpec.describe "Integrador" do
       expect(response).to redirect_to("/")
     end
   end
+
+  describe "painel de frota e ondas (issues#141)" do
+    let(:payload) do
+      { "schema" => 1, "version" => { "tag" => "v0.9.3", "channel" => "stable" }, "server" => { "temp" => 50, "online" => true, "queue_late" => 0 },
+        "backup" => { "offsite_configured" => true, "offsite_at" => 1.hour.ago.iso8601 }, "health" => {}, "house" => {} }
+    end
+
+    before { ENV["INTEGRATOR_HUB"] = "1" }
+
+    def report(token, body = payload) = post("/api/v1/integrador/resumo", params: body, as: :json, headers: { "Authorization" => "Bearer #{token}" })
+    def install(name, **attrs) = within(tenant) { Installation.create_with_token!(name: name, **attrs) }
+
+    it "responde a versão da onda, a mais restrita entre onda e instalação, e para quem vão os avisos técnicos" do
+      inst, token = install("Casa do João")
+      report(token)
+      expect(response.parsed_body).to include("max_version" => nil, "technical_alerts" => "integrator")
+
+      within(tenant) { Integrator::Waves.set!(tenant, "all", "v0.9.5") }
+      report(token)
+      expect(response.parsed_body["max_version"]).to eq("v0.9.5")
+
+      within(tenant) { inst.update!(max_version: "v0.9.4") }
+      report(token)
+      expect(response.parsed_body["max_version"]).to eq("v0.9.4") # a instalação é mais restrita
+
+      within(tenant) { inst.update!(max_version: "v0.9.9", wave: "pilot", technical_alerts_to_integrator: false) }
+      report(token)
+      expect(response.parsed_body).to include("max_version" => "v0.9.9", "technical_alerts" => "owner") # Piloto sem versão: só o freio
+
+      within(tenant) { Integrator::Waves.set!(tenant, "pilot", "v0.9.6") }
+      report(token)
+      expect(response.parsed_body["max_version"]).to eq("v0.9.6") # a onda é mais restrita
+    end
+
+    it "o topo conta por situação e por versão, filtra por ?status= e mostra a coluna do backup fora de casa" do
+      _a, ta = install("Casa A")
+      _b, tb = install("Casa B")
+      install("Casa C")
+      report(ta)
+      report(tb, payload.deep_merge("version" => { "tag" => "v0.9.4" }, "backup" => { "offsite_configured" => false }))
+      sign_in
+      get "/integrador"
+      expect(response.body).to include("Todas (3)", "Com erro (1)", "Ok (1)", "Aguardando (1)", "v0.9.4 · 1", "v0.9.3 · 1", "— · 1",
+                                       "Backup fora de casa", "não configurado")
+
+      get "/integrador", params: { status: "error" }
+      expect(response.body).to include("Casa B")
+      expect(response.body).not_to include("Casa A", "Casa C")
+
+      get "/integrador", params: { status: "offline" }
+      expect(response.body).to include("Nenhuma instalação nessa situação", "Limpar filtro")
+
+      get "/integrador", params: { status: "qualquer" }
+      expect(response.body).to include("Casa A", "Casa B", "Casa C")
+    end
+
+    it "libera a versão por onda (com AuditEvent), recusa formato errado e pede confirmação no Todos fora do Piloto" do
+      inst, token = install("Piloto", wave: "pilot")
+      report(token)
+      sign_in
+      patch "/integrador/ondas/pilot", params: { wave_release: { version: "v0.9.3" } }
+      expect(response).to redirect_to("/integrador")
+      expect(Integrator::Waves.version(tenant.reload, "pilot")).to eq("v0.9.3")
+      expect(AuditEvent.where(action: "integrador.onda_versao").last.details).to include("wave" => "pilot", "to" => "v0.9.3")
+
+      patch "/integrador/ondas/all", params: { wave_release: { version: "qualquer" } }
+      expect(flash[:alert]).to be_present
+      expect(Integrator::Waves.version(tenant.reload, "all")).to be_nil
+
+      get "/integrador"
+      expect(response.body).to include('data-controller="wave-confirm ss-validate"', "[&quot;v0.9.3&quot;]", "1 de 1 instalações já estão na v0.9.3")
+
+      patch "/integrador/#{inst.id}", params: { installation: { name: "Piloto", wave: "all", technical_alerts_to_integrator: "0" } }
+      expect(inst.reload).to have_attributes(wave: "all", technical_alerts_to_integrator: false)
+      expect(AuditEvent.where(action: "integrador.instalacao").last.details).to include("wave" => { "from" => "pilot", "to" => "all" })
+      patch "/integrador/#{inst.id}", params: { installation: { name: "Piloto", wave: "beta" } }
+      expect(inst.reload.wave).to eq("all")
+      get "/integrador/#{inst.id}"
+      expect(response.body).to include("Onda de atualização", "Avisos técnicos só para o integrador", "Backup fora de casa")
+    end
+
+    it "quem não é dono da instalação recebe 404" do
+      inst, = install("Casa do João")
+      other = create(:user, email: "outro.integ@ex.com")
+      sign_in(other)
+      get "/integrador/#{inst.id}"
+      expect(response).to have_http_status(:not_found)
+      patch "/integrador/#{inst.id}", params: { installation: { wave: "pilot" } }
+      expect(response).to have_http_status(:not_found)
+      expect(inst.reload.wave).to eq("all")
+    end
+  end
+
+  describe "cliente: avisos técnicos só para o integrador (issues#141)" do
+    before do
+      tenant # a empresa que recebe os avisos
+      ENV["INTEGRATOR_URL"] = "https://central.exemplo.com"
+      ENV["INTEGRATOR_TOKEN"] = "ma_inst_abc"
+    end
+
+    def central(alerts) = stub_request(:post, "https://central.exemplo.com/api/v1/integrador/resumo").to_return(status: 200, body: { technical_alerts: alerts }.to_json)
+
+    def update_result!
+      allow(Updates).to receive_messages(status: { "state" => "done", "at" => Time.current.iso8601, "to" => "ghcr.io/x:v0.9.4" }, settings: {})
+      allow(Updates).to receive(:save_settings!)
+      Updates::Auto.notify_result!
+    end
+
+    it "silenciado: Saúde (menos a custom), servidor e atualização não avisam o dono; bateria continua" do
+      central("integrator")
+      IntegratorReportJob.perform_now
+      expect(Integrator.technical_to_integrator?).to be(true)
+      allow(Health).to receive(:run).and_return([])
+      Health.alert!(tenant)
+      expect(Health).to have_received(:run).with(tenant, only: [ "custom" ])
+      ServerVitals.notify(:hot, { "temp" => 95 })
+      update_result!
+      expect(titles).to be_empty
+      expect(Diagnostics).to receive(:notify!).with(tenant)
+      HealthCheckJob.perform_now
+    end
+
+    it "central sumida há mais de 1 hora: tudo volta ao dono" do
+      central("integrator")
+      IntegratorReportJob.perform_now
+      travel(61.minutes) do
+        expect(Integrator.technical_to_integrator?).to be(false)
+        ServerVitals.notify(:hot, { "temp" => 95 })
+        update_result!
+        expect(titles.size).to eq(2)
+      end
+    end
+
+    it "owner ou sem central: como sempre" do
+      central("owner")
+      IntegratorReportJob.perform_now
+      expect(Integrator.technical_to_integrator?).to be(false)
+      ServerVitals.notify(:hot, { "temp" => 95 })
+      expect(titles.size).to eq(1)
+      ENV.delete("INTEGRATOR_URL")
+      Integrator.save_state!("technical_alerts" => "integrator", "sent_at" => Time.current.iso8601)
+      expect(Integrator.technical_to_integrator?).to be(false)
+    end
+  end
 end

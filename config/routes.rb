@@ -430,6 +430,8 @@ Rails.application.routes.draw do
     post "integrador", to: "integrator#create"
     # Aparelhos homologados (issues#130): antes do integrador/:id, senão o :id captura "aparelhos".
     get "integrador/aparelhos", to: "integrator#devices", as: :integrator_devices
+    # Versão liberada por onda (issues#141): também antes do integrador/:id.
+    patch "integrador/ondas/:wave", to: "integrator#wave", as: :integrator_wave, constraints: { wave: /pilot|all/ }
     get "integrador/:id", to: "integrator#show", as: :integrator_installation
     patch "integrador/:id", to: "integrator#update"
     delete "integrador/:id", to: "integrator#destroy"
