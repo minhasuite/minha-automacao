@@ -9,14 +9,14 @@
   <% end %>
   <%= render "web/notifications/tabs", current: :monthly %>
   <nav class="mb-4 flex items-center justify-between gap-2" aria-label="<%= t("notifications.monthly.months") %>">
-    <%= render Ss::ButtonComponent.new(label: t("notifications.monthly.previous"), icon: icon("chevron-left", ""), variant: :ghost, size: :sm,
+    <%= render Ss::ButtonComponent.new(label: t("notifications.monthly.previous"), icon: icon("chevron-left", ""), variant: :ghost, size: :sm, css: "shrink-0",
                                        href: monthly_notifications_path(mes: @month.prev_month.strftime("%Y-%m"))) %>
-    <p class="font-semibold text-center"><%= @month_name.upcase_first %><% if @current %> <span class="ss-badge ss-badge-warn"><%= t("notifications.monthly.partial") %></span><% end %></p>
+    <p class="min-w-0 font-semibold text-center"><%= @month_name.upcase_first %><% if @current %> <span class="ss-badge ss-badge-warn"><%= t("notifications.monthly.partial") %></span><% end %></p>
     <% if @current %>
-      <%= render Ss::ButtonComponent.new(label: t("notifications.monthly.next"), trailing_icon: icon("chevron-right", ""), variant: :ghost, size: :sm,
+      <%= render Ss::ButtonComponent.new(label: t("notifications.monthly.next"), trailing_icon: icon("chevron-right", ""), variant: :ghost, size: :sm, css: "shrink-0",
                                          disabled: true, aria: { disabled: "true" }) %>
     <% else %>
-      <%= render Ss::ButtonComponent.new(label: t("notifications.monthly.next"), trailing_icon: icon("chevron-right", ""), variant: :ghost, size: :sm,
+      <%= render Ss::ButtonComponent.new(label: t("notifications.monthly.next"), trailing_icon: icon("chevron-right", ""), variant: :ghost, size: :sm, css: "shrink-0",
                                          href: monthly_notifications_path(mes: @month.next_month.strftime("%Y-%m"))) %>
     <% end %>
   </nav>
