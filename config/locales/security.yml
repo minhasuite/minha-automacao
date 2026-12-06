@@ -67,6 +67,35 @@ pt-BR:
       title: "Código das duas etapas travado"
       body_self: "Muitos códigos errados na sua conta: o código fica recusado por 15 minutos. Se não foi você, alguém tem a sua senha: troque-a."
       body_owner: "Muitos códigos errados na conta de %{name}: o código fica recusado por 15 minutos. Se não foi a pessoa, peça para ela trocar a senha."
+    watch:
+      via:
+        web: "na web"
+        app: "no app"
+      methods:
+        password: "com senha"
+        google: "com o Google"
+        passkey: "com passkey"
+        bridge: "pelo link do app"
+        signup: "ao criar a conta"
+        invite: "pelo convite"
+        onboarding: "na primeira configuração"
+      new_login:
+        title: "Entrada de um aparelho novo"
+        body: "%{name} entrou %{via} %{method} de um aparelho ou rede nunca vistos: %{device}, IP %{ip}, em %{at}. Se não foi a pessoa, desative a conta em Pessoas."
+        body_self: "Sua conta entrou %{via} %{method} de um aparelho ou rede nunca vistos: %{device}, IP %{ip}, em %{at}. Se não foi você, troque a senha."
+      failed_logins:
+        title: "Muitas tentativas de entrar"
+        body: "%{n} tentativas erradas de entrar na conta de %{name} em %{min} minutos (%{via}, último IP %{ip}). Se não foi a pessoa, peça para ela trocar a senha."
+        body_self: "%{n} tentativas erradas de entrar na sua conta em %{min} minutos (%{via}, último IP %{ip}). Se não foi você, troque a senha."
+        body_ip: "%{n} tentativas erradas de entrar em %{min} minutos vindas do IP %{ip} (%{via})."
+      api_key:
+        title: "Chave de integração fora do padrão"
+        body_network: "A chave \"%{name}\" foi usada de uma rede nova (IP %{ip}). Se não reconhece, revogue a chave em Configurações → Chaves."
+        body_idle: "A chave \"%{name}\" voltou a ser usada depois de %{days} dias parada (IP %{ip}). Se não reconhece, revogue a chave em Configurações → Chaves."
+      command_burst:
+        title: "Muitos comandos em pontos críticos"
+        body: "%{who} mandou %{n} comandos em pontos críticos em %{s} segundos. Confira no Diário."
+        key: "A chave \"%{name}\""
 en:
   security:
     nav: "Security"
@@ -136,6 +165,35 @@ en:
       title: "Two-step code locked"
       body_self: "Too many wrong codes on your account: the code is refused for 15 minutes. If it was not you, someone has your password: change it."
       body_owner: "Too many wrong codes on %{name}'s account: the code is refused for 15 minutes. If it was not them, ask them to change the password."
+    watch:
+      via:
+        web: "on the web"
+        app: "in the app"
+      methods:
+        password: "with a password"
+        google: "with Google"
+        passkey: "with a passkey"
+        bridge: "through the app link"
+        signup: "when creating the account"
+        invite: "through an invite"
+        onboarding: "in the first setup"
+      new_login:
+        title: "Sign-in from a new device"
+        body: "%{name} signed in %{via} %{method} from a device or network never seen before: %{device}, IP %{ip}, at %{at}. If it was not them, disable the account in People."
+        body_self: "Your account signed in %{via} %{method} from a device or network never seen before: %{device}, IP %{ip}, at %{at}. If it was not you, change your password."
+      failed_logins:
+        title: "Too many sign-in attempts"
+        body: "%{n} wrong attempts to sign in to %{name}'s account in %{min} minutes (%{via}, last IP %{ip}). If it was not them, ask them to change the password."
+        body_self: "%{n} wrong attempts to sign in to your account in %{min} minutes (%{via}, last IP %{ip}). If it was not you, change your password."
+        body_ip: "%{n} wrong sign-in attempts in %{min} minutes from IP %{ip} (%{via})."
+      api_key:
+        title: "Integration key used unusually"
+        body_network: "The key \"%{name}\" was used from a new network (IP %{ip}). If you do not recognize it, revoke the key in Settings → Keys."
+        body_idle: "The key \"%{name}\" was used again after %{days} idle days (IP %{ip}). If you do not recognize it, revoke the key in Settings → Keys."
+      command_burst:
+        title: "Many commands on critical points"
+        body: "%{who} sent %{n} commands to critical points in %{s} seconds. Check the Logbook."
+        key: "The key \"%{name}\""
 es:
   security:
     nav: "Seguridad"
@@ -205,3 +263,32 @@ es:
       title: "Código de dos pasos bloqueado"
       body_self: "Demasiados códigos erróneos en su cuenta: el código queda rechazado por 15 minutos. Si no fue usted, alguien tiene su contraseña: cámbiela."
       body_owner: "Demasiados códigos erróneos en la cuenta de %{name}: el código queda rechazado por 15 minutos. Si no fue esa persona, pídale que cambie la contraseña."
+    watch:
+      via:
+        web: "en la web"
+        app: "en la app"
+      methods:
+        password: "con contraseña"
+        google: "con Google"
+        passkey: "con llave de acceso"
+        bridge: "por el enlace de la app"
+        signup: "al crear la cuenta"
+        invite: "por la invitación"
+        onboarding: "en la primera configuración"
+      new_login:
+        title: "Ingreso desde un dispositivo nuevo"
+        body: "%{name} ingresó %{via} %{method} desde un dispositivo o red nunca vistos: %{device}, IP %{ip}, el %{at}. Si no fue esa persona, desactive la cuenta en Personas."
+        body_self: "Su cuenta ingresó %{via} %{method} desde un dispositivo o red nunca vistos: %{device}, IP %{ip}, el %{at}. Si no fue usted, cambie la contraseña."
+      failed_logins:
+        title: "Demasiados intentos de ingreso"
+        body: "%{n} intentos erróneos de ingresar a la cuenta de %{name} en %{min} minutos (%{via}, último IP %{ip}). Si no fue esa persona, pídale que cambie la contraseña."
+        body_self: "%{n} intentos erróneos de ingresar a su cuenta en %{min} minutos (%{via}, último IP %{ip}). Si no fue usted, cambie la contraseña."
+        body_ip: "%{n} intentos erróneos de ingreso en %{min} minutos desde el IP %{ip} (%{via})."
+      api_key:
+        title: "Clave de integración fuera de lo habitual"
+        body_network: "La clave \"%{name}\" se usó desde una red nueva (IP %{ip}). Si no la reconoce, revoque la clave en Configuración → Claves."
+        body_idle: "La clave \"%{name}\" volvió a usarse después de %{days} días sin uso (IP %{ip}). Si no la reconoce, revoque la clave en Configuración → Claves."
+      command_burst:
+        title: "Muchos comandos en puntos críticos"
+        body: "%{who} envió %{n} comandos a puntos críticos en %{s} segundos. Revíselo en el Diario."
+        key: "La clave \"%{name}\""

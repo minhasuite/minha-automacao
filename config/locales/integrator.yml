@@ -58,6 +58,7 @@ pt-BR:
     devices_value: '%{n} aparelhos · %{off} pontos sem sinal'
     failures: Falhas em 24 h
     failures_value: '%{commands} de %{total} comandos · automações com falha: %{runs}'
+    security_24h: Alertas de segurança em 24 h
     charts: Últimos 2 dias
     settings: Ajustes
     max_version: Versão máxima liberada (freio)
@@ -123,6 +124,7 @@ pt-BR:
       offsite_error: Backup fora de casa falhando
       version_behind: Versão atrasada
       channel: Canal fora do grupo
+      security: Alertas de segurança
     alerts:
       offline: sem sinal desde %{since}
       hot: servidor a %{temp} °C
@@ -137,6 +139,9 @@ pt-BR:
       backup_never: nenhuma cópia fora de casa até agora
       version_behind: na versão %{version} há mais de 7 dias; a liberada é %{target}
       channel: '%{group} no canal %{channel}; o do grupo é %{expected}'
+      security:
+        one: '1 alerta de segurança nas últimas 24 h'
+        other: '%{count} alertas de segurança nas últimas 24 h'
     checks:
       integrations: Integrações
       devices: Aparelhos
@@ -289,6 +294,7 @@ en:
     devices_value: '%{n} devices · %{off} points offline'
     failures: Failures in 24 h
     failures_value: '%{commands} of %{total} commands · failed automations: %{runs}'
+    security_24h: Security alerts in 24 h
     charts: Last 2 days
     settings: Settings
     max_version: Highest released version (brake)
@@ -354,6 +360,7 @@ en:
       offsite_error: Off-site backup failing
       version_behind: Version behind
       channel: Channel off its group
+      security: Security alerts
     alerts:
       offline: no signal since %{since}
       hot: server at %{temp} °C
@@ -368,6 +375,9 @@ en:
       backup_never: no off-site copy so far
       version_behind: on %{version} for more than 7 days; the released one is %{target}
       channel: '%{group} on the %{channel} channel; the group''s is %{expected}'
+      security:
+        one: '1 security alert in the last 24 h'
+        other: '%{count} security alerts in the last 24 h'
     checks:
       integrations: Integrations
       devices: Devices
@@ -520,6 +530,7 @@ es:
     devices_value: '%{n} aparatos · %{off} puntos sin señal'
     failures: Fallos en 24 h
     failures_value: '%{commands} de %{total} comandos · automatizaciones con fallo: %{runs}'
+    security_24h: Alertas de seguridad en 24 h
     charts: Últimos 2 días
     settings: Ajustes
     max_version: Versión máxima liberada (freno)
@@ -585,6 +596,7 @@ es:
       offsite_error: Copia fuera de casa fallando
       version_behind: Versión atrasada
       channel: Canal fuera del grupo
+      security: Alertas de seguridad
     alerts:
       offline: sin señal desde %{since}
       hot: servidor a %{temp} °C
@@ -599,6 +611,9 @@ es:
       backup_never: ninguna copia fuera de casa hasta ahora
       version_behind: en la versión %{version} hace más de 7 días; la liberada es %{target}
       channel: '%{group} en el canal %{channel}; el del grupo es %{expected}'
+      security:
+        one: '1 alerta de seguridad en las últimas 24 h'
+        other: '%{count} alertas de seguridad en las últimas 24 h'
     checks:
       integrations: Integraciones
       devices: Aparatos

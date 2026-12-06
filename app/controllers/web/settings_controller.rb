@@ -92,7 +92,7 @@ module Web
       current_user.update!(attrs)
       if attrs[:password]
         current_user.revoke_app_tokens!
-        sign_in!(current_user)
+        sign_in!(current_user, watch: false) # já estava dentro: não é entrada nova
       end
       redirect_to settings_account_path, notice: t("flash.account_saved")
     end

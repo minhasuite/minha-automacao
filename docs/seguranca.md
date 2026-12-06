@@ -289,3 +289,51 @@ ponte do app, token do app depois do Sair, chave inválida e cadastro fechado): 
 - **App:** nada muda no contrato. O código do 2FA travado responde 429 com o mesmo corpo do limite por IP.
 - **Proxy na frente do MA fora da rede do Docker** (outra faixa de rede, um balanceador): a faixa dele entra em
   `TRUSTED_PROXIES`, senão os pedidos saem todos com o IP do proxy e travam juntos no limite.
+
+## Avisos de acesso incomum (issues#147)
+
+O `SecurityWatch` avisa dono e administradores (e, no login, a própria pessoa) quando o acesso foge do
+padrão. **Só avisa**: nunca barra, atrasa nem muda a resposta de login, requisição ou comando, e erro dentro
+dele é logado (`[security]`) e engolido. Cada alerta vira:
+
+- um aviso pelo `Notifier` (in-app + push), `kind: "sistema"`, `data["tag"] = "seguranca:<regra>"` e um link
+  útil, sem prioridade crítica (não fura silêncio);
+- um `AuditEvent` `security.<regra>` com o meio, o IP, a família do aparelho ou o nome da chave (nunca token
+  nem senha). O Diário mostra na fonte **Segurança** (todos os locais da instalação, só dono e administradores;
+  a IA não lê esta fonte) e o resumo do integrador leva só a contagem das últimas 24 h (`security_24h`).
+
+| Regra | Quando avisa | Padrão | Quem recebe |
+|---|---|---|---|
+| `security.new_login` | Entrada (web: senha, Google, passkey, código das duas etapas, ponte do app, cadastro, convite, primeira configuração; API: login, Google, passkey, cadastro) de rede + aparelho nunca vistos para a pessoa | a primeira entrada só aprende | a pessoa + dono e administradores (quem já é administrador recebe só um) |
+| `security.failed_logins` | Senha ou código errado (web e API) pelo mesmo e-mail ou pelo mesmo IP | 5 em 15 min, um aviso por janela | conta existente: a pessoa + dono e administradores; só o IP: dono e administradores, **só** em servidor com uma instalação (na demonstração, só o log) |
+| `security.api_key` | Chave de integração usada de rede nova, ou de novo depois de muito tempo parada | 30 dias; o primeiro uso só aprende | dono e administradores |
+| `security.command_burst` | Comandos em pontos de risco crítico pelo mesmo autor (a pessoa, ou a chave quando veio por `X-Api-Key`); automação não conta | 5 em 2 min, um aviso por janela | dono e administradores |
+
+**Ajustes** (sem tela, por enquanto): `tenants.settings["security"]` com qualquer destes inteiros positivos,
+o resto fica no padrão: `failed_logins_limit`, `failed_logins_window_min`, `api_key_idle_days`,
+`command_burst_limit`, `command_burst_window_s`.
+
+**O que é guardado.** Só digests HMAC (com o `secret_key_base`) das marcas conhecidas: na pessoa
+(`users.security_marks`), rede + família do aparelho; na chave (`service_api_keys.security_networks`), a rede.
+As 20 mais recentes de cada uma. Rede = prefixo `/24` no IPv4 e `/64` no IPv6; família = navegador + sistema
+pelo User-Agent na web (sem versão: atualizar o navegador não avisa) ou o `device_name` que o app manda. As
+contas e chaves que já existiam no dia da atualização começam sem marca e só aprendem. Os contadores (falhas e
+rajada) ficam no `Rails.cache` e se perdem num reinício (aceito para janelas curtas). Refresh do token do app e
+o cookie lembrado (`ma_remember`) não são entrada nova; trocar a própria senha na web também não.
+
+**IP de quem está do outro lado.** É o `request.remote_ip`, que só segue o `X-Forwarded-For` quando a conexão
+vem de um proxy de `TRUSTED_PROXIES` (ver "IP real", parte 4: padrão loopback + `172.16.0.0/12`, a rede do
+Docker por onde chegam o cloudflared da casa e o Caddy da demonstração). Pela LAN (`10/8`, `192.168/16`) o IP é
+o da conexão e o cabeçalho é descartado.
+
+**Limites conhecidos.**
+
+- Quem já está **dentro da rede do Docker** (um aplicativo instalado em Configurações → Aplicativos, ou um
+  pedido do próprio servidor pela porta publicada quando o Docker usa o `docker-proxy`, como no IPv6) chega por
+  `172.16.0.0/12` e pode dizer o IP que quiser. Não dá para separar pela origem sem tirar o cloudflared da mesma
+  faixa; aceito, porque é código que roda no próprio servidor.
+- Rede móvel troca muito de prefixo: o mesmo celular no 4G pode avisar mais de uma vez nos primeiros dias, até
+  as redes de costume entrarem na lista. O ajuste é pela janela, não pela regra.
+- Sem geolocalização (cidade/país): o aviso traz o IP para a pessoa decidir se foi ela.
+- Trocar o `secret_key_base` zera o reconhecimento (as marcas viram desconhecidas) e cada pessoa recebe um aviso
+  na próxima entrada.

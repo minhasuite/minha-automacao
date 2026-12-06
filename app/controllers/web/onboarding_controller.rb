@@ -24,7 +24,7 @@ module Web
         return render(:show, status: :unprocessable_content)
       end
 
-      sign_in!(@ctx.user) if user_before.nil? && @ctx.user
+      sign_in!(@ctx.user, method: "onboarding") if user_before.nil? && @ctx.user
       set_current_tenant(@ctx.tenant)
       return stay if result == :stay
 

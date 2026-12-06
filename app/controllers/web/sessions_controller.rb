@@ -18,6 +18,7 @@ module Web
         finish_login(user)
       else
         BCrypt::Password.create("timing") unless user&.password_digest.present? # iguala o tempo (não revela a conta)
+        SecurityWatch.failed_login!(email: params[:email], ip: request.remote_ip, via: "web")
         flash.now[:alert] = t("flash.bad_login")
         render :new, status: :unprocessable_content
       end
@@ -33,7 +34,7 @@ module Web
       user = User.from_google!(params[:credential], invite: Invite.find_valid(params[:invite]))
       return redirect_to(login_path, alert: t("flash.google_disabled")) if user.disabled?
 
-      finish_login(user)
+      finish_login(user, method: "google")
     rescue GoogleLogin::Error
       redirect_to login_path, alert: t("flash.google_failed")
     rescue Signup::Closed
@@ -53,6 +54,7 @@ module Web
       return mfa_locked! if Mfa::Attempts.locked?(user)
 
       unless Mfa.verify(user, params[:code])
+        SecurityWatch.failed_login!(email: user.email, ip: request.remote_ip, via: "web")
         return mfa_locked! if Mfa::Attempts.failed!(user)
 
         flash.now[:alert] = t("security.totp.bad_code")
@@ -60,7 +62,7 @@ module Web
       end
 
       to = session[:mfa]["to"]
-      sign_in!(user)
+      sign_in!(user, method: session[:mfa]["m"].presence || "password")
       redirect_to to || root_path
     end
 
@@ -77,7 +79,7 @@ module Web
       key = Passkeys.authenticate!(params, challenge: challenge, origin: request.base_url, rp_id: request.host)
       return render(json: { error: t("flash.google_disabled") }, status: :forbidden) if key.user.disabled?
 
-      sign_in!(key.user)
+      sign_in!(key.user, method: "passkey")
       render json: { redirect: safe_return_to || root_path }
     rescue Passkeys::Error
       render json: { error: t("security.passkeys.failed") }, status: :unauthorized
@@ -93,7 +95,7 @@ module Web
       user = User.find_by(id: data["u"])
       return redirect_to(login_path, alert: t("appweb.bridge_expired")) if user.nil? || user.disabled?
 
-      sign_in!(user)
+      sign_in!(user, method: "bridge")
       redirect_to bridge_target(data["to"].to_s, user), allow_other_host: true
     end
 
@@ -105,7 +107,7 @@ module Web
         tenant = Tenant.create!(name: t("onboarding.account.tenant_name", name: params[:name].to_s.split.first || "-"))
         user = User.create!(tenant: tenant, name: params[:name], email: params[:email], password: params[:password].to_s)
       end
-      sign_in!(user)
+      sign_in!(user, method: "signup")
       redirect_to root_path, notice: t("flash.welcome")
     rescue ActiveRecord::RecordInvalid => e
       flash.now[:alert] = e.record.errors.full_messages.to_sentence
@@ -119,15 +121,15 @@ module Web
 
     private
 
-    def finish_login(user)
+    def finish_login(user, method: "password")
       unless Mfa.required?(user)
-        sign_in!(user)
+        sign_in!(user, method: method)
         return redirect_to(safe_return_to || root_path)
       end
 
       reset_session
       forget!
-      session[:mfa] = { "id" => user.id, "at" => Time.current.to_i, "to" => safe_return_to }
+      session[:mfa] = { "id" => user.id, "at" => Time.current.to_i, "to" => safe_return_to, "m" => method }
       redirect_to login_mfa_path
     end
 

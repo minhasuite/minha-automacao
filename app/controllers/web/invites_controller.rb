@@ -13,7 +13,7 @@ module Web
 
     def accept
       user = @invite.accept!(name: params[:name], email: params[:email], password: params[:password])
-      sign_in!(user)
+      sign_in!(user, method: "invite")
       redirect_to root_path, notice: t("flash.welcome")
     rescue ActiveRecord::RecordInvalid => e
       flash.now[:alert] = e.record.errors.full_messages.to_sentence

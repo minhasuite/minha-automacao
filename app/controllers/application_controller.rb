@@ -106,10 +106,13 @@ class ApplicationController < ActionController::Base
     cookies.delete(REMEMBER)
   end
 
-  def sign_in!(user)
+  # Toda entrada na web passa aqui. `method`: como entrou (SecurityWatch::login!: aparelho ou rede novos avisam);
+  # `watch: false` só para quem já estava dentro (trocar a senha refaz a sessão e não é entrada nova).
+  def sign_in!(user, method: "password", watch: true)
     start_web_session!(user)
     Current.user = user
     AuditEvent.login!(user, "web")
+    SecurityWatch.login!(user, ip: request.remote_ip, user_agent: request.user_agent, via: "web", method: method) if watch
   end
 
   # Sessão nova deste navegador (sessão em cookie refeita contra fixação + registro no servidor + lembrado).

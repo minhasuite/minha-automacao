@@ -62,7 +62,9 @@ module Integrator
           "commands_24h" => Command.where(tenant_id: ids).where(created_at: since..).count,
           "commands_failed_24h" => Command.where(tenant_id: ids, status: "failed").where(created_at: since..).count,
           "runs_failed_24h" => AutomationRun.where(tenant_id: ids, status: "failed", dry_run: false).where(created_at: since..).count,
-          "ai_errors_24h" => AiCall.where(tenant_id: ids, status: "error").where(created_at: since..).count }.merge(cameras(ids))
+          "ai_errors_24h" => AiCall.where(tenant_id: ids, status: "error").where(created_at: since..).count,
+          # issues#147: só a contagem dos alertas do vigia (SecurityWatch), sem IP, nome nem detalhe (LGPD).
+          "security_24h" => AuditEvent.where(tenant_id: ids).where("action LIKE 'security.%'").where(created_at: since..).count }.merge(cameras(ids))
       end
     end
 

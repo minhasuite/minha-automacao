@@ -231,6 +231,12 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   quando o `REMOTE_ADDR` não é confiável (o Rails aceitaria), e o Rack::Attack conta pelo `remote_ip`
   do ActionDispatch, nunca pelo `req.ip` do Rack. Proxy novo na frente (outro Docker, outra rede) =
   pôr a faixa dele na variável, senão todos os pedidos saem com o IP do proxy e travam juntos.
+- **Avisos de acesso incomum** (issues#147, `SecurityWatch`): entrada de rede + aparelho novos (`sign_in!` na web e
+  `AuthController#issue` na API; a primeira só aprende), falhas de login repetidas, chave de integração de rede nova
+  ou parada há 30 dias e rajada de comandos críticos viram aviso (`Notifier`, tag `seguranca:<regra>`) + AuditEvent
+  `security.<regra>` (Diário, fonte "Segurança"; `security_24h` no resumo do integrador). **Só avisa**, nunca barra;
+  erro no vigia é engolido. Entrada nova = `sign_in!(user, method:)`; refaz sessão de quem já estava dentro com
+  `watch: false`. Regras, limites (`tenants.settings["security"]`) e limites conhecidos em `docs/seguranca.md`.
 - **Código do 2FA travado por pessoa** (issues#159, `Mfa::Attempts`): além do limite por IP, 10
   códigos errados (TOTP ou recuperação) em 15 min, de qualquer IP, recusam o código por 15 min (web
   `POST /entrar/codigo` e API `auth/login` com `otp`). Trava **só** o passo do código: senha e

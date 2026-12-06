@@ -1302,7 +1302,8 @@ CREATE TABLE public.service_api_keys (
     revoked_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    site_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL
+    site_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL,
+    security_networks jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 
@@ -1999,7 +2000,8 @@ CREATE TABLE public.users (
     otp_secret text,
     otp_enabled_at timestamp(6) without time zone,
     otp_last_step bigint,
-    otp_recovery jsonb DEFAULT '[]'::jsonb NOT NULL
+    otp_recovery jsonb DEFAULT '[]'::jsonb NOT NULL,
+    security_marks jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 
@@ -5892,6 +5894,7 @@ ALTER TABLE ONLY public.support_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207100000'),
 ('20261206210000'),
 ('20261206200000'),
 ('20261206190000'),
