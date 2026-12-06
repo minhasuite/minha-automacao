@@ -80,6 +80,23 @@ RSpec.describe Secrets do
     end
   end
 
+  describe Secrets::Sources::Devices do
+    it "pré-carrega os pontos: a troca guiada do go2rtc não consulta pontos por aparelho" do
+      within(tenant) do
+        2.times do |i|
+          d = create(:device, site: site, name: "DVR #{i}", driver: "go2rtc", manufacturer: "Hikvision",
+                              address: { "host" => "10.0.0.#{i + 1}", "username" => "admin" }, credential: "senha-#{'x' * 12}")
+          create(:point, device: d, site: site, name: "Portão #{i}", capability: "stream", address: { "path" => "/Streaming/Channels/102" })
+        end
+      end
+      sqls = []
+      cb = ->(*, payload) { sqls << payload[:sql] if payload[:sql].include?(%("points")) }
+      rows = ActiveSupport::Notifications.subscribed(cb, "sql.active_record") { within(tenant) { described_class.entries(tenant, now) } }
+      expect(rows.map(&:guided)).to eq([ true, true ])
+      expect(sqls.size).to eq(1)
+    end
+  end
+
   describe Health::Checks::Secrets do
     it "vencido, vazio e sem data = aviso (os do servidor juntos, com a contagem); fábrica = erro; sem valor nem nome no resumo" do
       stub_const("ENV", ENV.to_h.merge("DB_PASSWORD" => "x" * 24, "MQTT_PASSWORD" => "y" * 24))

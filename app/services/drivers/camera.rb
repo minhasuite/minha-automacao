@@ -25,7 +25,12 @@ module Drivers
     def self.secret_probe(device)
       return if device.address["host"].blank?
 
-      device.points.where(capability: "stream").order(:created_at).each do |point|
+      streams = if device.points.loaded? # inventário pré-carrega os pontos: sem consulta por aparelho
+        device.points.select { |p| p.capability == "stream" }.sort_by(&:created_at)
+      else
+        device.points.where(capability: "stream").order(:created_at)
+      end
+      streams.each do |point|
         _, profile = Cameras::Playback.profile(point)
         next unless profile
 

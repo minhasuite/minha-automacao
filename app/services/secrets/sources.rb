@@ -6,7 +6,7 @@ module Secrets
     # `devices.credential` (local_key da Tuya, token do Xiaomi, senha da câmera/DVR e afins).
     class Devices
       def self.entries(tenant, now)
-        Device.includes(:site).order(:name).filter_map do |d|
+        Device.includes(:site, :points).order(:name).filter_map do |d|
           driver = Drivers.klass(d.driver)
           present = d.credential.present?
           required = driver.respond_to?(:secret_required?) && driver.secret_required?(d) # driver nil responde false
