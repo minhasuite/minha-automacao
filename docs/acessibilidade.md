@@ -44,7 +44,7 @@ flutter test test/acessibilidade_test.dart
   (`core/ui/feedback.dart`, `SemanticsService.sendAnnouncement`) para enviando/feito e aviso novo (o
   `NoticesBell` ouve a contagem); o erro do comando vai no aviso (`SsToast`, região viva) já com a ação e o
   aparelho (“Não deu certo: Ligar Luz da sala. Não respondeu”), para não ser lido duas vezes; o erro de entrar
-  é o `SsAuthError`, região viva desde o componentes_ui v1.26.1.
+  é o `SsAuthError`, região viva desde o componentes_ui v1.27.1.
 - **Chave do ponto no app** (aparelho, folha do ponto): `SsSwitch(semanticLabel: nome)` — “Luz da sala, chave,
   ligada”.
 - **Confirmação de comando crítico**: web, `<dialog>` nativo da gem (foco no diálogo, Esc fecha e o foco volta
@@ -60,11 +60,11 @@ flutter test test/acessibilidade_test.dart
 | 2 | Web, ponto e painel | Campo do valor nomeado “value” (o `name`): o rótulo escondido ficava de fora porque o componente punha `aria-label` | Rótulo pelo próprio `Ss::StepperInputComponent` (`label:` + `hide_label:`), com a unidade |
 | 3 | Web, painel e ponto | Chave `aria-pressed` com a ação no rótulo (“Desligar Luz da sala, pressionado”) | Rótulo = nome; ação no `title` (como a gem documenta) |
 | 4 | Web, todas | Resultado do comando e aviso novo não eram anunciados (o tile é trocado inteiro pelo Turbo e região viva recém-inserida não fala) | Regiões vivas fixas + `a11y_live_controller` |
-| 5 | App, entrar | Erro de entrar (`SsAuthError`) não era região viva | componentes_ui v1.26.1 (`Semantics(liveRegion: true)`) |
+| 5 | App, entrar | Erro de entrar (`SsAuthError`) não era região viva | componentes_ui v1.27.1 (`Semantics(liveRegion: true)`) |
 | 6 | App, comando | Enviando/feito não eram anunciados; o erro não dizia de qual aparelho | `announcer` + mensagem do aviso com ação e aparelho |
 | 7 | App, Avisos | Aviso novo não era anunciado | `NoticesBell` anuncia quando a contagem sobe |
 | 8 | App, Início | Papel de parede entrava na leitura como imagem sem nome | `excludeFromSemantics: true` |
-| 9 | App, aparelho e folha do ponto | Chave do ponto (`SsSwitch`) era “tocável sem rótulo”: o `Semantics(label:)` de fora não chegava no nó do toque e o TalkBack falava só “chave” | componentes_ui v1.26.1 (`SsSwitch(semanticLabel:)`), usado no `PointControl` |
+| 9 | App, aparelho e folha do ponto | Chave do ponto (`SsSwitch`) era “tocável sem rótulo”: o `Semantics(label:)` de fora não chegava no nó do toque e o TalkBack falava só “chave” | componentes_ui v1.27.1 (`SsSwitch(semanticLabel:)`), usado no `PointControl` |
 
 ## Pendente
 
