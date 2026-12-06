@@ -99,6 +99,18 @@ en:
       submit: Create account and continue
       taken: This installation already has an owner. Sign in with your account.
       tenant_name: '%{name}''s home'
+    integrator:
+      title: Integrator hub
+      subtitle: 'If whoever installed Minha Automação looks after your home, type the code they gave you. No code? Skip this step.'
+      code: Registration code
+      code_hint: '8 letters and numbers, like ABCD-2345. It works once and for 7 days.'
+      url: Hub address
+      url_hint: 'Leave it as is unless your integrator gave you another one.'
+      privacy: 'The hub only gets server health and counts (temperature, disk, backup, number of devices), never images, names or what happens at home.'
+      submit: Link to the hub
+      blank: 'Type the registration code or choose Not now.'
+      linked: Linked to the hub as %{name}
+      linked_server: Linked to the hub by the server
     home:
       title: Your home
       subtitle: 'Name it and tell us where it is: the time zone sets the schedules and the location brings weather and sunrise.'
@@ -216,6 +228,25 @@ en:
       delete_aria: Delete confirmation
       delete_button: Delete account
     system:
+      integrator:
+        title: Integrator hub
+        text: 'Whoever installed it follows the server health on a hub (only counts and states, never images or names). To link, type the registration code your integrator gave you.'
+        state_on: Linked
+        state_off: Not linked
+        name: Name on the hub
+        server: Set on the server
+        url: Hub address
+        sent: Last sent
+        never: never
+        error: Last error
+        env_note: 'Set on the server (.env): to change or unlink it, edit the .env.'
+        unlink: Unlink
+        unlink_confirm: 'Unlink from the hub %{name}? Your integrator stops seeing the server health until a new code.'
+        code: Registration code
+        code_hint: 'The code works once and for 7 days. Leave the address as is unless your integrator gave you another one.'
+        link: Link with code
+        linked: Linked to the hub as %{name}.
+        unlinked: Unlinked from the hub.
       subtitle: 'System: updates, data copy and access from outside.'
       backup_title: Backup and export
       backup_text_html: The home server keeps a database copy every day (the last 7 days stay in <code>backups/</code> on the server). Here you download your data as JSON whenever you want.

@@ -9,7 +9,7 @@
 # estado fica em `tenants.settings["onboarding"]` ({done: [chaves], site_id,
 # finished_at}).
 module Onboarding
-  STEPS = %w[AccountStep RestoreStep HomeStep DiscoverStep AreasStep DashboardStep FamilyStep].freeze
+  STEPS = %w[AccountStep IntegratorStep RestoreStep HomeStep DiscoverStep AreasStep DashboardStep FamilyStep].freeze
 
   # O que os passos compartilham: quem está configurando, o local criado e a
   # resposta da tela (aviso, convite gerado) quando o passo fica na mesma página.

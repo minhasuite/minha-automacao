@@ -17,7 +17,7 @@ RSpec.describe "Primeira configuração" do
     get "/entrar"
     expect(response).to redirect_to("/primeira-configuracao")
     get "/primeira-configuracao"
-    expect(response.body).to include("Crie a conta do dono", "Passo 1 de 6", "oba", "Sua casa", "Família e app")
+    expect(response.body).to include("Crie a conta do dono", "Passo 1 de 7", "Central do integrador", "oba", "Sua casa", "Família e app")
 
     step "account", name: "Teste Dono", email: "teste.dono@ex.com", password: "123"
     expect(response).to have_http_status(:unprocessable_content)
@@ -25,6 +25,8 @@ RSpec.describe "Primeira configuração" do
     owner = User.find_by!(email: "teste.dono@ex.com")
     expect(owner).to be_owner
     expect(owner.tenant.name).to eq("Casa de Teste")
+    expect(response).to redirect_to("/primeira-configuracao/integrator")
+    post "/primeira-configuracao/integrator/pular" # central do integrador (issues#142): opcional
     expect(response).to redirect_to("/primeira-configuracao/home")
 
     get "/primeira-configuracao/home"

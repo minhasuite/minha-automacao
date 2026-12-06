@@ -359,6 +359,9 @@ Rails.application.routes.draw do
     get "configuracoes", to: "settings#show", as: :settings
     get "configuracoes/sistema", to: "settings#system", as: :settings_system
     patch "configuracoes/sistema", to: "settings#update_system"
+    # Ligação com a central do integrador (issues#142): por código, ou desligar o que o registro gravou.
+    post "configuracoes/sistema/central", to: "settings#link_integrator", as: :settings_integrator
+    delete "configuracoes/sistema/central", to: "settings#unlink_integrator"
     get "configuracoes/conta", to: "settings#account", as: :settings_account
     patch "configuracoes/conta", to: "settings#update_account"
     delete "configuracoes/conta", to: "settings#destroy_account"
@@ -437,6 +440,7 @@ Rails.application.routes.draw do
     get "integrador/:id", to: "integrator#show", as: :integrator_installation
     patch "integrador/:id", to: "integrator#update"
     delete "integrador/:id", to: "integrator#destroy"
+    post "integrador/:id/codigo", to: "integrator#code", as: :integrator_installation_code
     get "configuracoes/aparencia", to: "appearance#show", as: :settings_appearance
     patch "configuracoes/aparencia", to: "appearance#update"
     delete "configuracoes/logs", to: "logs#destroy"
@@ -511,6 +515,8 @@ Rails.application.routes.draw do
       post "integrador/resumo", to: "integrator_reports#create", as: :integrator_report
       # Beta apta à estável (issues#144), lida pelo promover-estavel.yml com o INTEGRATOR_PROMOTION_TOKEN.
       get "integrador/promocao", to: "integrator_promotions#show", as: :integrator_promotion
+      # Registro por código (issues#142): a instalação troca o código de uso único por um token novo.
+      post "integrador/registro", to: "integrator_registrations#create", as: :integrator_registration
       post "auth/signup", to: "auth#signup"
       post "auth/login", to: "auth#login"
       get "auth/providers", to: "auth#providers"

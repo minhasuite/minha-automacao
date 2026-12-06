@@ -28,16 +28,38 @@ O `install.sh` (na raiz do repo, versionado):
 5. escolhe o **perfil** (`leve` ou `padrao`, abaixo) e grava `MA_PERFIL` e, no leve,
    os valores enxutos no `.env`;
 6. baixa as imagens, sobe o compose e espera o `/up`;
-7. mostra o endereço: abrir no navegador leva à **primeira configuração**
-   (conta do dono → casa → descoberta → áreas → painel → família e app), o perfil
-   usado e como trocar.
+7. com `MA_CODIGO`, liga a casa à central do integrador (`bin/rails integrador:registrar`
+   dentro do container `web`, código pelo ambiente, nunca na linha de comando) e mostra
+   "Registrada na central como <nome>" ou o erro; falha aqui não falha a instalação;
+8. mostra o endereço: abrir no navegador leva à **primeira configuração**
+   (conta do dono → central do integrador, opcional → casa → descoberta → áreas →
+   painel → família e app), o perfil usado e como trocar.
 
 Rodar de novo é seguro (não troca segredo nem apaga dado). Variáveis opcionais:
 `MA_DIR`, `MA_TAG` (sem ela, rodando de novo, fica o `IMAGE=` do `.env`; na primeira vez, `latest-stable`; ex.: `v0.9.0`), `MA_PORT` (padrão 80),
-`MA_IMAGE` (repositório da imagem), `MA_PERFIL` (`leve` ou `padrao`; seção seguinte).
+`MA_IMAGE` (repositório da imagem), `MA_PERFIL` (`leve` ou `padrao`; seção seguinte), `MA_CODIGO` e `MA_CENTRAL` (abaixo).
 A variável vai depois do `sudo` (`... | sudo MA_PERFIL=leve bash`). Imagem já carregada na máquina (`docker load`,
 sem internet, como no roteiro da imagem pronta) também serve: o instalador, o
 supervisor e o `bin/ma-update` usam a local quando o registro não responde.
+
+**Central do integrador por código (issues#142)**: em vez de copiar
+`INTEGRATOR_URL`/`INTEGRATOR_TOKEN` para o `.env` do cliente (e reiniciar web e
+worker), o integrador cria a instalação na central ("Nova instalação" mostra um
+código como `ABCD-2345`, de uso único, válido por 7 dias) e o código entra por um
+destes caminhos:
+
+- no instalador: `curl -fsSL .../install.sh | sudo MA_CODIGO=ABCD-2345 bash`
+  (`MA_CENTRAL` = outra central; padrão `https://central-automacao.minhasuite.com`).
+  Rodar de novo com a casa já ligada não registra outra vez;
+- na primeira configuração, passo "Central do integrador" (opcional);
+- depois, em Configurações → Sistema → Central do integrador (só o dono; "Desligar"
+  apaga a ligação).
+
+A instalação troca o código por um token novo em `POST /api/v1/integrador/registro`
+e guarda URL, nome e token (cifrado) em `storage/integrator.json`; o próximo resumo
+já sai, sem reiniciar nada. Servidor reinstalado: "Gerar novo código" na página da
+instalação na central (o token antigo para de valer quando o código é usado). O
+`.env` continua valendo como alternativa manual e, se presente, manda.
 
 **Acesso ao GHCR (o 403 do `sha-*`)**: o pacote `ghcr.io/minhasuite/minha-automacao`
 herda a visibilidade do repositório, que é **privado**; pull anônimo responde
@@ -192,7 +214,8 @@ Ainda não há imagem publicada; o caminho é este:
    extra que instala o Docker, copia o `install.sh` para
    `/usr/local/sbin/minha-automacao-install` e um serviço systemd de primeiro
    boot (`ConditionPathExists=!/opt/minha-automacao/.env`) que roda o instalador
-   com `MA_TAG=<versão da imagem>` e se desliga. Segredos nascem no primeiro
+   com `MA_TAG=<versão da imagem>` e se desliga (parte 2 da issues#142: pedir o
+   código da central no primeiro boot e passar como `MA_CODIGO`). Segredos nascem no primeiro
    boot, nunca na imagem.
 3. **Imagens do Docker já dentro**: `docker save` das imagens do compose no
    estágio de build e `docker load` no primeiro boot (liga sem internet; a

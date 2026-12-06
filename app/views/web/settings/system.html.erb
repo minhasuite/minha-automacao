@@ -88,6 +88,8 @@
   <% if current_user.admin? %><%= link_to settings_remote_path, class: "ss-btn ss-btn-ghost mt-3" do %><%= icon("globe", "size-4") %><%= t("settings.nav.remote") %><% end %><% end %>
 </section>
 
+<% if Integrator.manageable_by?(current_user) %><%= render "web/settings/integrator", code: @integrator_code, url: @integrator_url %><% end %>
+
 <section class="ss-card ss-card-pad mt-4" aria-labelledby="http-t">
   <h2 id="http-t"><%= t("settings.system.http_title") %></h2>
   <p class="text-sm text-muted mt-1"><%= t("settings.system.http_text_html") %></p>

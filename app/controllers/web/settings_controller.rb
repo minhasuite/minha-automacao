@@ -6,7 +6,7 @@ module Web
   class SettingsController < ApplicationController
     include TableSort
 
-    before_action :require_owner!, only: %i[wipe update_system update_server update_updates]
+    before_action :require_owner!, only: %i[wipe update_system update_server update_updates link_integrator unlink_integrator]
     # Leitor só tem a própria conta (e os aparelhos de push).
     before_action :deny_reader!, except: %i[show account update_account destroy_account]
 
@@ -41,6 +41,28 @@ module Web
       redirect_to settings_system_path, notice: t("updates.saved")
     rescue Updates::Error => e
       redirect_to settings_system_path, alert: e.message
+    end
+
+    # Central do integrador (issues#142): liga por código (o mesmo serviço da primeira configuração). Erro fica na
+    # tela com o que foi digitado.
+    def link_integrator
+      raise ActiveRecord::RecordNotFound unless Integrator.manageable_by?(current_user)
+
+      name = Integrator.register!(params[:url], params[:code], user: current_user)
+      redirect_to settings_system_path(anchor: "central-t"), notice: t("settings.system.integrator.linked", name: name)
+    rescue Integrator::Error => e
+      @integrator_code, @integrator_url = params[:code].to_s.strip, params[:url].to_s.strip
+      flash.now[:alert] = e.message
+      system
+      render :system, status: :unprocessable_content
+    end
+
+    # Desliga só o que o registro gravou (a ligação do .env é do servidor).
+    def unlink_integrator
+      raise ActiveRecord::RecordNotFound unless Integrator.manageable_by?(current_user)
+
+      Integrator.unlink!(user: current_user)
+      redirect_to settings_system_path(anchor: "central-t"), notice: t("settings.system.integrator.unlinked")
     end
 
     # Saída HTTP (ação "Chamar HTTP", agenda ICS): endereços internos liberados.

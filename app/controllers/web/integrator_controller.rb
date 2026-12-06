@@ -1,14 +1,15 @@
 module Web
   # Central do integrador (Integrator, só com INTEGRATOR_HUB=1, só o dono): as instalações dos clientes com o
-  # semáforo, a página de cada uma (último resumo, gráficos, freio de versão) e o token, que aparece só na resposta
-  # da criação (nada de flash/cookie), como as chaves de integração. issues#141: painel de frota (contagem por
-  # situação com filtro `?status=`, distribuição por versão) e as ondas Piloto/Todos com a versão liberada de cada uma.
+  # semáforo, a página de cada uma (último resumo, gráficos, freio de versão) e o código de registro (issues#142) com
+  # o token manual, que aparecem só na resposta da criação ou do "Gerar novo código" (nada de flash/cookie), como as
+  # chaves de integração. issues#141: painel de frota (contagem por situação com filtro `?status=`, distribuição por
+  # versão) e as ondas Piloto/Todos com a versão liberada de cada uma.
   class IntegratorController < ApplicationController
     ORDER = %w[offline error warn waiting ok].freeze
 
     before_action :require_owner!
     before_action { raise ActionController::RoutingError, "Not Found" unless Integrator.hub? }
-    before_action :set_installation, only: %i[show update destroy]
+    before_action :set_installation, only: %i[show update destroy code]
 
     def index
       @all = Installation.order(:name).to_a.sort_by { |i| [ ORDER.index(i.status) || 9, i.name ] }
@@ -44,11 +45,27 @@ module Web
     end
 
     def create
-      @created, @plain = Installation.create_with_token!(name: params.require(:installation)[:name])
+      @created, @plain, @code = Installation.create_with_token!(name: params.require(:installation)[:name])
       index
       render :index
     rescue ActiveRecord::RecordInvalid => e
       redirect_to integrator_path, alert: e.record.errors.full_messages.to_sentence
+    end
+
+    # Código novo (o anterior deixa de valer). Usado, troca o token: o servidor antigo para de mandar resumo.
+    # A resposta é turbo-stream (o ConfirmDialog é o confirm do Turbo; com turbo: false ele não abriria).
+    def code
+      @code = @installation.generate_code!
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: [ turbo_stream.update("inst-code-slot", partial: "web/integrator/code", locals: { code: @code, title: t("integrator.code.new_title") }),
+                                 turbo_stream.replace("inst-code-card", partial: "web/integrator/code_card", locals: { installation: @installation }) ]
+        end
+        format.html do
+          show
+          render :show
+        end
+      end
     end
 
     # Nome, observações, o freio de versão, a onda e para quem vão os avisos técnicos.

@@ -1,5 +1,8 @@
 # Instalação de um cliente acompanhada pela central do integrador (Integrator, só com INTEGRATOR_HUB=1).
-# O token (mostrado uma vez, ao criar) vai no INTEGRATOR_TOKEN do servidor do cliente; aqui só o digest.
+# O cliente recebe o token pelo **código de registro** (issues#142): curto (ABCD-2345), de uso único e válido por
+# 7 dias, mostrado uma vez ao criar (ou em "Gerar novo código"). A instalação troca o código por um token novo em
+# `POST /api/v1/integrador/registro` (`redeem!`), sem ninguém editar .env. Alternativa manual: as linhas
+# INTEGRATOR_URL/INTEGRATOR_TOKEN no .env do cliente. Aqui só os digests (token e código), nunca o valor.
 # `last_report` = o último resumo (Integrator::Report); `alerts` = os avisos ativos ({chave → desde}), para avisar
 # uma vez e avisar de novo no "voltou"; `max_version` = freio: o cliente não atualiza além dela.
 # issues#141: `wave` (Piloto/Todos; a versão liberada por onda em `Integrator::Waves`) e
@@ -16,11 +19,17 @@ class Installation < ApplicationRecord
   # de versão (o aviso "versão atrás" só sai depois de `Integrator::Watch::VERSION_GRACE`).
   META_ALERTS = %w[last_outage_to version_behind_since channel_off_since].freeze
   SAMPLE_KEEP = 30.days
+<<<<<<< HEAD
   BETA_FORMAT = /\Av\d+\.\d+\.\d+-beta\.\d+\z/
   BETA_RUNS_KEEP = 90.days
   # O canal que a central impõe por grupo (a onda): Piloto no beta, Cliente (onda "Todos") no estável.
   CHANNELS = { "pilot" => "beta", "all" => "stable" }.freeze
   UPDATE_FAILED = %w[rolled_back failed].freeze
+=======
+  # Sem os ambíguos 0/O, 1/I/L: o código é lido em voz alta ou digitado do papel.
+  CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789".chars.freeze
+  CODE_TTL = 7.days
+>>>>>>> 6cc5851 (Registrar a instalação na central do integrador por código, sem editar .env (issues#142))
 
   has_many :samples, class_name: "InstallationSample", dependent: nil # cascade no banco
 
@@ -32,13 +41,40 @@ class Installation < ApplicationRecord
   normalizes :name, with: ->(v) { v.to_s.squish }
   normalizes :max_version, with: ->(v) { v.to_s.strip.presence }
 
-  # → [instalação, token em claro] (o token só existe nesta resposta).
+  # → [instalação, token em claro, código de registro] (token e código só existem nesta resposta).
   def self.create_with_token!(**attrs)
-    token = "ma_inst_#{SecureRandom.urlsafe_base64(32)}"
-    [ create!(**attrs, token_digest: digest(token)), token ]
+    token = new_token
+    installation = create!(**attrs, token_digest: digest(token))
+    [ installation, token, installation.generate_code! ]
   end
 
+  def self.new_token = "ma_inst_#{SecureRandom.urlsafe_base64(32)}"
   def self.digest(token) = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "installation:#{token}")
+  def self.code_digest(code) = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "installation-code:#{code}")
+
+  # "abcd 2345", "ABCD2345", "abcd-2345" → "ABCD2345"; nil se não tem a cara de um código.
+  def self.normalize_code(raw)
+    code = raw.to_s.upcase.gsub(/[^A-Z0-9]/, "")
+    code if code.size == 8 && code.chars.all? { |c| CODE_ALPHABET.include?(c) }
+  end
+
+  def self.format_code(code) = "#{code[0, 4]}-#{code[4, 4]}"
+
+  # Troca o código por um token novo, uma vez só (sem empresa atual: a API do registro não tem sessão).
+  # → [instalação, token em claro] ou nil (código errado, usado ou vencido: quem chama não diz qual).
+  def self.redeem!(raw, now: Time.current)
+    code = normalize_code(raw) or return
+    ActsAsTenant.without_tenant do
+      transaction do
+        installation = lock.where(code_expires_at: now..).find_by(code_digest: code_digest(code))
+        if installation
+          token = new_token
+          installation.update!(token_digest: digest(token), code_digest: nil, code_expires_at: nil)
+          [ installation, token ]
+        end
+      end
+    end
+  end
 
   # Pelo token do resumo (sem empresa atual: a API do resumo não tem sessão).
   def self.find_by_token(token)
@@ -46,6 +82,15 @@ class Installation < ApplicationRecord
 
     ActsAsTenant.without_tenant { find_by(token_digest: digest(token)) }
   end
+
+  # Código novo (o anterior deixa de valer); → o código formatado, só nesta resposta.
+  def generate_code!(now: Time.current)
+    code = Array.new(8) { CODE_ALPHABET[SecureRandom.random_number(CODE_ALPHABET.size)] }.join
+    update!(code_digest: self.class.code_digest(code), code_expires_at: now + CODE_TTL)
+    self.class.format_code(code)
+  end
+
+  def code_pending?(now = Time.current) = code_digest.present? && code_expires_at.present? && code_expires_at > now
 
   def report = last_report.to_h
   def server = report["server"].to_h
