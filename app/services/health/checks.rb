@@ -163,19 +163,28 @@ module Health
       describe key: "server", label: "Servidor", icon: "chip"
       texts "pt-BR" => { temp: "Temperatura", temp_detail: "%{temp} °C (atenção a partir de %{warn} °C, desliga perto de 114 °C)",
                          no_sensor: "Sem sensor de temperatura", internet: "Internet", online: "Conectado", offline: "Sem internet desde %{since}",
-                         outage: "Última queda" },
+                         outage: "Última queda", profile: "Perfil: %{name}", leve: "leve", padrao: "padrão",
+                         profile_detail: "Para trocar, rode o instalador de novo com MA_PERFIL=%{other}",
+                         profile_hot: "O servidor está esquentando: o perfil leve gasta menos (rode o instalador de novo com MA_PERFIL=leve)" },
             en: { label: "Server", temp: "Temperature", temp_detail: "%{temp} °C (warning from %{warn} °C, shuts down near 114 °C)",
                   no_sensor: "No temperature sensor", internet: "Internet", online: "Connected", offline: "Offline since %{since}",
-                  outage: "Last outage" },
+                  outage: "Last outage", profile: "Profile: %{name}", leve: "light", padrao: "standard",
+                  profile_detail: "To change it, run the installer again with MA_PERFIL=%{other}",
+                  profile_hot: "The server is running hot: the light profile uses less (run the installer again with MA_PERFIL=leve)" },
             es: { label: "Servidor", temp: "Temperatura", temp_detail: "%{temp} °C (atención desde %{warn} °C, se apaga cerca de 114 °C)",
                   no_sensor: "Sin sensor de temperatura", internet: "Internet", online: "Conectado", offline: "Sin internet desde %{since}",
-                  outage: "Última caída" }
+                  outage: "Última caída", profile: "Perfil: %{name}", leve: "ligero", padrao: "estándar",
+                  profile_detail: "Para cambiarlo, ejecute el instalador de nuevo con MA_PERFIL=%{other}",
+                  profile_hot: "El servidor se está calentando: el perfil ligero gasta menos (ejecute el instalador de nuevo con MA_PERFIL=leve)" }
+      PROFILES = %w[leve padrao].freeze
 
       def self.items(_tenant)
         s = ::ServerVitals.state
         temp = ::ServerVitals.temperature
-        list = [ item(key: "temp", status: ::ServerVitals.level(temp), title: text(:temp),
-                      detail: temp ? text(:temp_detail, temp: temp, warn: ::ServerVitals::WARN_C) : text(:no_sensor)) ]
+        level = ::ServerVitals.level(temp)
+        list = [ item(key: "temp", status: level, title: text(:temp),
+                      detail: temp ? text(:temp_detail, temp: temp, warn: ::ServerVitals::WARN_C) : text(:no_sensor)),
+                 profile_item(hot: level != "ok") ]
         if s.key?("online")
           down = s["down_since"] && Time.zone.parse(s["down_since"])
           list << item(key: "internet", status: s["online"] ? "ok" : "error", title: text(:internet),
@@ -187,6 +196,15 @@ module Health
                        detail: ::ServerVitals.last_outage_text(s))
         end
         list
+      end
+
+      # Perfil do instalador (MA_PERFIL no .env, docs/instalacao.md): só informa; vazio ou desconhecido = padrão.
+      def self.profile = PROFILES.include?(ENV["MA_PERFIL"].to_s.strip) ? ENV["MA_PERFIL"].strip : "padrao"
+
+      def self.profile_item(hot:)
+        name = profile
+        detail = hot && name == "padrao" ? text(:profile_hot) : text(:profile_detail, other: (PROFILES - [ name ]).first)
+        item(key: "profile", status: "ok", title: text(:profile, name: text(name.to_sym)), detail: detail)
       end
     end
 

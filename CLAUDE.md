@@ -105,7 +105,7 @@ aviso pela API, FCM só de dados no Android e a integração "App do celular"
 instalação, painel de Energia por plugins (tarifa branca, fluxo, ranking,
 comparação, painel pronto), Mapa e o assistente "Migre do HA em 10 minutos". +
 **Produto (vendas)**: primeira configuração (`Onboarding::STEPS`), telas em
-pt-BR/en/es (`config/locales/web.*.yml`, `Localized`), instalador `install.sh`,
+pt-BR/en/es (`config/locales/web.*.yml`, `Localized`), instalador `install.sh` (com o perfil `MA_PERFIL=leve|padrao` para máquina pequena ou quente),
 atualização com um clique (`Updates`, `bin/ma-update`, supervisor
 `/system/update`; `docs/instalacao.md`), acesso remoto por provedores
 (`RemoteAccess`; `docs/remote-access.md`). **Produto aberto** (04/11/2026,

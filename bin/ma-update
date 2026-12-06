@@ -4,7 +4,9 @@
 # compose montada no mesmo caminho: backup do banco, troca IMAGE= no .env,
 # sobe o compose e espera o /up. Se não responder, volta para a imagem
 # anterior (e, se nem assim subir, restaura o backup). Andamento em
-# backups/update-status.json (o app lê em /backups).
+# backups/update-status.json (o app lê em /backups). Do .env só troca IMAGE=:
+# MA_PERFIL e as chaves do perfil (install.sh) ficam, e o compose novo lê as
+# mesmas variáveis com os mesmos padrões (spec/services/perfil_leve_spec.rb).
 #   DIR=/opt/minha-automacao NEW_IMAGE=ghcr.io/minhasuite/minha-automacao:v1.2.0
 set -u
 cd "$DIR" || exit 1
