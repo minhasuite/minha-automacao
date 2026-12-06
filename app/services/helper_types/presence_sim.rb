@@ -165,8 +165,9 @@ module HelperTypes
         now = Time.current
         st = state(point).deep_dup
         plan!(point, now, st)
-        presence!(point, now, st)
-        run!(point, now, st) if point.value == true
+        was_on = point.value == true
+        presence!(point, now, st) # se ligar agora, o start! já roda o plano
+        run!(point, now, st) if was_on && point.value == true
         save_state!(point, st)
       end
 

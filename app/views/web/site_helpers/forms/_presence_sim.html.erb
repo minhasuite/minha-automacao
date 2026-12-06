@@ -12,7 +12,7 @@
   <% if lights.empty? %>
     <%= render(Ss::NoteComponent.new(icon: icon("information-circle", ""))) do %>
       <%= t("helper_forms.presence_sim.no_lights") %>
-      <%= link_to t("helper_forms.presence_sim.no_lights_link"), site_devices_path(point.site) %>
+      <%= link_to t("helper_forms.presence_sim.no_lights_link"), site_devices_path(point.site), class: "text-accent font-bold" %>
     <% end %>
   <% else %>
     <div class="max-h-72 overflow-y-auto rounded-xl p-3 grid gap-1 sm:grid-cols-2 ring-1 ring-inset ring-line">
