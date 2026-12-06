@@ -102,12 +102,14 @@ RSpec.describe "Log do DVR na página do aparelho" do
   end
 
   it "Ler agora põe a leitura na fila e respeita o limite e a pausa" do
+    freeze_time
     configure!({})
     sign_in(technician)
     expect { post "/dispositivos/#{dvr.id}/ler-log" }.to have_enqueued_job(DvrLogReadJob).with(dvr.id, nil)
     expect(flash[:notice]).to eq("Leitura do log pedida. Volte em instantes para ver os reinícios.")
     expect { post "/dispositivos/#{dvr.id}/ler-log" }.not_to have_enqueued_job(DvrLogReadJob)
-    expect(flash[:alert]).to start_with("O log foi lido há pouco.")
+    # Primeira leitura ainda na fila (sem read_at): a hora é a da fila + 5 min, no fuso do local.
+    expect(flash[:alert]).to eq("O log foi lido há pouco. Tente de novo depois das #{(Time.current + 5.minutes).in_time_zone("America/Sao_Paulo").strftime("%H:%M")}.")
 
     configure!({ "paused_until" => 30.minutes.from_now.iso8601 })
     post "/dispositivos/#{dvr.id}/ler-log"

@@ -22,7 +22,7 @@
   </div>
   <% if !configured %>
     <% if manage %>
-      <%= render(Ss::NoteComponent.new(icon: icon("information-circle", ""), css: "mt-3")) do %><%= t("dvr_log.setup_hint") %> <%= link_to t("dvr_log.setup"), edit_device_path(device, anchor: "conta-do-log") %><% end %>
+      <%= render(Ss::NoteComponent.new(icon: icon("information-circle", ""), css: "mt-3")) do %><%= t("dvr_log.setup_hint") %> <%= link_to t("dvr_log.setup"), edit_device_path(device, anchor: "conta-do-log"), class: "ss-link" %><% end %>
     <% else %>
       <%= render Ss::NoteComponent.new(text: t("dvr_log.off"), icon: icon("information-circle", ""), css: "mt-3") %>
     <% end %>

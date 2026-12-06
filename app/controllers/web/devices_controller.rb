@@ -100,7 +100,7 @@ module Web
       return redirect_to(@device, notice: t("dvr_log.queued")) if result == :queued
       return redirect_to(@device, alert: t("dvr_log.off")) if result == :disabled
 
-      at = l(DvrLogs.wait_until(@device) || Time.current, format: "%H:%M")
+      at = l(DvrLogs.next_at(@device).in_time_zone(DvrLogs.zone(@device)), format: "%H:%M")
       redirect_to @device, alert: t(result == :paused ? "dvr_log.paused" : "dvr_log.limited", time: at)
     end
 

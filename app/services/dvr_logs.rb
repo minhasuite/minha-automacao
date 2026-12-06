@@ -206,6 +206,12 @@ module DvrLogs
 
   def allowed?(device, now: Time.current) = wait_until(device, now: now).nil?
 
+  # Quando o "Ler agora" volta a valer: a pausa, o limite da última leitura ou o da leitura ainda na fila.
+  def next_at(device, now: Time.current)
+    q = time(state(device)["queued_at"])
+    [ wait_until(device, now: now), (q + EVERY if q && q + EVERY > now) ].compact.max || now
+  end
+
   # Põe uma leitura na fila ("Ler agora" e o gatilho da volta do DVR). → :queued, :disabled, :paused ou :limited.
   def request!(device, since: nil, now: Time.current)
     return :disabled unless configured?(device)
