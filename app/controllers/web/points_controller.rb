@@ -87,6 +87,9 @@ module Web
     def viewer_allowed? = true
 
     def respond(error)
+      # Acessibilidade (issues#127): o erro do comando vai também no cabeçalho, para o a11y_live anunciar "Não deu
+      # certo" (assertive) mesmo com a resposta 200 do quadro; o widget repassa o flash no GET do redirect.
+      command_error_header(error) if turbo_frame_request?
       # Widget de dashboard: volta para o próprio quadro (recarrega só ele).
       if params[:dashboard_id].present? && params[:widget_id].present? && turbo_frame_request?
         flash[:alert] = error if error

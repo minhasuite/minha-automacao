@@ -928,3 +928,13 @@ es:
         failed: "La IA no pudo armar el borrador: %{error}"
         bad_answer: La IA respondió fuera del formato. Intente describirlo de otra forma.
         nothing: "La IA no llegó a un disparador y una acción válidos, y no se creó nada. Quedó fuera: %{dropped}."
+  # Accesibilidad (issues#127): lo que el lector de pantalla anuncia sin mover el foco (web/shared/_live, a11y_live_controller).
+  a11y:
+    sending: "Enviando: %{what}"
+    done: "Hecho: %{what}"
+    failed: "No funcionó: %{what}"
+    new_notices:
+      one: "Avisos: 1 sin leer"
+      other: "Avisos: %{count} sin leer"
+    notices_list: Lista de avisos
+    value_with_unit: "%{label} (%{unit})"

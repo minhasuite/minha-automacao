@@ -41,9 +41,11 @@
           <% elsif point.capability == "color" %>
             <%= f.ss_color_field :value, label: value_label, hide_label: true, value: Points::Color.hex_of(point.value), class: "h-11", id: field_id, wrapper_class: "flex-1 min-w-0" %>
           <% elsif point.numeric? %>
-            <label for="<%= field_id %>" class="sr-only"><%= value_label %></label>
+            <%# O rótulo pelo próprio componente (escondido): sem ele, a gem nomeia o campo pelo name ("value").
+                A unidade entra no rótulo, porque a do lado do número é só desenho (aria-hidden). %>
             <%= render Ss::StepperInputComponent.new(name: "value", value: dw_plain(point.value), min: dw_plain(point.min), max: dw_plain(point.max), step: dw_plain(point.step || 1),
-                                                     unit: point.unit, id: field_id, css: "flex-1 min-w-0") %>
+                                                     unit: point.unit, id: field_id, css: "flex-1 min-w-0", hide_label: true,
+                                                     label: point.unit.present? ? t("a11y.value_with_unit", label: value_label, unit: point.unit) : value_label) %>
           <% else %>
             <%= f.ss_text_field :value, label: value_label, hide_label: true, value: point.value, maxlength: 255, id: field_id, wrapper_class: "flex-1 min-w-0" %>
           <% end %>

@@ -152,6 +152,12 @@ class ApplicationController < ActionController::Base
     redirect_back fallback_location: root_path, alert: message
   end
 
+  # Erro de comando numa resposta 200 de quadro (issues#127): o a11y_live_controller lê o cabeçalho e anuncia o erro
+  # na região assertive. Cabeçalho só aceita ASCII: a mensagem vai codificada como URL.
+  def command_error_header(error)
+    response.set_header("X-Command-Error", ERB::Util.url_encode(error.to_s)) if error.present?
+  end
+
   # Linhas numeradas de formulário (`nome[0][campo]`, `nome[1][campo]`…) com os campos permitidos de cada uma
   # (itens do cartão, regras de estilo, limites do "dado velho"): {"0" => {...}, ...}.
   def form_rows(key, fields, from: params)

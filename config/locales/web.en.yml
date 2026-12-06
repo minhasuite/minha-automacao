@@ -928,3 +928,13 @@ en:
         failed: "The AI could not build the draft: %{error}"
         bad_answer: The AI answered in an unexpected format. Try describing it another way.
         nothing: "The AI did not reach a valid trigger and action, so nothing was created. Left out: %{dropped}."
+  # Accessibility (issues#127): what the screen reader announces without moving focus (web/shared/_live, a11y_live_controller).
+  a11y:
+    sending: "Sending: %{what}"
+    done: "Done: %{what}"
+    failed: "Didn't work: %{what}"
+    new_notices:
+      one: "Notifications: 1 unread"
+      other: "Notifications: %{count} unread"
+    notices_list: Notification list
+    value_with_unit: "%{label} (%{unit})"

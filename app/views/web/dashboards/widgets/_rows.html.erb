@@ -16,7 +16,7 @@
         <% title, sub = dw_row_names(p) %><% title = labels[id].presence || title %><span class="text-sm"><%= title %></span><span class="text-xs"><%= sub %></span>
       <% end %>
       <% if p["capability"] == "onoff" && p["can_command"] && !off_line %>
-        <%= render Ss::SwitchComponent.new(url: command_point_path(id), on: p["on"], label: t(p["on"] ? "dashboards.w.turn_off_x" : "dashboards.w.turn_on_x", name: p["name"]),
+        <%= render Ss::SwitchComponent.new(url: command_point_path(id), on: p["on"], label: p["name"],
                                            params: dw_command_params("toggle", w: w, dashboard: dashboard, live: live), confirm: dw_confirm_text(p), confirm_title: dw_confirm(p)[:turbo_confirm_title]) %>
       <% else %>
         <span class="shrink-0 text-sm font-semibold <%= off_line ? 'text-danger' : (p['value'].is_a?(Numeric) ? 'num text-ink' : 'text-ink-2') %>"><%= off_line ? t("dashboards.w.no_signal") : (p["value"].nil? ? "—" : p["text"]) %></span>

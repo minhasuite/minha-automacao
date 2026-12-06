@@ -57,7 +57,8 @@
             <div class="flex items-end gap-2">
               <% if p["input"] == "number" %>
                 <%= render Ss::StepperInputComponent.new(name: "value", value: dw_plain(p["value"]), min: p["min"], max: p["max"], step: p["step"] || 1, unit: p["unit"],
-                                                         label: t("dashboards.w.new_value_x", name: dw_label(w, p)), hide_label: true, id: "i_#{w['id']}", css: "min-w-0 flex-1") %>
+                                                         label: p["unit"].present? ? t("a11y.value_with_unit", label: t("dashboards.w.new_value_x", name: dw_label(w, p)), unit: p["unit"]) : t("dashboards.w.new_value_x", name: dw_label(w, p)),
+                                                         hide_label: true, id: "i_#{w['id']}", css: "min-w-0 flex-1") %>
               <% else %>
                 <%= ss_fields(nil) { |f| f.ss_text_field :value, type: p["input"], value: (p["value"] unless p["input"] == "password"), label: t("dashboards.w.new_value_x", name: dw_label(w, p)),
                                                      hide_label: true, id: "i_#{w['id']}", wrapper_class: "min-w-0 flex-1" } %>
