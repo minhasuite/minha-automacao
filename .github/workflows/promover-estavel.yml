@@ -1,22 +1,30 @@
 name: Promover estável
 
-# Toda segunda às 10h (BRT), a beta mais nova publicada há pelo menos 48 h vira
-# a estável vX.Y.Z (mesmo commit). Cria a tag anotada e dispara o CI/CD na tag
-# (tag empurrada pelo GITHUB_TOKEN não dispara workflow; workflow_dispatch
-# sim), que roda a qualidade, constrói :vX.Y.Z + :latest-stable e cria a
-# release estável. Manual: Actions → Promover estável → Run (opcional: a beta).
+# Toda segunda às 10h (BRT), a beta que a central do integrador diz estar apta
+# vira a estável vX.Y.Z (mesmo commit). Apta = ao menos um piloto a roda há N
+# dias (padrão 3, na tela /integrador da central) sem falha em piloto algum
+# (GET $INTEGRATOR_URL/api/v1/integrador/promocao, Bearer
+# INTEGRATOR_PROMOTION_TOKEN; docs/PROPOSTA-distribuicao.md). Central fora do
+# ar, resposta não 2xx ou nenhuma beta apta: não promove, avisa (::warning::) e
+# sai 0. Cria a tag anotada e dispara o CI/CD na tag (tag empurrada pelo
+# GITHUB_TOKEN não dispara workflow; workflow_dispatch sim), que roda a
+# qualidade, constrói :vX.Y.Z + :latest-stable e cria a release estável.
+# Manual: Actions → Promover estável → Run (opcional: a beta, que também
+# precisa ser a apta; "forcar" promove a beta informada sem o aval da central
+# e grava isso na mensagem da tag).
 on:
   schedule:
     - cron: "0 13 * * 1"
   workflow_dispatch:
     inputs:
       beta:
-        description: "Beta a promover (ex.: v0.9.1-beta.4). Vazio = a mais nova com 48 h."
+        description: "Beta a promover (ex.: v0.9.1-beta.4). Vazio = a apta pela central. Precisa ser a apta, salvo com forcar."
         required: false
-      min_hours:
-        description: "Idade mínima da beta, em horas"
+      forcar:
+        description: "Promover a beta informada sem o aval da central (exige a beta)"
+        type: boolean
         required: false
-        default: "48"
+        default: false
 
 concurrency:
   group: promover-estavel
@@ -36,27 +44,44 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BETA: ${{ inputs.beta }}
-          MIN_HOURS: ${{ inputs.min_hours || '48' }}
+          FORCAR: ${{ inputs.forcar && 'true' || 'false' }}
+          INTEGRATOR_URL: ${{ vars.INTEGRATOR_URL }}
+          PROMOTION_TOKEN: ${{ secrets.INTEGRATOR_PROMOTION_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           api() { curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
+          nada() { echo "::warning::$1"; exit 0; }
           git fetch -q --force --tags origin
-          if [ -z "$BETA" ]; then
-            limite=$(date -u -d "-$MIN_HOURS hours" +%Y-%m-%dT%H:%M:%SZ)
-            BETA=$(api "https://api.github.com/repos/$REPO/releases?per_page=50" | jq -r --arg lim "$limite" '
-              [.[] | select(.prerelease and (.draft | not) and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[0-9]+$")) and .published_at <= $lim)]
-              | sort_by(.tag_name | capture("^v(?<a>[0-9]+)\\.(?<b>[0-9]+)\\.(?<c>[0-9]+)-beta\\.(?<n>[0-9]+)$") | [.a, .b, .c, .n] | map(tonumber))
-              | last | .tag_name // empty')
+          NOTA=""
+          if [ "$FORCAR" = "true" ]; then
+            [ -n "$BETA" ] || { echo "::error::forcar exige a beta (ex.: v0.9.1-beta.4)."; exit 1; }
+            NOTA=" (forçada, sem aval da central)"
+            echo "::warning::Promovendo $BETA sem o aval da central (forcar)."
+          else
+            [ -n "$INTEGRATOR_URL" ] && [ -n "$PROMOTION_TOKEN" ] || nada "vars.INTEGRATOR_URL ou secrets.INTEGRATOR_PROMOTION_TOKEN não configurado: nada a promover."
+            resp=$(curl -sS --max-time 30 -w '\n%{http_code}' -H "Authorization: Bearer $PROMOTION_TOKEN" \
+                     "${INTEGRATOR_URL%/}/api/v1/integrador/promocao") || nada "A central do integrador não respondeu: nada a promover."
+            code=$(tail -n1 <<<"$resp"); body=$(sed '$d' <<<"$resp")
+            [[ "$code" =~ ^2 ]] || nada "A central respondeu $code: nada a promover."
+            APTA=$(jq -r '.beta // empty' <<<"$body" 2>/dev/null) || nada "Resposta da central ilegível: nada a promover."
+            motivo=$(jq -r '.reason // "?"' <<<"$body")
+            echo "Central: beta apta = ${APTA:-nenhuma} (motivo: $motivo)"
+            jq -c '.detalhes // {}' <<<"$body" || true
+            [ -n "$APTA" ] || nada "Nenhuma beta apta pela central (motivo: $motivo): nada a promover."
+            if [ -n "$BETA" ] && [ "$BETA" != "$APTA" ]; then
+              nada "A beta pedida ($BETA) não é a apta pela central ($APTA): nada a promover (use forcar para passar por cima)."
+            fi
+            BETA="$APTA"
           fi
-          [ -n "$BETA" ] || { echo "Nenhuma beta com $MIN_HOURS h: nada a promover."; exit 0; }
           [[ "$BETA" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || { echo "Beta inválida: $BETA"; exit 1; }
+          git rev-parse -q --verify "refs/tags/$BETA" >/dev/null || { echo "A tag $BETA não existe no repositório."; exit 1; }
           STABLE="${BETA%-beta.*}"
           if git rev-parse -q --verify "refs/tags/$STABLE" >/dev/null; then echo "$STABLE já existe: nada a promover."; exit 0; fi
           sha=$(git rev-parse "$BETA^{commit}")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$STABLE" "$sha" -m "Versão estável $STABLE (promovida de $BETA)."
+          git tag -a "$STABLE" "$sha" -m "Versão estável $STABLE (promovida de $BETA)$NOTA."
           git push origin "refs/tags/$STABLE"
           api -X POST "https://api.github.com/repos/$REPO/actions/workflows/ci-cd.yml/dispatches" -d "$(jq -n --arg r "$STABLE" '{ref: $r}')"
-          echo "Promovida: $BETA → $STABLE ($sha). O CI/CD da tag publica a imagem e a release."
+          echo "Promovida: $BETA → $STABLE ($sha)$NOTA. O CI/CD da tag publica a imagem e a release."

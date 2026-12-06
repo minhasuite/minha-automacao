@@ -386,6 +386,7 @@ pt-BR:
     saved: Atualização salva.
     auto_title: Atualizar sozinho
     channel: Canal
+    channel_locked: 'Canal definido pelo integrador: quem mantém o seu servidor escolhe o canal.'
     channels:
       stable: Estável
       beta: Beta (novidades antes, menos testadas)

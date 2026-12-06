@@ -14,7 +14,8 @@ require "net/http"
 # é uma beta promovida, `.github/workflows/promover-estavel.yml`). Atualizar
 # sozinho (`Auto`) roda numa janela de horário e só pega estável publicada há
 # AUTO_MIN_AGE. A escolha fica em storage/update-settings.json (é do
-# servidor, não de um tenant).
+# servidor, não de um tenant); ligado a uma central do integrador, o canal
+# dela vale acima dessa escolha (`Integrator.channel`, issues#144).
 module Updates
   SOURCES = %w[GithubReleases].freeze
   IMAGE_REPO = "ghcr.io/minhasuite/minha-automacao".freeze
@@ -87,17 +88,24 @@ module Updates
     data
   end
 
-  def channel = CHANNELS.include?(settings["channel"]) ? settings["channel"] : "stable"
+  # O canal da central do integrador (issues#144) vale acima do escolhido aqui; sem ele, o do arquivo.
+  def channel = Integrator.channel || chosen_channel
+  def chosen_channel = CHANNELS.include?(settings["channel"]) ? settings["channel"] : "stable"
+  def channel_locked? = Integrator.channel.present?
 
-  # Formulário da tela: canal, ligar/desligar e hora de início da janela (0–23).
-  def configure!(channel:, auto:, window_start:)
-    raise Error, I18n.t("updates.bad_channel") unless CHANNELS.include?(channel.to_s)
+  # Formulário da tela: canal, ligar/desligar e hora de início da janela (0–23). Com o canal travado pela central,
+  # o canal enviado (ou a falta dele) é ignorado e o do arquivo fica como estava.
+  def configure!(auto:, window_start:, channel: nil)
+    locked = channel_locked?
+    raise Error, I18n.t("updates.bad_channel") unless locked || CHANNELS.include?(channel.to_s)
 
     hour = Integer(window_start.to_s, exception: false)
     raise Error, I18n.t("updates.bad_window") unless hour&.between?(0, 23)
 
-    save_settings!("channel" => channel.to_s, "auto" => ActiveModel::Type::Boolean.new.cast(auto) == true, "window_start" => hour)
-    Rails.cache.delete("#{CACHE_KEY}/#{channel}")
+    patch = { "auto" => ActiveModel::Type::Boolean.new.cast(auto) == true, "window_start" => hour }
+    patch["channel"] = channel.to_s unless locked
+    save_settings!(patch)
+    Rails.cache.delete("#{CACHE_KEY}/#{self.channel}")
   end
 
   def in_window?(time = Time.current)

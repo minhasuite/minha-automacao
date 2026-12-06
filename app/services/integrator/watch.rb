@@ -6,6 +6,9 @@ module Integrator
   # issues#141: backup conferido fora de casa (`offsite_missing`, `offsite_error`, `backup_late` só pela cópia fora
   # de casa) e `version_behind` (atrás da versão liberada para a onda há mais de VERSION_GRACE; o início fica em
   # `alerts["version_behind_since"]`, sem aviso antes disso). Resumo antigo sem `offsite_configured` = desconhecido.
+  # issues#144: `channel` (Cliente fora do estável ou Piloto fora do beta, depois de CHANNEL_GRACE; o início fica
+  # em `alerts["channel_off_since"]`, para a troca de grupo não avisar e "voltar" no resumo seguinte) e as falhas
+  # da beta no piloto: `queue` e `health` abertos depois do início da beta viram falha dela (`BETA_FAILURES`).
   module Watch
     OFFLINE_AFTER = 15.minutes
     HOT_C = 90
@@ -13,6 +16,9 @@ module Integrator
     BACKUP_LATE = 36.hours
     QUEUE_LATE = 5
     VERSION_GRACE = 7.days
+    CHANNEL_GRACE = 15.minutes
+    # Avisos que contam como falha da beta no piloto (queda, calor, disco, internet e backup não contam).
+    BETA_FAILURES = %w[queue health].freeze
     ERRORS = %w[hot no_internet restore_failed queue health offsite_missing offsite_error].freeze
 
     # chave → ->(instalação, agora) → texto do problema ou nil.
@@ -27,7 +33,8 @@ module Integrator
       "restore_failed" => ->(i, _) { I18n.t("integrator.alerts.restore_failed") if i.backup["restore_ok"] == false },
       "queue" => ->(i, _) { (q = i.server["queue_late"].to_i) >= QUEUE_LATE ? I18n.t("integrator.alerts.queue", n: q) : nil },
       "health" => ->(i, _) { Watch.health_errors(i) },
-      "version_behind" => ->(i, now) { Watch.version_behind(i, now) }
+      "version_behind" => ->(i, now) { Watch.version_behind(i, now) },
+      "channel" => ->(i, now) { Watch.channel_off(i, now) }
     }.freeze
 
     module_function
@@ -67,6 +74,34 @@ module Integrator
       (target = ahead(i)) && I18n.t("integrator.alerts.version_behind", version: i.version_tag, target: target)
     end
 
+    # O canal que a instalação contou é outro que o do grupo? nil = igual ou não contou (resumo antigo, sem canal).
+    def channel_mismatch?(i)
+      got = i.reported_channel
+      got.present? && got != i.channel
+    end
+
+    def channel_off(i, now)
+      return nil unless channel_mismatch?(i)
+
+      since = parse_time(i.alerts.to_h["channel_off_since"]) or return nil
+      return nil if since > now - CHANNEL_GRACE
+
+      I18n.t("integrator.alerts.channel", group: I18n.t("integrator.groups.#{i.wave}"), channel: I18n.t("integrator.channels.#{i.reported_channel}", default: i.reported_channel),
+                                          expected: I18n.t("integrator.channels.#{i.channel}"))
+    end
+
+    # Avisos de BETA_FAILURES abertos depois do início da beta neste piloto viram falha dela (um aberto antes não
+    # conta: travaria todas as betas). → o `beta_runs` novo.
+    def beta_runs_after(i, alerts)
+      since = i.pilot? && i.beta_since
+      return i.beta_runs.to_h unless since
+
+      BETA_FAILURES.reduce(i.beta_runs.to_h) do |runs, k|
+        at = parse_time(alerts[k])
+        at && at >= since ? i.beta_failure(runs, i.version_tag, k, alerts[k]) : runs
+      end
+    end
+
     def health_errors(i)
       bad = i.health.select { |_k, v| v.to_h["status"] == "error" }.keys
       I18n.t("integrator.alerts.health", checks: bad.map { |k| I18n.t("integrator.checks.#{k}", default: k) }.join(", ")) if bad.any?
@@ -102,7 +137,8 @@ module Integrator
       alerts = now_problems.keys.to_h { |k| [ k, before[k] || now.iso8601 ] }
       alerts["last_outage_to"] = outage.is_a?(Hash) ? outage["to"].to_s : before["last_outage_to"].to_s
       alerts["version_behind_since"] = before["version_behind_since"].presence || now.iso8601 if i.last_seen_at && ahead(i)
-      i.update!(alerts: alerts, status: i.last_seen_at ? status_for(now_problems) : "waiting")
+      alerts["channel_off_since"] = before["channel_off_since"].presence || now.iso8601 if i.last_seen_at && channel_mismatch?(i)
+      i.update!(alerts: alerts, status: i.last_seen_at ? status_for(now_problems) : "waiting", beta_runs: beta_runs_after(i, alerts))
       now_problems
     end
 
@@ -114,12 +150,17 @@ module Integrator
       end
     end
 
-    # O minuto da central: todas as instalações (sem sinal só aparece aqui) e a limpeza das amostras velhas.
+    # O minuto da central: todas as instalações (sem sinal só aparece aqui) e, de hora em hora, a limpeza das
+    # amostras velhas e das betas com mais de 90 dias.
     def tick(now = Time.current)
       return unless Integrator.hub?
 
-      ActsAsTenant.without_tenant { Installation.includes(:tenant).to_a }.each { |i| ActsAsTenant.with_tenant(i.tenant) { evaluate!(i, now: now) } }
-      InstallationSample.prune!(now) if now.min.zero?
+      all = ActsAsTenant.without_tenant { Installation.includes(:tenant).to_a }
+      all.each { |i| ActsAsTenant.with_tenant(i.tenant) { evaluate!(i, now: now) } }
+      return unless now.min.zero?
+
+      InstallationSample.prune!(now)
+      all.each { |i| i.prune_beta_runs!(now) }
     end
   end
 end

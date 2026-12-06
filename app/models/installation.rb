@@ -4,6 +4,9 @@
 # uma vez e avisar de novo no "voltou"; `max_version` = freio: o cliente não atualiza além dela.
 # issues#141: `wave` (Piloto/Todos; a versão liberada por onda em `Integrator::Waves`) e
 # `technical_alerts_to_integrator` (os avisos técnicos do servidor do cliente vão só para o integrador).
+# issues#144: a onda é também o grupo da instalação (Piloto ou Cliente) e define o canal que a central impõe
+# (`channel`: Piloto no beta, Cliente no estável). `beta_runs` = quando este piloto passou a rodar cada beta e as
+# falhas dela aqui ({tag → {"since", "failures" => [{"reason", "at"}]}}), lido pelo `Integrator::Promotion`.
 class Installation < ApplicationRecord
   acts_as_tenant :tenant
 
@@ -11,8 +14,13 @@ class Installation < ApplicationRecord
   VERSION_FORMAT = /\Av\d+\.\d+\.\d+(-beta\.\d+)?\z/
   # Chaves de `alerts` que guardam estado e não são aviso: o fim da última queda contada e o início da diferença
   # de versão (o aviso "versão atrás" só sai depois de `Integrator::Watch::VERSION_GRACE`).
-  META_ALERTS = %w[last_outage_to version_behind_since].freeze
+  META_ALERTS = %w[last_outage_to version_behind_since channel_off_since].freeze
   SAMPLE_KEEP = 30.days
+  BETA_FORMAT = /\Av\d+\.\d+\.\d+-beta\.\d+\z/
+  BETA_RUNS_KEEP = 90.days
+  # O canal que a central impõe por grupo (a onda): Piloto no beta, Cliente (onda "Todos") no estável.
+  CHANNELS = { "pilot" => "beta", "all" => "stable" }.freeze
+  UPDATE_FAILED = %w[rolled_back failed].freeze
 
   has_many :samples, class_name: "InstallationSample", dependent: nil # cascade no banco
 
@@ -53,11 +61,59 @@ class Installation < ApplicationRecord
 
   def technical_alerts = technical_alerts_to_integrator? ? "integrator" : "owner"
 
-  # Grava o resumo que chegou (e uma amostra para os gráficos).
+  def pilot? = wave == "pilot"
+  # Canal imposto pela central (vai na resposta do resumo) e o que a instalação contou que usa (nil = não contou).
+  def channel = CHANNELS.fetch(wave, "stable")
+  def reported_channel = report.dig("version", "channel").presence
+  def beta? = version_tag.to_s.match?(BETA_FORMAT)
+  # Desde quando este piloto roda a beta atual (nil = não é piloto, não está numa beta ou ainda não registrado).
+  def beta_since = (beta? && Integrator::Watch.parse_time(beta_runs.to_h.dig(version_tag, "since")))
+
+  # Grava o resumo que chegou (e uma amostra para os gráficos). No piloto, também o início da beta e a falha da
+  # atualização para uma beta (issues#144).
   def receive!(payload, now: Time.current)
-    update!(last_report: payload, last_seen_at: now, version_tag: payload.dig("version", "tag"))
+    tag = payload.dig("version", "tag")
+    update!(last_report: payload, last_seen_at: now, version_tag: tag, beta_runs: beta_runs_with(payload, tag, now))
     s = payload["server"].to_h
     InstallationSample.insert_all!([ { installation_id: id, at: now, temp: s["temp"], cpu: s["cpu"], memory: s["memory"],
                                        disk_used: s.dig("disk", "used"), online: s["online"] } ])
+  end
+
+  # Falha da beta neste piloto (sem repetir a mesma). → o `beta_runs` novo (sem gravar).
+  def beta_failure(runs, tag, reason, at)
+    run = runs[tag].to_h
+    failures = Array(run["failures"])
+    return runs if failures.any? { |f| f["reason"] == reason && f["at"] == at }
+
+    runs.merge(tag => run.merge("failures" => failures + [ { "reason" => reason, "at" => at } ]))
+  end
+
+  # Tira as betas com mais de BETA_RUNS_KEEP (pelo início ou, sem início, pela última falha). → true se mudou.
+  def prune_beta_runs!(now = Time.current)
+    limit = now - BETA_RUNS_KEEP
+    kept = beta_runs.to_h.reject do |_tag, run|
+      at = Integrator::Watch.parse_time(run["since"]) || Array(run["failures"]).filter_map { |f| Integrator::Watch.parse_time(f["at"]) }.max
+      at.nil? || at < limit
+    end
+    return false if kept == beta_runs.to_h
+
+    update_columns(beta_runs: kept)
+    true
+  end
+
+  private
+
+  # Só piloto: a beta que ele roda agora ganha o início (uma vez por beta) e a atualização para uma beta que
+  # voltou ou falhou vira falha dela. Cliente não entra: a régua da estável é só a dos pilotos.
+  def beta_runs_with(payload, tag, now)
+    runs = beta_runs.to_h
+    return runs unless pilot?
+
+    runs = runs.merge(tag => runs[tag].to_h.merge("since" => now.iso8601)) if tag.to_s.match?(BETA_FORMAT) && runs.dig(tag, "since").blank?
+    up = payload["update"]
+    if up.is_a?(Hash) && UPDATE_FAILED.include?(up["state"]) && up["tag"].to_s.match?(BETA_FORMAT) && up["at"].present?
+      runs = beta_failure(runs, up["tag"].to_s, up["state"], up["at"].to_s)
+    end
+    runs
   end
 end

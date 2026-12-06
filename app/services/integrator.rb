@@ -6,11 +6,14 @@ require "json"
 #
 # - **Instalação** (`INTEGRATOR_URL` + `INTEGRATOR_TOKEN`): a cada 5 min o `IntegratorReportJob` manda o resumo
 #   (`Integrator::Report`) para a central e guarda a resposta (versão liberada pela central) em
-#   `storage/integrator.json`. Sem as duas variáveis, desligado. Com `technical_alerts: "integrator"` na resposta
-#   (issues#141) e a central respondendo há menos de TECHNICAL_FALLBACK, os avisos técnicos do servidor (Saúde,
+#   `storage/integrator.json`. Sem as duas variáveis, desligado. A resposta também traz o canal (issues#144):
+#   `Integrator.channel` vale acima do que o servidor escolheu (`Updates.channel`); resposta sem ele = o do servidor.
+#   Com `technical_alerts: "integrator"` na resposta (issues#141) e a central respondendo há menos de TECHNICAL_FALLBACK, os avisos técnicos do servidor (Saúde,
 #   `ServerVitals`, resultado da atualização sozinha) vão só para o integrador; central sumida = voltam ao dono.
 # - **Central** (`INTEGRATOR_HUB=1`): recebe os resumos em `POST /api/v1/integrador/resumo` (token de cada
-#   instalação), mostra a lista em `/integrador` e avisa o integrador (`Integrator::Watch`).
+#   instalação), mostra a lista em `/integrador` e avisa o integrador (`Integrator::Watch`). Canais (issues#144):
+#   impõe o canal pelo grupo (onda Piloto = beta, Cliente = estável), registra as betas dos pilotos e diz qual
+#   está apta à estável (`Integrator::Promotion`, `GET /api/v1/integrador/promocao`, lido pelo promover-estavel.yml).
 #
 # O resumo leva só contagens e situações: nada de imagem, nome de pessoa, nome de aparelho, localização ou conteúdo
 # de aviso (LGPD). A central sabe SE a casa está bem, não O QUE acontece nela.
@@ -44,6 +47,14 @@ module Integrator
   # Versão mais nova que a central libera (freio de atualização); nil = sem limite.
   def max_version = state["max_version"].presence
 
+  # Canal imposto pela central (issues#144: Cliente no estável, Piloto no beta); nil = o servidor escolhe
+  # (`Updates.channel` volta ao storage/update-settings.json). Sem a central configurada, nunca travado.
+  def channel
+    return nil unless reporting?
+
+    state["channel"].presence_in(Updates::CHANNELS)
+  end
+
   # Os avisos técnicos do servidor ficam só com o integrador? Só ligado à central, com ela pedindo ("integrator") e
   # o último envio bem-sucedido há menos de TECHNICAL_FALLBACK; fora disso, tudo vai ao dono como sempre.
   def technical_to_integrator?(now = Time.current)
@@ -66,7 +77,8 @@ module Integrator
 
     body = JSON.parse(res.body.presence || "{}")
     save_state!("sent_at" => now.iso8601, "error" => nil, "max_version" => body["max_version"],
-                "technical_alerts" => body["technical_alerts"].presence_in(%w[integrator owner]))
+                "technical_alerts" => body["technical_alerts"].presence_in(%w[integrator owner]),
+                "channel" => body["channel"].presence_in(Updates::CHANNELS))
     body
   rescue SystemCallError, SocketError, Timeout::Error, IOError, OpenSSL::SSL::SSLError, JSON::ParserError, Error => e
     save_state!("error" => e.message.truncate(200), "error_at" => now.iso8601)

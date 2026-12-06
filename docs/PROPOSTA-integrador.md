@@ -65,6 +65,8 @@ Lista Clara e o app. Nada de produto novo. A tela só aparece onde `INTEGRATOR_H
   - worker parado ou fila atrasada;
   - versão atrás da **liberada para a onda dela** há mais de 7 dias (sem freio nenhum, a régua é a maior versão
     que a frota usa; a central não consulta as releases);
+  - cliente fora do canal Estável ou piloto fora do Beta (issues#144; atenção, depois de 15 min, para a troca de
+    grupo não avisar e "voltar" no resumo seguinte);
   - ficou sem rede (com a duração).
 - O token de cada instalação nasce na central ("Nova instalação" → token para o `.env` do cliente).
 - **Aparelhos homologados** (issues#130): `/integrador/aparelhos` mostra, por driver/integração e modelo, o que
@@ -79,10 +81,21 @@ está vivo (nada de temperatura, backup ou problemas), por isso fica como plano 
 - **A casa do Herlon no canal Beta**, atualizando sozinha pelo caminho normal ("Atualizar" lendo as releases),
   e não mais por `bin/deploy-local`. É o piloto do que o cliente vai receber.
 - **Clientes no canal Estável**, atualizando sozinhos na janela da madrugada. A estável só sai quando a beta
-  passou 48 h na casa do Herlon (já é a regra do `promover-estavel.yml`).
-- **Ondas Piloto e Todos** (issues#141): cada instalação é de uma onda (escolhida na página dela) e o integrador
-  libera uma versão por onda em `/integrador`, primeiro para o Piloto e depois para Todos (liberar para Todos uma
-  versão que nenhuma casa do Piloto usa pede confirmação). A versão por onda é da empresa (`tenants.settings`).
+  passou **N dias sem falha nos pilotos** (issues#144, 06/12/2026, no lugar das 48 h na casa do Herlon; N padrão
+  3, editável em `/integrador`): ao menos um piloto a roda há N dias, com sinal, e nenhuma falha dela em piloto
+  algum. Conta como falha: a atualização para a beta que voltou ou falhou (bloco `update` do resumo, schema 2) e os
+  avisos `queue` e `health` abertos depois do início da beta naquele piloto (um aviso já aberto antes não conta);
+  sem sinal (queda de luz na casa piloto), calor, disco, internet e backup não contam. O início e as falhas ficam
+  em `installations.beta_runs` (poda de 90 dias); a regra é o `Integrator::Promotion`, e o `promover-estavel.yml`
+  só promove a beta que `GET /api/v1/integrador/promocao` (token `INTEGRATOR_PROMOTION_TOKEN`) diz estar apta.
+- **Grupo Piloto ou Cliente = a onda** (issues#141 e #144): cada instalação é de uma onda (escolhida na página
+  dela) e o integrador libera uma versão por onda em `/integrador`, primeiro para o Piloto e depois para os
+  Clientes (liberar para os Clientes uma versão que nenhuma casa do Piloto usa pede confirmação). A versão por onda
+  é da empresa (`tenants.settings`). A onda também impõe o canal: a resposta do resumo leva `channel` (Piloto =
+  `beta`, Cliente = `stable`), que vale acima do canal escolhido no servidor (só o canal; "atualizar sozinho"
+  continua do servidor), e a central avisa quando um cliente sai do Estável ou um piloto sai do Beta (aviso
+  `channel`, atenção). O bloco "Canais" no topo de `/integrador` mostra a beta em teste, os dias de cada piloto,
+  as falhas, quando fica apta e quantos clientes rodam a estável.
 - **Freio**: o sinal de vida recebe da central a versão mais nova liberada (`max_version`): a menor entre a da onda
   e o freio da própria instalação. Se uma estável der problema, o Herlon segura na central e nenhum cliente
   atualiza para ela até liberar. Quem já atualizou aparece na lista e na contagem por versão.

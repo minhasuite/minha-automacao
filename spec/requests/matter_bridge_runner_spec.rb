@@ -193,7 +193,7 @@ RSpec.describe "Ponte Matter: ligar pela tela" do
       end
       expect(items.map(&:status)).to eq([ "error" ])
       expect(Integrator::Report.health([ tenant ])["bridges"]).to eq("status" => "error", "problems" => 1)
-      expect(Integrator::Report::SCHEMA).to eq(1)
+      expect(Integrator::Report::SCHEMA).to eq(2) # a chave nova não muda o schema (o 2 é o bloco update, issues#144)
     end
   end
 

@@ -119,6 +119,45 @@ RSpec.describe Integrator::Watch do
     end
   end
 
+  describe "canal fora do grupo (issues#144)" do
+    def report_channel(i, channel, at)
+      within(tenant) do
+        i.update!(last_report: { "version" => { "tag" => "v0.9.3", "channel" => channel }.compact, "server" => { "online" => true }, "backup" => {}, "health" => {} },
+                  last_seen_at: at, version_tag: "v0.9.3")
+        described_class.evaluate!(i, now: at)
+      end
+    end
+
+    it "cliente no beta avisa (depois da troca de grupo assentar) e avisa o 'voltou'; é atenção, não erro" do
+      i = install
+      report_channel(i, "beta", now)
+      expect(i.reload.alerts).to have_key("channel_off_since")
+      expect(i.active_alerts).not_to have_key("channel") # a troca de grupo leva um resumo para valer
+      report_channel(i, "beta", now + 20.minutes)
+      expect(titles).to eq([ "Casa do João: Cliente no canal Beta; o do grupo é Estável" ])
+      expect(i.reload.status).to eq("warn")
+      report_channel(i, "stable", now + 25.minutes)
+      expect(titles.last).to eq("Casa do João: voltou ao normal (Canal fora do grupo)")
+      expect(i.reload.alerts).not_to have_key("channel_off_since")
+    end
+
+    it "piloto no beta não avisa; piloto no estável avisa; sem canal no resumo não avisa" do
+      p = install("Piloto", wave: "pilot")
+      report_channel(p, "beta", now)
+      report_channel(p, "beta", now + 20.minutes)
+      expect(titles).to be_empty
+      report_channel(p, "stable", now + 25.minutes)
+      report_channel(p, "stable", now + 45.minutes)
+      expect(titles).to eq([ "Piloto: Piloto no canal Estável; o do grupo é Beta" ])
+
+      c = install("Loja")
+      report_channel(c, nil, now)
+      report_channel(c, nil, now + 20.minutes)
+      expect(c.reload.alerts).not_to have_key("channel_off_since")
+      expect(titles.size).to eq(1)
+    end
+  end
+
   it "status_for: sem cópia e cópia falhando são erro; atraso é atenção" do
     expect(described_class.status_for("offsite_missing" => "x")).to eq("error")
     expect(described_class.status_for("offsite_error" => "x")).to eq("error")

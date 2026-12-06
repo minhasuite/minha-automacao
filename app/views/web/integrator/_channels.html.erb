@@ -1,0 +1,55 @@
+<%# Canais beta e estável (issues#144): a beta em teste nos pilotos, as falhas dela, quando fica apta e os dias
+    exigidos (Integrator::Promotion). Pilotos rodam o beta e clientes o estável (canal imposto pela central). %>
+<% pr = promotion %>
+<section class="ss-card ss-card-pad mb-4" aria-labelledby="canais-t" id="canais">
+  <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div class="min-w-0 flex-1">
+      <h2 id="canais-t" class="flex items-center gap-2"><%= icon("beaker", "size-4") %><%= t("integrator.channels_block.title") %></h2>
+      <p class="text-sm text-muted mt-1"><%= t("integrator.channels_block.hint", days: pr.days) %></p>
+    </div>
+    <%= ss_form_with scope: :channels, url: integrator_channels_path, method: :patch, id: "canais-dias", class: "flex shrink-0 flex-wrap items-end gap-2" do |f| %>
+      <%= f.ss_number_field :beta_days, label: t("integrator.channels_block.days"), value: pr.days, min: Integrator::Promotion::DAYS.min, max: Integrator::Promotion::DAYS.max,
+                            step: 1, required: true, suffix: t("integrator.channels_block.days_suffix"), class: "num", id: "canais-dias-n", wrapper_class: "w-36" %>
+      <%= f.ss_submit t("integrator.save"), variant: :outline %>
+    <% end %>
+  </div>
+
+  <div class="mt-4">
+    <% case pr.reason %>
+    <% when "sem_piloto" %>
+      <%= render Ss::EmptyStateComponent.new(title: t("integrator.channels_block.no_pilot"), text: t("integrator.channels_block.no_pilot_hint"), compact: true) %>
+    <% when "sem_beta" %>
+      <%= render Ss::CalloutComponent.new(tone: :info, title: t("integrator.channels_block.no_beta")) do %><%= t("integrator.channels_block.no_beta_hint", n: pr.pilots) %><% end %>
+    <% else %>
+      <% if pr.beta %>
+        <%= render Ss::CalloutComponent.new(tone: :success, title: t("integrator.channels_block.apt", beta: pr.beta)) do %><%= t("integrator.channels_block.apt_hint") %><% end %>
+      <% end %>
+      <% unless pr.testing_apt? %>
+        <% if pr.failures.any? %>
+          <%= render Ss::CalloutComponent.new(tone: :danger, title: t("integrator.channels_block.failed", beta: pr.testing), css: (pr.beta ? "mt-3" : nil)) do %>
+            <ul class="grid gap-1">
+              <% pr.failures.each do |f| %>
+                <li><strong><%= f[:installation].name %></strong> · <%= t("integrator.channels_block.reasons.#{f[:reason]}", default: f[:reason]) %><% if f[:at] %> <span class="text-xs text-muted"><%= l(f[:at], format: :short) %></span><% end %></li>
+              <% end %>
+            </ul>
+          <% end %>
+        <% else %>
+          <%= render Ss::CalloutComponent.new(tone: :info, title: t("integrator.channels_block.counting", beta: pr.testing), css: (pr.beta ? "mt-3" : nil)) do %>
+            <%= pr.apt_at ? t("integrator.channels_block.apt_at", at: l(pr.apt_at, format: :short)) : t("integrator.channels_block.no_signal") %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <dl class="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2 text-sm">
+    <div class="flex justify-between gap-3 border-b border-line py-1"><dt class="text-muted"><%= t("integrator.channels_block.testing") %></dt><dd class="text-ink font-semibold num"><%= pr.testing || "—" %></dd></div>
+    <div class="flex justify-between gap-3 border-b border-line py-1"><dt class="text-muted"><%= t("integrator.channels_block.stable_clients") %></dt><dd class="text-ink font-semibold num"><%= pr.stable_clients %></dd></div>
+    <% pr.runs.each do |r| %>
+      <div class="flex justify-between gap-3 border-b border-line py-1">
+        <dt class="text-muted min-w-0 truncate"><%= link_to r[:installation].name, integrator_installation_path(r[:installation]) %></dt>
+        <dd class="text-ink font-semibold text-right"><span class="num"><%= t("integrator.channels_block.pilot_days", count: r[:days], days: number_with_precision(r[:days], precision: 1, strip_insignificant_zeros: true)) %></span><% unless r[:online] %> <%= render Ss::BadgeComponent.new(label: t("integrator.status.offline"), tone: :warn) %><% end %></dd>
+      </div>
+    <% end %>
+  </dl>
+</section>

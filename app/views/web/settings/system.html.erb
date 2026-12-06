@@ -48,9 +48,13 @@
   <% if owner && Updates.supported? %>
     <% cfg = Updates.settings %>
     <%= ss_form_with url: settings_updates_path, class: "mt-4 grid gap-3 sm:grid-cols-3 items-end", aria: { label: t("updates.auto_title") } do |f| %>
-      <%= f.ss_select :channel, options_for_select(Updates::CHANNELS.map { |c| [ t("updates.channels.#{c}"), c ] }, Updates.channel), id: "up-channel", label: t("updates.channel") %>
+      <%# Canal travado pela central do integrador (issues#144): desabilitado (não vai no envio) e com a nota. %>
+      <% locked = Updates.channel_locked? %>
+      <%= f.ss_select :channel, options_for_select(Updates::CHANNELS.map { |c| [ t("updates.channels.#{c}"), c ] }, Updates.channel), id: "up-channel", label: t("updates.channel"),
+                      disabled: locked, "aria-describedby": ("up-channel-locked" if locked) %>
       <%= f.ss_select :window_start, options_for_select((0..23).map { |h| [ t("updates.window_option", from: format("%02d:00", h), to: format("%02d:00", (h + Updates::WINDOW_HOURS) % 24)), h ] }, cfg["window_start"].to_i), id: "up-window", label: t("updates.window") %>
       <%= f.ss_check_box :auto, checked_value: "1", unchecked_value: "0", checked: cfg["auto"].present?, id: "up-auto", label: t("updates.auto") %>
+      <% if locked %><p class="text-xs text-muted sm:col-span-3 flex items-center gap-1" id="up-channel-locked"><%= icon("lock-closed", "size-3.5") %><%= t("updates.channel_locked") %></p><% end %>
       <p class="text-xs text-muted sm:col-span-3"><%= t("updates.auto_hint", days: Updates::AUTO_MIN_AGE.in_days.to_i) %></p>
       <div class="sm:col-span-3"><%= f.ss_submit t("updates.save"), variant: :ghost, name: nil %></div>
     <% end %>

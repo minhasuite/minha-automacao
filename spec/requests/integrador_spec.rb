@@ -230,7 +230,7 @@ RSpec.describe "Integrador" do
       patch "/integrador/#{inst.id}", params: { installation: { name: "Piloto", wave: "beta" } }
       expect(inst.reload.wave).to eq("all")
       get "/integrador/#{inst.id}"
-      expect(response.body).to include("Onda de atualização", "Avisos técnicos só para o integrador", "Backup fora de casa")
+      expect(response.body).to include("Grupo", "Avisos técnicos só para o integrador", "Backup fora de casa")
     end
 
     it "quem não é dono da instalação recebe 404" do

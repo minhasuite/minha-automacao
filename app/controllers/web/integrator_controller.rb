@@ -17,6 +17,16 @@ module Web
       @counts = @all.group_by(&:status).transform_values(&:size)
       @versions = versions(@all)
       @waves = Integrator::Waves::ALL.index_with { |w| wave_info(w) }
+      @promotion = Integrator::Promotion.evaluate(@all, days: Integrator::Promotion.days(current_user.tenant))
+    end
+
+    # Dias sem falha no beta antes de a beta ficar apta à estável (1 a 30).
+    def channels
+      if Integrator::Promotion.set_days!(current_user.tenant, params.require(:channels)[:beta_days], user: current_user)
+        redirect_to integrator_path, notice: t("integrator.channels_block.saved")
+      else
+        redirect_to integrator_path, alert: t("integrator.channels_block.invalid", min: Integrator::Promotion::DAYS.min, max: Integrator::Promotion::DAYS.max)
+      end
     end
 
     # Aparelhos homologados (issues#130): só leitura; a fonte é config/homologacao.yml (mudança por PR).
