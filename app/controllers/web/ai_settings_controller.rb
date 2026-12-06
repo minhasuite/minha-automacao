@@ -20,8 +20,12 @@ module Web
     end
 
     def update
-      Ai::Budget.save!(current_user.tenant, params.fetch(:ai, {}).permit(:default_provider, :limit_usd, :limit_calls))
-      redirect_to settings_ai_path, notice: t("ai_settings.flash.limits")
+      form = params.fetch(:ai, {}).permit(:default_provider, :limit_usd, :limit_calls, :diagnosis_enabled)
+      Ai::Budget.save!(current_user.tenant, form)
+      return redirect_to(settings_ai_path, notice: t("ai_settings.flash.limits")) unless form.key?(:diagnosis_enabled)
+
+      on = Ai::Budget.for(current_user.tenant.reload).diagnosis_enabled?
+      redirect_to settings_ai_path(anchor: "diagnostico"), notice: t(on ? "ai_settings.diagnosis.flash_on" : "ai_settings.diagnosis.flash_off")
     end
 
     def provider

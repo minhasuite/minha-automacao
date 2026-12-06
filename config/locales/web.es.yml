@@ -908,6 +908,20 @@ es:
   ai_settings:
     skipped: "Omitidas (cuadro igual)"
     skipped_hint: 'Llamadas de "Pedir a la IA" que no se hicieron porque el cuadro de la cámara era casi igual al último enviado. No cuentan para el límite.'
+    sources:
+      resumo: "Diagnóstico del resumen diario"
+    # Diagnóstico com IA no resumo diário (issues#137)
+    diagnosis:
+      title: "Diagnóstico en el resumen diario"
+      "on": "Activado"
+      "off": "Desactivado"
+      text: "Una vez al día, de madrugada, la IA lee lo que pasó en los últimos 7 días en cada lugar y escribe hasta 3 lecturas de patrón (p. ej.: un canal que se cae siempre a las mismas horas). Aparecen en la parte Diagnóstico del resumen diario."
+      warning: "Activado, los hechos de cada lugar van al proveedor de la clave de esta instalación: nombres de puntos y aparatos, cuántas veces se cayeron por franja horaria, comandos con fallo, hallazgos de la Salud de los aparatos y la temperatura del servidor. IP, MAC, direcciones, usuarios e imágenes de cámara no van. La llamada cuenta en el límite del mes."
+      no_provider: "Ningún proveedor de IA configurado: pega una clave abajo para que el diagnóstico funcione."
+      enable: "Incluir el diagnóstico con IA en el resumen diario"
+      save: "Guardar diagnóstico"
+      flash_on: "Diagnóstico activado. La primera lectura sale la próxima madrugada."
+      flash_off: "Diagnóstico desactivado. Nada más va al proveedor."
   automations:
     compose:
       label: Describa la automatización
@@ -938,3 +952,9 @@ es:
       other: "Avisos: %{count} sin leer"
     notices_list: Lista de avisos
     value_with_unit: "%{label} (%{unit})"
+  # Resumo diário: a parte "Diagnóstico" (issues#137), as leituras que a IA guardou de madrugada
+  notifications:
+    digest:
+      sections:
+        diagnosis: "Diagnóstico"
+      diagnosis_site: '%{site}: %{text}'
