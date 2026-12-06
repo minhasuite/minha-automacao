@@ -5868,6 +5868,7 @@ ALTER TABLE ONLY public.support_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206180000'),
 ('20261206170000'),
 ('20261206160000'),
 ('20261206150000'),
