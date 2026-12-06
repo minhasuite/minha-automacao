@@ -183,7 +183,9 @@ module Integrations
   end
 
   # picks: {id do inventário → área ("" | uuid | "new:Nome")}. → quantos entraram.
-  def adopt!(integration, picks)
+  # names: {id do inventário → {campo do canal (Points::ChannelName.field_key) → nome}}: nome dado a
+  # cada canal de fábrica; em branco ou inválido (> 60, de fábrica) fica o nome de fábrica (e a Saúde avisa).
+  def adopt!(integration, picks, names = {})
     site = integration.site
     known = matched_ids(integration)
     by_id = integration.found.index_by { |e| e["id"] }
@@ -191,7 +193,7 @@ module Integrations
       e = by_id[id]
       next 0 if e.nil? || known.include?(id)
 
-      ActiveRecord::Base.transaction { create_device(integration, site, e, area_for(site, area_ref)) }
+      ActiveRecord::Base.transaction { create_device(integration, site, e, area_for(site, area_ref), names.to_h[id]) }
       1
     end
     integration.unignore!(picks.keys)
@@ -199,7 +201,8 @@ module Integrations
     added
   end
 
-  def create_device(integration, site, e, area)
+  def create_device(integration, site, e, area, names = nil)
+    e = with_channel_names(e, names)
     secret = for_driver(integration.driver).device_secret(integration, e)
     device = site.devices.create!(driver: e["kind"], name: e["name"], external_id: e["id"], integration: integration, area: area,
                                   manufacturer: e["manufacturer"], model: e["model"], firmware: e["firmware"], address: e["address"] || {}, credential: secret,
@@ -208,6 +211,21 @@ module Integrations
       device.points.create!(p.merge("site" => site, "key" => unique_key(site, device, p["name"])))
     end
     device
+  end
+
+  # Entrada com os nomes dados aos canais de fábrica (só os canais; o resto não muda).
+  def with_channel_names(e, names)
+    names = names.to_h.stringify_keys
+    return e if names.empty?
+
+    channels = Points::ChannelName.unnamed(Array(e["points"]))
+    points = Array(e["points"]).each_with_index.map do |p, i|
+      next p unless channels.include?(p)
+
+      name = names[Points::ChannelName.field_key(p, i)].to_s.squish
+      Points::ChannelName.valid?(name, p["capability"]) ? p.merge("name" => name) : p
+    end
+    e.merge("points" => points)
   end
 
   def area_for(site, ref)

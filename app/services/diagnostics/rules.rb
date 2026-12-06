@@ -219,6 +219,34 @@ module Diagnostics
       def self.fixes(_device, _ctx) = %w[set_area]
     end
 
+    # Canal de interruptor multicanal com o nome de fábrica ("Interruptor 3"): o painel, a voz, a
+    # Alexa e a ponte Matter recebem esse nome. Nome de fábrica = `Point.default_channel_name?`
+    # (não o `generic_name?`, que pega "Sala 3", o próprio nome sugerido).
+    class ChannelNoName < Rule
+      describe key: "channel_no_name", label: "Canal sem nome", subject: :point, severity: "info", icon: "pencil",
+               description: "Canal de interruptor com o nome de fábrica: o painel, a voz e a Alexa não sabem o que ele acende."
+      texts "pt-BR" => { reason: "Com o nome de fábrica, a Alexa e a voz não sabem o que este botão acende. Dê um nome, como \"Lustre da sala\".",
+                         detail: "Canal %{n} de %{device}" },
+            en: { label: "Unnamed channel", description: "Switch channel with its factory name: the dashboard, voice and Alexa don't know what it turns on.",
+                  reason: "With the factory name, Alexa and voice don't know what this button turns on. Give it a name, like \"Living room chandelier\".",
+                  detail: "Channel %{n} of %{device}" },
+            es: { label: "Canal sin nombre", description: "Canal de interruptor con el nombre de fábrica: el panel, la voz y Alexa no saben qué enciende.",
+                  reason: "Con el nombre de fábrica, Alexa y la voz no saben qué enciende este botón. Ponle un nombre, como \"Lámpara de la sala\".",
+                  detail: "Canal %{n} de %{device}" }
+
+      def self.applies?(point, ctx)
+        point.default_channel_name? && Points::ChannelName.channels(ctx.points_of(point.device)).include?(point)
+      end
+
+      def self.fixes(_point, _ctx) = %w[name_point]
+
+      def self.finding(point, ctx)
+        list = Points::ChannelName.channels(ctx.points_of(point.device))
+        n = Points::ChannelName.number(point.name, point.address, list.index(point))
+        super(point, ctx, detail: text(:detail, n: n, device: point.device.name))
+      end
+    end
+
     # Bateria baixa: ponto de bateria (device_class battery ou o `battery_point_id`).
     class BatteryLow < Rule
       describe key: "battery_low", label: "Bateria baixa", subject: :point, icon: "battery", notify: true,

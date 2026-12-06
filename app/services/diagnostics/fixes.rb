@@ -133,12 +133,41 @@ module Diagnostics
 
       def self.available?(finding, _ctx) = finding.device.present? && finding.device.site.areas.exists?
       def self.options(finding, _ctx) = finding.device.site.areas.order(:name).map { |a| [ a.name, a.id ] }
+      def self.field(finding, ctx) = { type: :select, name: :area_id, label: label, options: options(finding, ctx), hide_label: true }
 
       def self.call(finding, user:, params: {})
         device = finding.device
         area = device.site.areas.find_by(id: params[:area_id]) or raise Error, text(:pick)
         device.update!(area: area)
         text(:done, name: device.name, area: area.name)
+      end
+    end
+
+    # "Dar nome" ao canal com nome de fábrica: "O que este botão acende?", já com a sugestão
+    # (Points::ChannelName: de-para do HA, senão área + nº do canal). Só muda o cadastro do ponto
+    # (AuditEvent com a pessoa); a `key` não muda. A Alexa só ouve o nome novo na próxima descoberta.
+    class NamePoint < Fix
+      describe key: "name_point", label: "Dar nome", icon: "pencil", kind: :form
+      texts "pt-BR" => { question: "O que este botão acende?", done: "Nome salvo: %{name}.",
+                         alexa: "Peça à Alexa para descobrir aparelhos para ela usar o nome novo." },
+            en: { label: "Name it", question: "What does this button turn on?", done: "Name saved: %{name}.",
+                  alexa: "Ask Alexa to discover devices so it uses the new name." },
+            es: { label: "Ponerle nombre", question: "¿Qué enciende este botón?", done: "Nombre guardado: %{name}.",
+                  alexa: "Pídele a Alexa que descubra dispositivos para que use el nombre nuevo." }
+
+      def self.available?(finding, _ctx) = finding.point.present?
+
+      def self.field(finding, _ctx)
+        { type: :text, name: :name, label: text(:question), value: Points::ChannelName.suggest(finding.point),
+          maxlength: Points::ChannelName::MAX }
+      end
+
+      def self.call(finding, user:, params: {})
+        point = finding.point
+        Points::ChannelName.rename!(point, params[:name], user: user)
+        [ text(:done, name: point.name), (text(:alexa) if point.alexa_exposed) ].compact.join(" ")
+      rescue Points::ChannelName::Invalid => e
+        raise FieldError.new(e.message, field: :name, value: params[:name].to_s)
       end
     end
 

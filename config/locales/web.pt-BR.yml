@@ -682,3 +682,11 @@ pt-BR:
       other: "%{count} ficaram para revisar na tela de encontrados."
     ignored_badge: Ignorado
     ignored_hint: Ignorado não avisa de novo; dá para adicionar mesmo assim.
+  channel_name:
+    blank: "Escreva o que este botão acende."
+    too_long: "Use até %{max} caracteres."
+    factory: "Esse é o nome de fábrica. Escreva o que ele acende, como \"Lustre da sala\"."
+    technical: "Nome técnico: %{name}"
+    adopt:
+      title: "O que cada botão acende?"
+      hint: "Dê um nome a cada canal: é o que o painel, a voz e a Alexa vão usar. Em branco, o canal fica com o nome de fábrica e aparece em Saúde dos aparelhos."

@@ -93,6 +93,27 @@ class Point < ApplicationRecord
 
   def generic_name? = name.casecmp?(capability_label) || capability == "measure" || name.match?(/\A\D{1,20}\s\d{1,2}\z/)
 
+  # Capacidades de comando que viram "canal" de um aparelho multicanal (Saúde dos aparelhos: "Canal sem nome").
+  CHANNEL_CAPABILITIES = %w[onoff dimmer color setpoint].freeze
+  # Nomes de fábrica dos canais, num lugar só (o que as integrações geram: Tuya::Cloud.points,
+  # Tuya::Import, mapas de dados), em pt/en/es. Além destes, o rótulo da capacidade em qualquer idioma.
+  # Acrescentar um nome de fábrica = uma linha aqui (docs/saude-aparelhos.md, "Canal sem nome").
+  # Diferente de `generic_name?` (regra de exibição): "Sala 3" é nome dado, não de fábrica.
+  DEFAULT_CHANNEL_NAMES = [
+    %r{\A(liga/desliga|on/off|encendido/apagado)\z}i,
+    /\A(interruptor|switch|usb|luz|light|ponto|point|punto|canal|channel|rel[eé]|relay|gang)\s*\d{1,2}(\s*\((brilho|brightness|brillo)\))?\z/i
+  ].freeze
+
+  def default_channel_name? = Point.default_channel_name?(name, capability)
+
+  def self.default_channel_name?(name, capability = nil)
+    n = name.to_s.squish
+    return false if n.blank?
+
+    DEFAULT_CHANNEL_NAMES.any? { |re| re.match?(n) } ||
+      (capability.present? && I18n.available_locales.any? { |l| n.casecmp?(I18n.t("labels.capabilities.#{capability}", locale: l, default: "")) })
+  end
+
   # Todas as palavras de `a` aparecem em `b` (sem acento e caixa; "Ilum" vale por "Iluminação").
   def self.covered?(a, b)
     wa, wb = [ a, b ].map { |s| I18n.transliterate(s.to_s).downcase.scan(/[a-z0-9]+/) }

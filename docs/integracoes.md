@@ -89,6 +89,23 @@ varredura e da adoção o plugin grava o estado atual (`Plugin.refresh`).
 - `adopt!(integration, {id => área})`: área existente, `new:<cômodo>` (cria) ou
   vazia; a sugestão vem do cômodo da nuvem. Cria aparelho e pontos (chave do
   ponto única no local).
+- **Nomes por canal na adoção (issues#121)**: aparelho com 2+ canais de nome de
+  fábrica ("Interruptor 1..4", "USB 1", "Luz 2"; a lista é
+  `Point::DEFAULT_CHANNEL_NAMES` + o rótulo da capacidade, ver
+  `docs/saude-aparelhos.md` "Canal sem nome") ganha, na tela de encontrados, o
+  card "O que cada botão acende?" com um campo por canal
+  `channel[<id do inventário>][<identidade>]` (identidade pelo
+  `Integrations::IDENTITY`/código do dp: `dps-1`, `siid-2_piid-1`, `code-switch_1`;
+  `Points::ChannelName.field_key`), já com a sugestão do cômodo da conta + nº
+  (`Points::ChannelName.suggest_for_entry`, o mesmo serviço da Saúde). Vale para
+  "Adicionar selecionados" e "Adicionar todos" (`adopt!(integration, picks, names)`).
+  Em branco ou inválido (vazio, > 60, nome de fábrica) o canal fica com o nome de
+  fábrica, sem travar a adoção, e cai na pendência "Canal sem nome" da Saúde dos
+  aparelhos. O app recebe os mesmos campos pelo AppScreen.
+- **Nome técnico**: canal já nomeado mostra o nome de fábrica só como detalhe
+  (tile da página do aparelho e subtítulo da página do ponto: "Interruptor 3 · dp 3"),
+  sem coluna nova: o nome do ponto de mesma identidade no inventário
+  (`integration.found`), senão o dp/código do `address` (`Points::ChannelName.technical`).
 
 ## Tipos
 

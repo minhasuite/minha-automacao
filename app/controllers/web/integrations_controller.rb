@@ -119,7 +119,8 @@ module Web
       load_for(:manage)
       areas = params.fetch(:area, {}).to_unsafe_h
       ids = params[:all].present? ? Integrations.pending(@integration).map { |e| e["id"] } : Array(params[:pick])
-      count = Integrations.adopt!(@integration, ids.to_h { |id| [ id, areas[id] ] })
+      names = params.fetch(:channel, {}).to_unsafe_h.transform_values { |v| v.is_a?(Hash) ? v : {} }
+      count = Integrations.adopt!(@integration, ids.to_h { |id| [ id, areas[id] ] }, names)
       redirect_to site_devices_path(@site, integracao: @integration.id), notice: t("integrations.flash.adopted", n: count)
     end
 

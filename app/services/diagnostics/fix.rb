@@ -2,7 +2,10 @@ module Diagnostics
   # Um reparo seguro oferecido por um achado. Três jeitos (`kind`):
   #   :action → botão que chama `call(finding, user:, params:)` → mensagem;
   #   :link   → leva a outra tela (`url(finding)`), que faz o resto;
-  #   :form   → botão com um campo (`options(finding, ctx)`: escolher a área).
+  #   :form   → um campo e o botão: `field(finding, ctx)` declara o campo
+  #             ({type: :select|:text, name:, label:, value:, options:, maxlength:, help:, hide_label:});
+  #             a tela desenha pelo que o reparo diz, sem `case` pela chave. Erro de campo =
+  #             `raise Diagnostics::FieldError.new(msg, field:, value:)` (a tela volta com a mensagem no campo).
   # `role` = papel mínimo no local (:manage = técnico+; :command = quem pode
   # mandar comando sensível, como o "Reconectar" da página do aparelho).
   # `confirm: true` pede confirmação (`danger: true` = vermelha).
@@ -33,6 +36,7 @@ module Diagnostics
       def available?(_finding, _ctx) = true
       def url(_finding) = nil
       def options(_finding, _ctx) = []
+      def field(_finding, _ctx) = nil
       def call(_finding, user:, params: {}) = raise(NotImplementedError)
 
       def routes = Rails.application.routes.url_helpers

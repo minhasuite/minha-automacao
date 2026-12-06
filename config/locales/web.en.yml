@@ -682,3 +682,11 @@ en:
       other: "%{count} left to review on the found devices screen."
     ignored_badge: Ignored
     ignored_hint: Ignored devices don't notify again; you can still add them.
+  channel_name:
+    blank: "Type what this button turns on."
+    too_long: "Use up to %{max} characters."
+    factory: "That's the factory name. Type what it turns on, like \"Living room chandelier\"."
+    technical: "Technical name: %{name}"
+    adopt:
+      title: "What does each button turn on?"
+      hint: "Name each channel: it's what the dashboard, voice and Alexa will use. Left blank, the channel keeps its factory name and shows up in Device health."

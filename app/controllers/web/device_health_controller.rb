@@ -9,12 +9,7 @@ module Web
     def show
       return redirect_to(sites_path, notice: t("device_health.need_site")) unless pick_site
 
-      @all = Diagnostics.run(@site)
-      @findings = filtered(@all)
-      @group = params[:agrupar] == "area" ? "area" : "rule"
-      @settings = Diagnostics.settings(@site)
-      @areas = @site.areas.order(:name).to_a
-      @reveal = reveal_sensitive?
+      load_show
     end
 
     # Relatório da rotina diária de aparelhos sem sinal (SignalReport): os
@@ -35,7 +30,13 @@ module Web
       return back(alert: t("device_health.no_fix")) unless fix && fix.kind != :link && finding.fixes.include?(fix.key)
       raise SiteMembership::Forbidden, t("notices.forbidden") unless fix.allowed?(@site_role)
 
-      back(notice: fix.call(finding, user: current_user, params: params.permit(:area_id)))
+      back(notice: fix.call(finding, user: current_user, params: params.permit(*fix_fields(fix, finding))))
+    rescue Diagnostics::FieldError => e
+      # Erro no campo do reparo (nome vazio, comprido, de fábrica): a tela volta com a mensagem no campo e o valor digitado.
+      @fix_error = { ref: params[:ref].to_s, fix: params[:fix].to_s, field: e.field, message: e.message, value: e.value }
+      pick_site
+      load_show
+      render :show, status: :unprocessable_content
     rescue Diagnostics::Error, ::Integrations::Error => e
       back(alert: e.message)
     end
@@ -62,6 +63,18 @@ module Web
     end
 
     private
+
+    def load_show
+      @all = Diagnostics.run(@site)
+      @findings = filtered(@all)
+      @group = params[:agrupar] == "area" ? "area" : "rule"
+      @settings = Diagnostics.settings(@site)
+      @areas = @site.areas.order(:name).to_a
+      @reveal = reveal_sensitive?
+    end
+
+    # Parâmetro do campo que o reparo declara (`Fix.field`); o reparo sem campo não recebe nada.
+    def fix_fields(fix, finding) = [ fix.field(finding, nil)&.dig(:name) ].compact
 
     # Só os locais em que a pessoa cadastra (técnico+); o do parâmetro, o do Início ou o primeiro.
     def pick_site
