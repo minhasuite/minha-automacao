@@ -6,9 +6,8 @@ partes, e este arquivo é o escopo, o ambiente, o checklist e o que já foi corr
 Também serve de escopo para um pentester de fora, se um dia for contratado.
 
 **Público x privado.** O repositório é aberto (Apache 2.0). Aqui só entra o que já foi **corrigido**
-(com o spec) ou **aceito** (com o motivo), sem receita de exploração. Achado ainda aberto fica no
-registro privado `minha-infra/runbooks/minha-automacao-seguranca.md`; no checklist abaixo ele aparece
-só como "pendente parte N", a parte em que a correção entra.
+(com o spec) ou **aceito** (com o motivo), sem receita de exploração. Achado ainda aberto, e o
+veredito sobre o primeiro cliente, ficam no registro privado `minha-infra/runbooks/minha-automacao-seguranca.md`.
 
 ## Escopo
 
@@ -32,7 +31,8 @@ pentester humano.
 ## Condição para o primeiro cliente
 
 Nenhum achado **crítico ou alto aberto** nas partes 1 a 4 (túnel incluso). Médio e baixo podem seguir
-em paralelo, cada um com decisão registrada (corrigir na parte N ou aceitar com motivo).
+em paralelo, cada um com decisão registrada (corrigir ou aceitar com motivo). O veredito fica no registro
+privado.
 
 ## As quatro partes
 
@@ -41,7 +41,7 @@ em paralelo, cada um com decisão registrada (corrigir na parte N ou aceitar com
 | 1 | Este escopo, o ambiente, o checklist, brakeman/bundler-audit/importmap e a rodada de **login e sessão** (senha, Google, passkey, 2FA, lembrar login, convite, troca e recuperação de senha, cadastro) |
 | 2 | **Papéis por local e risco** (`SiteAuthorization`, guest..owner × normal/sensitive/critical, `expires_at`), **API** `/api/v1` (OWASP API Top 10: BOLA, BFLA, mass assignment), **`/cable`** e **chaves de serviço** (`ServiceApiKey`: `site_ids` + `scopes`) |
 | 3 | **OAuth** da Alexa (`/oauth/autorizar`, `/oauth/token`, `/alexa/smart_home`) e do Google Smart Home (`/google/smart_home`), **webhooks** (`Api::V1::AutomationHooksController`, `MessengerWebhooksController`), **MCP** (`McpController`), **link de convidado** (`GuestLink`), **câmeras** (`Cameras::HlsToken`) e **supervisor** (socket do Docker, `SUPERVISOR_TOKEN`) |
-| 4 | **Túnel e acesso remoto** (`RemoteAccess`, cabeçalhos de proxy, IP real), reteste completo de 1 a 3 e relatório final |
+| 4 | **Túnel e acesso remoto** (`RemoteAccess`, cloudflared, túnel SSH reverso, cabeçalhos de proxy, IP real), as correções que a parte 1 deixou para cá, reteste completo de 1 a 4 e relatório final |
 
 ## Ambiente de teste
 
@@ -86,6 +86,9 @@ Para testar o cadastro fechado, o ambiente já tem gente; para o cadastro aberto
 Parte 3 (06/12/2026, issues#158): as três de novo, sem alerta (brakeman 0, bundle-audit e importmap
 limpos), e o rspec inteiro verde com cobertura de 96%.
 
+Parte 4 (06/12/2026, issues#159): brakeman 0 alertas; bundle-audit (base de 04/12/2026, 1427 avisos) e
+importmap audit sem vulnerabilidade; rubocop limpo; rspec inteiro verde (2034 exemplos) com cobertura de 96%.
+
 O bundler-audit está no grupo development/test; ainda não roda na CI (decisão separada: um aviso novo
 travaria o deploy).
 
@@ -94,9 +97,10 @@ travaria o deploy).
 Base: OWASP ASVS 4 nível 2 (V2 autenticação, V3 sessão, V4 acesso, V13 API, V14 configuração) e OWASP
 API Security Top 10 (2023), adaptados às superfícies do MA. Resultado: **ok**, **corrigido** (era
 achado e foi corrigido nesta parte), **aceito** (com motivo na tabela de achados), **n/a** ou
-**pendente parte N**. Evidência: spec (`spec/requests/seguranca_login_spec.rb` = `SL`, item `Lx`) ou
+**n/a**. Evidência: spec (`spec/requests/seguranca_login_spec.rb` = `SL`, item `Lx`) ou
 comando. Parte 2: `spec/requests/seguranca_papeis_spec.rb` = `SP` (itens `P1`…`P7`) e
-`spec/channels/seguranca_cable_spec.rb` = `SC` (itens `C1`…`C8`).
+`spec/channels/seguranca_cable_spec.rb` = `SC` (itens `C1`…`C8`). Parte 4:
+`spec/requests/seguranca_acesso_remoto_spec.rb` = `SR` (itens `R1`…`R7`).
 
 ### Parte 1: login e sessão
 
@@ -104,30 +108,30 @@ comando. Parte 2: `spec/requests/seguranca_papeis_spec.rb` = `SP` (itens `P1`…
 |---|---|---|---|---|---|
 | 1.1 | Login web e API | E-mail inexistente, senha errada e conta desativada respondem igual (texto, status e tempo) | request spec | corrigido (L1: o web não pagava o bcrypt) | SL L1 |
 | 1.2 | Esqueci a senha (web e API) | Mesma resposta para conta que existe e que não | request spec | ok | SL L1 |
-| 1.3 | Login web | Força bruta: `rate_limit` 10/min por IP em entrar, Google, código e passkey | request spec | ok | SL L2 |
-| 1.4 | Login API | Força bruta: Rack::Attack 5/min por IP no login, signup, Google, esqueci e redefinir | request spec | ok | SL L2 |
+| 1.3 | Login web | Força bruta: `rate_limit` 10/min por IP em entrar, Google, código e passkey | request spec | ok; o IP é o real desde a parte 4 (S19) | SL L2, SR R1 |
+| 1.4 | Login API | Força bruta: Rack::Attack 5/min por IP no login, signup, Google, esqueci e redefinir | request spec | ok; o IP é o real desde a parte 4 (S19) | SL L2, SR R1 |
 | 1.5 | Login web e API | Trava por conta (além do IP) contra tentativa distribuída | leitura do código | aceito (A1) | — |
 | 1.6 | Cadastro web, API e Google | Com a instalação em uso, ninguém de fora cria outra instalação | request spec | corrigido (S1) | SL L3 |
 | 1.7 | 2FA | Senha sem código não cria sessão nem token | request spec | ok | SL L4 |
 | 1.8 | 2FA × Google | O Google também pede o código (web e API) | request spec | ok | SL L4 |
 | 1.9 | 2FA × refresh, convite | Refresh não é login; convite com e-mail de conta existente não entra nela | request spec | ok | SL L4 |
 | 1.10 | 2FA | Código pendente vence em 5 min; código TOTP usado não vale de novo | request spec | ok | SL L4, `onda_a2_spec` |
-| 1.11 | 2FA | Tentativas do código limitadas por conta | leitura do código | pendente parte 4 | registro privado |
+| 1.11 | 2FA | Tentativas do código limitadas por conta | request spec | corrigido na parte 4 (S17) | SR R3 |
 | 1.12 | 2FA × passkey | Passkey entra sem o código | leitura do código | aceito (A2) | — |
 | 1.13 | Passkey | Desafio de uso único (web e API), assinatura, origem, RP e contador | request spec | ok | SL L5, `onda_a2_spec` |
-| 1.14 | Passkey | Repetição da resposta fora do fluxo normal | leitura do código | pendente parte 4 | registro privado |
+| 1.14 | Passkey | Repetição da resposta fora do fluxo normal | request spec | corrigido na parte 4 (S18) | SR R4 |
 | 1.15 | Desativar pessoa | Derruba sessão web, `ma_remember`, tokens do app, refresh e chave de integração | request spec | ok | SL L6 |
-| 1.16 | Reativar pessoa | Sessões web antigas não voltam | leitura do código | pendente parte 4 | registro privado |
+| 1.16 | Reativar pessoa | Sessões web antigas não voltam | request spec | corrigido na parte 4 (S16) | SR R2 |
 | 1.17 | Trocar a senha (web e app) | Derruba os tokens do app (menos o do aparelho que trocou), a sessão de outro navegador e o `ma_remember` | request spec | corrigido (S2) | SL L7 |
 | 1.18 | Redefinir pelo e-mail | Revoga os tokens; o link vale uma vez e 30 min | request spec | ok | SL L7 |
-| 1.19 | Sair | A sessão de cookie deixa de valer no servidor | leitura do código | pendente parte 4 | registro privado |
+| 1.19 | Sair | A sessão de cookie deixa de valer no servidor | request spec | corrigido na parte 4 (S16) | SR R2 |
 | 1.20 | Convite `/convite/:token` | Uso único; vence em 7 dias; guarda só o digest | request spec | ok | SL L8 |
 | 1.21 | Convite | Aceite simultâneo do mesmo link | spec | corrigido na parte 2 (S7) | SP P7 |
 | 1.22 | Cookies | `ma_remember` HttpOnly + SameSite=Lax; Secure (e sessão Secure) quando o pedido é https; por http na LAN continua entrando | request spec | corrigido (S3) | SL L9 |
 | 1.23 | Telas de Segurança | CSRF: ligar/desligar 2FA, códigos, passkey e Google exigem o token do formulário | request spec | ok | SL L10 |
 | 1.24 | Sessão web | Fixação: a sessão é refeita ao entrar (`reset_session`) | leitura do código | ok | `ApplicationController#sign_in!` |
 | 1.25 | Senha | Mínimo 8, máximo 72 (bcrypt), sem lista de senhas vazadas | leitura do código | aceito (A3) | — |
-| 1.26 | Ponte do app (`/entrar/ponte`) | Token assinado, 2 min, uso único; destino do redirecionamento | leitura do código | pendente parte 4 | `AppScreen.redeem`, registro privado |
+| 1.26 | Ponte do app (`/entrar/ponte`) | Token assinado, 2 min, uso único; destino do redirecionamento | request spec | corrigido na parte 4 (S20) | `appweb_spec`, SR R5 |
 | 1.27 | Dependências | Gems e pacotes JS sem falha conhecida | bundler-audit, importmap audit | corrigido (D1) | seção Ferramentas |
 | 1.28 | Código | Análise estática | brakeman | ok | seção Ferramentas |
 
@@ -179,14 +183,25 @@ Evidência: `spec/requests/seguranca_oauth_spec.rb` = `SO`, `seguranca_webhooks_
 | 3.10 | `SafeHttp` | 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, 0/8, `::1`, `fc00::/7`, `fe80::/10`, IPv4 dentro do IPv6, IP em decimal/octal/hex, DNS que devolve interno ou muda (conexão presa ao IP checado), redirect para dentro | spec | corrigido (S14) | SH |
 | 3.11 | Saídas para endereço digitado | Clientes HTTP de endereço digitado pelo `SafeHttp`; os da rede local conectam em IP privado por natureza; demonstração com o cadastro fechado | spec + leitura | corrigido (S10); rede local aceito (A9) | SD D1–D3 |
 
-### Parte 4
+### Parte 4: túnel, acesso remoto e reteste
 
-| # | Superfície | O que testar | Como | Resultado |
-|---|---|---|---|---|
-| 4.1 | Túnel | Só o que precisa sai pelo túnel; IP real do cliente para os limites | teste local com proxy | pendente parte 4 |
-| 4.2 | `RemoteAccess` | Ligar/desligar só dono; segredo do provedor fora do log | request spec | pendente parte 4 |
-| 4.3 | Cabeçalhos | HSTS, CSP, X-Frame-Options, `force_ssl` atrás do túnel | curl local | pendente parte 4 |
-| 4.4 | Reteste | Todos os itens das partes 1 a 3 de novo | spec + ferramentas | pendente parte 4 |
+| # | Superfície | O que testar | Como | Resultado | Evidência |
+|---|---|---|---|---|---|
+| 4.1 | IP real | Os limites contam o IP de quem está do outro lado do túnel; pela LAN, `X-Forwarded-For` não troca nem zera o contador; dois clientes atrás do mesmo proxy têm contadores separados | request spec e pedido ao vivo pela LAN | corrigido (S19) | SR R1 |
+| 4.2 | `RemoteAccess` | Ver: administrador; ligar/desligar: só o dono; token cifrado (`seal`), fora da tela e do log; `/system/remote` do supervisor só com `SUPERVISOR_TOKEN` e só na rede interna | request spec + leitura | ok | SR R6, SUP1 |
+| 4.3 | Cabeçalhos | HSTS atrás do túnel com `FORCE_SSL=false`; X-Frame-Options, nosniff e Referrer-Policy do Rails; `force_ssl` na demonstração e na central; CSP | request spec e curl local | corrigido (S21); CSP aceito (A11) | SR R7 |
+| 4.4 | cloudflared (perfil `tunnel` e o do supervisor) | Imagem fixa, sem porta no host, token só no `.env` ou cifrado no banco; o que ele alcança na rede do compose | leitura | aceito (A12) | — |
+| 4.5 | Túnel SSH reverso (servidor da casa) | Só chave, sem senha nem shell, encaminhamento só para a porta do Rails; supervisor, go2rtc, Zigbee2MQTT, Mosquitto e Postgres fora do alcance | leitura da configuração | ok | — |
+| 4.6 | Sessão web | Sair revoga a sessão no servidor; desativar, reativar e trocar a senha revogam todas; cookie de antes da atualização entra uma vez | request spec | corrigido (S16) | SR R2 |
+| 4.7 | Reteste | Todos os itens das partes 1 a 3 de novo (abaixo) | spec + ferramentas + pedido ao vivo | ok | rspec inteiro |
+
+**Reteste (06/12/2026).** Specs de todas as partes rodadas juntas no rspec inteiro, verdes: login e sessão
+(SL L1–L10), papéis e API (SP P1–P7), `/cable` (SC C1–C8), OAuth da Alexa e do Google (SO O1–O9), webhooks e
+botão do push (SW W1–W7), MCP (SM M1–M4), convidado (SG G1–G5), câmeras (SCM C1–C6), saídas (SD D1–D3),
+`SafeHttp` (SH), supervisor (SUP1–SUP5) e túnel e sessão (SR R1–R7). Ao vivo, no ambiente do
+`seguranca:ambiente` com o Puma local, `script/seguranca/reteste.sh` (login e Sair com cookie copiado, Sair
+noutro navegador, papel no acesso remoto, IP real pela LAN e atrás de proxy, cabeçalhos por https e por http,
+ponte do app, token do app depois do Sair, chave inválida e cadastro fechado): todos os itens ok.
 
 ## Achados corrigidos ou aceitos
 
@@ -218,6 +233,15 @@ Evidência: `spec/requests/seguranca_oauth_spec.rb` = `SO`, `seguranca_webhooks_
 | A7 | Webhook das automações | baixa | aceito | O token vai no caminho da URL (padrão de webhook; quem chama não manda cabeçalho). É aleatório de 32 caracteres, regenerável na tela, e o corpo só vira `trigger.data` | SW W1 |
 | A8 | Aplicativos de terceiros | baixa | aceito | Repositórios de terceiros continuam liberados, só para o Dono e com AuditEvent: o produto é aberto e o dono decide o que roda no servidor dele. A garantia é do supervisor: imagem por digest e manifesto sem privilégio no Docker (S12) | SUP4 |
 | A9 | Integrações da rede local | média | aceito | Drivers da rede local (LanHttp, ONVIF, ISAPI, Shelly, ESPHome, Modbus, Tuya local, miIO, Cast, ADB e afins) conectam em IP privado por projeto e não passam pelo `SafeHttp`; a liberação `http_allow` do dono também abre faixa interna. Num servidor de casa ou empresa é o uso esperado; onde a rede tem outros serviços (a demonstração), o cadastro fica fechado (S10) | SD D1 |
+| S16 | Sessão web | média | corrigido (parte 4) | Sair só apagava os cookies do navegador, e a sessão copiada continuava valendo; reativar a pessoa devolvia os navegadores antigos. Agora cada sessão web tem registro no servidor (`WebSession`, só o digest do token): Sair revoga a do navegador (os outros aparelhos seguem); desativar, reativar e trocar ou redefinir a senha revogam todas. Cookie de antes da atualização entra uma vez e ganha registro | SR R2 |
+| S17 | 2FA | média | corrigido (parte 4) | O código só tinha limite por IP. Agora também por pessoa (`Mfa::Attempts`): 10 errados em 15 min, de qualquer IP, recusam o código por 15 min na web e na API (429 igual ao do limite por IP), com aviso à pessoa e aos donos. Só o passo do código trava: senha e passkey seguem | SR R3 |
+| S18 | Passkey | baixa | corrigido (parte 4) | Na web o desafio ia no cookie da sessão; na API, ler e apagar não era atômico. Agora o desafio fica no servidor (2 min, só o id sai) e é consumido uma vez, inclusive em pedidos simultâneos | SR R4 |
+| S19 | IP real | baixa | corrigido (parte 4) | Pela rede local dava para mandar `X-Forwarded-For` e trocar de "IP" a cada tentativa nos limites. Agora só proxy de `TRUSTED_PROXIES` (padrão: loopback + rede do Docker) diz o IP, e o Rack::Attack conta pelo mesmo IP do Rails (docs/remote-access.md) | SR R1 |
+| S20 | Ponte do app | baixa | corrigido (parte 4) | `/entrar/ponte` redirecionava para qualquer URL absoluta. Agora só para o host do pedido, o `APP_HOST` ou o do acesso remoto da instalação; o resto vai para o início | SR R5 |
+| S21 | Cabeçalhos no túnel | baixa | corrigido (parte 4) | O servidor da casa roda com `FORCE_SSL=false` (atende http na LAN) e não mandava HSTS pelo túnel. Agora manda quando o pedido chega por https | SR R7 |
+| A10 | Google × 2FA | baixa | aceito | Entrar com o Google vincula a conta Google antes de pedir o código: quem controla o Google com o e-mail verificado da pessoa já controla o e-mail e a recuperação, e sem o código não entra | — |
+| A11 | Cabeçalhos | baixa | aceito | Sem Content-Security-Policy por enquanto: as páginas carregam só os próprios scripts (importmap) e o botão do Google; X-Frame-Options, nosniff e Referrer-Policy já saem do Rails. A CSP entra primeiro em modo de relatório, para não quebrar tela | SR R7 |
+| A12 | cloudflared | baixa | aceito | O cloudflared fica na rede do compose e alcança os outros serviços; o que ele publica é a rota que o dono configura na conta Cloudflare dele, e quem controla essa conta já controla o DNS e o TLS do endereço | — |
 
 ## Efeitos das correções da parte 1
 
@@ -253,3 +277,16 @@ Evidência: `spec/requests/seguranca_oauth_spec.rb` = `SO`, `seguranca_webhooks_
   produto (Zigbee2MQTT etc.) não mudam.
 - **Chamar HTTP e afins:** redirect para outro host chega sem `Authorization`/`Cookie`; quem dependia
   disso passa a chamar o endereço final direto.
+
+## Efeitos das correções da parte 4
+
+- **Quem já está logado:** ninguém cai na atualização. A sessão e o `ma_remember` de antes ganham registro
+  no primeiro pedido (até 30 dias depois do primeiro registro da instalação; depois disso, o lembrado já venceu).
+- **Sair:** derruba só este navegador, de verdade (o cookie copiado não entra mais). O tablet da parede e o
+  celular seguem.
+- **Desativar, reativar e trocar a senha:** todos os navegadores da pessoa pedem login de novo. Quem trocou a
+  própria senha na web continua logado ali.
+- **Zerar os dados:** os outros navegadores pedem login de novo; quem zerou segue.
+- **App:** nada muda no contrato. O código do 2FA travado responde 429 com o mesmo corpo do limite por IP.
+- **Proxy na frente do MA fora da rede do Docker** (outra faixa de rede, um balanceador): a faixa dele entra em
+  `TRUSTED_PROXIES`, senão os pedidos saem todos com o IP do proxy e travam juntos no limite.

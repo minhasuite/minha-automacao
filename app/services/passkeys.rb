@@ -21,6 +21,30 @@ module Passkeys
   def unb64(text) = Base64.urlsafe_decode64(text.to_s + ("=" * ((4 - (text.to_s.length % 4)) % 4)))
   def challenge = b64(SecureRandom.random_bytes(32))
 
+  # Desafio do login guardado no servidor (docs/seguranca.md, parte 4: P1-05 e P1-06): só o id vai ao navegador
+  # ou ao app; vale CHALLENGE_TTL e uma vez só. → [id, desafio]
+  CHALLENGE_TTL = 2.minutes
+
+  def store_challenge(scope)
+    id = SecureRandom.hex(16)
+    value = challenge
+    Rails.cache.write("#{scope}/#{id}", value, expires_in: CHALLENGE_TTL)
+    [ id, value ]
+  end
+
+  # Consome o desafio de forma atômica: entre pedidos simultâneos com o mesmo id, só o primeiro leva (marcador
+  # com unless_exist, como o AppScreen.redeem). Vencido, usado ou inexistente → nil.
+  def take_challenge(scope, id)
+    return if id.blank? || !id.to_s.match?(/\A\h{32}\z/)
+
+    key = "#{scope}/#{id}"
+    value = Rails.cache.read(key) or return
+    return unless Rails.cache.write("#{key}/usado", 1, unless_exist: true, expires_in: CHALLENGE_TTL + 1.minute)
+
+    Rails.cache.delete(key)
+    value
+  end
+
   # appweb2: o JSON do Credential Manager (`{id, response: {…}}`) no formato
   # plano que o navegador manda (id, clientDataJSON, authenticatorData, …).
   def from_credential(cred)

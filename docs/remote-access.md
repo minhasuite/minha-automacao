@@ -23,6 +23,22 @@ porta do roteador fica aberta: o servidor da casa abre um túnel de saída.
   servidor de casa de hoje), a tela mostra "Configurado no servidor" e não
   liga outro. Nada aqui mexe nesse túnel.
 
+## IP real do cliente (`TRUSTED_PROXIES`)
+
+Os limites por IP (`rate_limit` da web e Rack::Attack da API) contam o IP de quem está do outro lado,
+não o do túnel. Quem pode dizer esse IP pelo `X-Forwarded-For` é só um proxy da lista `TRUSTED_PROXIES`
+(CIDRs separados por vírgula). Padrão: `127.0.0.0/8,::1,172.16.0.0/12`, a rede do Docker, por onde chegam
+o túnel SSH reverso (pela porta publicada), o `cloudflared` (perfil `tunnel` ou o do supervisor) e o Caddy
+da VPS (demonstração e central).
+
+- Pedido de um IP fora da lista (a LAN da casa, 10/8 e 192.168/16) tem os cabeçalhos de proxy apagados
+  antes de tudo (`TrustedProxyHeaders`): o IP é o da conexão, e mandar `X-Forwarded-For` não troca nada.
+- Pedido de um proxy da lista: vale o último IP do cabeçalho que não é proxy.
+- Proxy novo na frente do MA (outra rede do Docker com outra faixa, um balanceador) entra na variável; sem
+  isso, todos os pedidos saem com o IP do proxy e travam juntos no limite. O Docker usa 172.17–172.31 e,
+  quando essas faixas acabam, passa a criar redes em 192.168/16: na instalação, confira a faixa da rede do
+  compose (`docker network inspect <projeto>_default`) e, se não for 172.x, ponha-a em `TRUSTED_PROXIES`.
+
 ## Serviço gerenciado MinhaSuite (desenho, não implementado)
 
 Objetivo: o cliente liga um botão e ganha `nome.minhasuite.com`, sem conta na

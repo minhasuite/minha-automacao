@@ -2,8 +2,10 @@ module Accounts
   # "Zerar dados": apaga o CONTEÚDO da empresa e deixa em pé a empresa, os
   # membros e o login.
   # Cada tabela do domínio que chegar entra em MODELS (filhos antes dos pais).
+  # As sessões web (WebSession) também saem: os outros navegadores pedem login de novo; quem zerou segue
+  # logado (Web::SettingsController#wipe refaz a sessão dele).
   class WipeData
-    MODELS = [ Installation, CustomHealthCheck, AssistCustomResponse, AssistCustomIntent, Package, CardTemplate, ShadowAction, ShadowReport, ExternalRef, AutomationRun, AutomationVersion, Automation, Blueprint, GuestLink, PanelDevice, DashboardDraftStep, DashboardVersion, Dashboard, Alert, AlertRule, NotifyRule, Schedule, Scene, PointLink, Command, DatasetRecord, Dataset, Event, Tagging, Tag, SiteMembership, PairingJoin, PairingBridge, DeviceRepair, Point, Device, Integration, Area, Site, Notification ].freeze
+    MODELS = [ Installation, CustomHealthCheck, AssistCustomResponse, AssistCustomIntent, Package, CardTemplate, ShadowAction, ShadowReport, ExternalRef, AutomationRun, AutomationVersion, Automation, Blueprint, GuestLink, PanelDevice, DashboardDraftStep, DashboardVersion, Dashboard, Alert, AlertRule, NotifyRule, Schedule, Scene, PointLink, Command, DatasetRecord, Dataset, Event, Tagging, Tag, SiteMembership, PairingJoin, PairingBridge, DeviceRepair, Point, Device, Integration, Area, Site, Notification, WebSession ].freeze
 
     def self.call(tenant) = new(tenant).call
 

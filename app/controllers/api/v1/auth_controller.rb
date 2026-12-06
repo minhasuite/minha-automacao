@@ -106,15 +106,12 @@ module Api
       # POST /auth/passkey/options → {challenge_id, options} (o JSON do WebAuthn, vale 2 min)
       # POST /auth/passkey {challenge_id, credential: {id, response: {clientDataJSON, authenticatorData, signature}}}
       def passkey_options
-        id = SecureRandom.hex(16)
-        challenge = Passkeys.challenge
-        Rails.cache.write("api_passkey_login/#{id}", challenge, expires_in: 2.minutes)
+        id, challenge = Passkeys.store_challenge("api_passkey_login")
         render_data({ challenge_id: id, options: Passkeys.request_options(rp_id: request.host, challenge: challenge) })
       end
 
       def passkey
-        challenge = Rails.cache.read("api_passkey_login/#{params[:challenge_id]}")
-        Rails.cache.delete("api_passkey_login/#{params[:challenge_id]}")
+        challenge = Passkeys.take_challenge("api_passkey_login", params[:challenge_id]) or raise Passkeys::Error, "desafio vencido ou usado"
         key = Passkeys.authenticate!(Passkeys.from_credential(params[:credential]), challenge: challenge, origin: Passkeys.android_origins, rp_id: request.host)
         return render_error(:account_disabled, "Esta conta está desativada.", status: :forbidden) if key.user.disabled?
 
@@ -140,9 +137,21 @@ module Api
 
       def mfa_refused?(user)
         return false unless Mfa.required?(user)
-        return false if params[:otp].present? && Mfa.verify(user, params[:otp])
+        if params[:otp].blank?
+          render_error(:mfa_required, "Informe o código de verificação.", status: :unauthorized)
+          return true
+        end
+        # Trava por pessoa (Mfa::Attempts): o mesmo 429 do Rack::Attack, para o contrato do app não mudar.
+        return mfa_locked! if Mfa::Attempts.locked?(user)
+        return false if Mfa.verify(user, params[:otp])
+        return mfa_locked! if Mfa::Attempts.failed!(user)
 
-        params[:otp].blank? ? render_error(:mfa_required, "Informe o código de verificação.", status: :unauthorized) : render_error(:invalid_otp, "Código de verificação inválido.", status: :unauthorized)
+        render_error(:invalid_otp, "Código de verificação inválido.", status: :unauthorized)
+        true
+      end
+
+      def mfa_locked!
+        render json: Rack::Attack::RATE_LIMITED_BODY, status: :too_many_requests
         true
       end
 

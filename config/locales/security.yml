@@ -62,6 +62,11 @@ pt-BR:
       back: "Voltar"
       expired: "A verificação expirou. Entre de novo."
       passkey: "Entrar com passkey"
+      locked: "Muitos códigos errados: tente de novo daqui a 15 minutos. A passkey continua entrando."
+    mfa_lock:
+      title: "Código das duas etapas travado"
+      body_self: "Muitos códigos errados na sua conta: o código fica recusado por 15 minutos. Se não foi você, alguém tem a sua senha: troque-a."
+      body_owner: "Muitos códigos errados na conta de %{name}: o código fica recusado por 15 minutos. Se não foi a pessoa, peça para ela trocar a senha."
 en:
   security:
     nav: "Security"
@@ -126,6 +131,11 @@ en:
       back: "Back"
       expired: "The verification expired. Sign in again."
       passkey: "Sign in with a passkey"
+      locked: "Too many wrong codes: try again in 15 minutes. A passkey still signs you in."
+    mfa_lock:
+      title: "Two-step code locked"
+      body_self: "Too many wrong codes on your account: the code is refused for 15 minutes. If it was not you, someone has your password: change it."
+      body_owner: "Too many wrong codes on %{name}'s account: the code is refused for 15 minutes. If it was not them, ask them to change the password."
 es:
   security:
     nav: "Seguridad"
@@ -190,3 +200,8 @@ es:
       back: "Volver"
       expired: "La verificación expiró. Entre de nuevo."
       passkey: "Entrar con llave de acceso"
+      locked: "Demasiados códigos erróneos: inténtelo de nuevo en 15 minutos. La llave de acceso sigue entrando."
+    mfa_lock:
+      title: "Código de dos pasos bloqueado"
+      body_self: "Demasiados códigos erróneos en su cuenta: el código queda rechazado por 15 minutos. Si no fue usted, alguien tiene su contraseña: cámbiela."
+      body_owner: "Demasiados códigos erróneos en la cuenta de %{name}: el código queda rechazado por 15 minutos. Si no fue esa persona, pídale que cambie la contraseña."

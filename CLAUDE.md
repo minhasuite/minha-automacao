@@ -198,6 +198,28 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   ambiente (`bin/rails seguranca:ambiente` / `seguranca:zerar`) e checklist em `docs/seguranca.md`;
   achado **aberto** nunca entra neste repo público: vai para
   `minha-infra/runbooks/minha-automacao-seguranca.md`.
+- **Sessão web = registro revogável no servidor** (issues#159, `WebSession`): o cookie de sessão
+  (`session[:sid]`) e o `ma_remember` (`"s"`) levam só um token aleatório; a tabela guarda o digest.
+  Sem registro ativo, nem a sessão nem o lembrado entram (web e `/cable`). **Sair** revoga só a do
+  navegador (o tablet da parede e os outros aparelhos seguem); **desativar, reativar e trocar ou
+  redefinir a senha** revogam todas da pessoa (callback do `User`). Cookie de antes da tabela (sem o
+  token) entra uma vez e ganha registro, por `WebSession::LEGACY_GRACE` (30 dias) depois do primeiro
+  registro: a atualização não desloga ninguém. Entrar = `sign_in!` (cria o registro); nunca grave
+  `session[:user_id]` à mão. O token do app e o `AppScreen` não passam por aqui.
+- **IP real = `TRUSTED_PROXIES`** (issues#159): lista de CIDR dos proxies que podem dizer o IP pelo
+  `X-Forwarded-For`; padrão `127.0.0.0/8,::1,172.16.0.0/12` (rede do Docker: túnel SSH pela porta
+  publicada, cloudflared, Caddy da VPS). 10/8 e 192.168/16 **não** são proxy: pela LAN o IP é o da
+  conexão. O `TrustedProxyHeaders` (lib/middleware) tira os cabeçalhos de proxy antes do `RemoteIp`
+  quando o `REMOTE_ADDR` não é confiável (o Rails aceitaria), e o Rack::Attack conta pelo `remote_ip`
+  do ActionDispatch, nunca pelo `req.ip` do Rack. Proxy novo na frente (outro Docker, outra rede) =
+  pôr a faixa dele na variável, senão todos os pedidos saem com o IP do proxy e travam juntos.
+- **Código do 2FA travado por pessoa** (issues#159, `Mfa::Attempts`): além do limite por IP, 10
+  códigos errados (TOTP ou recuperação) em 15 min, de qualquer IP, recusam o código por 15 min (web
+  `POST /entrar/codigo` e API `auth/login` com `otp`). Trava **só** o passo do código: senha e
+  passkey seguem. API travada = 429 com o mesmo corpo do Rack::Attack (`Rack::Attack::RATE_LIMITED_BODY`).
+  Ao travar, aviso (`Notifier.notify!` com `dedup_key`) para a pessoa e para os donos. Desafio da
+  passkey sempre no servidor (`Passkeys.store_challenge`/`take_challenge`, uso único); a ponte do app
+  (`/entrar/ponte`) só redireciona para o host do pedido, o `APP_HOST` ou o do acesso remoto.
 - **`/cable` × acesso** (issues#157): pessoa desativada não conecta (sessão nem token) e
   `User#disable!` derruba as conexões dela; `ApiChannel#command` relê a pessoa a cada comando;
   `PointsChannel` e `ApiChannel` conferem o papel de novo a cada minuto (`recheck_access!`) e param
@@ -235,7 +257,9 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   com `VERSION`, guarda só `/sem-conexao`; nada da casa em cache), instalar em Meus aparelhos `#instalar` + aviso
   no Início só no Safari do iPhone (`controllers/pwa/platform.js`), selo do ícone pelo `unread` do Web Push
   e `<meta name="ma-unread">`, `viewport-fit=cover` com a área segura da gem, barra de status `default`
-  (decidido), login lembrado pelo cookie cifrado `ma_remember` (30 dias, escrito só ao entrar/sair) e
+  (decidido), login lembrado pelo cookie cifrado `ma_remember` (30 dias, escrito só ao entrar/sair; pessoa, pedaço do
+  digest da senha e o token da mesma sessão web do servidor, `WebSession`: Sair, desativar e trocar a senha
+  derrubam) e
   `allow_browser` com Safari 16.4.
 - **Menos ruído nos avisos (aberto/fechado, `docs/push.md` "Menos ruído")**: nível =
   `data["priority"]` (crítico fura silêncio e "silenciar", nunca junta); juntar = `merge_key`/

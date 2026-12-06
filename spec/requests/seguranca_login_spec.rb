@@ -187,6 +187,7 @@ RSpec.describe "Segurança: login e sessão" do
     end
 
     it "web: a mesma resposta não entra duas vezes" do
+      allow(Rails).to receive(:cache).and_return(memory)
       get "/entrar/passkey"
       signed = assertion(response.parsed_body["challenge"])
       post "/entrar/passkey", as: :json, params: signed

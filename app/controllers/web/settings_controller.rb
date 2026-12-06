@@ -84,6 +84,7 @@ module Web
       return redirect_to(settings_system_path, alert: t("notices.type_reset")) unless params[:confirm] == "ZERAR"
 
       Accounts::WipeData.call(current_user.tenant)
+      start_web_session!(current_user) # as sessões web saem junto: quem zerou segue logado
       redirect_to settings_system_path, notice: t("notices.data_wiped")
     end
 
@@ -96,8 +97,7 @@ module Web
       else
         Accounts::DestroyCompany.call(tenant)
       end
-      reset_session
-      forget!
+      sign_out!
       redirect_to login_path, notice: t("notices.account_deleted")
     end
 
