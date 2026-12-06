@@ -6,12 +6,13 @@ module Notifications
   # `lines(user, sites, range)` → textos; `url:` opcional = a parte leva a
   # uma tela); parte nova = classe + nome aqui, nada muda na tela, no push
   # nem no app. "Avalie os alertas" vem primeiro: é a que pede ação e
-  # precisa caber no texto do push.
+  # precisa caber no texto do push. "Diagnóstico" (IA, issues#137) vem por último: só lê o que o
+  # DigestDiagnosisJob guardou e não pode tirar fatos do corpo do push.
   #
   # O relatório mensal (`Notifications::Monthly`) usa o mesmo `build` com o
   # intervalo do mês e as partes dele (`range:`, `sections:`).
   module Digest
-    SECTIONS = %w[Feedback Openings Alerts Failures Battery Unstable Notices].freeze
+    SECTIONS = %w[Feedback Openings Alerts Failures Battery Unstable Notices Diagnosis].freeze
     PERIOD = 24.hours
 
     # Base dos plugins de parte.

@@ -225,7 +225,33 @@ Notificações.
 `lines(user, sites, range)`): aberturas (pontos com aviso/alerta que ficaram
 verdadeiros ou "open" pelo histórico), alertas, comandos com falha, bateria
 baixa (`devices.battery_point_id` ≤ 20%), aparelhos instáveis (quem caiu e voltou ou
-reiniciou, pela contagem da Saúde dos aparelhos, `Diagnostics::Drops`) e avisos. A tela mostra as mesmas partes.
+reiniciou, pela contagem da Saúde dos aparelhos, `Diagnostics::Drops`), avisos e, por último, o diagnóstico com IA.
+A tela mostra as mesmas partes.
+
+**Diagnóstico** (issues#137, `Notifications::Digest::Diagnosis`, a última parte para não tirar fatos do corpo do
+push): até 3 leituras de padrão em frases curtas, como "Canal 19 do DVR caiu 6 vezes, sempre entre 5h–9h e
+13h–16h: provável sol/calor ou fonte". **Desligado por padrão**: liga em Configurações → IA
+(`tenants.settings["ai"]["diagnosis_enabled"]`, só o Dono muda), com o aviso de que os fatos vão ao provedor da chave.
+
+- **Quando**: o `DigestDiagnosisJob` (fila `slow`) roda uma vez por dia às 5:10 (America/Sao_Paulo; depois do
+  `readings_maintenance` das 3h e do `firmware_check` das 4:20), percorre as instalações e os locais um por vez e
+  faz **uma** chamada por local (`Ai::Request`, origem `resumo`, segundo plano, saída estruturada, limite do
+  `Ai::Budget`). Guarda em `digest_diagnoses` (local + data no fuso de `Notifications.zone`, única; o job regrava o
+  dia e apaga o que passou de 30 dias).
+- **Fatos** (`Notifications::DailyDiagnosis::Facts`, direto do banco, só agregados de 7 dias): quedas e voltas por
+  ponto (`events` `quality`) contadas por faixa de 2 h no fuso do local, em 24 h e em 7 dias; comandos `failed` e
+  `skipped` por ponto; achados não silenciados da Saúde dos aparelhos (só regra, severidade e sujeito; achado de
+  integração fica de fora); e do servidor só o que o `ServerVitals` guarda (temperatura atual e a última queda de
+  rede ou desligamento, se foi nos 7 dias). Até 40 sujeitos, os de mais ocorrências; nomes pelo `Sensitive.scrub`.
+- **Quem lê**: o resumo, a tela e `GET /api/v1/notifications/digest` só leem a leitura mais nova de cada local
+  com data de **hoje ou de ontem**; mais velha não aparece. Nunca chamam a IA. Aparece para quem tem papel no local
+  (`Digest.sites_for`); com mais de um local, a frase leva o nome do local na frente.
+- **Quando some**: desligado, sem provedor, dia sem fato (nem chama a IA), limite estourado, local ou instalação em
+  sombra, provedor sem saída estruturada, erro da IA ou resposta fora do formato (`Rails.error.report`, handled) e
+  quando todas as leituras são descartadas. Leitura descartada: cita ponto ou aparelho de fora do local, `server`
+  sem fato do servidor, texto vazio ou com mais de 200 caracteres.
+- **Idioma**: um por instalação, o do dono mais antigo (`dashboard_prefs["locale"]`, senão o padrão), na coluna
+  `locale`. A tela mostra só o `text`.
 
 **Relatório mensal** (`Notifications::Monthly`, issues#132): o resumo do mês para o cliente final, na tela
 `/notificacoes/resumo-mensal?mes=AAAA-MM` (aba "Relatório mensal" da central; sem `mes`, inválido ou no futuro, abre o

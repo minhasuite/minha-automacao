@@ -103,7 +103,10 @@ e de 60 s (tempo esgotado) eram passageiras (429/5xx/529 ou conexão presa) sem 
   ligado e "Testar conexão" (pergunta curta, conta como chamada `teste`).
 - Provedor padrão e limite do mês em US$ e/ou em chamadas
   (`tenants.settings["ai"]`: `default_provider`, `limit_usd`, `limit_calls`).
-- Uso: cada chamada (`AiCall`): origem (automação, pergunta, teste), local,
+- Diagnóstico no resumo diário (issues#137): caixa "Incluir o diagnóstico com IA no resumo diário"
+  (`diagnosis_enabled`, desligado por padrão), com o aviso do que vai ao provedor. Ver "Diagnóstico do
+  resumo diário" abaixo.
+- Uso: cada chamada (`AiCall`): origem (automação, pergunta, teste, voz, painel, resumo), local,
   provedor, modelo, tokens, custo estimado (`ModelPrice`) e resultado. Nunca o
   prompt nem a resposta.
 
@@ -209,6 +212,20 @@ houve registro, sem inventar.
 
 Spec: `spec/services/perguntar_historico_spec.rb` e `spec/requests/perguntar_historico_spec.rb`
 (provedor falso por `stub_const`).
+
+## Diagnóstico do resumo diário (origem `resumo`, issues#137)
+
+O `DigestDiagnosisJob` (5:10, fila `slow`) faz **uma chamada por local por dia** nas instalações com
+`ai.diagnosis_enabled`, pelo `Ai::Request` com `source: "resumo"` (em `Ai::Request::BACKGROUND`: espera e tempo
+de segundo plano), `site:`, `schema:` e o limite do `Ai::Budget`, com o provedor padrão. A resposta é estruturada:
+`readings` (até 3) com `text`, `subject_type` (point|device|server), `subject_id` e `confidence`
+(baixa|média|alta); o prompt pede linguagem de hipótese e nunca ordem de acionar aparelho. Vai ao provedor só o
+JSON dos fatos agregados do local (`Notifications::DailyDiagnosis::Facts`): id e nome de pontos e aparelhos
+(nome pelo `Sensitive.scrub`), contagens de quedas e voltas por faixa de 2 h em 24 h e 7 dias, comandos com
+falha ou pulados, regra e severidade dos achados da Saúde (sem o texto do achado, que pode ter IP), e a
+temperatura e a última queda do servidor. **Não vai**: IP, MAC, URL, endereço, usuário, e-mail, coordenada,
+credencial nem quadro de câmera. O `AiCall` fica como os outros (sem prompt nem resposta). Detalhes e
+quando a parte some em `docs/push.md`, "Resumo diário".
 
 ## Como ligar (o usuário)
 

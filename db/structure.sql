@@ -737,6 +737,22 @@ CREATE TABLE public.devices (
 
 
 --
+-- Name: digest_diagnoses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.digest_diagnoses (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    date date NOT NULL,
+    readings jsonb DEFAULT '[]'::jsonb NOT NULL,
+    locale character varying DEFAULT 'pt-BR'::character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2398,6 +2414,14 @@ ALTER TABLE ONLY public.devices
 
 
 --
+-- Name: digest_diagnoses digest_diagnoses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.digest_diagnoses
+    ADD CONSTRAINT digest_diagnoses_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: events events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3517,6 +3541,20 @@ CREATE INDEX index_devices_on_tenant_id ON public.devices USING btree (tenant_id
 
 
 --
+-- Name: index_digest_diagnoses_on_site_id_and_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_digest_diagnoses_on_site_id_and_date ON public.digest_diagnoses USING btree (site_id, date);
+
+
+--
+-- Name: index_digest_diagnoses_on_tenant_id_and_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_digest_diagnoses_on_tenant_id_and_date ON public.digest_diagnoses USING btree (tenant_id, date);
+
+
+--
 -- Name: index_events_on_point_id_and_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4467,6 +4505,22 @@ ALTER INDEX public.index_readings_on_point_id_and_at ATTACH PARTITION public.rea
 
 ALTER TABLE ONLY public.automation_versions
     ADD CONSTRAINT fk_rails_002e3d5c41 FOREIGN KEY (author_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: digest_diagnoses fk_rails_0e530e6624; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.digest_diagnoses
+    ADD CONSTRAINT fk_rails_0e530e6624 FOREIGN KEY (site_id) REFERENCES public.sites(id) ON DELETE CASCADE;
+
+
+--
+-- Name: digest_diagnoses fk_rails_4e64bdcb4a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.digest_diagnoses
+    ADD CONSTRAINT fk_rails_4e64bdcb4a FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 
 --
@@ -5812,6 +5866,7 @@ ALTER TABLE ONLY public.support_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206170000'),
 ('20261206160000'),
 ('20261206150000'),
 ('20261206140000'),

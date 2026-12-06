@@ -25,8 +25,9 @@ module Ai
     MAX_TOKENS_CAP = 32_000
     # Nova tentativa só no que é passageiro (429, 5xx/529 overloaded, tempo esgotado, rede), com
     # espera crescente (ou o retry-after do provedor, até RETRY_AFTER_MAX). Em segundo plano
-    # (automação, montar painel) vale esperar mais; com alguém olhando a tela, uma retentativa curta.
-    BACKGROUND = %w[automacao painel].freeze
+    # (automação, montar painel, diagnóstico do resumo diário) vale esperar mais; com alguém olhando a tela,
+    # uma retentativa curta.
+    BACKGROUND = %w[automacao painel resumo].freeze
     BACKOFF = { background: [ 2, 8 ], interactive: [ 1 ] }.freeze
     TIMEOUT = { background: 90, interactive: 60 }.freeze
     RETRY_AFTER_MAX = 30

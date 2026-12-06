@@ -29,6 +29,25 @@
   <% end %>
 </section>
 
+<%# Diagnóstico com IA no resumo diário (issues#137): desligado por padrão; ver Notifications::DailyDiagnosis. %>
+<section id="diagnostico" class="ss-card ss-card-pad mt-6 scroll-mt-24" aria-labelledby="diag-t">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 id="diag-t" class="flex items-center gap-2"><%= icon("light-bulb", "size-5") %><%= t("ai_settings.diagnosis.title") %></h2>
+    <span class="ss-badge <%= 'ss-badge-success' if b.diagnosis_enabled? %>"><%= b.diagnosis_enabled? ? t("ai_settings.diagnosis.on") : t("ai_settings.diagnosis.off") %></span>
+  </div>
+  <p class="mt-2 text-sm text-muted max-w-3xl"><%= t("ai_settings.diagnosis.text") %></p>
+  <%= render Ss::NoteComponent.new(text: t("ai_settings.diagnosis.warning"), icon: icon("exclamation-circle", ""), tone: :warn, css: "mt-3 max-w-3xl") %>
+  <% unless AiAccount.pick(nil, default: b.default_provider) %>
+    <%= render Ss::NoteComponent.new(text: t("ai_settings.diagnosis.no_provider"), icon: icon("information-circle", ""), css: "mt-2 max-w-3xl") %>
+  <% end %>
+  <% if owner %>
+    <%= ss_form_with url: settings_ai_path, method: :patch, scope: :ai, class: "mt-4 grid gap-3" do |f| %>
+      <%= f.ss_check_box :diagnosis_enabled, label: t("ai_settings.diagnosis.enable"), checked: b.diagnosis_enabled?, id: "diagnosis-enabled" %>
+      <div><%= f.ss_submit t("ai_settings.diagnosis.save"), name: nil %></div>
+    <% end %>
+  <% end %>
+</section>
+
 <h2 class="mt-6 mb-3"><%= t("ai_settings.providers") %></h2>
 <div class="grid gap-4 md:grid-cols-2">
   <% Ai.providers.each do |plugin| %>

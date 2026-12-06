@@ -908,6 +908,20 @@ en:
   ai_settings:
     skipped: "Skipped (same frame)"
     skipped_hint: '"Ask the AI" calls not made because the camera frame was nearly the same as the last one sent. They do not count toward the limit.'
+    sources:
+      resumo: "Daily summary diagnosis"
+    # Diagnóstico com IA no resumo diário (issues#137)
+    diagnosis:
+      title: "Diagnosis in the daily summary"
+      "on": "On"
+      "off": "Off"
+      text: "Once a day, overnight, the AI reads what happened in the last 7 days at each site and writes up to 3 pattern readings (e.g. a channel that always drops at the same hours). They show up in the Diagnosis part of the daily summary."
+      warning: "When on, each site's facts go to the provider of this installation's key: point and device names, how many times they dropped per time slot, failed commands, Device health findings and the server temperature. IPs, MACs, addresses, users and camera images are not sent. The call counts toward the monthly limit."
+      no_provider: "No AI provider configured: paste a key below for the diagnosis to work."
+      enable: "Include the AI diagnosis in the daily summary"
+      save: "Save diagnosis"
+      flash_on: "Diagnosis turned on. The first reading comes out next night."
+      flash_off: "Diagnosis turned off. Nothing else goes to the provider."
   automations:
     compose:
       label: Describe the automation
@@ -938,3 +952,9 @@ en:
       other: "Notifications: %{count} unread"
     notices_list: Notification list
     value_with_unit: "%{label} (%{unit})"
+  # Resumo diário: a parte "Diagnóstico" (issues#137), as leituras que a IA guardou de madrugada
+  notifications:
+    digest:
+      sections:
+        diagnosis: "Diagnosis"
+      diagnosis_site: '%{site}: %{text}'

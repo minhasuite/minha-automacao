@@ -5,7 +5,7 @@ module Accounts
   # As sessões web (WebSession) também saem: os outros navegadores pedem login de novo; quem zerou segue
   # logado (Web::SettingsController#wipe refaz a sessão dele).
   class WipeData
-    MODELS = [ Installation, CustomHealthCheck, AssistCustomResponse, AssistCustomIntent, Package, CardTemplate, ShadowAction, ShadowReport, ExternalRef, AutomationRun, AutomationVersion, Automation, Blueprint, GuestLink, PanelDevice, DashboardDraftStep, DashboardVersion, Dashboard, Alert, AlertRule, NotifyRule, Schedule, Scene, PointLink, Command, DatasetRecord, Dataset, Event, Tagging, Tag, SupportAccess, SiteMembership, PairingJoin, PairingBridge, DeviceRepair, Point, Device, Integration, Area, Site, Notification, WebSession ].freeze
+    MODELS = [ Installation, CustomHealthCheck, AssistCustomResponse, AssistCustomIntent, Package, CardTemplate, ShadowAction, ShadowReport, ExternalRef, AutomationRun, AutomationVersion, Automation, Blueprint, GuestLink, PanelDevice, DashboardDraftStep, DashboardVersion, Dashboard, Alert, AlertRule, NotifyRule, Schedule, Scene, PointLink, Command, DatasetRecord, Dataset, Event, Tagging, Tag, SupportAccess, DigestDiagnosis, SiteMembership, PairingJoin, PairingBridge, DeviceRepair, Point, Device, Integration, Area, Site, Notification, WebSession ].freeze
 
     def self.call(tenant) = new(tenant).call
 

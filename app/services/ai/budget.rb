@@ -3,7 +3,7 @@ module Ai
   # US$ e/ou número de chamadas, contados em AiCall no mês corrente. Passou =
   # bloqueia a próxima chamada e avisa os administradores uma vez por mês.
   # A configuração fica em `tenants.settings["ai"]` (`default_provider`,
-  # `limit_usd`, `limit_calls`; vazio = sem limite).
+  # `limit_usd`, `limit_calls`; vazio = sem limite) e, ao lado, `diagnosis_enabled` (issues#137).
   class Budget
     def self.for(tenant) = new(tenant)
 
@@ -39,11 +39,27 @@ module Ai
       raise Ai::Request::LimitReached, "Limite mensal da IA atingido. Aumente em Configurações → IA."
     end
 
+    # Diagnóstico com IA no resumo diário (issues#137): desligado por padrão; ligado, os fatos agregados do local
+    # vão ao provedor da chave uma vez por dia (Notifications::DailyDiagnosis).
+    def diagnosis_enabled? = @cfg["diagnosis_enabled"] == true
+
+    LIMIT_KEYS = %w[default_provider limit_usd limit_calls].freeze
+
+    # Dois formulários gravam aqui: o do provedor padrão e dos limites (as três chaves, vazio = sem) e o do
+    # diagnóstico (só `diagnosis_enabled`). Um não apaga o que o outro gravou.
     def self.save!(tenant, form)
+      form = form.to_h.stringify_keys
+      current = tenant.settings.to_h["ai"] || {}
       num = ->(v) { Float(v.to_s.tr(",", "."), exception: false)&.then { |n| n.positive? ? n : nil } }
-      ai = { "default_provider" => form[:default_provider].presence_in(Ai.providers.map(&:key)),
-             "limit_usd" => num.(form[:limit_usd]), "limit_calls" => num.(form[:limit_calls])&.to_i }.compact
-      tenant.update!(settings: tenant.settings.to_h.merge("ai" => ai))
+      ai = if form.keys.intersect?(LIMIT_KEYS)
+        { "default_provider" => form["default_provider"].presence_in(Ai.providers.map(&:key)),
+          "limit_usd" => num.(form["limit_usd"]), "limit_calls" => num.(form["limit_calls"])&.to_i,
+          "diagnosis_enabled" => current["diagnosis_enabled"] }
+      else
+        current.dup
+      end
+      ai["diagnosis_enabled"] = ActiveModel::Type::Boolean.new.cast(form["diagnosis_enabled"]) == true if form.key?("diagnosis_enabled")
+      tenant.update!(settings: tenant.settings.to_h.merge("ai" => ai.compact))
     end
   end
 end

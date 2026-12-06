@@ -285,7 +285,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   janela da instalação, ação "Avisar" só com `merge`); silêncio = `quiet_scope` (:person/:house)
   no plugin do canal + janelas em `users.dashboard_prefs["notifications"]` e
   `tenants.settings["notifications"]`; silenciar = `Notification#mute_key` (+ botão `ma-mute` no
-  push); parte nova do resumo diário = classe em `Notifications::Digest::SECTIONS`; parte nova do
+  push); parte nova do resumo diário = classe em `Notifications::Digest::SECTIONS`; a parte "Diagnóstico"
+  (issues#137) só lê `digest_diagnoses` (hoje ou ontem), gravada pelo `DigestDiagnosisJob` (5:10, uma chamada
+  de IA por local, origem `resumo`) quando `tenants.settings["ai"]["diagnosis_enabled"]` (desligado por padrão;
+  `Notifications::DailyDiagnosis`); parte nova do
   relatório mensal (`/notificacoes/resumo-mensal`, issues#132) = classe em `Notifications::Monthly::SECTIONS`
   (mesmo molde, montada pelo `Digest.build(range:, sections:)`; só contagem/agrupamento no banco).
 - **`response_variable` e `continue_on_error` (Lote 1)**: ação que devolve
