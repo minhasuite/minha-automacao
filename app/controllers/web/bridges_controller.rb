@@ -50,8 +50,8 @@ module Web
     # repetido ficam de fora, contados na mensagem. Não mexe na skill.
     def copy_alexa
       authorize_site!(@site, :admin)
-      plan = Bridges::Suggest.alexa(Bridges.candidates(@bridge, @site), exposures)
       exposed = exposures
+      plan = Bridges::Suggest.alexa(Bridges.candidates(@bridge, @site), exposed)
       copied = 0
       duplicate = plan[:duplicate].map(&:last)
       # Quem já está na ponte troca de nome primeiro (libera o nome antigo para os novos).
@@ -95,7 +95,7 @@ module Web
       @bridge = Bridges[params[:key]] or raise ActiveRecord::RecordNotFound
     end
 
-    def exposures = BridgeExposure.where(site: @site, bridge: @bridge.key).index_by(&:point_id)
+    def exposures = BridgeExposure.where(site: @site, bridge: @bridge.key).includes(:point).index_by(&:point_id)
 
     def prepare
       @items = Bridges.candidates(@bridge, @site)

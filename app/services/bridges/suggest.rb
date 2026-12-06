@@ -10,6 +10,8 @@ module Bridges
   module Suggest
     module_function
 
+    LIMIT = 60 # tamanho máximo de `BridgeExposure#name`; corta antes de comparar, senão o corte repete nome.
+
     # candidates: [[ponto, tipo]] de `Bridges.candidates`.
     def points(candidates)
       candidates.filter_map { |p, _| p.id if suggest?(p) }.to_set
@@ -28,16 +30,16 @@ module Bridges
         name = base[p.id]
         key = BridgeExposure.name_key(name)
         name = [ p.display_names.first, p.display_names.last || p.name ].uniq.join(" ") if counts[key] > 1 || taken.include?(key)
-        name = unique(name, taken)
+        name = unique(name.truncate(LIMIT, omission: ""), taken)
         taken << BridgeExposure.name_key(name)
-        [ p.id, name.truncate(60, omission: "") ]
+        [ p.id, name ]
       end
     end
 
     def unique(name, taken)
       return name unless taken.include?(BridgeExposure.name_key(name))
 
-      (2..).lazy.map { |i| "#{name} #{i}" }.find { |n| !taken.include?(BridgeExposure.name_key(n)) }
+      (2..).lazy.map { |i| "#{name.truncate(LIMIT - " #{i}".size, omission: "")} #{i}" }.find { |n| !taken.include?(BridgeExposure.name_key(n)) }
     end
 
     # Plano da cópia: { copy: [[ponto, nome]], critical: [ponto], duplicate: [[ponto, nome]] }.

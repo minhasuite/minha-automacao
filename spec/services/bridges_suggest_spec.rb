@@ -55,6 +55,15 @@ RSpec.describe Bridges::Suggest do
       within(tenant) { BridgeExposure.create!(site: site, point: salvo, bridge: "matter", name: "Salão") }
       expect(described_class.names(candidates, exposed)[outro.id]).not_to match(/\Asal[aã]o\z/i)
     end
+
+    it "corta em 60 antes de comparar, para dois nomes longos de mesmo começo não ficarem iguais" do
+      prefixo = "L" * 60
+      a = point("#{prefixo} da sala")
+      b = point("#{prefixo} do quarto")
+      names = described_class.names(candidates, exposed).values_at(a.id, b.id)
+      expect(names.map(&:size)).to all(be <= 60)
+      expect(names.map { |n| BridgeExposure.name_key(n) }.uniq.size).to eq(2)
+    end
   end
 
   describe ".alexa" do
