@@ -19,17 +19,14 @@ class Installation < ApplicationRecord
   # de versão (o aviso "versão atrás" só sai depois de `Integrator::Watch::VERSION_GRACE`).
   META_ALERTS = %w[last_outage_to version_behind_since channel_off_since].freeze
   SAMPLE_KEEP = 30.days
-<<<<<<< HEAD
   BETA_FORMAT = /\Av\d+\.\d+\.\d+-beta\.\d+\z/
   BETA_RUNS_KEEP = 90.days
   # O canal que a central impõe por grupo (a onda): Piloto no beta, Cliente (onda "Todos") no estável.
   CHANNELS = { "pilot" => "beta", "all" => "stable" }.freeze
   UPDATE_FAILED = %w[rolled_back failed].freeze
-=======
   # Sem os ambíguos 0/O, 1/I/L: o código é lido em voz alta ou digitado do papel.
   CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789".chars.freeze
   CODE_TTL = 7.days
->>>>>>> 6cc5851 (Registrar a instalação na central do integrador por código, sem editar .env (issues#142))
 
   has_many :samples, class_name: "InstallationSample", dependent: nil # cascade no banco
 

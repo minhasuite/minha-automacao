@@ -4,24 +4,16 @@ require "json"
 # Integrador (docs/PROPOSTA-integrador.md, 24/11/2026): o integrador instala e mantém o MA nos clientes e acompanha
 # todos de uma central. Dois papéis, no mesmo código:
 #
-<<<<<<< HEAD
-# - **Instalação** (`INTEGRATOR_URL` + `INTEGRATOR_TOKEN`): a cada 5 min o `IntegratorReportJob` manda o resumo
-#   (`Integrator::Report`) para a central e guarda a resposta (versão liberada pela central) em
-#   `storage/integrator.json`. Sem as duas variáveis, desligado. A resposta também traz o canal (issues#144):
-#   `Integrator.channel` vale acima do que o servidor escolheu (`Updates.channel`); resposta sem ele = o do servidor.
-#   Com `technical_alerts: "integrator"` na resposta (issues#141) e a central respondendo há menos de TECHNICAL_FALLBACK, os avisos técnicos do servidor (Saúde,
-#   `ServerVitals`, resultado da atualização sozinha) vão só para o integrador; central sumida = voltam ao dono.
-=======
 # - **Instalação**: a cada 5 min o `IntegratorReportJob` manda o resumo (`Integrator::Report`) para a central e
 #   guarda a resposta (versão liberada pela central) em `storage/integrator.json`. URL e token vêm do `.env`
 #   (`INTEGRATOR_URL` + `INTEGRATOR_TOKEN`, "Definida no servidor") ou do **registro por código** (issues#142,
 #   `register!`: primeira configuração, Configurações → Sistema ou `MA_CODIGO` no install.sh), que grava a URL, o
 #   nome e o token cifrado (ActiveRecord::Encryption) no mesmo arquivo; o próximo envio já usa, sem reiniciar nada.
-#   O `.env` vale primeiro. Sem nenhum dos dois, desligado.
+#   O `.env` vale primeiro. Sem nenhum dos dois, desligado. A resposta também traz o canal (issues#144):
+#   `Integrator.channel` vale acima do que o servidor escolheu (`Updates.channel`); resposta sem ele = o do servidor.
 #   Com `technical_alerts: "integrator"` na resposta (issues#141) e a central respondendo há menos de
 #   TECHNICAL_FALLBACK, os avisos técnicos do servidor (Saúde, `ServerVitals`, resultado da atualização sozinha)
 #   vão só para o integrador; central sumida = voltam ao dono.
->>>>>>> 6cc5851 (Registrar a instalação na central do integrador por código, sem editar .env (issues#142))
 # - **Central** (`INTEGRATOR_HUB=1`): recebe os resumos em `POST /api/v1/integrador/resumo` (token de cada
 #   instalação), mostra a lista em `/integrador` e avisa o integrador (`Integrator::Watch`). Canais (issues#144):
 #   impõe o canal pelo grupo (onda Piloto = beta, Cliente = estável), registra as betas dos pilotos e diz qual
