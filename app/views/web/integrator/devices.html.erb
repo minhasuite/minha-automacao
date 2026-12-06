@@ -18,12 +18,12 @@
   <%= render Ss::EmptyStateComponent.new(variant: :busca, css: "ss-card", title: t("integrator.homolog.no_match"), text: t("integrator.homolog.no_match_hint"),
         primary: { label: t("integrator.homolog.clear"), url: integrator_devices_path }) %>
 <% else %>
-  <%= render Ss::DataTableComponent.new(rows: @entries, id: "homologados", caption: t("integrator.homolog.title"), tools: false, max_height: "none") do |tb| %>
-    <% tb.column :name, t("integrator.homolog.integration") do |e| %><span class="font-semibold text-ink"><%= e.name %></span><% if e.name != e.key %><span class="block text-xs text-muted num"><%= e.key %></span><% end %><% end %>
-    <% tb.column :model, t("integrator.homolog.model") do |e| %><%= e.model == Homologacao::ANY_MODEL ? t("integrator.homolog.any_model") : e.model %><% end %>
-    <% tb.column :status, t("integrator.homolog.status") do |e| %><%= render Ss::BadgeComponent.new(label: t("integrator.homolog.statuses.#{e.status}"), tone: tones[e.status], dot: true) %><% end %>
-    <% tb.column :tested_on, t("integrator.homolog.tested_on") do |e| %><span class="num"><%= e.tested_on ? l(e.tested_on) : "—" %></span><% if e.where %><span class="block text-xs text-muted"><%= e.where %></span><% end %><% end %>
-    <% tb.column :note, t("integrator.homolog.note") do |e| %><%= e.note || "—" %><% end %>
+  <%= render Ss::DataTableComponent.new(rows: @entries, id: "homologados", caption: t("integrator.homolog.title"), tools: false, max_height: "none", mobile: :compact) do |tb| %>
+    <% tb.column :name, t("integrator.homolog.integration"), mobile: :title do |e| %><span class="block min-w-0"><span class="font-semibold text-ink"><%= e.name %></span><% if e.name != e.key %><span class="block text-xs text-muted num"><%= e.key %></span><% end %></span><% end %>
+    <% tb.column :model, t("integrator.homolog.model"), mobile: :meta do |e| %><%= e.model == Homologacao::ANY_MODEL ? t("integrator.homolog.any_model") : e.model %><% end %>
+    <% tb.column :status, t("integrator.homolog.status"), mobile: :badge do |e| %><%= render Ss::BadgeComponent.new(label: t("integrator.homolog.statuses.#{e.status}"), tone: tones[e.status], dot: true) %><% end %>
+    <% tb.column :tested_on, t("integrator.homolog.tested_on"), mobile: :meta do |e| %><span><span class="num"><%= e.tested_on ? l(e.tested_on) : "—" %></span><% if e.where %><span class="text-xs text-muted sm:block"> <%= e.where %></span><% end %></span><% end %>
+    <% tb.column :note, t("integrator.homolog.note"), mobile: :meta do |e| %><%= e.note || "—" %><% end %>
   <% end %>
 <% end %>
 <p class="text-sm text-muted mt-4"><%= t("integrator.homolog.source_hint") %></p>
