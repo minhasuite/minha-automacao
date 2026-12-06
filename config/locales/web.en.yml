@@ -288,6 +288,8 @@ en:
     add_point: Add point
     diagnostics: Diagnostics
     last_seen: Last contact
+    last_seen_local: Last local contact
+    last_seen_cloud: Last contact via the cloud
     not_yet: Not yet
     not_informed: Not set
     protocol: Protocol version

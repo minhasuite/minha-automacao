@@ -49,7 +49,7 @@ module Health
           long = offline.any? { |d| d.last_seen_at.nil? || d.last_seen_at < OFFLINE_ALERT.ago }
           see = { label: text(:see), url: Rails.application.routes.url_helpers.site_devices_path(site) }
           [ item(key: "#{site.id}:offline", status: offline.empty? ? "ok" : (long ? "error" : "warn"), title: text(:offline, site: site.name), fix: (see if offline.any?),
-                 detail: offline.empty? ? text(:all_ok) : "#{offline.size}: #{names(offline)}"),
+                 detail: offline.empty? ? text(:all_ok) : "#{offline.size}: #{names(offline, since: true)}"),
             item(key: "#{site.id}:stale", status: stale.empty? ? "ok" : "warn", title: text(:stale, site: site.name), fix: (see if stale.any?),
                  detail: stale.empty? ? text(:fresh) : "#{stale.size}: #{names(stale)}"),
             item(key: "#{site.id}:points", status: points.zero? ? "ok" : "warn", title: text(:points, site: site.name),
@@ -57,7 +57,12 @@ module Health
         end
       end
 
-      def self.names(list) = list.first(5).map(&:name).join(", ") + (list.size > 5 ? text(:more, n: list.size - 5) : "")
+      # `since`: o último contato de cada um ("Portão (há 7 dias)"); no aparelho com IP é o local, nunca o da nuvem.
+      def self.names(list, since: false)
+        now = Time.current
+        shown = list.first(5).map { |d| since && d.last_seen_at ? "#{d.name} (#{Diagnostics::Rule.ago(d.last_seen_at, now)})" : d.name }
+        shown.join(", ") + (list.size > 5 ? text(:more, n: list.size - 5) : "")
+      end
     end
 
     # Fila do Solid Queue (do servidor, não da instalação): trabalhador vivo, atraso e falhas.

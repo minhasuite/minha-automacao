@@ -37,7 +37,13 @@ module Diagnostics
     def offline?(device) = device.removed_at.nil? && %w[offline error].include?(device.status)
 
     # Desde quando está sem sinal (último contato, ou o cadastro se nunca respondeu).
+    # No aparelho com IP, `last_seen_at` é só o contato local (a nuvem grava `cloud_seen_at`).
     def offline_since(device) = device.last_seen_at || device.created_at
+
+    # A nuvem ainda vê o aparelho com IP (contato dela dentro de `offline_hours`): ligado, mas fora da rede local.
+    def cloud_sees?(device)
+      device.local_address? && device.cloud_seen_at.present? && device.cloud_seen_at > now - settings["offline_hours"].to_i.hours
+    end
 
     # Hub (aparelho do mesmo local cujo external_id é o `address.via` do filho).
     def parent(device)

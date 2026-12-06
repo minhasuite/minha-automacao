@@ -23,7 +23,7 @@ module Reliability
   # Há quanto tempo (segundos) o aparelho está sem sinal, se passou do limite;
   # nil = tem sinal (ou não dá para saber). Sem sinal = status offline/erro
   # (leitura periódica, ouvinte) OU os últimos comandos falharam; em ambos, o
-  # último contato (visto ou comando confirmado) ficou para trás do limite.
+  # último contato (local, nuvem ou comando confirmado) ficou para trás do limite.
   # Comando pulado não conta: quem tira o aparelho daqui é a leitura ou um
   # comando de pessoa que dá certo.
   def signal_lost(device, now: Time.current, tenant: device.tenant)
@@ -37,9 +37,11 @@ module Reliability
     now - (since || device.created_at)
   end
 
+  # O mais recente entre o contato local, o da nuvem (aparelho com IP que só a
+  # nuvem ainda vê continua comandável) e o último comando confirmado.
   def last_contact(device)
     confirmed = Command.where(point_id: device.points.select(:id), status: "confirmed").maximum(:confirmed_at)
-    [ device.last_seen_at, confirmed ].compact.max
+    [ device.last_contact_at, confirmed ].compact.max
   end
 
   # Os últimos comandos que chegaram ao fim (confirmado/falhou) falharam todos.

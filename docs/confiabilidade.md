@@ -40,8 +40,12 @@ clientes embrulham o erro de rede no deles):
 ## Aparelho sem sinal
 
 `Reliability.signal_lost(device)`: status `offline`/`error` (leitura periódica,
-ouvintes) **ou** os últimos 3 comandos falharam, e o último contato (visto ou
-comando confirmado) passou do limite. Limite por instalação:
+ouvintes) **ou** os últimos 3 comandos falharam, e o último contato passou do
+limite. Último contato (`Reliability.last_contact`) = o mais recente entre o
+local (`last_seen_at`), o da nuvem (`cloud_seen_at`) e o último comando
+confirmado: o aparelho com IP que saiu da rede local mas a nuvem ainda vê (o
+portão) continua sendo comandado pela automação, mesmo com o status offline
+(`docs/saude-aparelhos.md`, "Contato local × nuvem"). Limite por instalação:
 `tenants.settings["reliability"]["dead_device_hours"]` (padrão 24).
 
 - Comando de **automação** (`source: "automation"`: automações, cenas,

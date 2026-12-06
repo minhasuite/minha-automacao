@@ -5,5 +5,5 @@ class DeviceSerializer < ApplicationSerializer
   # IP, usuário, MAC e afins só com `params: { reveal: true }` (técnico ou dono; Sensitive).
   attribute(:serial) { |d| params[:reveal] || d.serial.nil? ? d.serial : Sensitive::MASK }
   attribute(:address) { |d| params[:reveal] ? d.address : Sensitive.mask(d.address) }
-  attributes :firmware, :status, :last_seen_at, :battery_point_id, :disabled, :listen, :poll_s, :polled_at, :created_at, :updated_at
+  attributes :firmware, :status, :last_seen_at, :cloud_seen_at, :battery_point_id, :disabled, :listen, :poll_s, :polled_at, :created_at, :updated_at
 end

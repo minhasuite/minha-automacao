@@ -710,7 +710,8 @@ CREATE TABLE public.devices (
     polled_at timestamp(6) without time zone,
     removed_at timestamp(6) without time zone,
     last_error character varying,
-    discovered_at timestamp(6) without time zone
+    discovered_at timestamp(6) without time zone,
+    cloud_seen_at timestamp(6) without time zone
 );
 
 
@@ -5601,6 +5602,7 @@ ALTER TABLE public.readings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261205120000'),
 ('20261127120000'),
 ('20261124180000'),
 ('20261115120917'),

@@ -9,12 +9,21 @@ module Drivers
 
     # Grava nos pontos o estado da nuvem ({código ou dpId → valor bruto}).
     # `push` = veio pelo MQTT (conta ponto `push_only`, como evento de botão).
+    # Contato: sempre `cloud_seen_at`; no aparelho com IP, a nuvem não mexe em
+    # `status` nem em `last_seen_at`, que ficam para a resposta local.
     def self.report(device, state, push: false, at: Time.current)
       dps = state.to_h do |k, v|
         p = device.points.find { |pt| pt.address["code"] == k.to_s }
         [ p ? p.address["dps"].to_s : k.to_s, v ]
       end
-      TuyaLocal.report(device, dps, at: at, push: push)
+      TuyaLocal.report(device, dps, at: at, push: push, cloud: true)
+    end
+
+    # A nuvem viu o aparelho (MQTT "online", releitura): ver `report`.
+    def self.seen!(device, at: Time.current)
+      cols = { cloud_seen_at: at }
+      cols.update(status: "online", last_seen_at: at) unless device.local_address?
+      device.update_columns(cols)
     end
 
     def self.cloud_for(device)

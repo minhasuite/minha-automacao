@@ -55,16 +55,19 @@ module Diagnostics
       describe key: "offline", label: "Sem sinal", icon: "status-offline",
                description: "O aparelho não responde há mais tempo que o limite do local."
       texts "pt-BR" => { reason: "Sem energia, fora do Wi-Fi ou queimado.",
+                         reason_cloud: "A nuvem ainda vê o aparelho, mas a rede local não: o IP mudou ou ele saiu do Wi-Fi da casa.", detail_local: "Último contato local %{ago}", cloud: "pela nuvem %{ago}",
                          reason_lan: "Sem energia, fora da rede ou o IP mudou (DHCP): reconecte ou varra a conta para achar o IP novo.",
                          reason_long: "Sem sinal há dias: provavelmente queimado ou desligado de vez. Troque e use \"Substituir aparelho\".",
                          detail: "Último contato %{ago}", never: "Nunca respondeu" },
             en: { label: "Offline", description: "The device hasn't answered for longer than the site's limit.",
                   reason: "No power, off the Wi-Fi or burned out.",
+                  reason_cloud: "The cloud still sees the device, but the local network doesn't: its IP changed or it left the home Wi-Fi.", detail_local: "Last local contact %{ago}", cloud: "via the cloud %{ago}",
                   reason_lan: "No power, off the network or its IP changed (DHCP): reconnect or scan the account to find the new IP.",
                   reason_long: "Offline for days: probably burned out or unplugged for good. Swap it and use \"Replace device\".",
                   detail: "Last contact %{ago}", never: "Never answered" },
             es: { label: "Sin señal", description: "El dispositivo no responde hace más que el límite del sitio.",
                   reason: "Sin energía, fuera del Wi-Fi o quemado.",
+                  reason_cloud: "La nube todavía ve el dispositivo, pero la red local no: cambió la IP o salió del Wi-Fi de la casa.", detail_local: "Último contacto local %{ago}", cloud: "por la nube %{ago}",
                   reason_lan: "Sin energía, fuera de la red o cambió la IP (DHCP): reconecta o escanea la cuenta para hallar la IP nueva.",
                   reason_long: "Sin señal hace días: probablemente quemado o desenchufado. Cámbialo y usa \"Reemplazar dispositivo\".",
                   detail: "Último contacto %{ago}", never: "Nunca respondió" }
@@ -79,12 +82,17 @@ module Diagnostics
       def self.finding(device, ctx)
         since = ctx.offline_since(device)
         long = since <= ctx.now - ctx.settings["offline_error_days"].to_i.days
-        reason = if long then text(:reason_long)
-        elsif device.address.to_h["host"].present? then text(:reason_lan)
+        # A nuvem ainda vê = está ligado: vence o "provavelmente queimado"; a gravidade segue o contato local.
+        reason = if ctx.cloud_sees?(device) then text(:reason_cloud)
+        elsif long then text(:reason_long)
+        elsif device.local_address? then text(:reason_lan)
         else text(:reason)
         end
-        detail = device.last_seen_at ? text(:detail, ago: ago(since, ctx.now)) : text(:never)
-        detail = [ detail, device.last_error.presence&.truncate(120) ].compact.join(" · ")
+        cloud = text(:cloud, ago: ago(device.cloud_seen_at, ctx.now)) if device.local_address? && device.cloud_seen_at
+        local = if device.last_seen_at then text(cloud ? :detail_local : :detail, ago: ago(since, ctx.now))
+        else text(:never)
+        end
+        detail = [ local, cloud, device.last_error.presence&.truncate(120) ].compact.join(" · ")
         super(device, ctx, severity: long ? "error" : "warn", reason: reason, detail: detail, since: since)
       end
     end

@@ -49,12 +49,17 @@
     <dl class="mt-3 grid grid-cols-2 gap-3 text-sm">
       <% label, _tone, note = device_situation(@device) %>
       <div><dt class="text-muted"><%= t("devices.status") %></dt><dd class="font-semibold text-ink"><%= label %></dd><% if note && @device.last_error.blank? %><dd class="text-xs text-muted mt-0.5"><%= note %></dd><% end %></div>
-      <div><dt class="text-muted"><%= t("devices.last_seen") %></dt><dd class="font-semibold text-ink"><%= @device.last_seen_at ? l(@device.last_seen_at, format: :short) : t("devices.not_yet") %></dd></div>
+      <% if @device.cloud_seen_at %>
+        <div><dt class="text-muted"><%= t(@device.local_address? ? "devices.last_seen_local" : "devices.last_seen") %></dt><dd class="font-semibold text-ink"><%= @device.last_seen_at ? l(@device.last_seen_at, format: :short) : t("devices.not_yet") %></dd></div>
+        <div><dt class="text-muted"><%= t("devices.last_seen_cloud") %></dt><dd class="font-semibold text-ink"><%= l(@device.cloud_seen_at, format: :short) %></dd></div>
+      <% else %>
+        <div><dt class="text-muted"><%= t("devices.last_seen") %></dt><dd class="font-semibold text-ink"><%= @device.last_seen_at ? l(@device.last_seen_at, format: :short) : t("devices.not_yet") %></dd></div>
+      <% end %>
       <div><dt class="text-muted">IP</dt><dd class="font-semibold text-ink num"><%= @device.host.blank? ? t("devices.not_informed") : (reveal_sensitive? ? @device.host : Sensitive::MASK) %></dd></div>
       <div><dt class="text-muted"><%= t("devices.protocol") %></dt><dd class="font-semibold text-ink num"><%= @device.protocol_version.presence || "—" %></dd></div>
       <div><dt class="text-muted"><%= t("devices.integration") %></dt><dd class="font-semibold text-ink"><%= @device.integration ? link_to(@device.integration.name, site_integrations_path(@site)) : t("devices.no_integration") %></dd></div>
       <div><dt class="text-muted"><%= t("devices.reading") %></dt><dd class="font-semibold text-ink"><%= Polling.supported?(@device) ? poll_label(@device.poll_s).capitalize : t("devices.no_reading") %></dd></div>
-      <div class="col-span-2"><dt class="text-muted"><%= t("devices.maker") %></dt><dd class="font-semibold text-ink"><%= [ @device.manufacturer, @device.model ].compact_blank.join(" · ").presence || "—" %></dd></div>
+      <div class="<%= "col-span-2" unless @device.cloud_seen_at %>"><dt class="text-muted"><%= t("devices.maker") %></dt><dd class="font-semibold text-ink"><%= [ @device.manufacturer, @device.model ].compact_blank.join(" · ").presence || "—" %></dd></div>
     </dl>
     <% if @device.removed_at %><%= render(Ss::CalloutComponent.new(tone: :warn, css: "mt-3")) { tag.p(t("devices.removed", at: l(@device.removed_at, format: :short))) } %><% end %>
     <% if @device.last_error.present? %><%= render(Ss::CalloutComponent.new(tone: :danger, title: t("devices.last_error").delete_suffix(":"), css: "mt-3")) { tag.p(reveal_sensitive? ? @device.last_error : Sensitive.scrub(@device.last_error)) } %><% end %>
