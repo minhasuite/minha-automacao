@@ -26,6 +26,8 @@ export default class extends Controller {
       const w = this.names.get(e.target)
       if (!w) return
       const key = this.keyOf(e.detail?.formSubmission?.submitter || e.target.querySelector("button"))
+      // Comando novo descarta as tentativas do anterior: senão o foco perdido pelo tile novo iria para o antigo.
+      if (key) { this.timers.forEach((t) => clearTimeout(t)); this.timers.clear() }
       if (key) [ 0, 150, 600 ].forEach((ms) => {
         const t = setTimeout(() => { this.timers.delete(t); this.refocus(key) }, ms)
         this.timers.add(t)
