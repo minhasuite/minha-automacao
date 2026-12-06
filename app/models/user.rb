@@ -14,6 +14,11 @@ class User < ApplicationRecord
   has_many :passkeys, dependent: :delete_all
   encrypts :otp_secret
 
+  # Sessões web (WebSession) caem ao desativar, ao reativar e ao trocar ou redefinir a senha (docs/seguranca.md,
+  # parte 4). O FK apaga as da pessoa removida. Quem troca a própria senha na web entra de novo na hora
+  # (Web::SettingsController#update_account chama o sign_in! depois).
+  after_update :revoke_web_sessions!, if: -> { saved_change_to_disabled_at? || saved_change_to_password_digest? }
+
   ROLES = %w[owner admin member].freeze
   ROLE_LABELS = LocalizedLabel.for("labels.user_roles", ROLES)
 
@@ -95,6 +100,8 @@ class User < ApplicationRecord
     end
     ActionCable.server.remote_connections.where(current_user: self).disconnect(reconnect: false)
   end
+
+  def revoke_web_sessions! = WebSession.revoke_all!(self)
 
   def owner? = role == "owner"
   def admin? = role.in?(%w[owner admin])

@@ -46,6 +46,8 @@ module Accounts
           shadow_reports: ShadowReport.order(:created_at).map { |r| r.as_json(except: "tenant_id") },
           # Rotina diária de aparelhos sem sinal (SignalReport): o que tentou, por aparelho e dia (30 dias).
           device_repairs: DeviceRepair.order(:day, :created_at).map { |r| r.as_json(except: "tenant_id") },
+          # Sessões web (WebSession), sem o digest do token.
+          web_sessions: WebSession.order(:created_at).map { |r| r.as_json(only: %w[id user_id created_at last_seen_at revoked_at]) },
           # Integrações (F8): sem as credenciais.
           integrations: Integration.order(:created_at).map { |r| r.as_json(except: %w[tenant_id credentials inventory]) }
         }

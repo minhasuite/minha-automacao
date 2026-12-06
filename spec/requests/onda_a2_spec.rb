@@ -272,6 +272,7 @@ b [tuya] falha
       expect(user.passkeys.pluck(:name)).to eq([ "Teste Chave" ])
 
       delete "/sair"
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new) # o desafio fica no servidor
       login = lambda do |count, signer = key|
         get "/entrar/passkey"
         cd = client.("webauthn.get", response.parsed_body["challenge"])

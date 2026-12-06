@@ -1955,6 +1955,22 @@ CREATE TABLE public.users (
 
 
 --
+-- Name: web_sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.web_sessions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    token_digest character varying NOT NULL,
+    last_seen_at timestamp(6) without time zone NOT NULL,
+    revoked_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: readings_2026_10; Type: TABLE ATTACH; Schema: public; Owner: -
 --
 
@@ -2726,6 +2742,14 @@ ALTER TABLE ONLY public.tenants
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: web_sessions web_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.web_sessions
+    ADD CONSTRAINT web_sessions_pkey PRIMARY KEY (id);
 
 
 --
@@ -4332,6 +4356,27 @@ CREATE INDEX index_users_on_tenant_id ON public.users USING btree (tenant_id);
 
 
 --
+-- Name: index_web_sessions_on_tenant_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_web_sessions_on_tenant_id_and_created_at ON public.web_sessions USING btree (tenant_id, created_at);
+
+
+--
+-- Name: index_web_sessions_on_token_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_web_sessions_on_token_digest ON public.web_sessions USING btree (token_digest);
+
+
+--
+-- Name: index_web_sessions_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_web_sessions_on_user_id ON public.web_sessions USING btree (user_id);
+
+
+--
 -- Name: readings_2026_10_point_id_at_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4739,6 +4784,14 @@ ALTER TABLE ONLY public.commands
 
 ALTER TABLE ONLY public.invites
     ADD CONSTRAINT fk_rails_3d7426a003 FOREIGN KEY (accepted_by_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: web_sessions fk_rails_41d674ab3f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.web_sessions
+    ADD CONSTRAINT fk_rails_41d674ab3f FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 
 --
@@ -5238,6 +5291,14 @@ ALTER TABLE ONLY public.solid_queue_claimed_executions
 
 
 --
+-- Name: web_sessions fk_rails_9d7f48465b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.web_sessions
+    ADD CONSTRAINT fk_rails_9d7f48465b FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: guest_links fk_rails_9e7dd78be9; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5676,6 +5737,7 @@ ALTER TABLE public.readings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206140000'),
 ('20261206130000'),
 ('20261206120000'),
 ('20261205120000'),

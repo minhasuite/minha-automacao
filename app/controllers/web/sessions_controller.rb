@@ -49,7 +49,12 @@ module Web
 
     def verify_mfa
       user = pending_mfa_user or return redirect_to(login_path, alert: t("security.login.expired"))
+      # Trava por pessoa (Mfa::Attempts), além do rate_limit por IP: só o passo do código.
+      return mfa_locked! if Mfa::Attempts.locked?(user)
+
       unless Mfa.verify(user, params[:code])
+        return mfa_locked! if Mfa::Attempts.failed!(user)
+
         flash.now[:alert] = t("security.totp.bad_code")
         return render(:mfa, status: :unprocessable_content)
       end
@@ -59,14 +64,17 @@ module Web
       redirect_to to || root_path
     end
 
-    # Entrar com passkey: sem senha e sem código (a passkey já é posse + biometria/PIN).
+    # Entrar com passkey: sem senha e sem código (a passkey já é posse + biometria/PIN). O desafio fica no
+    # servidor (Passkeys.store_challenge); na sessão em cookie vai só o id, e ele vale uma vez.
     def passkey_options
-      session[:passkey_login] = Passkeys.challenge
-      render json: Passkeys.request_options(rp_id: request.host, challenge: session[:passkey_login])
+      id, challenge = Passkeys.store_challenge("web_passkey_login")
+      session[:passkey_login] = id
+      render json: Passkeys.request_options(rp_id: request.host, challenge: challenge)
     end
 
     def passkey
-      key = Passkeys.authenticate!(params, challenge: session.delete(:passkey_login), origin: request.base_url, rp_id: request.host)
+      challenge = Passkeys.take_challenge("web_passkey_login", session.delete(:passkey_login)) or raise Passkeys::Error, "desafio vencido ou usado"
+      key = Passkeys.authenticate!(params, challenge: challenge, origin: request.base_url, rp_id: request.host)
       return render(json: { error: t("flash.google_disabled") }, status: :forbidden) if key.user.disabled?
 
       sign_in!(key.user)
@@ -86,8 +94,7 @@ module Web
       return redirect_to(login_path, alert: t("appweb.bridge_expired")) if user.nil? || user.disabled?
 
       sign_in!(user)
-      to = data["to"].to_s
-      to.match?(%r{\Ahttps?://}) ? redirect_to(to, allow_other_host: true) : redirect_to(to.start_with?("/") && !to.start_with?("//") ? to : root_path)
+      redirect_to bridge_target(data["to"].to_s, user), allow_other_host: true
     end
 
     def signup
@@ -106,8 +113,7 @@ module Web
     end
 
     def destroy
-      reset_session
-      forget!
+      sign_out!
       redirect_to login_path, notice: t("flash.bye")
     end
 
@@ -130,6 +136,30 @@ module Web
       return nil unless m.is_a?(Hash) && m["at"].to_i > MFA_WINDOW.ago.to_i
 
       User.find_by(id: m["id"])&.then { |u| u unless u.disabled? }
+    end
+
+    def mfa_locked!
+      flash.now[:alert] = t("security.login.locked")
+      render :mfa, status: :too_many_requests
+    end
+
+    # Destino da ponte do app (P1-09): caminho relativo (sem `//`) ou URL absoluta só no host deste pedido, no
+    # APP_HOST ou no host do acesso remoto da instalação; o resto cai no início.
+    def bridge_target(to, user)
+      return to if to.start_with?("/") && !to.start_with?("//") && !to.start_with?("/\\")
+      return root_path unless to.match?(%r{\Ahttps?://}i)
+
+      host = URI.parse(to).host.to_s.downcase
+      host.present? && bridge_hosts(user).include?(host) ? to : root_path
+    rescue URI::InvalidURIError
+      root_path
+    end
+
+    def bridge_hosts(user)
+      remote = RemoteAccess.settings(user.tenant)["url"].to_s
+      [ request.host, ENV["APP_HOST"], (URI.parse(remote).host if remote.present?) ].compact.map { |h| h.to_s.downcase }.compact_blank
+    rescue URI::InvalidURIError
+      [ request.host, ENV["APP_HOST"] ].compact.map { |h| h.to_s.downcase }.compact_blank
     end
 
     def safe_return_to

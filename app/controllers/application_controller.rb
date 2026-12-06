@@ -21,6 +21,9 @@ class ApplicationController < ActionController::Base
   # Cookie da sessão com Secure quando o pedido chega por https (túnel, demo). Por http na rede da casa
   # (FORCE_SSL=false) segue sem, senão o navegador não guarda e o login quebra (docs/seguranca.md, S3).
   before_action { request.session_options[:secure] = true if request.ssl? }
+  # HSTS pelo túnel quando o Rails não força https (servidor da casa: FORCE_SSL=false para a LAN em http). Com
+  # FORCE_SSL ligado (demonstração, central), o próprio force_ssl manda. Por http o navegador ignora (parte 4).
+  after_action { response.set_header("Strict-Transport-Security", "max-age=31536000") if request.ssl? && !Rails.application.config.force_ssl }
   before_action :require_login!
   before_action :set_tenant
   before_action :client_mode_gate! # issues#126: modo cliente só abre a lista de liberação (ClientMode)
@@ -44,23 +47,36 @@ class ApplicationController < ActionController::Base
 
   def meulog_usuario = current_user
 
-  # Sessão: id do usuário + pedaço do digest da senha (trocou a senha, as
-  # sessões web caem, como os tokens da API).
+  # Sessão: id da pessoa + pedaço do digest da senha + o token da sessão web no servidor (WebSession). Sair,
+  # desativar, reativar e trocar a senha revogam o registro, e o cookie copiado deixa de entrar.
   def current_user
     return @current_user if defined?(@current_user)
     return @current_user = User.where(disabled_at: nil).find_by(id: request.env[AppScreen::ENV_KEY]) if request.env.key?(AppScreen::ENV_KEY)
 
     user = User.find_by(id: session[:user_id])
-    return @current_user = user if user && !user.disabled? && session[:pwd] == user.password_digest.to_s.last(10)
+    if user && !user.disabled? && session[:pwd] == user.password_digest.to_s.last(10) && (token = web_session_token(user, session[:sid]))
+      session[:sid] = token unless session[:sid] == token
+      return @current_user = user
+    end
 
     @current_user = remembered_user
   end
 
+  # Token da sessão web ativa da pessoa, ou nil. Sem token (cookie de antes do WebSession), entra uma vez e
+  # ganha um registro novo, na janela de WebSession.legacy_open? (a atualização não desloga ninguém).
+  def web_session_token(user, token)
+    return token if token.present? && WebSession.find_active(user, token)
+    return nil if token.present? || !WebSession.legacy_open?
+
+    WebSession.start!(user).tap { |fresh| remember!(user, fresh) if cookies.encrypted[REMEMBER].is_a?(Hash) }
+  end
+
   # Lembrar o aparelho (pwa-ios, docs/pwa.md): o app da Tela de Início do iPhone tem cookies próprios e o
   # iOS fecha o processo a toda hora, o que apagava a sessão (cookie de sessão) e pedia a senha a cada
-  # abertura. Ao entrar grava um cookie cifrado de REMEMBER_DAYS (pessoa + pedaço do digest da senha: trocar
-  # a senha derruba), httponly, SameSite=Lax e Secure quando o pedido é https; sem sessão, ele refaz a sessão. Escrito só ao entrar, ao
-  # refazer e ao sair (não a cada pedido, para um pedido em voo não desfazer o "Sair").
+  # abertura. Ao entrar grava um cookie cifrado de REMEMBER_DAYS (pessoa, pedaço do digest da senha e o token
+  # da mesma sessão web do servidor: Sair, desativar e trocar a senha derrubam), httponly, SameSite=Lax e
+  # Secure quando o pedido é https; sem sessão, ele refaz a sessão. Escrito só ao entrar, ao refazer e ao sair
+  # (não a cada pedido, para um pedido em voo não desfazer o "Sair").
   REMEMBER = :ma_remember
   REMEMBER_DAYS = 30
 
@@ -71,14 +87,19 @@ class ApplicationController < ActionController::Base
     user = User.find_by(id: data["u"])
     return nil unless user && !user.disabled? && data["p"] == user.password_digest.to_s.last(10)
 
+    token = data["s"].presence
+    return nil if token ? !WebSession.find_active(user, token) : !WebSession.legacy_open?
+
+    token ||= WebSession.start!(user)
     session[:user_id] = user.id
     session[:pwd] = data["p"]
-    remember!(user)
+    session[:sid] = token
+    remember!(user, token)
     user
   end
 
-  def remember!(user)
-    cookies.encrypted[REMEMBER] = { value: { "u" => user.id, "p" => user.password_digest.to_s.last(10) }, expires: REMEMBER_DAYS.days, httponly: true, same_site: :lax, secure: request.ssl? }
+  def remember!(user, token)
+    cookies.encrypted[REMEMBER] = { value: { "u" => user.id, "p" => user.password_digest.to_s.last(10), "s" => token }, expires: REMEMBER_DAYS.days, httponly: true, same_site: :lax, secure: request.ssl? }
   end
 
   def forget!
@@ -86,12 +107,28 @@ class ApplicationController < ActionController::Base
   end
 
   def sign_in!(user)
-    reset_session
-    session[:user_id] = user.id
-    session[:pwd] = user.password_digest.to_s.last(10)
-    remember!(user)
+    start_web_session!(user)
     Current.user = user
     AuditEvent.login!(user, "web")
+  end
+
+  # Sessão nova deste navegador (sessão em cookie refeita contra fixação + registro no servidor + lembrado).
+  def start_web_session!(user)
+    reset_session
+    token = WebSession.start!(user)
+    session[:user_id] = user.id
+    session[:pwd] = user.password_digest.to_s.last(10)
+    session[:sid] = token
+    remember!(user, token)
+  end
+
+  # Sair: revoga só a sessão deste navegador (o tablet da parede e os outros aparelhos seguem).
+  def sign_out!
+    data = cookies.encrypted[REMEMBER]
+    WebSession.revoke!(session[:sid])
+    WebSession.revoke!(data["s"]) if data.is_a?(Hash)
+    reset_session
+    forget!
   end
 
   def require_login!

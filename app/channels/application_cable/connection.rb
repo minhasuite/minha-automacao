@@ -1,6 +1,6 @@
 module ApplicationCable
   # WebSocket da web: mesma sessão em cookie do ApplicationController (id +
-  # pedaço do digest da senha). O app (F7) entra com o access token da API em
+  # pedaço do digest da senha + sessão web no servidor, WebSession). O app (F7) entra com o access token da API em
   # `?access_token=` (o mesmo Bearer; vence em 30 min, o app reconecta com o
   # novo). Sem login, ou com a pessoa desativada, a conexão é recusada. Chave
   # de integração (X-Api-Key) e token da Alexa/Google/MCP não abrem o /cable.
@@ -13,9 +13,14 @@ module ApplicationCable
 
     private
 
+    # Sessão web revogada (Sair, desativar, trocar a senha) não abre o /cable. Cookie de antes do WebSession
+    # (sem o token) segue na janela de transição; a próxima página já grava o token.
     def web_user
       user = User.find_by(id: request.session[:user_id])
-      user if user && !user.disabled? && request.session[:pwd] == user.password_digest.to_s.last(10)
+      return unless user && !user.disabled? && request.session[:pwd] == user.password_digest.to_s.last(10)
+
+      token = request.session[:sid]
+      user if token.present? ? WebSession.find_active(user, token) : WebSession.legacy_open?
     end
 
     def app_user
