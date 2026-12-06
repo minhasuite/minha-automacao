@@ -147,6 +147,8 @@ RSpec.describe "Integrador: registro por código" do
       expect { Integrator.register!(central, "ABCD-2345") }.to raise_error(Integrator::Error, /inválido, já usado ou vencido/)
       stub_registro(status: 404, body: {})
       expect { Integrator.register!(central, "ABCD-2345") }.to raise_error(Integrator::Error, /não é uma central/)
+      stub_request(:post, registro).to_return(status: 404, body: "<html>Not Found</html>", headers: { "Content-Type" => "text/html" })
+      expect { Integrator.register!(central, "ABCD-2345") }.to raise_error(Integrator::Error, /não é uma central/)
       stub_request(:post, registro).to_raise(Errno::ECONNREFUSED)
       expect { Integrator.register!(central, "ABCD-2345") }.to raise_error(Integrator::Error, /Não deu para falar com a central/)
       expect { Integrator.register!(central, "curto") }.to raise_error(Integrator::Error)
@@ -208,8 +210,10 @@ RSpec.describe "Integrador: registro por código" do
       expect(response.body).not_to include("ma_inst_novo")
       expect(audits("integrator.link").count).to eq(1)
 
+      Integrator.save_state!("max_version" => "v0.9.3")
       delete "/configuracoes/sistema/central"
       expect(Integrator.reporting?).to be(false)
+      expect(Integrator.max_version).to be_nil # o freio daquela central sai junto
       expect(audits("integrator.unlink").last.user_id).to eq(owner.id)
       expect(audits("integrator.unlink").last.details.to_s).not_to include("ma_inst")
 
