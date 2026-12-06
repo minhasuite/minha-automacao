@@ -1,4 +1,6 @@
-<% pending = @entries.reject { |e| @known.include?(e["id"]) } %>
+<%# Ignorado (botão do aviso, issues#122) continua aqui, no fim, desmarcado e com o selo: dá para adicionar mesmo assim. %>
+<% ignored = @integration.ignored_ids %>
+<% pending = @entries.reject { |e| @known.include?(e["id"]) }.sort_by { |e| ignored.include?(e["id"]) ? 1 : 0 } %>
 <% added = @entries.select { |e| @known.include?(e["id"]) } %>
 <% names = @entries.to_h { |e| [ e["id"], e["name"] ] } %>
 <%= render "web/shared/header", title: t("integrations.found.title"), subtitle: "#{@integration.name} · #{@integration.driver_label}#{" · #{@integration.account}" if @integration.account}", back: site_integrations_path(@site) do %>
@@ -38,7 +40,10 @@
 <% elsif pending.any? %>
   <%= ss_form_with url: adopt_integration_path(@integration), method: :post, class: "grid gap-3", data: { turbo_submits_with: t("integrations.found.adding") } do |f| %>
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <p class="text-sm"><%= t("integrations.found.pending_html", n: pending.size) %></p>
+      <div>
+        <p class="text-sm"><%= t("integrations.found.pending_html", n: pending.size) %></p>
+        <% if pending.any? { |e| ignored.include?(e["id"]) } %><p class="text-xs text-muted mt-1"><%= t("new_devices.ignored_hint") %></p><% end %>
+      </div>
       <% if can?(:manage) %>
         <div class="flex gap-2">
           <%= render Ss::ButtonComponent.new(label: t("integrations.found.add_selected"), type: :submit, variant: :outline, size: :sm) %>
@@ -49,17 +54,18 @@
     <%# Tabela da gem; a escolha é o pick[] deste formulário (marcado por padrão), não a seleção em massa dela. %>
     <%= render Ss::DataTableComponent.new(rows: pending, id: "found-table", caption: t("integrations.found.title"), row_id: "id", tools: false) do |tb| %>
       <% tb.column :pick, t("integrations.found.pick"), hideable: false do |e| %>
-        <%= f.ss_check_box "pick[]", label: t("integrations.found.add_one", name: e['name']), hide_label: true, checked_value: e['id'], unchecked_value: nil, checked: true, id: "pick-#{e['id'].to_s.parameterize}" %>
+        <%= f.ss_check_box "pick[]", label: t("integrations.found.add_one", name: e['name']), hide_label: true, checked_value: e['id'], unchecked_value: nil, checked: !ignored.include?(e['id']), id: "pick-#{e['id'].to_s.parameterize}" %>
       <% end %>
       <% tb.column :name, t("integrations.found.device") do |e| %>
         <label for="pick-<%= e['id'].to_s.parameterize %>" class="font-semibold text-ink"><%= e["name"] %></label>
         <span class="block text-xs text-muted"><%= [ e["manufacturer"], e["model"] ].compact_blank.join(" · ") %><%= " · #{t("integrations.found.ip", ip: e.dig('address', 'host'))}" if e.dig("address", "host").present? %><%= " · #{t("integrations.found.via_hub", hub: names[e.dig('address', 'via')])}" if names[e.dig("address", "via")] %></span>
       <% end %>
-      <% tb.column :category, t("integrations.found.type") do |e| %><span class="ss-chip"><%= e["category"].presence || "—" %></span><% if e["online"] == false %> <span class="ss-badge ss-badge-warn"><%= t("integrations.found.offline") %></span><% end %><% end %>
+      <% tb.column :category, t("integrations.found.type") do |e| %><span class="ss-chip"><%= e["category"].presence || "—" %></span><% if e["online"] == false %> <span class="ss-badge ss-badge-warn"><%= t("integrations.found.offline") %></span><% end %><% if ignored.include?(e["id"]) %> <%= render Ss::BadgeComponent.new(label: t("new_devices.ignored_badge"), tone: :muted, title: t("new_devices.ignored_hint")) %><% end %><% end %>
       <% tb.column :room, t("integrations.found.room") do |e| %><%= e["room"].presence || "—" %><% end %>
       <% tb.column :points, t("integrations.found.points"), format: :number do |e| %><%= Array(e["points"]).size %><% end %>
       <% tb.column :area, t("integrations.found.area"), hideable: false do |e| %>
-        <% suggested = Integrations.suggest_area(@site, e["room"], @areas) %>
+        <%# Mesma sugestão do aviso: cômodo da conta, nome, último adotado. %>
+        <% suggested = Integrations::NewDevices.suggest(@site, e, @areas, @last_area) %>
         <% options = [ [ t("integrations.found.no_area"), "" ] ] + @areas.map { |a| [ a.name, a.id ] } + (suggested.to_s.start_with?("new:") ? [ [ t("integrations.found.new_area", name: suggested.delete_prefix('new:')), suggested ] ] : []) %>
         <%= f.ss_select "area[#{e['id']}]", options, selected: suggested, label: t("integrations.found.area_of", name: e['name']), hide_label: true, wrapper_class: "min-w-32", id: "area-#{e['id'].to_s.parameterize}" %>
       <% end %>

@@ -38,15 +38,40 @@ class Integration < ApplicationRecord
   def icon_name = plugin&.icon || "link"
   def account = settings["account"].presence
 
-  def ok! = update_columns(status: "ok", last_error: nil, last_ok_at: Time.current, settings: settings.except("auth_error"))
+  # `ok!`/`error!` e o "Ignorar" do aviso de aparelho novo (issues#122) mexem
+  # só na chave deles em `settings`, direto no banco: a varredura roda com uma
+  # cópia antiga e regravar `settings` inteiro apagaria o que o botão gravou.
+  def ok!
+    update_columns(status: "ok", last_error: nil, last_ok_at: Time.current)
+    patch_settings!("settings = settings - 'auth_error'")
+  end
 
   # Recebe a exceção (ou só o texto). Credencial (Integrations::AuthError) liga `auth_error?`.
   def error!(error)
-    update_columns(status: "error", last_error: (error.try(:message) || error).to_s.truncate(255),
-                   settings: settings.merge("auth_error" => error.is_a?(Integrations::AuthError)))
+    update_columns(status: "error", last_error: (error.try(:message) || error).to_s.truncate(255))
+    patch_settings!("settings = jsonb_set(settings, '{auth_error}', ?::jsonb)", error.is_a?(Integrations::AuthError).to_json)
   end
 
   def auth_error? = settings["auth_error"] == true
+
+  # Aparelhos da conta que a pessoa mandou ignorar (ids do inventário): saem
+  # dos pendentes e do aviso, e continuam na tela de encontrados com o selo.
+  def ignored_ids = Array(settings["ignored"]).map(&:to_s)
+
+  def ignore!(ids)
+    ids = Array(ids).map(&:to_s).compact_blank
+    return if ids.empty?
+
+    patch_settings!("settings = jsonb_set(settings, '{ignored}', (SELECT COALESCE(jsonb_agg(DISTINCT v), '[]'::jsonb) " \
+                    "FROM jsonb_array_elements_text(COALESCE(settings->'ignored', '[]'::jsonb) || ?::jsonb) AS t(v)))", ids.to_json)
+  end
+
+  def unignore!(ids)
+    ids = Array(ids).map(&:to_s).compact_blank & ignored_ids
+    return if ids.empty?
+
+    patch_settings!("settings = jsonb_set(settings, '{ignored}', COALESCE(settings->'ignored', '[]'::jsonb) - ARRAY[?]::text[])", ids)
+  end
 
   # Credenciais em JSON ({} se vazias ou ilegíveis).
   def secrets
@@ -62,5 +87,14 @@ class Integration < ApplicationRecord
     Array(JSON.parse(inventory.presence || "[]"))
   rescue JSON::ParserError
     []
+  end
+
+  private
+
+  # UPDATE só da expressão dada e relê `settings` (sem marcar mudança no objeto).
+  def patch_settings!(sql, *binds)
+    self.class.where(id: id).update_all([ sql, *binds ]) # rubocop:disable Rails/SkipsModelValidations
+    self[:settings] = self.class.where(id: id).pick(:settings)
+    clear_attribute_changes(%w[settings])
   end
 end

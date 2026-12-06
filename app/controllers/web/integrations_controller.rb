@@ -74,6 +74,7 @@ module Web
       @entries = @integration.found
       @known = Integrations.matched_ids(@integration)
       @areas = @site.areas.order(:name).to_a
+      @last_area = Integrations::NewDevices.last_area_id(@integration)
     end
 
     # ondaA2 A12: JSON saneado para anexar num pedido de ajuda.
