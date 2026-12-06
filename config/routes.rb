@@ -307,6 +307,8 @@ Rails.application.routes.draw do
       # integ: pontes de exposição (Matter…): o que expor, pareamento e chave do serviço.
       resources :bridges, controller: "bridges", path: "pontes", only: %i[show update], param: :key do
         post :service_key, on: :member, path: "chave"
+        # issues#118: expõe na ponte o que a skill da Alexa já mostra, com o nome falado.
+        post :copy_alexa, on: :member, path: "copiar-da-alexa"
         # Ligar/desligar a ponte pelo supervisor (só o dono; chave emitida sozinha).
         post :service, on: :member, path: "servico", action: :service_on
         delete :service, on: :member, path: "servico", action: :service_off

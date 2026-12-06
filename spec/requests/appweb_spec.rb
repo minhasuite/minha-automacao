@@ -207,4 +207,30 @@ RSpec.describe "Telas do servidor no app (appweb)" do
   ensure
     ENV["SUPERVISOR_URL"], ENV["SUPERVISOR_TOKEN"] = old
   end
+
+  # issues#118: a ponte com sugeridos marcados (?sugerir=1), um ponto já na skill da Alexa e o botão de
+  # copiar com a confirmação. APPWEB_DUMP grava a fixture ponte_matter_sugestoes.json.
+  it "ponte Matter: marcar sugeridos, selo e aviso da skill e copiar com confirmação" do
+    within(tenant) do
+      d = create(:device, site: site, name: "Teste Sala", driver: "virtual")
+      create(:point, device: d, site: site, name: "Luz da sala", capability: "onoff")
+      create(:point, device: d, site: site, name: "Abajur", capability: "onoff", alexa_exposed: true, alexa_name: "Luz de leitura")
+    end
+    screen("/locais/#{site.id}/pontes/matter?sugerir=1")
+    expect(response.parsed_body.dig("meta", "status")).to eq(200)
+    if (dir = ENV["APPWEB_DUMP"].presence)
+      FileUtils.mkdir_p(dir)
+      File.write("#{dir}/ponte_matter_sugestoes.json", JSON.pretty_generate(response.parsed_body))
+    end
+    blocks = all_blocks
+    texts = blocks.flat_map { |b| [ b["s"], *Array(b["runs"]).map { |r| r["s"] } ] }.compact.join(" ")
+    expect(blocks).to include(a_hash_including("t" => "link", "s" => "Marcar sugeridos", "href" => "/locais/#{site.id}/pontes/matter?sugerir=1"),
+                              a_hash_including("t" => "badge", "s" => "Já na Alexa (skill)"),
+                              a_hash_including("t" => "form", "action" => "/locais/#{site.id}/pontes/matter/copiar-da-alexa",
+                                                              "confirm" => "1 ponto será exposto na ponte, com o nome falado da skill."),
+                              a_hash_including("t" => "submit", "s" => "Copiar da skill da Alexa"))
+    expect(texts).to include("aparece duas vezes na Alexa", "1 sugerido marcado")
+    checks = blocks.select { |b| b["t"] == "field" && b["kind"] == "checkbox" && b["name"].to_s.end_with?("[exposed]") }
+    expect(checks.map { |c| c["checked"] }).to contain_exactly(true, false)
+  end
 end

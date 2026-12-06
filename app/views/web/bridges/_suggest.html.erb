@@ -1,0 +1,23 @@
+<%# issues#118: sugestão do que expor e cópia da skill da Alexa (só o dono; fora do form de exposição: a cópia é outro form). %>
+<% marked = suggested.count { |id| !exposed.key?(id) } %>
+<% skill = plan.values_at(:copy, :critical, :duplicate).sum(&:size) %>
+<section class="ss-card ss-card-pad grid gap-4" aria-labelledby="br-sug-t">
+  <div>
+    <h2 id="br-sug-t" class="font-bold"><%= t("bridges.suggest.title") %></h2>
+    <p class="text-sm text-muted"><%= t("bridges.suggest.hint") %></p>
+  </div>
+  <% if params[:sugerir] == "1" %>
+    <%= render Ss::NoteComponent.new(text: marked.positive? ? t("bridges.suggest.marked", count: marked) : t("bridges.suggest.none"),
+                                     icon: icon(marked.positive? ? "check-circle" : "information-circle", ""), tone: marked.positive? ? :success : :muted) %>
+  <% end %>
+  <div class="flex flex-wrap items-center gap-2">
+    <%= render Ss::ButtonComponent.new(label: t("bridges.suggest.button"), icon: "sparkles", variant: :outline, href: site_bridge_path(@site, @bridge.key, sugerir: 1)) %>
+    <% if plan[:copy].any? %>
+      <%= render Ss::ButtonComponent.new(label: t("bridges.copy.button"), icon: "document-duplicate", variant: :outline, href: copy_alexa_site_bridge_path(@site, @bridge.key), method: :post,
+                                         confirm: t("bridges.copy.confirm", count: plan[:copy].size), confirm_button: t("bridges.copy.confirm_button")) %>
+    <% else %>
+      <%= render Ss::ButtonComponent.new(label: t("bridges.copy.button"), icon: "document-duplicate", variant: :outline, disabled: true, aria: { describedby: "br-copy-why" }) %>
+    <% end %>
+  </div>
+  <p id="br-copy-why" class="text-xs text-muted"><%= plan[:copy].any? ? t("bridges.copy.hint") : t(skill.zero? ? "bridges.copy.empty" : "bridges.copy.blocked") %></p>
+</section>
