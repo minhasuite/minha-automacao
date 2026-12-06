@@ -1096,6 +1096,9 @@ en:
       diagnosis_site: '%{site}: %{text}'
   # Cofre de segredos (issues#146; docs/segredos.md).
   secrets:
+    age:
+      today: today
+      days: '%{n} days'
     nav: Secrets
     title: Secrets
     subtitle: Every secret of this installation, with age and status
@@ -1114,6 +1117,7 @@ en:
       action: Action
       variable: Variable
       changed_on: Changed on
+      changed_on_for: 'Change date of %{name}'
       mark: Mark change
     sources:
       server: Server (.env)
