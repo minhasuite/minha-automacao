@@ -144,7 +144,7 @@ module Packages
   end
 
   # Automações e scripts do pacote que a pessoa editou depois de instalar (saem junto ao remover).
-  def edited(package) = edited_refs(package).map { |r| item_type(r["type"]).title(package.items.find { |i| i["type"] == r["type"] && i["key"] == r["key"] } || { "key" => r["key"] }) }
+  def edited(package, refs = edited_refs(package)) = refs.map { |r| item_type(r["type"]).title(package.items.find { |i| i["type"] == r["type"] && i["key"] == r["key"] } || { "key" => r["key"] }) }
   def edited_refs(package) = Array(package.installed).select { |r| item_type(r["type"])&.edited?(package.site, r) }
 
   # P2.3: o manifesto veio de um arquivo (exportado de outro painel), não de uma fonte.
@@ -352,10 +352,11 @@ module Packages
         rest.merge("definition" => Dashboards::Presets::DataPreset.fill(item["definition"].to_h, values))
       end
 
-      # issues#150: widget que só aponta para itens que ficaram de fora sai (a
-      # mesma poda do papel vazio); seção sem widget sai.
+      # issues#150: widget que aponta para um item que ficou de fora sai (a
+      # mesma poda do papel vazio; o id dele não existe, então não dá para
+      # deixar o widget pela metade); seção sem widget sai.
       def self.cut(item, gone)
-        pruned = ->(w) { (t = Refs.targets(w.is_a?(Hash) ? w.except("widgets") : w)).any? && t.all? { |x| gone.key?(x) } }
+        pruned = ->(w) { Refs.targets(w.is_a?(Hash) ? w.except("widgets") : w).any? { |x| gone.key?(x) } }
         prune = lambda do |widgets|
           Array(widgets).filter_map do |w|
             next nil if pruned.(w)

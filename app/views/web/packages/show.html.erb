@@ -3,7 +3,7 @@
   <% if can?(:manage) %>
     <%= link_to check_package_path(@package), class: "ss-btn ss-btn-outline" do %><%= icon("refresh", "size-4") %><%= t("packages.show.check") %><% end %>
     <%= render Ss::ButtonComponent.new(label: t("packages.show.remove"), icon: icon("trash", "size-4"), href: package_path(@package), method: :delete, variant: :ghost, tone: :danger,
-                                       confirm: [ t("packages.show.confirm"), ((ed = Packages.edited(@package)).any? ? t(Packages.edited_refs(@package).any? { |r| r["type"] == "script" } ? "packages.kit.remove_edited_scripts" : "packages.kit.remove_edited", names: ed.to_sentence) : nil) ].compact.join(" "), confirm_tone: :danger, confirm_button: t("packages.show.remove")) %>
+                                       confirm: [ t("packages.show.confirm"), ((refs = Packages.edited_refs(@package)).any? ? t(refs.any? { |r| r["type"] == "script" } ? "packages.kit.remove_edited_scripts" : "packages.kit.remove_edited", names: Packages.edited(@package, refs).to_sentence) : nil) ].compact.join(" "), confirm_tone: :danger, confirm_button: t("packages.show.remove")) %>
   <% end %>
 <% end %>
 

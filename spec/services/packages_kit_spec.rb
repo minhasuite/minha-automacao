@@ -284,6 +284,10 @@ RSpec.describe "Pacotes: kits com itens ligados (script e items)" do
     board = site.dashboards.find(package.ref("dashboard", "painel-noite")["id"])
     expect(board.definition["views"].first["sections"].first["widgets"].pluck("id")).to eq(%w[modo]) # o botão do script saiu
 
+    # Widget que aponta para um item podado e para outro que ficou sai sozinho; o painel fica.
+    two = kit.deep_dup.tap { |m| m["items"].find { |i| i["key"] == "painel-noite" }["definition"]["views"].first["sections"].first["widgets"].first["title"] = "{{ items.helper.modo }}" }
+    expect(plan(two, { "luz" => "" })["dashboard:painel-noite"]).to include("action" => "add")
+
     # Escolhendo a luz depois, tudo entra; tirando de novo, os que saíram em cascata são desinstalados.
     full = Packages.install!(site, kit, url, fields: { "luz" => lamp.id })
     expect(full.installed.size).to eq(7)
