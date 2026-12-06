@@ -174,6 +174,12 @@ RSpec.describe "Acesso remoto pela central do integrador (instalação)" do
       stub_request(:get, "#{base}/system/remote").to_raise(Errno::ECONNREFUSED)
       get "/configuracoes/acesso-remoto"
       expect(response.body).to include("Supervisor fora do ar")
+      # O último resumo contou "offline", mas o supervisor já voltou: vale o estado ao vivo.
+      RemoteAccess.save!(tenant, "central" => { "state" => "offline" })
+      live(manual: false)
+      get "/configuracoes/acesso-remoto"
+      expect(response.body).to include("Aguardando a central")
+      expect(response.body).not_to include("Supervisor fora do ar")
       with_env("INTEGRATOR_URL" => nil) do
         get "/configuracoes/acesso-remoto"
         expect(response.body).not_to include("Pela central do integrador")

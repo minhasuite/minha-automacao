@@ -131,6 +131,13 @@ RSpec.describe "Integrador: acesso remoto pela central" do
       expect(WebMock).not_to have_requested(:delete, %r{dns_records\?name})
     end
 
+    it "a exportação de dados (LGPD) não leva o token do túnel" do
+      give_tunnel!
+      exported = within(tenant) { Accounts::ExportData.call(tenant, owner)[:installations] }
+      expect(exported.first.keys).not_to include("tunnel_token", "token_digest")
+      expect(exported.to_json).not_to include(token)
+    end
+
     it "situação: conexões ao vivo; Cloudflare fora = o último informado" do
       give_tunnel!(state: "starting")
       stub_request(:get, "#{acc}/cfd_tunnel/#{tid}/connections").to_return(ok([ { id: "c1", conns: [ { id: "a" }, { id: "b" } ] } ]))

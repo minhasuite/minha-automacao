@@ -2,7 +2,7 @@
 <%# Túnel criado pela central do integrador (issues#143): só leitura; quem cria, troca e remove é a central. -%>
 <% c = status["central"] || {} %>
 <% key = if live["manual"] then "manual"
-         elsif status["offline"] || c["state"] == "offline" then "offline"
+         elsif status["offline"] || (status["live"].nil? && c["state"] == "offline") then "offline"
          elsif status["enabled"] && !central_on then "other"
          elsif c["state"] == "error" then "error"
          elsif central_on && live["state"] == "running" then "connected"
