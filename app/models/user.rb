@@ -111,8 +111,11 @@ class User < ApplicationRecord
     return false if admin?
 
     roles = ActsAsTenant.with_tenant(tenant) { SiteMembership.where(user_id: id).active.pluck(:role) }
-    roles.any? && roles.all?("viewer")
+    roles.any? && roles.all?("viewer") && !support_active?
   end
+
+  # Acesso técnico temporário ativo em algum local (issues#133): conta como técnico (sai do modo cliente e do Leitor).
+  def support_active? = ActsAsTenant.with_tenant(tenant) { SupportAccess.active.exists?(user_id: id) }
 
   # Papéis por local abaixo de técnico: o modo cliente (casca enxuta, só painéis, câmeras e conta).
   CLIENT_ROLES = SiteMembership::ROLES.take(SiteMembership::ROLES.index("technician")).freeze
@@ -124,7 +127,7 @@ class User < ApplicationRecord
     return @client_mode if defined?(@client_mode)
 
     roles = ActsAsTenant.with_tenant(tenant) { SiteMembership.where(user_id: id).active.pluck(:role) }
-    @client_mode = roles.any? && roles.all? { |r| CLIENT_ROLES.include?(r) }
+    @client_mode = roles.any? && roles.all? { |r| CLIENT_ROLES.include?(r) } && !support_active?
   end
   def role_label = ROLE_LABELS.fetch(role, role)
 
@@ -136,7 +139,10 @@ class User < ApplicationRecord
     @dashboard_ids_for ||= {}
     return @dashboard_ids_for[site_id] if @dashboard_ids_for.key?(site_id)
 
-    @dashboard_ids_for[site_id] = ActsAsTenant.with_tenant(tenant) { SiteMembership.active.where(user_id: id, site_id: site_id).pick(:dashboard_ids) }
+    # Com acesso técnico ativo no local (issues#133), todos os painéis, como técnico.
+    @dashboard_ids_for[site_id] = ActsAsTenant.with_tenant(tenant) do
+      SupportAccess.active_in?(self, site_id) ? nil : SiteMembership.active.where(user_id: id, site_id: site_id).pick(:dashboard_ids)
+    end
   end
 
   def dashboard_allowed?(dashboard) = dashboard_ids_for(dashboard.site_id)&.include?(dashboard.id) != false

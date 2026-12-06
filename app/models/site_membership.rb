@@ -34,6 +34,9 @@ class SiteMembership < ApplicationRecord
 
   def self.role_label(role) = ROLE_LABELS.fetch(role.to_s, role)
 
+  # O maior dos papéis (nil = sem papel).
+  def self.max_role(*roles) = roles.compact.max_by { |r| ROLES.index(r) || -1 }
+
   private
 
   def user_in_same_tenant

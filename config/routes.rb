@@ -474,6 +474,9 @@ Rails.application.routes.draw do
         patch :sites, on: :member, path: "locais"
         # mobile-ajustes: painéis permitidos e o padrão (web e app) da pessoa em cada local.
         patch :dashboards, on: :member, path: "paineis"
+        # issues#133: acesso técnico temporário (liberar e encerrar; só o dono).
+        post :grant_support, on: :member, path: "acesso-tecnico"
+        delete :revoke_support, on: :member, path: "acesso-tecnico/:access_id"
         post :invite, on: :collection, path: "convite"
       end
       resources :invites, path: "convites", only: :destroy
@@ -551,6 +554,8 @@ Rails.application.routes.draw do
       end
       resources :device_tokens, only: %i[create destroy], param: :token, constraints: { token: %r{[^/]+} }
       resources :api_keys, only: %i[index create destroy]
+      # issues#133: acesso técnico temporário (só o dono; o /sites/:id/members não muda).
+      resources :support_accesses, only: %i[index create destroy]
 
       resources :sites, except: %i[new edit] do
         resources :helpers, controller: "site_helpers", only: :index

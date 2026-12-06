@@ -1,0 +1,14 @@
+<%# issues#133: aviso no topo enquanto houver acesso técnico ativo. Dono: cada liberação, com link para a pessoa.
+    Técnico: até quando ele tem acesso. Fica dentro do <main> (o app vê pelo AppScreen). -%>
+<% list = ActsAsTenant.current_tenant ? (current_user.owner? ? SupportAccess.active.includes(:user).order(:expires_at).to_a : SupportAccess.active.where(user_id: current_user.id).order(:expires_at).to_a) : [] %>
+<% if list.any? %>
+  <div class="ss-card is-soft px-4 py-3 mb-4 grid gap-1" data-support-banner>
+    <% list.each do |a| %>
+      <% if a.user_id == current_user.id %>
+        <%= render Ss::NoteComponent.new(text: t("support_access.banner_self", until: a.until_label), icon: icon("lock-open", ""), tone: :warn) %>
+      <% else %>
+        <%= render(Ss::NoteComponent.new(icon: icon("lock-open", ""), tone: :warn)) { safe_join([ t("support_access.banner_owner", name: a.user.name, until: a.until_label), " ", link_to(t("support_access.banner_open"), person_path(a.user_id)) ]) } %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

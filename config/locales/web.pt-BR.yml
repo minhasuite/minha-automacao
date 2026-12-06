@@ -838,3 +838,69 @@ pt-BR:
         field: "papel %{n}: precisa de key (minúsculas), kind (%{kinds}) e, se tiver, filter como objeto e suggest como lista de textos."
         unknown: "marcador de papel não declarado em fields: %{fields}."
         mode: "modo \"%{mode}\" não existe."
+  # Acesso técnico temporário (issues#133).
+  support_access:
+    title: Acesso técnico
+    hint: Libere a pessoa como técnico por um tempo, só nos locais escolhidos. No fim, volta o papel que ela tinha.
+    admin_full: '%{name} é %{role} da instalação e já tem acesso total a todos os locais: o acesso técnico não muda nada.'
+    admin_switch_hint: Para dar acesso só por um tempo, troque para membro e libere o acesso técnico.
+    to_member: Trocar para membro
+    to_member_confirm: '%{name} deixa de ser administrador e fica só com o papel de cada local.'
+    disabled: Pessoa desativada não recebe acesso técnico.
+    owner_only: Só o dono libera e encerra o acesso técnico.
+    none: Sem acesso técnico liberado.
+    sites: Locais
+    already_role: 'Em %{site} a pessoa já é %{role}: a liberação não muda nada ali.'
+    duration: Duração
+    durations:
+      h1: 1 hora
+      h4: 4 horas
+      h24: 24 horas
+      h72: 72 horas
+      until: Até uma data
+    until: Data e hora do fim
+    until_hint: Só com “Até uma data”. Em até 30 dias.
+    grant: Liberar acesso técnico
+    badge: Acesso técnico até %{until}
+    remaining_h: Faltam %{h} h %{m} min
+    remaining_m: Faltam %{m} min
+    active_sites: 'Locais: %{sites}'
+    granted_by: Liberado por %{name}
+    end_now: Encerrar acesso agora
+    end_confirm: '%{name} perde o acesso técnico agora e volta ao papel de antes.'
+    end_button: Encerrar
+    history: Últimas liberações
+    history_item: '%{from} até %{until}'
+    history_revoked: Encerrado por %{name}
+    history_expired: Venceu
+    banner_owner: Acesso técnico liberado para %{name} até %{until}.
+    banner_self: Você tem acesso técnico até %{until}.
+    banner_open: Ver pessoa
+    granted: Acesso técnico liberado para %{name} até %{until}.
+    revoked: Acesso técnico de %{name} encerrado.
+    formats:
+      support_today: '%H:%M'
+      support_other: '%d/%m %H:%M'
+    errors:
+      owner_only: Só o dono da instalação libera ou encerra o acesso técnico.
+      self: O dono não libera acesso técnico para si.
+      admin: Administrador e dono já têm acesso total; troque para membro antes de liberar.
+      disabled: Pessoa desativada não recebe acesso técnico.
+      already: Já há um acesso técnico ativo para esta pessoa. Encerre antes de liberar de novo.
+      duration: Escolha a duração ou informe a data e a hora do fim.
+      no_site: Escolha ao menos um local.
+      past: A data do fim precisa ser no futuro.
+      too_far: A data do fim precisa cair em até 30 dias.
+    notify:
+      warn:
+        title: Acesso técnico acaba em 15 min
+        body: O acesso técnico de %{name} termina às %{until} (%{sites}).
+      ended:
+        title: Acesso técnico de %{name} encerrado
+        body: O prazo venceu (%{until}) e a pessoa voltou ao papel de antes em %{sites}.
+      ended_self:
+        title: Seu acesso técnico acabou
+        body: O prazo terminou (%{until}) em %{sites}. Para voltar, peça ao dono da instalação.
+      revoked:
+        title: Seu acesso técnico foi encerrado
+        body: O dono da instalação encerrou seu acesso técnico em %{sites} (ia até %{until}).

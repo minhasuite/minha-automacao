@@ -159,8 +159,24 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   resident < technician < owner. Ver: qualquer; cadastro: technician+; local e
   membros: owner; comando conforme o risco do ponto (normal guest+, sensitive
   operator+, critical resident+). Sem papel = 404. Mesma regra na web e na API
-  (`SiteAuthorization`). `expires_at` vencido = sem acesso; `area_ids` ainda
+  (`SiteAuthorization`). `expires_at` vencido = sem acesso (apaga o papel inteiro); `area_ids` ainda
   não restringe nada.
+- **Acesso técnico temporário** (issues#133, `SupportAccess` + serviço `SupportAccesses`): o Dono (só `owner?`,
+  web em Pessoas → pessoa e `GET/POST/DELETE /api/v1/support_accesses`; o `/sites/:id/members` não muda) libera
+  a pessoa como `technician` nos locais escolhidos por 1/4/24/72 h ou até uma data em até 30 dias; nunca para
+  administrador, dono ou desativado; uma ativa por pessoa. Fica em tabela própria (`site_ids`, `expires_at`,
+  `revoked_at`, `warned_at`, `ended_at`), **não** no `site_memberships.expires_at`: papel efetivo = o maior entre o
+  da `SiteMembership` ativa e `technician` com liberação ativa, e no fim volta o que a pessoa tinha (mudar o papel
+  à mão no meio não mexe na liberação). O prazo vale a cada pedido, sem job: `Site#role_for`, `Site.visible_to`,
+  `Maps.allowed?`, `User#dashboard_ids_for` (todos os painéis), `client_mode?`/`reader?` (sai do modo cliente) e
+  `Logbook.people` leem a liberação; leitura nova de `SiteMembership.active` que decide acesso precisa ler também.
+  `SupportAccessSweepJob` (a cada minuto) só cuida do resto, uma vez cada (update condicional + `dedup_key`): aviso
+  de 15 min para quem liberou (`support:<id>:warn`), no vencimento AuditEvent `support.expire` (sem usuário), /cable
+  derrubado (`remote_connections...disconnect`) e aviso para quem liberou (`support:<id>:end`) e para o técnico
+  (`support:<id>:end:user`). Encerrar = `revoke!` (AuditEvent `support.revoke`, /cable derrubado, aviso ao
+  técnico); liberar = `support.grant`. Diário: fonte "Acesso técnico" (`Logbook::Sources::Support`, só o dono).
+  Aviso no topo pelo `web/shared/_support_banner` (dono: cada liberação; técnico: o próprio prazo). Na instalação
+  de cliente, a conta do integrador é `member` sem papel fixo e só entra assim (`docs/PROPOSTA-integrador.md`).
 - **Modo cliente** (issues#126, `User#client_mode?`): papel ativo em algum local e todos abaixo de técnico
   (viewer, guest, operator, resident); dono e administrador da instalação nunca, sem papel nenhum também não, misto
   (técnico em algum local) não. O Leitor (`reader?`, só viewer) é um caso dele e continua valendo para o que só ele
