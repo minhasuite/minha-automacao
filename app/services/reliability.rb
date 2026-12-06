@@ -41,7 +41,7 @@ module Reliability
   # nuvem ainda vê continua comandável) e o último comando confirmado.
   def last_contact(device)
     confirmed = Command.where(point_id: device.points.select(:id), status: "confirmed").maximum(:confirmed_at)
-    [ device.last_seen_at, device.cloud_seen_at, confirmed ].compact.max
+    [ device.last_contact_at, confirmed ].compact.max
   end
 
   # Os últimos comandos que chegaram ao fim (confirmado/falhou) falharam todos.

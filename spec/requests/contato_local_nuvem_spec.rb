@@ -39,6 +39,13 @@ RSpec.describe "Contato local × nuvem (web, app e API)" do # rubocop:disable RS
     expect(response.body).not_to include("Último contato pela nuvem", "Último contato local")
   end
 
+  it "no aparelho sem IP, o contato da nuvem não aparece rotulado como local" do
+    portao.update!(address: {}, cloud_seen_at: cloud_at, last_seen_at: cloud_at)
+    get "/dispositivos/#{portao.id}"
+    expect(response.body).to include("Último contato pela nuvem")
+    expect(response.body).not_to include("Último contato local")
+  end
+
   it "o app lê a mesma página pelo AppScreen e a API traz cloud_seen_at" do
     h = auth_headers(user)
     get "/api/v1/screen", params: { path: "/dispositivos/#{portao.id}" }, headers: h

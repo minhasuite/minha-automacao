@@ -50,7 +50,7 @@
       <% label, _tone, note = device_situation(@device) %>
       <div><dt class="text-muted"><%= t("devices.status") %></dt><dd class="font-semibold text-ink"><%= label %></dd><% if note && @device.last_error.blank? %><dd class="text-xs text-muted mt-0.5"><%= note %></dd><% end %></div>
       <% if @device.cloud_seen_at %>
-        <div><dt class="text-muted"><%= t("devices.last_seen_local") %></dt><dd class="font-semibold text-ink"><%= @device.last_seen_at ? l(@device.last_seen_at, format: :short) : t("devices.not_yet") %></dd></div>
+        <div><dt class="text-muted"><%= t(@device.local_address? ? "devices.last_seen_local" : "devices.last_seen") %></dt><dd class="font-semibold text-ink"><%= @device.last_seen_at ? l(@device.last_seen_at, format: :short) : t("devices.not_yet") %></dd></div>
         <div><dt class="text-muted"><%= t("devices.last_seen_cloud") %></dt><dd class="font-semibold text-ink"><%= l(@device.cloud_seen_at, format: :short) %></dd></div>
       <% else %>
         <div><dt class="text-muted"><%= t("devices.last_seen") %></dt><dd class="font-semibold text-ink"><%= @device.last_seen_at ? l(@device.last_seen_at, format: :short) : t("devices.not_yet") %></dd></div>
