@@ -55,7 +55,7 @@ module Automations
         title = text(:restored, name: node["name"])
         return [ title, "simulated", text(:count, n: scene.items.size) ] if e.dry_run?
 
-        commands, failures = scene.activate!(source: "automation", user: nil)
+        commands, failures = scene.activate!(source: "automation", user: nil, run: e.run)
         [ title, failures.any? ? "error" : "ok", [ text(:count, n: commands.size), *failures ].join(" · ") ]
       end
     end

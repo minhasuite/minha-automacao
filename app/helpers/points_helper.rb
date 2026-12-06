@@ -203,4 +203,27 @@ module PointsHelper
 
     { turbo_confirm: point.confirm.presence || I18n.t("points.confirm", name: point.name), turbo_confirm_title: point.risk_label.to_s }
   end
+
+  # "Por que isso aconteceu?" (issues#125): itens do Points::Why → linhas do Ss::LogbookComponent.
+  # Título = a causa (link para a execução quando é automação), pílula = status da execução,
+  # detalhe = a mudança (de → para) e, na automação, quando rodou.
+  WHY_PERSON = %w[person_web person_app api_key guest].freeze
+  WHY_TONES = { "device" => "neutral", "automation_removed" => "neutral" }.freeze
+
+  def point_why_entries(items, time_zone)
+    items.map do |i|
+      run = i.automation
+      change = i.from ? t("point_why.change", from: i.from, to: i.to) : t("point_why.became", to: i.to)
+      ran = run && t("point_why.ran", at: l(run[:started_at].in_time_zone(time_zone), format: :short))
+      { at: i.at, title: i.label, href: run && automation_run_path(run[:run_id]), state: run&.dig(:status_label), detail: [ change, ran ].compact.join(" · "),
+        icon: point_why_icon(i.cause), tone: run ? AutomationRun::TONES.fetch(run[:status], "info") : WHY_TONES.fetch(i.cause, WHY_PERSON.include?(i.cause) ? "accent" : "info") }
+    end
+  end
+
+  def point_why_icon(cause)
+    return "power" if cause == "device"
+    return "user" if WHY_PERSON.include?(cause)
+
+    icon("lightning-bolt", "")
+  end
 end

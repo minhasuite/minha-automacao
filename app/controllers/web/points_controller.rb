@@ -9,6 +9,19 @@ module Web
       @timeline = Points::Timeline.call(@point)
     end
 
+    # "Por que isso aconteceu?" (issues#125): as últimas mudanças e a causa de cada uma, no diálogo
+    # da página do ponto (turbo-frame). Qualquer papel que vê o ponto, inclusive o leitor.
+    def why
+      load_for(:view)
+      @why = begin
+        Points::Why.call(@point)
+      rescue StandardError => e # a falha vira o erro com "Tentar de novo" no diálogo, não uma página quebrada
+        Rails.error.report(e, handled: true)
+        @why_error = t("point_why.error")
+        []
+      end
+    end
+
     def new
       @device = Device.find(params[:device_id])
       @site = @device.site

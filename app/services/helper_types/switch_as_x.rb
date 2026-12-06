@@ -56,7 +56,8 @@ module HelperTypes
       want = !want if point.address["invert"]
       src = source(point) or raise Points::Command::Error.new(:member_failed, text(:pick))
       parent = point.commands.where(status: "sent").order(:created_at).last
-      c = Points::Command.call(src, want ? "on" : "off", nil, source: parent&.source || "automation", user: parent&.user)
+      c = Points::Command.call(src, want ? "on" : "off", nil, source: parent&.source || "automation", user: parent&.user,
+                                                         origin_kind: "helper", origin_id: point.id)
       raise Points::Command::Error.new(:member_failed, c.error) if c.error
     end
 

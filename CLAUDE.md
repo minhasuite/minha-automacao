@@ -270,6 +270,13 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   "Redefinir estado" (`Points::Reset`, técnico+, AuditEvent; releitura não
   desfaz até o aparelho empurrar) e sensor aberto além de `address.stale_open_s`
   = qualidade `stale` + um aviso (`Points::Stale`).
+- **"Por que isso aconteceu?"** (issues#125): comando novo de origem interna passa
+  `origin_kind`/`origin_id` ao `Points::Command.call` (`Command::ORIGIN_KINDS`: cena, agenda,
+  desligar automático, helper; com `run:` e sem origem, vira `automation` sozinho, e a cena acionada
+  por automação recebe o `run:`). A explicação sai só do `Points::Why` (janela `WINDOW` = 30 s pelo
+  `sent_at`/`created_at`, status `sent`/`confirmed`, até 5 mudanças das `readings`), usado pela página
+  do ponto (`/pontos/:id/por-que`), por `GET /api/v1/points/:id/why` e pelo app. Causa nova = chave em
+  `Points::Why::CAUSES` (+ texto em `point_why.causes` nos três idiomas) e a regra em `ORIGINS`/`SOURCES`.
 - **Valor novo de ponto só por `Point#report!`**: grava o ponto, a leitura
   (`history`/`deadband`/`interval`), o evento de qualidade e faz
   `broadcast_refresh_to(point)`. Comando não vira AuditEvent (a tabela

@@ -1,0 +1,10 @@
+<%# "Por que isso aconteceu?" (issues#125): resposta do turbo-frame do diálogo da página do ponto
+    (Points::Why). Aberta direto, mostra a mesma lista numa página. %>
+<% unless turbo_frame_request? %>
+  <%= render "web/shared/header", title: t("point_why.title"), subtitle: @point.name, back: point_path(@point) %>
+<% end %>
+<%= turbo_frame_tag "point-why-frame" do %>
+  <%= render Ss::LogbookComponent.new(entries: point_why_entries(@why, @site.timezone), label: t("point_why.title"), css: ("ss-card ss-card-pad" unless turbo_frame_request?),
+                                      error: @why_error, retry_url: why_point_path(@point), texts: { empty: t("point_why.empty") },
+                                      end_marker: false, time_zone: @site.timezone) %>
+<% end %>

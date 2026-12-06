@@ -18,7 +18,7 @@ class AutoOffJob < ApplicationJob
     ActsAsTenant.with_tenant(point.tenant) do
       next unless point.value == true && point.changed_at&.iso8601(6) == changed_at
 
-      Points::Command.call(point, "off", source: "automation", user: nil)
+      Points::Command.call(point, "off", source: "automation", user: nil, origin_kind: "auto_off", origin_id: point.id)
     end
   end
 end

@@ -10,7 +10,12 @@
 
 <div class="grid gap-4 lg:grid-cols-3">
   <%# Na página do ponto o comando recarrega a página toda (gráfico e lista juntos). %>
-  <div><%= render "web/points/point", point: @point, target: "_top" %></div>
+  <div>
+    <%= render "web/points/point", point: @point, target: "_top" %>
+    <%# issues#125: quem ou o que mudou o ponto (Points::Why), no diálogo que carrega pelo turbo-frame. %>
+    <%= render Ss::ButtonComponent.new(label: t("point_why.action"), icon: icon("question-mark-circle", ""), href: why_point_path(@point), variant: :ghost, size: :sm,
+                                       css: "mt-2", data: { turbo_frame: "point-why-frame" }, aria: { haspopup: "dialog", controls: "point-why" }) %>
+  </div>
 
   <section class="ss-card ss-card-pad lg:col-span-2" aria-labelledby="chart-title">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -70,3 +75,7 @@
   <%= render Ss::LogbookComponent.new(entries: entries, label: t("points.show.timeline"), css: "mt-3", texts: { empty: t("shared.nothing_yet") },
                                       end_marker: false, time_zone: @site.timezone) %>
 </section>
+
+<%= render Ss::DialogComponent.new(id: "point-why", title: t("point_why.title"), subtitle: t("point_why.subtitle", name: @point.name), frame_id: "point-why-frame", size: :md) do %>
+  <%= render Ss::LogbookComponent.new(entries: [], loading: true, label: t("point_why.title")) %>
+<% end %>

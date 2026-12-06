@@ -77,7 +77,7 @@ module HelperTypes
       return point.report_attrs!(point.attrs.to_h.merge("current" => nil, "action" => "idle")) if cur.nil? || switch.nil? || !point.value.is_a?(Numeric)
 
       want = decide(point.address["mode"], cur, point.value.to_f, point.address["tolerance"].to_f, switch.value == true)
-      Points::Command.call(switch, want ? "on" : "off", nil, source: "automation", user: nil) if want != (switch.value == true)
+      Points::Command.call(switch, want ? "on" : "off", nil, source: "automation", user: nil, origin_kind: "helper", origin_id: point.id) if want != (switch.value == true)
       point.report_attrs!(point.attrs.to_h.merge("current" => cur, "action" => want ? self::ACTIONS[point.address["mode"]] : "idle"))
     end
 

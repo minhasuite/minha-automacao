@@ -62,7 +62,9 @@ class Schedule < ApplicationRecord
   end
 
   def run_now!
-    scene ? scene.activate!(source: "automation", user: nil) : Points::Command.call(point, command, value, source: "automation", user: nil)
+    return scene.activate!(source: "automation", user: nil, schedule: self) if scene
+
+    Points::Command.call(point, command, value, source: "automation", user: nil, origin_kind: "schedule", origin_id: id)
   end
 
   # Roda as agendas vencidas de todas as empresas (RunSchedulesJob).

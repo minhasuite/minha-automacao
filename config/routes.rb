@@ -347,6 +347,7 @@ Rails.application.routes.draw do
           post :command, on: :member, path: "comando"
           post :reset, on: :member, path: "redefinir" # "Redefinir estado" do sensor (técnico+)
           post :favorite, on: :member, path: "favorito" # ideia 13: liga/desliga o favorito da pessoa
+          get :why, on: :member, path: "por-que" # "Por que isso aconteceu?" (issues#125, Points::Why)
         end
       end
     end
@@ -566,6 +567,7 @@ Rails.application.routes.draw do
             post :value, on: :member, action: :write_value
             post :reset, on: :member # "Redefinir estado" do sensor (técnico+, auditado)
             get :history, on: :member
+            get :why, on: :member # "Por que isso aconteceu?" (issues#125, Points::Why)
             get :snapshot, on: :member
             post :talk, on: :member # ondaC2 (C10): áudio gravado no app vai para o alto-falante da câmera
             post :webrtc, on: :member # appweb2: câmera ao vivo no app (SDP do go2rtc)
