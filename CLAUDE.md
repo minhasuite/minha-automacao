@@ -183,6 +183,12 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   ambiente (`bin/rails seguranca:ambiente` / `seguranca:zerar`) e checklist em `docs/seguranca.md`;
   achado **aberto** nunca entra neste repo público: vai para
   `minha-infra/runbooks/minha-automacao-seguranca.md`.
+- **`/cable` × acesso** (issues#157): pessoa desativada não conecta (sessão nem token) e
+  `User#disable!` derruba as conexões dela; `ApiChannel#command` relê a pessoa a cada comando;
+  `PointsChannel` e `ApiChannel` conferem o papel de novo a cada minuto (`recheck_access!`) e param
+  o stream do local perdido. Canal novo que assina local segue o mesmo. Endpoint de alimentação de
+  serviço (`bluetooth/advertisements`, `dhcp/leases`) é da chave `write`; sem chave, técnico+ ou
+  administrador, nunca qualquer papel.
 - **Chave de integração** (`ServiceApiKey`): `site_ids` (obrigatório) +
   `scopes` read/command/write. Controller da API libera ação para chave só via
   `key_actions` ({ação → permissão}); `authorize_site!` da API dá 404 em local

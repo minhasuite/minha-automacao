@@ -19,7 +19,8 @@ module WsApi
   # O que o comando recebe: a pessoa, o canal (para assinar) e ajudas de acesso.
   Ctx = Data.define(:user, :channel) do
     def site(id)
-      ActsAsTenant.with_tenant(user.tenant) { Site.find_by(id: id) }.then { |s| s&.role_for(user) ? s : raise(Error.new(:not_found, "site not found")) }
+      # role_for consulta os papéis: dentro da empresa (fora dela, membro dava NoTenantSet em vez de resposta).
+      ActsAsTenant.with_tenant(user.tenant) { Site.find_by(id: id)&.then { |s| s if s.role_for(user) } } or raise(Error.new(:not_found, "site not found"))
     end
 
     def sites = ActsAsTenant.with_tenant(user.tenant) { Site.order(:name).to_a.select { |s| s.role_for(user) } }
@@ -50,6 +51,9 @@ module WsApi
   rescue Points::Command::Error, SiteMembership::Forbidden, ArgumentError => e
     { "id" => id, "type" => "result", "success" => false, "error" => { "code" => "invalid", "message" => e.message } }
   end
+
+  # Conexão de pessoa que deixou de valer (desativada depois de conectar).
+  def refused(id) = { "id" => id, "type" => "result", "success" => false, "error" => { "code" => "unauthorized", "message" => "not allowed" } }
 
   def state(p) = DevTools.state_json(p).merge("site_id" => p.site_id, "unit" => p.unit)
   def event(name, data, site_id) = { "event_type" => name, "data" => data, "site_id" => site_id, "time_fired" => Time.current.iso8601(3) }
