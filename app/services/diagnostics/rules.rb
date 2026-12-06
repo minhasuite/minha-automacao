@@ -108,7 +108,7 @@ module Diagnostics
                   detail: "Registered %{old} · in the account %{new}", detail_udp: "Registered %{old} · announced on the network %{new}" },
             es: { label: "La IP cambió", description: "El escaneo de la cuenta muestra una IP distinta de la registrada.",
                   reason: "El router dio otra IP al dispositivo (DHCP). Usa la IP nueva; para que no vuelva a pasar, reserva la IP en el router.",
-                  detail: "Registrada %{old} · en la cuenta %{new}" }
+                  detail: "Registrada %{old} · en la cuenta %{new}", detail_udp: "Registrada %{old} · anunciada en la red %{new}" }
 
       def self.applies?(device, _ctx) = device.removed_at.nil? && Fixes::ApplyIp.new_host(device).present?
       def self.fixes(_device, _ctx) = %w[apply_ip reconnect scan]
