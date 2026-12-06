@@ -57,6 +57,9 @@ Lista Clara e o app. Nada de produto novo. A tela só aparece onde `INTEGRATOR_H
   - versão atrás da estável há mais de 7 dias;
   - ficou sem rede (com a duração).
 - O token de cada instalação nasce na central ("Nova instalação" → token para o `.env` do cliente).
+- **Aparelhos homologados** (issues#130): `/integrador/aparelhos` mostra, por driver/integração e modelo, o que
+  foi testado na casa piloto, o que só passou em simulador e o que nunca foi testado, para não vender o que não
+  funciona. Fonte em `config/homologacao.yml`; status e passo a passo em [aparelhos-homologados.md](aparelhos-homologados.md).
 
 Alternativa mais simples, se preferir começar menor: um monitor "push" no Uptime Kuma por cliente. Só diz se
 está vivo (nada de temperatura, backup ou problemas), por isso fica como plano B.
