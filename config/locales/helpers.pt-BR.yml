@@ -374,6 +374,7 @@ pt-BR:
       pergunta: "Perguntar à casa"
       teste: "Teste de conexão"
       voz: "Assistente de voz"
+      historico: "Perguntar sobre o histórico"
     statuses:
       ok: "Ok"
       error: "Erro"
@@ -389,6 +390,7 @@ pt-BR:
       admins: "Só administradores."
   ask:
     blank: "Escreva a pergunta."
+    history_incomplete: "Não consegui concluir a consulta do histórico. Tente perguntar de outro jeito."
     not_ready: "Ligue um provedor de IA em Configurações → IA para perguntar por aqui."
     widget_ph: "Ex.: alguma porta aberta?"
     question: "Sua pergunta"

@@ -168,10 +168,47 @@ Simulação não chama a IA.
 
 Sem tela própria (a `/perguntar` saiu do menu e das rotas em 14/11/2026, shell-sino): pergunta-se pelo
 card `ask` do painel (`POST /perguntar/painel`; API `POST /api/v1/sites/:id/ask`) ou pelo "Falar com a
-casa" (o `Assist` cai no `Ai::Ask` quando nenhuma intenção casa). O contexto é o
-estado de todos os pontos do local (até 150) e o resumo das últimas 6 horas.
-Só leitura nesta fase: a IA não executa comando. Conta como chamada
-`pergunta` no limite.
+casa" (o `Assist`, agente `local`, cai no `Ai::Ask` quando nenhuma intenção casa). O contexto é o
+estado de todos os pontos do local (até 150) e o resumo das últimas 6 horas. Só leitura: a IA não
+executa comando nem grava nada; pedido de ligar/desligar recebe a explicação de que ali só se responde.
+A resposta sai no idioma da tela (`I18n.locale`: pt-BR, en, es).
+
+### Histórico (issues#135)
+
+Com provedor de saída estruturada (`plugin.supports?(:structured)`), o "Perguntar à casa" também vê o
+histórico ("o que aconteceu ontem à noite?", "quando o portão ficou sem sinal?", "por que a conta
+subiu?") por **ferramentas só de leitura** (`Ai::Ask::Tools`), no padrão do `Assist::Llm`: o modelo
+devolve `{say, calls:[{tool, args}]}`, o MA roda as chamadas e devolve o texto do resultado, sem a API
+de ferramentas de um provedor só.
+
+| Ferramenta | O que lê | Limites |
+|---|---|---|
+| `diario` | o Diário (`Logbook::Filter`: janela `from`/`to` ou `period`, busca `q`, `area`, `sources`) | até **30 dias** atrás (pedido mais antigo é cortado e a resposta diz isso); até **40** itens, uma linha curta cada (hora local · título · estado · detalhe, ~120 caracteres) |
+| `conexao` | o mesmo Diário, só as fontes `quality` (caiu/voltou) e `commands` do ponto buscado | `q` obrigatório; nenhum ponto casou: "ponto não encontrado" e até 5 nomes parecidos (`Search::Match`) |
+| `energia` | `EnergyUse`: dia, semana ou mês **correntes** (`report`, contra o mesmo trecho do anterior) ou um **mês fechado** `AAAA-MM` de até **12 meses** atrás contra o mês anterior (`cost_between`, rollups de hora, nunca `readings` cru) | até 10 aparelhos de maior variação, os totais e as `anomalies` da última hora; sem medidor: "sem medição"; sem tarifa: só kWh e a dica de configurar a tarifa em Energia |
+
+Horas sempre no fuso do local (`site.timezone`). Janela sem itens: "nenhum registro", e a IA diz que não
+houve registro, sem inventar.
+
+- **Voltas:** no máximo 3 (`Ai::Ask::ROUNDS`) e 5 chamadas de ferramenta por volta (`CALLS`); na
+  última, o modelo responde com o que tiver. Pergunta sobre o estado atual sai em 1 volta, sem ferramenta.
+- **Custo:** cada volta é um `Ai::Request` (um `AiCall`, conta no limite do mês). A 1ª volta mantém a
+  origem de quem chama (`pergunta`, ou `voz` se vier assim); as voltas depois de uma ferramenta usam a
+  origem **`historico`** ("Perguntar sobre o histórico", separada em Configurações → IA → uso). Limite
+  estourado: a mensagem de limite de sempre (503 na API, erro no card). Prompt, resultado de ferramenta
+  e resposta nunca vão para o log nem para o `AiCall`.
+- **Papel:** `Ai::Ask.response(role:)` recebe o papel de quem pergunta no local (card web e API:
+  `site.role_for(current_user)`; Assist: `ctx.role`, que cobre a pessoa e o satélite). Chave de
+  integração (`ServiceApiKey`) usa o papel mínimo, `guest`, nunca o de quem a emitiu. As fontes vêm de
+  `Logbook.sources_for(role)` (Cadastro só técnico+), e as **Entradas** (`logins`, dado pessoal) ficam
+  fora para todos os papéis, inclusive o dono.
+- **Sem saída estruturada** (ex.: Ollama): a chamada é a de antes, só texto e sem histórico. Resposta
+  estruturada inválida (JSON quebrado ou fora do formato) refaz a pergunta **uma vez** nesse caminho.
+- **Contrato:** a API continua `{answer, provider, model}` (`answer` = o `say` final; `provider`/`model`
+  da última volta). O app não muda. O agente `llm`/`local_llm` do Assist segue no `Assist::Llm`.
+
+Spec: `spec/services/perguntar_historico_spec.rb` e `spec/requests/perguntar_historico_spec.rb`
+(provedor falso por `stub_const`).
 
 ## Como ligar (o usuário)
 
@@ -185,5 +222,5 @@ Nunca há chave no repositório, no `.env` do servidor ou no log.
 
 ## Fora desta fase
 
-Ferramentas (a IA chamar comandos) e conversa com histórico. A capacidade
-`tools` já é declarada pelos plugins para quando a IA puder agir.
+No "Perguntar à casa", ferramentas que comandam ou gravam (ele é só leitura;
+quem age é o `Assist::Llm`) e conversa com memória das falas anteriores.

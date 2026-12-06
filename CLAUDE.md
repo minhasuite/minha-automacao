@@ -55,7 +55,9 @@ aviso com botões, imagem e link, gatilho/espera "resposta de aviso",
 `continue_on_error` e `response_variable` (`docs/push.md`) + **Lote 2**: IA da
 instalação (provedores como plugins em `Ai::PROVIDERS`, chave do usuário
 cifrada, Configurações → IA com teste, padrão, limite mensal e uso; ações
-"Pedir à IA" e "Gerar dados por IA"; "Perguntar à casa" só no card `ask` e no "Falar com a casa", sem tela; `docs/ia.md`) e
+"Pedir à IA" e "Gerar dados por IA"; "Perguntar à casa" só no card `ask` e no "Falar com a casa", sem tela, vê o estado
+atual e o histórico (Diário até 30 dias, conexão, energia até 12 meses) por ferramentas só de leitura em até 3 voltas,
+com as fontes do papel de quem pergunta e nunca as Entradas, origem `historico` no uso; `docs/ia.md`) e
 conjuntos de dados (aba Dados, ações "Registrar/Consultar dados", helper
 Consulta; consultas em `Datasets::AGGREGATES`; `docs/dados.md`) + **Lote 3**:
 câmera RTSP/ONVIF como plugin (`CameraPlugin`, `Onvif`, movimento por

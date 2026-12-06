@@ -164,7 +164,8 @@ module Assist
   end
 
   def ask(ctx, heard, provider = nil)
-    Reply.new(text: Ai::Ask.call(site: ctx.site, question: heard, provider: provider), intent: "ask")
+    # O papel de quem fala (pessoa ou satélite) decide o que do Diário a IA vê.
+    Reply.new(text: Ai::Ask.call(site: ctx.site, question: heard, role: ctx.role, provider: provider), intent: "ask")
   rescue Ai::Client::Error => e
     Reply.new(text: Intent.text(:unknown, error: e.message.truncate(80)), intent: "unknown")
   end

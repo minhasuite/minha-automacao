@@ -115,7 +115,8 @@ RSpec.describe "Lote 2: telas de IA e dados" do
       expect(response.body).to include("Nenhum provedor de IA configurado")
 
       within(tenant) { AiAccount.create!(provider: "anthropic", api_key: "sk") }
-      anthropic_ok("Sim, a Luz da sala está ligada.")
+      # issues#135: com saída estruturada, o Ai::Ask pede {say, calls} (pode consultar o histórico).
+      anthropic_ok({ say: "Sim, a Luz da sala está ligada.", calls: [] }.to_json)
       ask.call("Tem luz acesa?")
       expect(response.body).to include("Sim, a Luz da sala está ligada.", "claude-sonnet-5-5")
       expect(a_request(:post, "https://api.anthropic.com/v1/messages").with { |r| r.body.include?("Luz [sala.luz]") && r.body.include?("Tem luz acesa?") }).to have_been_made

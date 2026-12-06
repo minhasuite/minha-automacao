@@ -76,7 +76,8 @@ module Logbook
       zone = ActiveSupport::TimeZone[site.timezone] || Time.zone
       @period = p[:period].presence_in(PERIODS.keys) || "7d"
       @custom = date(p[:from], zone)
-      @from = @custom&.beginning_of_day || (now - PERIODS[@period])
+      # `since`: início exato (hora), só para quem chama por código (as ferramentas do Ai::Ask); a tela usa `from` em dias.
+      @from = time(p[:since]) || @custom&.beginning_of_day || (now - PERIODS[@period])
       @until = date(p[:until], zone)&.end_of_day
       @to = [ time(p[:before]), @until, now + 1.second ].compact.min
       @area_id, @device_id, @point_id, @user_id = p.values_at(:area_id, :device_id, :point_id, :user_id).map(&:presence)
