@@ -931,13 +931,22 @@ es:
       missing: "Elige quién hace: %{roles}."
       replan: "Rehacer el plan"
       skip: "Queda fuera"
-      safe: "Instalar no acciona nada: las automatizaciones entran apagadas (la que toca un aparato crítico queda solo en borrador) y las escenas no se ejecutan. Tú las enciendes cuando quieras."
+      safe: "Instalar no acciona nada: las automatizaciones entran apagadas (la que toca un aparato crítico queda solo en borrador) y las escenas y los scripts no se ejecutan. Tú las enciendes cuando quieras."
       remove_edited: "También salen las automatizaciones que cambiaste después de instalar: %{names}."
+      remove_edited_scripts: "También salen las automatizaciones y los scripts que cambiaste después de instalar: %{names}."
       errors:
         fields: "fields debe ser una lista de hasta %{max} papeles."
         field: "papel %{n}: necesita key (minúsculas), kind (%{kinds}) y, si lo tiene, filter como objeto y suggest como lista de textos."
         unknown: "marcador de papel no declarado en fields: %{fields}."
         mode: "el modo \"%{mode}\" no existe."
+    refs:
+      reason: "depende de %{type} %{name}, que quedó fuera"
+      errors:
+        source: "el marcador items solo vale en %{types}."
+        type: "solo se puede apuntar a %{types}."
+        key: "no hay item %{type} \"%{key}\" en el manifiesto."
+        suffix: "sufijo \"%{suffix}\" desconocido (solo .point, en el script)."
+        cycle: "referencia en ciclo entre items: %{items}."
   # Acesso técnico temporário (issues#133).
   support_access:
     title: Acceso técnico

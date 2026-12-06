@@ -774,6 +774,9 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   itens `automation`/`scene`/`alert_rule`; o de-para (sugestão por nome, sem
   IA) fica em `packages.field_values` e volta na atualização; instalar não
   aciona nada (automação desligada, crítica só no rascunho, cena só gravada).
+  Kits 2a (issues#150): item `script` e `{{ items.<tipo>.<key> }}` entre itens
+  (`Packages::Refs`): ordem topológica, item com `items` validado na transação
+  com os ids reais, poda em cascata com `reason` no plano.
   Ferramentas: só `user.admin?`. Tela `/pessoas` (morador+): fontes com confiança
   (`describe confidence:` no rastreador), tolerância para sair (`away_delay_s`, `Person.tick`),
   cômodo (`attrs.room`), dia pelas leituras e o assistente do celular (`People::Setup`);

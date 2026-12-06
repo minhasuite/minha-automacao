@@ -167,3 +167,167 @@ RSpec.describe "Pacotes: kits com de-para" do
     expect(site.blueprints.where(source: "builtin:aviso_aberto").count).to eq(1) # o embutido não é do pacote
   end
 end
+
+# Kits 2a (issues#150): item script e `{{ items.<tipo>.<key> }}` ligando as
+# peças do mesmo kit (helper, script, cena, automação, alerta e painel).
+RSpec.describe "Pacotes: kits com itens ligados (script e items)" do
+  let(:tenant) { create(:tenant) }
+  let(:site) { create(:site) }
+  let!(:lamp) { create(:point, site: site, device: create(:device, site: site, name: "Sala"), name: "Luz da sala", capability: "onoff", value: true) }
+  let(:kit) { JSON.parse(file_fixture("kit_modo_noite.json").read) }
+  let(:url) { "https://x.test/modo-noite.json" }
+
+  around { |ex| ActsAsTenant.with_tenant(tenant) { ex.run } }
+
+  def ids(package) = package.installed.to_h { |r| [ "#{r['type']}:#{r['key']}", r["id"] ] }
+  def plan(manifest, given = nil, package = nil) = Packages.preview(site, manifest, package, Packages.kit(site, manifest, package, given)).index_by { |i| "#{i['type']}:#{i['key']}" }
+
+  it "instala na ordem das referências, troca cada marcador pelo id certo e não executa nada" do
+    expect(Packages.errors(kit, site)).to eq([])
+    expect(Packages.preview(site, kit).pluck("key")).to eq(kit["items"].pluck("key")) # o plano segue a ordem do manifesto
+    expect(plan(kit)["script:boa-noite"]).to include("type_label" => "Script", "action" => "add")
+
+    package = nil
+    expect { package = Packages.install!(site, kit, url) }.not_to change { [ Command.count, AutomationRun.count, Event.where(kind: "scene").count ] }
+    expect(package.installed.pluck("type")).to eq(%w[helper script script dashboard scene automation alert_rule])
+    id = ids(package)
+
+    modo = site.points.helpers.find(id["helper:modo"])
+    apagar = site.scripts.find(id["script:apagar"])
+    boa = site.scripts.find(id["script:boa-noite"])
+    expect([ apagar, boa ].map(&:kind)).to eq(%w[script script])
+    expect([ apagar, boa ].map(&:published?)).to eq([ true, true ])
+    expect(boa).to have_attributes(icon: "moon", fields: [ hash_including("name" => "aviso", "type" => "text") ])
+    expect(boa.definition["actions"].first).to include("type" => "script", "script" => apagar.id)
+    expect(apagar.definition["actions"].first["point"]).to eq(lamp.id) # o `fields` convive com o `items`
+    boa_point = Scripts.point_for(boa)
+    expect(package.ref("script", "boa-noite")).to include("id" => boa.id, "point_id" => boa_point.id, "digest" => be_present)
+
+    auto = site.automations.find(id["automation:virou-noite"])
+    expect(auto.definition["triggers"].first).to include("point" => modo.id, "to" => "Noite")
+    expect(auto.definition["actions"].pluck("scene", "script")).to eq([ [ id["scene:noite"], nil ], [ nil, boa.id ] ])
+    expect(auto.enabled).to be false
+    expect(site.scenes.find(id["scene:noite"]).items.pluck("point_id")).to eq([ lamp.id, modo.id ])
+    expect(site.alert_rules.find(id["alert_rule:fora"]).point_id).to eq(modo.id)
+    widgets = site.dashboards.find(id["dashboard:painel-noite"]).definition["views"].first["sections"].first["widgets"]
+    expect(widgets.pluck("bind")).to eq([ boa_point.id, modo.id ]) # `.point` = o ponto do script, não o script
+    expect(lamp.reload.value).to be true
+
+    again = Packages.install!(site, kit, url)
+    expect(ids(again)).to eq(id) # reinstalar mantém os registros e as ligações
+    expect(again.ref("script", "boa-noite")["point_id"]).to eq(boa_point.id)
+    expect(site.automations.find(id["automation:virou-noite"]).definition["actions"].last["script"]).to eq(boa.id)
+    expect([ site.scripts.count, Point.where(capability: "script").count, AutomationRun.count, Command.count ]).to eq([ 2, 2, 0, 0 ])
+  end
+
+  it "script com ponto crítico fica só no rascunho; editado pela pessoa recebe a versão nova só no rascunho" do
+    lamp.update!(risk: "critical")
+    package = Packages.install!(site, kit, url)
+    apagar = site.scripts.find(package.ref("script", "apagar")["id"])
+    expect(apagar).to have_attributes(published?: false)
+    expect(apagar.draft.to_json).to include(lamp.id)
+    expect([ Command.count, AutomationRun.count ]).to eq([ 0, 0 ])
+
+    lamp.update!(risk: "normal")
+    boa = site.scripts.find(package.ref("script", "boa-noite")["id"])
+    boa.publish!(boa.definition.deep_dup.tap { |d| d["actions"].last["title"] = "Minha casa" })
+    expect(Packages.edited(package.reload)).to eq([ "Boa noite" ])
+    expect(Packages.preview(site, kit, package).find { |i| i["key"] == "boa-noite" }["note"]).to eq("Você mudou este script: a versão nova vai para o rascunho dele.")
+
+    updated = Packages.install!(site, kit, url)
+    expect(updated.warnings).to eq([ "Boa noite: você tinha mudado este script, então a versão nova ficou no rascunho." ])
+    expect(boa.reload.definition["actions"].last["title"]).to eq("Minha casa")
+    expect(boa.draft["actions"].last["title"]).to eq("Casa")
+  end
+
+  it "recusa ciclo, tipo, key e sufixo inexistentes antes de gravar" do
+    bad = kit.deep_dup.tap do |m|
+      m["items"] << { "type" => "script", "key" => "a", "name" => "A", "definition" => { "actions" => [ { "type" => "script", "script" => "{{ items.script.b }}" } ] } }
+      m["items"] << { "type" => "script", "key" => "b", "name" => "B", "definition" => { "actions" => [ { "type" => "script", "script" => "{{ items.script.a }}" } ] } }
+      m["items"] << { "type" => "scene", "key" => "eu", "name" => "Eu", "items" => [ { "point" => "{{ items.scene.eu }}", "value" => true } ] }
+      m["items"] << { "type" => "automation", "key" => "x1", "name" => "X", "definition" => { "triggers" => [ { "type" => "state", "point" => "{{ items.helper.sumiu }}" } ],
+                                                                                         "actions" => [ { "type" => "script", "script" => "{{ items.automation.virou-noite }}" },
+                                                                                                        { "type" => "scene", "scene" => "{{ items.script.apagar.id }}" } ] } }
+      m["items"] << { "type" => "helper", "key" => "h2", "name" => "{{ items.helper.modo }}", "helper" => "select", "form" => { "options_text" => "A, B" } }
+    end
+    errors = Packages.errors(bad, site).join(" | ")
+    expect(errors).to include("referência em ciclo entre itens: script:a → script:b → script:a")
+    expect(errors).to include("item 11 (x1): {{ items.helper.sumiu }}: não há item helper \"sumiu\" no manifesto.")
+    expect(errors).to include("item 11 (x1): {{ items.automation.virou-noite }}: só dá para apontar para scene, script, helper.")
+    expect(errors).to include("item 11 (x1): {{ items.script.apagar.id }}: sufixo \"id\" desconhecido")
+    expect(errors).to include("item 12 (h2): o marcador items só vale em automation, script, scene, alert_rule, dashboard.")
+    self_ref = kit.deep_dup.tap { |m| m["items"] << { "type" => "scene", "key" => "eu", "name" => "Eu", "items" => [ { "point" => "{{ items.scene.eu }}", "value" => true } ] } }
+    expect(Packages.errors(self_ref, site)).to eq([ "referência em ciclo entre itens: scene:eu → scene:eu." ])
+    expect { Packages.install!(site, bad, url) }.to raise_error(Packages::Error)
+    expect([ site.packages.count, site.scripts.count, site.points.helpers.count ]).to eq([ 0, 0, 0 ])
+  end
+
+  it "o erro do tipo, que só aparece com os ids reais, desfaz a instalação inteira" do
+    bad = kit.deep_dup.tap { |m| m["items"].find { |i| i["key"] == "fora" }["operator"] = "zz" }
+    expect(Packages.errors(bad, site)).to eq([]) # antes de gravar, só a estrutura do marcador
+    expect { Packages.install!(site, bad, url) }.to raise_error(Packages::Error, /\Aitem 6 \(fora\): /)
+    expect([ site.packages.count, site.scripts.count, site.points.helpers.count, site.scenes.count, site.automations.count, site.dashboards.where(kind: "custom").count ]).to eq([ 0, 0, 0, 0, 0, 0 ])
+    expect(Point.where(capability: "script").count).to eq(0)
+  end
+
+  it "quem aponta para um item podado sai em cascata e o plano diz por quê; passo de cena e widget saem sozinhos" do
+    p = plan(kit, { "luz" => "" })
+    expect(p["script:apagar"]).to include("action" => "skip").and(satisfy { |i| !i.key?("reason") }) # papel opcional vazio (parte 1)
+    expect(p["script:boa-noite"]).to include("action" => "skip", "reason" => "depende de script Apagar a sala, que ficou de fora")
+    expect(p["automation:virou-noite"]).to include("action" => "skip", "reason" => "depende de script Boa noite, que ficou de fora")
+    expect(p.values_at("scene:noite", "dashboard:painel-noite", "alert_rule:fora", "helper:modo").pluck("action")).to eq(%w[add add add add])
+
+    package = Packages.install!(site, kit, url, fields: { "luz" => "" })
+    expect(package.installed.pluck("type")).to eq(%w[helper dashboard scene alert_rule])
+    modo = package.ref("helper", "modo")["id"]
+    expect(site.scenes.find(package.ref("scene", "noite")["id"]).items.pluck("point_id")).to eq([ modo ]) # o passo da luz saiu
+    board = site.dashboards.find(package.ref("dashboard", "painel-noite")["id"])
+    expect(board.definition["views"].first["sections"].first["widgets"].pluck("id")).to eq(%w[modo]) # o botão do script saiu
+
+    # Escolhendo a luz depois, tudo entra; tirando de novo, os que saíram em cascata são desinstalados.
+    full = Packages.install!(site, kit, url, fields: { "luz" => lamp.id })
+    expect(full.installed.size).to eq(7)
+    expect(full.ref("helper", "modo")["id"]).to eq(modo)
+    again = Packages.install!(site, kit, url, fields: { "luz" => "" })
+    expect(again.installed.size).to eq(4)
+    expect([ site.scripts.count, site.automations.count, Point.where(capability: "script").count ]).to eq([ 0, 0, 0 ])
+    expect(plan(kit, { "luz" => "" }, again)["script:boa-noite"]).to include("action" => "skip", "reason" => be_present)
+  end
+
+  it "script por blueprint de script (do manifesto); domínio trocado é recusado nos dois sentidos" do
+    bp = { "type" => "blueprint", "key" => "desligar", "name" => "Desligar", "domain" => "script", "mode" => "single",
+           "inputs" => [ { "key" => "alvo", "label" => "Alvo", "type" => "point" } ],
+           "definition" => { "actions" => [ { "type" => "command", "point" => { "!input" => "alvo" }, "command" => "off" } ] } }
+    manifest = { "format" => 1, "key" => "bp-script", "name" => "BP", "version" => "1.0.0",
+                 "items" => [ bp, { "type" => "script", "key" => "sala", "name" => "Desligar a sala", "blueprint" => "desligar", "inputs" => { "alvo" => lamp.id } } ] }
+    package = Packages.install!(site, manifest, url)
+    script = site.scripts.find(package.ref("script", "sala")["id"])
+    expect(script).to have_attributes(published?: true, mode: "single", blueprint: site.blueprints.find(package.ref("blueprint", "desligar")["id"]))
+    expect(script.definition["actions"].first["point"]).to eq(lamp.id)
+    expect(package.ref("script", "sala")["point_id"]).to eq(Scripts.point_for(script).id)
+    expect([ Command.count, AutomationRun.count ]).to eq([ 0, 0 ])
+
+    wrong = manifest.deep_dup.tap do |m|
+      m["items"] << { "type" => "automation", "key" => "auto", "name" => "A", "blueprint" => "desligar", "inputs" => { "alvo" => lamp.id } }
+      m["items"] << kit["items"].find { |i| i["key"] == "apagar" }.merge("key" => "dois", "definition" => nil, "blueprint" => "builtin:aviso_aberto", "inputs" => {}).compact
+      m["items"] << { "type" => "script", "key" => "tres", "name" => "T", "fields" => [ { "name" => "Ruim!", "type" => "nada" } ], "definition" => { "actions" => [ { "type" => "notify", "title" => "x" } ] } }
+      m["items"] << { "type" => "script", "key" => "quatro", "name" => "Q", "definition" => { "triggers" => [ { "type" => "manual" } ], "actions" => [ { "type" => "notify", "title" => "x" } ] } }
+    end
+    errors = Packages.errors(wrong, site).join(" | ")
+    expect(errors).to include("item 3 (auto): o blueprint \"desligar\" é de script; aqui só automação.")
+    expect(errors).to include("item 4 (dois): o blueprint \"builtin:aviso_aberto\" é de automação; aqui só script.")
+    expect(errors).to include("item 5 (tres): Fields têm tipo inválido em Ruim!") # Automation#fields_valid
+    expect(errors).to include("item 6 (quatro): Script não tem gatilho nem condição")
+  end
+
+  it "remover apaga os scripts e os pontos deles, e só o que o kit pôs" do
+    package = Packages.install!(site, kit, url, fields: { "luz" => lamp.id })
+    mine = site.scripts.create!(name: "Meu script", draft: { "actions" => [] })
+    expect(Point.where(capability: "script").count).to eq(3)
+    Packages.uninstall!(package)
+    expect(site.scripts.pluck(:id)).to eq([ mine.id ])
+    expect(Point.where(capability: "script").pluck("address")).to eq([ { "script_id" => mine.id } ])
+    expect([ site.automations.count, site.scenes.count, site.alert_rules.count, site.points.helpers.count, site.dashboards.where(kind: "custom").count ]).to eq([ 0, 0, 0, 0, 0 ])
+    expect(lamp.reload).to be_present
+  end
+end

@@ -931,13 +931,22 @@ en:
       missing: "Choose who plays: %{roles}."
       replan: "Redo the plan"
       skip: "Left out"
-      safe: "Installing triggers nothing: automations come in turned off (the one that touches a critical device stays as a draft) and scenes are not run. You turn them on when you want."
+      safe: "Installing triggers nothing: automations come in turned off (the one that touches a critical device stays as a draft) and scenes and scripts are not run. You turn them on when you want."
       remove_edited: "The automations you changed after installing also go: %{names}."
+      remove_edited_scripts: "The automations and scripts you changed after installing also go: %{names}."
       errors:
         fields: "fields must be a list of up to %{max} roles."
         field: "role %{n}: needs a key (lowercase), kind (%{kinds}) and, if present, filter as an object and suggest as a list of texts."
         unknown: "role marker not declared in fields: %{fields}."
         mode: "mode \"%{mode}\" doesn't exist."
+    refs:
+      reason: "depends on %{type} %{name}, which was left out"
+      errors:
+        source: "the items marker only works in %{types}."
+        type: "you can only point to %{types}."
+        key: "there is no %{type} item \"%{key}\" in the manifest."
+        suffix: "unknown suffix \"%{suffix}\" (only .point, on a script)."
+        cycle: "circular reference between items: %{items}."
   # Acesso técnico temporário (issues#133).
   support_access:
     title: Technician access

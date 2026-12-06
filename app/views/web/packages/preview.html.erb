@@ -64,6 +64,7 @@
           <p class="font-bold text-ink truncate"><%= i["label"] %></p>
           <p class="text-xs text-muted truncate"><%= i["type_label"] || i["type"] %> · <span class="num"><%= i["key"] %></span></p>
           <% if i["note"] %><%= render Ss::NoteComponent.new(text: i["note"], icon: "exclamation", tone: :warn, css: "mt-1") %><% end %>
+          <% if i["reason"] %><p class="text-xs text-muted mt-1"><%= i["reason"].upcase_first %>.</p><% end %>
         </div>
         <% text, css = labels.fetch(i["action"]) %>
         <span class="text-sm font-bold <%= css %> shrink-0"><%= text %></span>
