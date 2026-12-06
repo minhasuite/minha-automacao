@@ -90,7 +90,7 @@ module Health
     # Só roda as verificações que avisam (as só informativas, como o diagnóstico dos aparelhos, ficam para a tela).
     # Ligada à central com os avisos técnicos para o integrador (Integrator.technical_to_integrator?, issues#141): só a
     # verificação "custom" (as da casa) continua avisando o dono; a tela Saúde mostra tudo do mesmo jeito.
-    keys = Array(only || checks.select(&:alerts?).map(&:key))
+    keys = Array(only || checks.select(&:alerts?).map(&:key)).map(&:to_s)
     keys &= [ Checks::Custom.key ] if Integrator.technical_to_integrator?(now)
     return [] if keys.empty?
 
