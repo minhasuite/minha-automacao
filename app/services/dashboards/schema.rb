@@ -224,7 +224,7 @@ module Dashboards
       return e << msg(:query_object, where: where) unless value.is_a?(Hash)
 
       e << msg(:query_unknown, where: where) unless (value.keys - QUERY_KEYS).empty?
-      e << msg(:query_capability, where: where) if value.key?("capability") && !(Array(value["capability"]) - Point::CAPABILITIES.keys).empty?
+      e << msg(:query_capability, where: where) if value.key?("capability") && !(Points::Query.list(value["capability"]) - Point::CAPABILITIES.keys).empty?
       e << msg(:query_state, where: where) if value.key?("state") && !STATES.include?(value["state"])
     end
 

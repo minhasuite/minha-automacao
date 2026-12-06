@@ -161,6 +161,20 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   operator+, critical resident+). Sem papel = 404. Mesma regra na web e na API
   (`SiteAuthorization`). `expires_at` vencido = sem acesso; `area_ids` ainda
   não restringe nada.
+- **Modo cliente** (issues#126, `User#client_mode?`): papel ativo em algum local e todos abaixo de técnico
+  (viewer, guest, operator, resident); dono e administrador da instalação nunca, sem papel nenhum também não, misto
+  (técnico em algum local) não. O Leitor (`reader?`, só viewer) é um caso dele e continua valendo para o que só ele
+  não pode (comandar). **Some:** do menu da web Diário, Histórico, Mapa, Presença, Energia e Alertas (o fim vira
+  "Conta"; avisos e alertas seguem no sino); de Configurações Locais, Painéis, Saúde dos aparelhos e Sistema
+  (`SettingsNav`); da busca o que leva a tela fechada (`Search.open?`). **Fecha** (lista de liberação `ClientMode`,
+  `ClientModeGate` na web e na API, e `AppScreen.allowed!` na `/screen`): web volta ao Início com
+  `flash.client_mode_only`, API e `/screen` dão 404. **Fica:** painéis e widgets, comando de ponto (papel x risco),
+  página do ponto, câmeras, cenas (listar e acionar), assistente, avisos e alertas, Energia e Pessoas/Mapa pelo
+  papel (só saem do menu; o painel leva por aba-link), conta, push e o próprio celular. Tela nova de cliente = linha
+  em `ClientMode::WEB`/`API`. O app lê `client_mode` do `GET /me` e só obedece. Painel do cliente: o pronto "Casa do
+  cliente" (`docs/dashboards.md`) com "Quem vê". Na casa piloto, quem precisa do modo completo passa a técnico no local.
+  Nome técnico (chave do ponto, driver, id externo, nome técnico do canal) some pelo **papel no local**
+  (`Sensitive.reveal?`, técnico+), não pelo modo: o `Dashboards::Cache` guarda o painel por papel.
 - **Pontos**: `key` única no local (gerada `dispositivo.ponto`); `options` é
   lista de rótulos; os filhos do local caem por cascade no banco (sem
   `dependent:`). `devices.driver` fica no dispositivo até as integrações (F3).

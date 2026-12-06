@@ -5,5 +5,7 @@ class UserSerializer < ApplicationSerializer
   attribute(:has_password) { |u| u.password_digest.present? }
   attribute(:google_linked) { |u| u.google_uid.present? }
   attribute(:theme) { |u| u.dashboard_prefs.to_h["theme"] } # ondaB2 (B11)
+  # issues#126: modo cliente (casca enxuta). O app só obedece: esconde abas e menu, sem decidir por papel.
+  attribute(:client_mode, &:client_mode?)
   attributes :created_at
 end

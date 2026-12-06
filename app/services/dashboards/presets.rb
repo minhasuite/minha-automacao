@@ -12,7 +12,7 @@ module Dashboards
   # (ideia 20, `config/dashboard_library/*.yml`, cada um um manifesto de
   # pacote). A tela lista os três (`all`): classes, biblioteca e pacotes do local.
   module Presets
-    PLUGINS = %w[EnergyPreset HealthPreset].freeze
+    PLUGINS = %w[EnergyPreset HealthPreset ClientHomePreset].freeze
     LIBRARY = Rails.root.join("config/dashboard_library")
 
     module_function

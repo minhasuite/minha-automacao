@@ -12,7 +12,7 @@ RSpec.describe "F8f: Automações e cenas (web e API)" do
   let(:on_motion) { { "triggers" => [ { "type" => "state", "point" => motion.id, "to" => true } ], "actions" => [ { "type" => "command", "point" => lamp.id, "command" => "on" } ] } }
 
   def sign_in(u = user) = post("/entrar", params: { email: u.email, password: "12345678" })
-  def member(role) = create(:user, tenant: tenant, role: "member").tap { |u| within(tenant) { create(:site_membership, site: site, user: u, role: role) } }
+  def member(role) = create(:user, tenant: tenant, role: "member").tap { |u| within(tenant) { create(:site_membership, site: site, user: u, role: role) } }.then { |u| modo_completo!(u) }
 
   def automation(name, definition, **attrs)
     within(tenant) do

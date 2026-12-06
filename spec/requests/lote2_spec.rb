@@ -153,6 +153,7 @@ RSpec.describe "Lote 2: telas de IA e dados" do
     it "convidado vê, mas não cria" do
       guest = create(:user, tenant: tenant, role: "member")
       within(tenant) { create(:site_membership, site: site, user: guest, role: "guest") }
+    modo_completo!(guest)
       sign_in(guest)
       get "/locais/#{site.id}/dados"
       expect(response).to have_http_status(:ok)

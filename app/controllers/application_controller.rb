@@ -6,6 +6,7 @@ class ApplicationController < ActionController::Base
   include SiteAuthorization
   include KioskMode
   include Localized
+  include ClientModeGate
 
   # O :modern do Rails pede Safari 17.2; o iPhone com iOS 16.4–17.1 (push e app na Tela de Início já
   # funcionam) levava 406. Mesmo piso do resto: CSS da gem (:has, color-mix, @layer, dvh) roda no 16.4.
@@ -22,6 +23,7 @@ class ApplicationController < ActionController::Base
   before_action { request.session_options[:secure] = true if request.ssl? }
   before_action :require_login!
   before_action :set_tenant
+  before_action :client_mode_gate! # issues#126: modo cliente só abre a lista de liberação (ClientMode)
   before_action { Current.theme_key = cookies[:ma_theme].presence || current_user&.dashboard_prefs&.dig("theme") }
 
   helper_method :current_user, :can?, :reveal_sensitive?

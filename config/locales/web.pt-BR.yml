@@ -2,6 +2,7 @@
 pt-BR:
   flash:
     owner_only: Só o dono pode fazer isso.
+    client_mode_only: Esta tela é do técnico da instalação.
     locale_saved: Idioma alterado.
     too_many: Muitas tentativas. Espere um minuto.
     signup_closed: Esta instalação só aceita conta nova por convite. Peça um link a quem administra.

@@ -3,7 +3,10 @@ class PointSerializer < ApplicationSerializer
                :writable, :scale, :offset, :deadband, :history, :history_interval_s, :retention_days, :pulse_ms, :max_on_s,
                :confirm, :risk, :hidden, :disabled, :category, :label_list, :display_unit, { aliases: [], options: [], address: {}, expose: {} } ].freeze
 
-  attributes :id, :site_id, :device_id, :area_id, :key, :name, :icon, :capability, :data_type, :device_class,
+  attributes :id, :site_id, :device_id, :area_id
+  # issues#126: a chave do ponto é nome técnico, só para técnico ou dono (`reveal`).
+  attributes :key, if: proc { params[:reveal] }
+  attributes :name, :icon, :capability, :data_type, :device_class,
              :state_class, :unit, :options
   %i[min max step scale offset deadband].each { |f| attribute(f) { |p| decimal(p.public_send(f)) } }
   attributes :writable

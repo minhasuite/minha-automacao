@@ -1,6 +1,6 @@
 module Search
   # Páginas do menu (navegar), as mesmas que o menu mostra para a pessoa
-  # (Leitor não vê Locais, Alertas e Configurações). Página nova entra na lista. As preferências dos avisos
+  # (modo cliente, issues#126, não vê Locais, Alertas e Configurações). Página nova entra na lista. As preferências dos avisos
   # moram na central (sino do topo, shell-sino), fora de Configurações: entram aqui.
   class PagesSource < Source
     PAGES = [ [ "Início", "lightning-bolt", :root_path ], [ "Locais", "home", :sites_path, :staff ], [ "Alertas", "exclamation-circle", :alerts_path, :staff ],
@@ -19,7 +19,7 @@ module Search
     def self.lookup(id, ctx) = pages(ctx).find { |r| r.key == "#{prefix}:#{id}" }
 
     def self.pages(ctx)
-      PAGES.reject { |*, staff| staff && ctx.user.reader? }.map do |title, ico, route|
+      PAGES.reject { |*, staff| staff && ctx.user.client_mode? }.map do |title, ico, route|
         Result.new(kind: I18n.t("search.kinds.page"), title: I18n.t("search.pages.#{route}", default: title), icon: ico, url: public_send(route), key: "#{prefix}:#{route}")
       end
     end

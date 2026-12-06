@@ -44,6 +44,8 @@ module Points
       # unidade e risco do ponto.
       "commandable" => ->(_q, p, v) { (p.writable && !Point::READ_ONLY.include?(p.capability)) == (v.to_s != "false") },
       "not_capability" => ->(_q, p, v) { list(v).exclude?(p.capability) },
+      # issues#126: pontos da integração Sistema (disco, backup, automações; aparelho `system:<id>`). false = sem eles.
+      "system" => ->(_q, p, v) { p.device&.external_id.to_s.start_with?("system:") == (v.to_s != "false") },
       "unit" => ->(_q, p, v) { list(v).include?(p.unit.to_s) },
       "risk" => ->(_q, p, v) { list(v).include?(p.risk) },
       # Automação que rodou nos últimos N minutos (o `last_triggered` do HA).

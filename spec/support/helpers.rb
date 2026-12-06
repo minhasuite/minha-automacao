@@ -14,6 +14,13 @@ module ApiHelpers
 
   # Executa o bloco dentro da empresa (factories de dado tenant-scoped).
   def within(tenant, &) = ActsAsTenant.with_tenant(tenant, &)
+
+  # issues#126: técnico num local à parte ("Zz Oficina", último pelo nome) tira a pessoa do modo cliente
+  # (User#client_mode?), para o spec conferir o papel dela NO local (abaixo de técnico) nas telas técnicas.
+  def modo_completo!(user)
+    within(user.tenant) { SiteMembership.create!(site: Site.create!(name: "Zz Oficina #{SecureRandom.hex(3)}"), user: user, role: "technician") }
+    user.reload
+  end
 end
 
 RSpec.configure do |config|

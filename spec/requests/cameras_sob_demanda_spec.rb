@@ -39,6 +39,7 @@ RSpec.describe "Saúde: conexões com câmeras e DVR" do
 
     member = create(:user, tenant: tenant, role: "member", email: "teste-morador-cam@ex.com")
     within(tenant) { create(:site_membership, site: site, user: member, role: "resident") }
+    modo_completo!(member)
     sign_in(member)
     get "/configuracoes/saude"
     expect(response).to have_http_status(:not_found)

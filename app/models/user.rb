@@ -106,6 +106,19 @@ class User < ApplicationRecord
     roles = ActsAsTenant.with_tenant(tenant) { SiteMembership.where(user_id: id).active.pluck(:role) }
     roles.any? && roles.all?("viewer")
   end
+
+  # Papéis por local abaixo de técnico: o modo cliente (casca enxuta, só painéis, câmeras e conta).
+  CLIENT_ROLES = SiteMembership::ROLES.take(SiteMembership::ROLES.index("technician")).freeze
+
+  # Modo cliente (issues#126): quem não é técnico nem dono em nenhum local. Dono e administrador da instalação
+  # nunca; sem papel nenhum, também não (segue como antes). O Leitor (`reader?`) é um caso dele. Guardado por pedido.
+  def client_mode?
+    return false if admin?
+    return @client_mode if defined?(@client_mode)
+
+    roles = ActsAsTenant.with_tenant(tenant) { SiteMembership.where(user_id: id).active.pluck(:role) }
+    @client_mode = roles.any? && roles.all? { |r| CLIENT_ROLES.include?(r) }
+  end
   def role_label = ROLE_LABELS.fetch(role, role)
 
   # mobile-ajustes: painéis que o dono liberou para a pessoa no local (`site_memberships.dashboard_ids`;
@@ -123,6 +136,7 @@ class User < ApplicationRecord
 
   def reload(*)
     @dashboard_ids_for = nil
+    remove_instance_variable(:@client_mode) if defined?(@client_mode)
     super
   end
 

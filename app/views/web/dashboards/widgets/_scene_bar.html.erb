@@ -4,6 +4,21 @@
     vazava por cima do card vizinho): max-w-full no chip e o nome com reticências. %>
 <% if w["data"]["scenes"].empty? %>
   <%= render Ss::NoteComponent.new(text: t("dashboards.w.no_scenes"), icon: icon("sparkles", "")) %>
+<% elsif w["size"] == "large" %>
+  <%# issues#126 (Casa do cliente): botões grandes, toque de 48 px no mínimo, dois por linha no celular. %>
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" role="group" aria-label="<%= w["label"].presence || t("dashboards.w.scenes_label") %>">
+    <% w["data"]["scenes"].each do |s| %>
+      <% ico = icon(s["icon"].presence || "sparkles", "size-6 shrink-0") %>
+      <% if s["can_activate"] %>
+        <% confirm = s["confirm"] ? { turbo_confirm: t("dashboards.w.scene_confirm", name: s['name']), turbo_confirm_button: t("dashboards.w.activate") } : {} %>
+        <%= render Ss::ButtonComponent.new(href: activate_scene_path(s["id"]), method: :post, params: { back: dashboard_path(dashboard) }, variant: :outline, block: true,
+                                           css: "min-h-16 justify-start text-left", title: s["name"],
+                                           form: { class: "contents", data: { turbo_frame: "_top", **confirm } }) do %><%= ico %><span class="min-w-0 truncate"><%= s["name"] %></span><% end %>
+      <% else %>
+        <%= render Ss::ButtonComponent.new(variant: :outline, block: true, disabled: true, css: "min-h-16 justify-start text-left", title: t("dashboards.w.scene_role")) do %><%= ico %><span class="min-w-0 truncate"><%= s["name"] %></span><% end %>
+      <% end %>
+    <% end %>
+  </div>
 <% else %>
   <div class="ss-chips" role="group" aria-label="<%= w["label"].presence || t("dashboards.w.scenes_label") %>">
     <% w["data"]["scenes"].each do |s| %>

@@ -17,7 +17,7 @@ RSpec.describe "Automações (DSL): web e API" do
   end
 
   def sign_in(u = user) = post("/entrar", params: { email: u.email, password: "12345678" })
-  def member(role) = create(:user, tenant: tenant, role: "member").tap { |u| within(tenant) { create(:site_membership, site: site, user: u, role: role) } }
+  def member(role) = create(:user, tenant: tenant, role: "member").tap { |u| within(tenant) { create(:site_membership, site: site, user: u, role: role) } }.then { |u| modo_completo!(u) }
   def automation = within(tenant) { Automation.sole }
   def draft = automation.draft
 

@@ -2,6 +2,7 @@
 en:
   flash:
     owner_only: Only the owner can do that.
+    client_mode_only: This screen is for the installer.
     locale_saved: Language changed.
     too_many: Too many attempts. Wait a minute.
     signup_closed: This installation only takes new accounts by invitation. Ask the administrator for a link.

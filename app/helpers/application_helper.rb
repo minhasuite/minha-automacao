@@ -96,17 +96,20 @@ module ApplicationHelper
 
   def sidebar_entries(all: false)
     user = current_user
-    reader = user.reader?
+    # issues#126: no modo cliente (o Leitor é um caso dele) o menu é só painéis, Câmeras e Conta.
+    client = user.client_mode?
     # O Início é o painel padrão do local: leva o nome e o ícone dele e o painel
-    # não se repete na lista (antes: "Início" + "Casa" levando à mesma tela).
-    home = Dashboard.where(site_id: Site.visible_to(user).select(:id), site_default: true).ordered.includes(:site).to_a
-                    .find { |d| d.visible_to?(d.site.role_for(user), user) }
+    # não se repete na lista (antes: "Início" + "Casa" levando à mesma tela). Padrão do local fora do "Quem vê" da
+    # pessoa: o Início abre o primeiro painel visível a ela (Dashboard.default_for), e o menu segue o mesmo.
+    dashboards = Dashboard.where(site_id: Site.visible_to(user).select(:id)).ordered.includes(:site).to_a
+    visible = dashboards.select { |d| d.visible_to?(d.site.role_for(user), user) }
+    home = visible.find(&:site_default?) || visible.find { |d| d.shown_in?("web") }
     list = [ { key: "home", label: home&.name || t("nav.home"), path: root_path, icon: home&.icon_name || "lightning-bolt" } ]
     list += Dashboard.sidebar_for(user).reject { |d| d.id == home&.id }.map { |d| { key: "dash:#{d.id}", label: d.name, path: dashboard_path(d), icon: d.icon_name } }
     list += Cards.panels(Site.visible_to(user)).map { |p| { key: "panel:#{p['package'].id}:#{p['key']}", label: p["name"], path: custom_panel_path(p["package"], p["key"]), icon: p["icon"] } } # resto
     # cameras2: tela de Câmeras (qualquer papel vê câmera), só com câmera em algum local.
     list << { key: "cameras", label: t("nav.cameras"), path: cameras_path, icon: "video-camera" } if any_camera?(user)
-    unless reader
+    unless client
       list += [ { key: "logbook", label: t("nav.logbook"), path: logbook_path, icon: "view-list" },
                 { key: "history", label: t("nav.history"), path: history_path, icon: "chart-bar" },
                 ({ key: "map", label: t("nav.map"), path: map_path, icon: "map" } if Maps.allowed?(user)),
@@ -116,7 +119,7 @@ module ApplicationHelper
                   badge: -> { Alert.active.where(acked_at: nil, site_id: Site.visible_to(user).select(:id)).count } } ].compact
     end
     # Avisos: no sino do topo (web/notifications/_bell, shell-sino), não no menu.
-    list << { key: "settings", label: reader ? t("nav.account") : t("nav.settings"), path: reader ? settings_account_path : settings_path, icon: "cog" }
+    list << { key: "settings", label: client ? t("nav.account") : t("nav.settings"), path: client ? settings_account_path : settings_path, icon: "cog" }
     prefs = user.dashboard_prefs.to_h["sidebar"].to_h
     order = Array(prefs["order"])
     hidden = Array(prefs["hidden"]) - SIDEBAR_FIXED

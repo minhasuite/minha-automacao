@@ -123,7 +123,7 @@ ou `key` do ponto.
 | `ai_log` (plugin) | `limit?` (3 a 30, padrão 8) | Linha do tempo da IA: as últimas chamadas no formato do Diário (`items` com `at`, `icon`, `tone`, `title`, `state`, `detail`), sem prompt nem resposta |
 | `announce` (plugin) | `binds?` (as Echos do seletor; vazio = todas), `placeholder?` | "Falar na Alexa": texto (anúncio), Echo de destino ou todas e microfone (voz gravada até 60 s; só em https). Envio por `Alexa::Talk` (web `POST /locais/:id/falar-na-alexa`, API `POST /api/v1/sites/:id/talk`): a voz vira MP3 (ffmpeg) e a Echo toca `<audio>` do link curto `/fala/<chave>.mp3` em `MEDIA_PUBLIC_URL` (https de fora); sem ele, o microfone some |
 | `area_card` | `area`, `facts?` | cartão da área com os itens (`facts`, consultas; sem eles, o padrão do local, que nasce com ligados, abertos, movimento, potência e sem sinal); tocar num item abre a lista dos pontos dele; o resto navega para a view com `area` igual |
-| `scene_bar` | `scenes` (ids; vazio = todas) | botões de cena |
+| `scene_bar` | `scenes` (ids; vazio = todas), `size` (`"large"` = botões grandes, issues#126) | botões de cena (fichas; com `size: "large"`, botões com o ícone, toque de 48 px no mínimo e dois por linha no celular, na web e no app) |
 | `alerts` | — | alertas abertos com "Ciente" |
 | `camera` | `bind` (ponto `stream` de dispositivo `go2rtc`), `live` (padrão true), `snapshot_interval` (2–300 s, padrão 10), `autoplay` (padrão false), `autoplay_max` (1–16, padrão 8), `sound` (padrão false), `talk` (padrão false) | quadro periódico e "Ao vivo" (WebRTC); sem conexão, o aviso no lugar da imagem; com `autoplay` o ao vivo abre sozinho (ver "Câmera ao vivo automático"); `sound` = ao vivo com som e `talk` = botão Falar no card (ver "Câmera: ouvir e falar no card") |
 | `vacuum` | `bind` (ponto `vacuum` de dispositivo `xiaomi_miot`) | estado, bateria, aviso de erro, Limpar a casa/Pausar/Parar/Voltar à base, cômodos do mapa em pílulas + ajustes (modo, potência, água, caminho, vezes) e "Limpar selecionados" (`clean_rooms`), base (lavar, secar, esvaziar) e peças com barra; os irmãos do aparelho entram pelo `address.role` |
@@ -851,6 +851,21 @@ resposta em mobile-ajustes (15/11/2026): nenhum cliente lia mais (o app antigo m
 
 Selos do topo da visão (`badges`): `Ss::BadgeComponent` da gem na web e `SsBadge` no app, pequenos e finos como
 as pílulas dos cartões de área (antes o número saía grande em DM Mono no `.ss-hero-chip`).
+
+### Casa do cliente (issues#126)
+
+Predefinição `ClientHomePreset` (`/locais/:id/paineis/prontos/client_home`), para quem mora na casa do integrador
+(o modo cliente, `User#client_mode?`). Primeira visão "Casa" com as cenas em botões grandes (`scene_bar` com
+`size: "large"`; local sem cena = sem a faixa, e sem cena nem cômodo a visão mostra o vazio ilustrado de sempre).
+Depois uma visão por área (não andar) com ao menos um ponto que se comanda, com o ícone da área: um `query_list`
+em tiles com `area=<id> capability=onoff,dimmer,color,gate,setpoint,climate,media commandable=true
+automation=false system=false sort=name`. **Por consulta, e não `auto`**: o `auto` da área traz sensores e pontos
+de serviço; a consulta poda pela capacidade, tira automações e os pontos da integração Sistema (filtro `system`
+do `Points::Query`) e aparelho novo da área entra sozinho, sem refazer o painel (área nova pede aplicar de novo).
+O tile mostra o nome do ponto e do aparelho, nunca a chave nem a integração. O técnico aplica em Painéis prontos e
+escolhe em "Quem vê" (`roles`) os papéis de cliente (viewer, guest, operator, resident); o painel padrão do local
+pode ficar só para technician+: quem não vê o padrão do local abre no Início o primeiro painel visível a ele
+(`Dashboard.default_for`, web, menu e `GET /sites/:id/dashboards` com `default`).
 
 ### Saúde da casa (ideia 23)
 
