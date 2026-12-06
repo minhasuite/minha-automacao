@@ -31,6 +31,8 @@
   <%# A central do pacote (v1.9.2, aviso rico): por dia, lido/não lido, nível, foto, botões de resposta, "Ciente" do
       alerta aberto, abrir o destino e silenciar a origem. Tocar no aviso marca como lido (fica nesta página). %>
   <%# Arquivar com o desfazer da central e a aba Arquivadas com o Desarquivar (v1.14.2). %>
+  <%# Os dias da central são h3: o h2 (só para o leitor de tela) dá o nível que falta entre o título e eles. %>
+  <h2 class="sr-only"><%= t("a11y.notices_list") %></h2>
   <%= render Ss::NotificationCenterComponent.new(id: "notificacoes", label: t("automations.notifications.title"),
         unread_count: @unread, read_all_href: read_all_notifications_path(@filters),
         archived: @archived, archive_undo: true, archived_url: notifications_path(arquivadas: 1), inbox_url: notifications_path,

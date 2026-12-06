@@ -938,6 +938,10 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
 
 ## Web
 
+- **Acessibilidade (leitor de tela)**: roteiro do TalkBack/NVDA/Orca, achados e como rodar as auditorias em
+  `docs/acessibilidade.md`. Telas do cliente (entrar, Início, aparelho, ponto, Avisos) auditadas por
+  `spec/requests/acessibilidade_spec.rb`; anúncio sem tirar o foco pelas regiões de `web/shared/_live` e o
+  `a11y_live_controller` (comando em `/comando`, sino). Chave com estado tem o **nome** no rótulo (a ação no `title`).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
 - Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.9.1`; nos branches `onda7` e

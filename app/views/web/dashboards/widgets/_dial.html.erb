@@ -19,7 +19,7 @@
   <div class="ss-card ss-card-pad flex h-full flex-col">
     <%= render Ss::CardHeaderComponent.new(title: d["title"], subtitle: (t("dashboards.w.no_signal") if off_line)) do |h| %>
       <% if power && power["can_command"] && !off_line %>
-        <% h.with_action do %><%= render Ss::SwitchComponent.new(url: command_point_path(power["id"]), on: power["on"], label: t(power["on"] ? "dashboards.w.turn_off_x" : "dashboards.w.turn_on_x", name: d["title"]),
+        <% h.with_action do %><%= render Ss::SwitchComponent.new(url: command_point_path(power["id"]), on: power["on"], label: d["title"],
                                            params: dw_command_params("toggle", w: w, dashboard: dashboard, live: live), confirm: dw_confirm_text(power), confirm_title: dw_confirm(power)[:turbo_confirm_title]) %><% end %>
       <% end %>
     <% end %>

@@ -9,7 +9,7 @@
     <% if cmds.include?("toggle") %>
       <% on = point_on?(point) %>
       <%# Chave da gem (vira na hora, volta se falhar); o form fica no quadro do ponto ou na página. %>
-      <%= render Ss::SwitchComponent.new(url: command_point_path(point), on: on, label: "#{on ? t('points.turn_off') : t('points.turn_on')} #{point.name}",
+      <%= render Ss::SwitchComponent.new(url: command_point_path(point), on: on, label: point.name,
                                          params: { command: "toggle" }, confirm: confirm[:turbo_confirm], confirm_title: confirm[:turbo_confirm_title]) %>
     <% elsif cmds.include?("run") %>
       <%= render Ss::ButtonComponent.new(label: t("points.run"), icon: icon("play", ""), href: command_point_path(point), method: :post, params: { command: "run" },

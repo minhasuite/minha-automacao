@@ -928,3 +928,13 @@ pt-BR:
         failed: "A IA não conseguiu montar o rascunho: %{error}"
         bad_answer: A IA respondeu fora do formato. Tente descrever de outro jeito.
         nothing: "A IA não chegou a um gatilho e uma ação válidos, e nada foi criado. Ficou de fora: %{dropped}."
+  # Acessibilidade (issues#127): o que o leitor de tela anuncia sem tirar o foco (web/shared/_live, a11y_live_controller).
+  a11y:
+    sending: "Enviando: %{what}"
+    done: "Feito: %{what}"
+    failed: "Não deu certo: %{what}"
+    new_notices:
+      one: "Avisos: 1 não lido"
+      other: "Avisos: %{count} não lidos"
+    notices_list: Lista de avisos
+    value_with_unit: "%{label} (%{unit})"

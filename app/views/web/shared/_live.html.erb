@@ -1,0 +1,10 @@
+<%# Acessibilidade (issues#127): regiões vivas da página, já presentes desde o carregamento (o leitor de tela só
+    anuncia mudança em região que já existia). O a11y_live_controller escreve nelas o andamento do comando (enviando,
+    feito; o erro na assertiva) e o aviso novo do sino, sem mexer no foco. Roteiro em docs/acessibilidade.md. %>
+<div data-controller="a11y-live" data-turbo-permanent id="a11y-live"
+     data-a11y-live-sending-value="<%= t("a11y.sending") %>" data-a11y-live-done-value="<%= t("a11y.done") %>"
+     data-a11y-live-failed-value="<%= t("a11y.failed") %>"
+     data-a11y-live-notices-one-value="<%= t("a11y.new_notices.one") %>" data-a11y-live-notices-other-value="<%= t("a11y.new_notices.other") %>">
+  <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-a11y-live-target="polite"></div>
+  <div class="sr-only" aria-live="assertive" aria-atomic="true" data-a11y-live-target="assertive"></div>
+</div>
