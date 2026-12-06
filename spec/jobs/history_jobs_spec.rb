@@ -59,6 +59,7 @@ RSpec.describe "Jobs do histórico e dos comandos" do
   end
 
   it "ReadingsMaintenanceJob aplica a retenção do ponto e de comandos e eventos" do
+    Reading.ensure_partitions! # o mês atual pode não ter partição no structure.sql; leitura no default barraria o job
     short = create(:point, device: device, capability: "measure", retention_days: 7)
     add(short, 10.days.ago.to_s, 1)
     add(short, 1.day.ago.to_s, 2)

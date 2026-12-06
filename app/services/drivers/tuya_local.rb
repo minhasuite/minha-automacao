@@ -18,8 +18,9 @@ module Drivers
     # sozinho (ouvinte); ponto `push_only` (mensagem de evento, como o
     # movimento da câmera) ignora o estado completo, que repete a última;
     # ponto `accumulate` (energia `add_ele`) soma o acréscimo ao total.
-    def self.report(device, dps, at: Time.current, push: false)
-      device.update_columns(status: "online", last_seen_at: at)
+    # `cloud`: veio da nuvem (TuyaCloud.report), que só grava o contato dela.
+    def self.report(device, dps, at: Time.current, push: false, cloud: false)
+      cloud ? TuyaCloud.seen!(device, at: at) : device.update_columns(status: "online", last_seen_at: at)
       device.points.each do |point|
         dp = point.address["dps"]&.to_s
         next unless dp && dps.key?(dp) && (push || !point.address["push_only"])

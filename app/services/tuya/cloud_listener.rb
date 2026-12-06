@@ -130,7 +130,7 @@ module Tuya
           Drivers::TuyaCloud.report(device, state, push: true)
         elsif msg["protocol"] == OTHER
           device = find(integration, data.dig("bizData", "devId")) or return
-          data["bizCode"] == "offline" ? Drivers::TuyaLocal.unavailable!(device) : (device.update_columns(status: "online") if data["bizCode"] == "online")
+          data["bizCode"] == "offline" ? Drivers::TuyaLocal.unavailable!(device) : (Drivers::TuyaCloud.seen!(device) if data["bizCode"] == "online")
         end
       rescue JSON::ParserError
         nil

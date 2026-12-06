@@ -56,9 +56,9 @@ class Device < ApplicationRecord
   # sem resposta > novo (7 dias) > respondendo.
   SITUATIONS = LocalizedLabel.for("labels.device_situations", %w[online offline error new removed])
   # "Novo" = adotado de uma varredura de conta (`discovered_at`) e ainda sem
-  # nenhum contato; os demais seguem o último contato (status/erro).
+  # nenhum contato, local ou pela nuvem; os demais seguem o último contato (status/erro).
   NEW_FOR = 7.days
-  NEW_SQL = "COALESCE(devices.discovered_at > :since AND devices.last_seen_at IS NULL, false)".freeze
+  NEW_SQL = "COALESCE(devices.discovered_at > :since AND devices.last_seen_at IS NULL AND devices.cloud_seen_at IS NULL, false)".freeze
 
   # Fora das listas: os virtuais internos de helpers e scripts (têm aba própria).
   scope :listed, -> { where("devices.external_id IS NULL OR devices.external_id NOT IN (?)", [ HelperTypes::DEVICE_ID, Scripts::DEVICE_ID, AutomationPoints::DEVICE_ID ]) }
@@ -79,8 +79,16 @@ class Device < ApplicationRecord
     return "error" if last_error.present? || status == "error"
     return "offline" if status == "offline"
 
-    discovered_at && discovered_at > NEW_FOR.ago && last_seen_at.nil? ? "new" : "online"
+    discovered_at && discovered_at > NEW_FOR.ago && last_seen_at.nil? && cloud_seen_at.nil? ? "new" : "online"
   end
+
+  # Contato local × nuvem (docs/saude-aparelhos.md): no aparelho com IP, `status` e
+  # `last_seen_at` são só da rede local; a nuvem grava `cloud_seen_at`. Sem IP, a
+  # nuvem também renova `last_seen_at` e `status`.
+  def local_address? = address.to_h["host"].present?
+
+  # O contato mais recente, local ou pela nuvem (automação e selo "novo").
+  def last_contact_at = [ last_seen_at, cloud_seen_at ].compact.max
 
   # Endereço na rede (formulário): IP e versão do protocolo Tuya.
   def host = address["host"]

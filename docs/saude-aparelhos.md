@@ -38,7 +38,7 @@ Informação (`info`, ex.: sem área) aparece na tela mas não conta na Saúde.
 |---|---|---|---|
 | `integration_down` | integração | status `error` e ≥ `integration_min_devices` aparelhos dela sem sinal (coordenador Zigbee, conta vencida); os filhos não repetem | reconfigurar, varrer |
 | `hub_down` | aparelho | sem sinal e com ≥ `hub_min_children` filhos (`address.via` = `external_id` do hub) sem sinal; os filhos não repetem | reconectar, varrer, substituir |
-| `offline` | aparelho | `status` offline/erro há ≥ `offline_hours`; erro depois de `offline_error_days` ("queimado"). Com IP: motivo fala de DHCP | usar IP novo, reconectar, varrer, parear, editar, substituir, apagar |
+| `offline` | aparelho | `status` offline/erro há ≥ `offline_hours` de contato **local**; erro depois de `offline_error_days` ("queimado"). Com IP: motivo fala de DHCP; com IP e a nuvem vendo dentro de `offline_hours`: "a nuvem ainda vê, a rede local não" (vence o "queimado"; a gravidade segue o local). Detalhe com os dois contatos | usar IP novo, reconectar, varrer, parear, editar, substituir, apagar |
 | `ip_changed` | aparelho | o inventário da conta (`integration.found`) traz outro `address.host` para o mesmo `external_id` | usar IP novo, reconectar, varrer |
 | `removed` | aparelho | `removed_at` (sumiu da conta da nuvem) | substituir, varrer, apagar |
 | `no_points` | aparelho | nenhum ponto, cadastrado há ≥ `no_points_grace_hours` | varrer, editar, apagar |
@@ -49,6 +49,26 @@ Informação (`info`, ex.: sem área) aparece na tela mas não conta na Saúde.
 | `zero_reading` | ponto | medida ≤ 0 há ≥ `zero_hours` da classe (umidade do solo 0% = fora da terra) | reconectar |
 | `value_stuck` | ponto | medida igual há ≥ `stuck_hours` da classe com o aparelho online | reconectar |
 | `value_jump` | ponto | duas leituras seguidas (`readings`, últimas `jump_lookback_hours`) com diferença ≥ `jump` em ≤ `jump_minutes` | reconectar |
+
+## Contato local × nuvem
+
+O aparelho guarda dois contatos (issues#114, 05/12/2026):
+
+- `devices.last_seen_at` e `status`: no aparelho **com IP** (`address.host`),
+  só a resposta local os renova (leitura periódica `TuyaLocal.poll`/`reconnect`,
+  ouvinte `Tuya::Listener`, a conexão curta do comando). O status cai para
+  offline pela leitura que falha (`Polling` → `unavailable!`) ou pelo ouvinte.
+- `devices.cloud_seen_at`: todo contato da nuvem (releitura do `CloudListener`,
+  MQTT, varredura da conta: `Drivers::TuyaCloud.report`/`seen!`). Os pontos
+  continuam recebendo o valor da nuvem.
+
+Aparelho **sem IP** (`tuya_cloud`, Zigbee atrás do hub, fechadura, câmera,
+`tuya_local` sem IP): a nuvem é o único contato e renova também `last_seen_at`
+e `status`, como antes. O "sem sinal desde" (`Diagnostics::Context#offline_since`,
+`Health::Checks::Devices`) é sempre o `last_seen_at`; com IP, é o local. O selo
+"novo" sai com qualquer contato. A automação segue o mais recente dos dois
+(`docs/confiabilidade.md`). A página do aparelho e o `DeviceSerializer`
+(`cloud_seen_at`) mostram os dois.
 
 Reparo só aparece quando serve (`Fix.available?`): "Usar o IP novo" só com IP
 diferente na conta, "Reconectar" só em driver com leitura (`Polling`),
