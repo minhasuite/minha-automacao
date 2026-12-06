@@ -13,6 +13,7 @@ export default class extends Controller {
 
   connect() {
     this.names = new WeakMap()
+    this.timers = new Set()
     this.onSubmit = (e) => { const f = e.target; if (this.command(f)) this.names.set(f, this.what(f, e.submitter)) }
     this.onBeforeRender = (e) => {
       const key = this.keyOf(document.activeElement)
@@ -25,7 +26,10 @@ export default class extends Controller {
       const w = this.names.get(e.target)
       if (!w) return
       const key = this.keyOf(e.detail?.formSubmission?.submitter || e.target.querySelector("button"))
-      if (key) [ 0, 150, 600 ].forEach((ms) => setTimeout(() => this.refocus(key), ms))
+      if (key) [ 0, 150, 600 ].forEach((ms) => {
+        const t = setTimeout(() => { this.timers.delete(t); this.refocus(key) }, ms)
+        this.timers.add(t)
+      })
       if (e.detail?.success === false) this.say(this.failedValue, w, true)
       else this.say(this.doneValue, w)
     }
@@ -43,6 +47,8 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.timers.forEach((t) => clearTimeout(t))
+    this.timers.clear()
     document.removeEventListener("submit", this.onSubmit, true)
     document.removeEventListener("turbo:submit-start", this.onStart)
     document.removeEventListener("turbo:submit-end", this.onEnd)
