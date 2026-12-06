@@ -10,6 +10,8 @@
 # issues#144: a onda é também o grupo da instalação (Piloto ou Cliente) e define o canal que a central impõe
 # (`channel`: Piloto no beta, Cliente no estável). `beta_runs` = quando este piloto passou a rodar cada beta e as
 # falhas dela aqui ({tag → {"since", "failures" => [{"reason", "at"}]}}), lido pelo `Integrator::Promotion`.
+# `tunnel_*` = o acesso remoto criado pela central (Integrator::Tunnel, issues#143): o token (cifrado) só sai na
+# resposta do resumo; `tunnel_state` = o que a instalação contou no resumo (bloco remote).
 class Installation < ApplicationRecord
   acts_as_tenant :tenant
 
@@ -27,6 +29,10 @@ class Installation < ApplicationRecord
   # Sem os ambíguos 0/O, 1/I/L: o código é lido em voz alta ou digitado do papel.
   CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789".chars.freeze
   CODE_TTL = 7.days
+  # Situação do acesso remoto que a instalação conta no resumo (Integrator::Report, bloco remote).
+  TUNNEL_STATES = %w[off starting running manual other offline].freeze
+
+  encrypts :tunnel_token
 
   has_many :samples, class_name: "InstallationSample", dependent: nil # cascade no banco
 
@@ -111,11 +117,34 @@ class Installation < ApplicationRecord
   # Desde quando este piloto roda a beta atual (nil = não é piloto, não está numa beta ou ainda não registrado).
   def beta_since = (beta? && Integrator::Watch.parse_time(beta_runs.to_h.dig(version_tag, "since")))
 
+  def tunnel? = tunnel_id.present?
+  def tunnel_url = ("https://#{tunnel_hostname}" if tunnel_hostname.present?)
+
+  # O que vai na chave "tunnel" da resposta do resumo: {url, token} ou nil (= a instalação desliga o da central).
+  def tunnel_payload = (tunnel? && tunnel_token.present? ? { "url" => tunnel_url, "token" => tunnel_token } : nil)
+
+  # Situação pelo último resumo (sem rede; a lista usa esta, a página confere ao vivo em Integrator::Tunnel.situation).
+  def tunnel_situation
+    unless tunnel?
+      return tunnel_state == "manual" ? "manual" : "none"
+    end
+
+    case tunnel_state
+    when "running" then "connected"
+    when "manual", "other" then tunnel_state
+    when "offline" then "error"
+    else tunnel_error.present? ? "error" : "waiting"
+    end
+  end
+
   # Grava o resumo que chegou (e uma amostra para os gráficos). No piloto, também o início da beta e a falha da
   # atualização para uma beta (issues#144).
   def receive!(payload, now: Time.current)
     tag = payload.dig("version", "tag")
-    update!(last_report: payload, last_seen_at: now, version_tag: tag, beta_runs: beta_runs_with(payload, tag, now))
+    remote = payload["remote"]
+    attrs = { last_report: payload, last_seen_at: now, version_tag: tag, beta_runs: beta_runs_with(payload, tag, now) }
+    attrs[:tunnel_state] = remote["state"].presence_in(TUNNEL_STATES) if remote.is_a?(Hash)
+    update!(attrs)
     s = payload["server"].to_h
     InstallationSample.insert_all!([ { installation_id: id, at: now, temp: s["temp"], cpu: s["cpu"], memory: s["memory"],
                                        disk_used: s.dig("disk", "used"), online: s["online"] } ])

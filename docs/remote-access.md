@@ -23,6 +23,66 @@ porta do roteador fica aberta: o servidor da casa abre um túnel de saída.
   servidor de casa de hoje), a tela mostra "Configurado no servidor" e não
   liga outro. Nada aqui mexe nesse túnel.
 
+## Pela central do integrador (issues#143, opção (a) do desenho)
+
+O integrador cria o acesso de cada cliente na central (`/integrador/<id>` → "Criar acesso remoto") e a
+instalação liga sozinha, sem conta do cliente na Cloudflare. O túnel é da **conta Cloudflare da MinhaSuite**
+(gratuito).
+
+### Fluxo
+
+1. **Central** (`INTEGRATOR_HUB=1`, só o dono, `Integrator::Tunnel` + `CloudflareApi`): cria o túnel
+   remotamente gerenciado (`config_src: cloudflare`), grava a entrada `ma-<nome>.<zona> → http://web:3000` com o
+   `http_status:404` no fim, cria o CNAME proxied para `<tunnel_id>.cfargotunnel.com` e busca o token. Erro no
+   meio desfaz o que já criou (sem túnel nem DNS órfão) e vira aviso na tela. Guarda em `installations`
+   (`tunnel_id`, `tunnel_hostname`, `tunnel_dns_record_id`, `tunnel_token` cifrado, `tunnel_state`,
+   `tunnel_error`, `tunnel_checked_at`). "Trocar token" gira o segredo do túnel; "Remover acesso" (e apagar a
+   instalação) apaga o DNS **pelo id gravado** e o túnel. Ações viram `AuditEvent` sem o token.
+2. **Resumo**: `POST /api/v1/integrador/resumo` responde, além de `max_version` e `status`, a chave
+   `"tunnel": {"url", "token"}` ou `"tunnel": null`. O token só sai aqui (https), nunca em tela, flash, log
+   ou auditoria. Chave **ausente** (central antiga) = a instalação não mexe; **null** = desliga o túnel da central.
+3. **Instalação**: `Integrator.send_report!` entrega a resposta ao provedor `RemoteAccess::IntegratorTunnel`
+   (`central`, sem campos, fora dos cartões editáveis), que liga pelo supervisor
+   (`POST /system/remote {provider: "cloudflare", token}`, o mesmo `cloudflared`). Estado em
+   `tenants.settings["remote_access"]` (`provider: "central"`, `url`, `secret` cifrado, e `central` = situação
+   e erro para a tela), no tenant **mais antigo** do servidor (`RemoteAccess.central_tenant`, por `created_at`:
+   o túnel é por servidor e, na prática, há uma empresa por servidor). Nunca em `storage/integrator.json`.
+   Só reaplica quando o token muda ou o supervisor diz que o container não está rodando (o POST recria o
+   container; reaplicar a cada 5 min derrubaria o acesso). Supervisor fora do ar não quebra o resumo.
+4. O resumo seguinte leva o bloco `remote` só com a situação (`off`, `starting`, `running`, `manual`, `other`,
+   `offline`) e a `url` do túnel da central: nada de token, IP ou nome (LGPD). A central grava em `tunnel_state`
+   e mostra na página e no selo da lista; a situação ao vivo vem das conexões do túnel na API da Cloudflare
+   (com a API fora, "último informado pela instalação").
+
+### Prioridade
+
+Túnel manual do compose (`CF_TUNNEL_TOKEN`, o supervisor responde 409) > provedor `cloudflare` ligado pelo dono
+com token colado > túnel da central. Nos dois primeiros, a instalação não chama o supervisor e conta `manual` ou
+`other`. Com o da central ligado, a tela da instalação esconde o "Desligar" (quem remove é a central) e o cartão
+do token colado continua, com a nota de que ligar por ele substitui o da central.
+
+### Subdomínio
+
+`ma-<nome>.<CF_ZONE_NAME>`, um nível só (cabe no certificado universal gratuito; dois níveis pediriam o
+Advanced Certificate, pago). `<nome>` escolhido pelo integrador (pré-preenchido com o nome da instalação):
+`[a-z0-9]` e hífen, 3 a 30, sem hífen no começo, no fim ou duplo. Recusa: `Integrator::Tunnel::RESERVED`
+(subdomínios da suíte e palavras como www, api, admin, central, demo, casa, mail), nome de outra instalação
+(índice único em `tunnel_hostname`) e **qualquer registro que já exista** com esse nome na zona (consulta antes
+de criar). A central nunca sobrescreve nem apaga registro por nome.
+
+### Ambiente da central e o token da Cloudflare
+
+`CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CF_ZONE_ID` e `CF_ZONE_NAME` (`minhasuite.com`), no
+`docker-compose.central.yml` a partir de `MINHA_AUTOMACAO_CENTRAL_CF_*` (vazias por padrão: sem as quatro, o
+botão some e a página diz por quê). Criar o token é operação manual depois do deploy: Cloudflare → My Profile →
+API Tokens → Create Custom Token com **só** estas permissões:
+
+- **Account › Cloudflare Tunnel: Edit** (na conta da MinhaSuite);
+- **Zone › DNS: Edit**, com Zone Resources = *Include › Specific zone › minhasuite.com*.
+
+Grave os quatro valores em `vault/prod-env/minha-automacao-central.env` (minha-infra) e suba a central de novo.
+Token com permissão a mais daria controle do DNS da zona inteira.
+
 ## IP real do cliente (`TRUSTED_PROXIES`)
 
 Os limites por IP (`rate_limit` da web e Rack::Attack da API) contam o IP de quem está do outro lado,
@@ -57,9 +117,10 @@ Cloudflare.
      túnel ativo do subdomínio e repassam HTTP/WebSocket (o `/cable`) por ele.
 2. **Cliente na casa**: provedor `MinhaSuiteRelay` neste registro. Duas opções
    de transporte, escolher na implementação:
-   - (a) a central cria e gerencia um túnel Cloudflare por cliente pela API da
-     Cloudflare (conta da MinhaSuite) e devolve o token: o cliente continua
-     sendo o `cloudflared` do supervisor, sem código novo de túnel;
+   - (a) **feita pela central do integrador** (seção acima): a central cria e
+     gerencia um túnel Cloudflare por cliente pela API da Cloudflare (conta da
+     MinhaSuite) e entrega o token pelo resumo; falta só o autosserviço (o
+     cliente escolher o subdomínio sem o integrador);
    - (b) túnel próprio (WebSocket/HTTP2 de saída, ex. `frp` ou `rathole`)
      num container do supervisor, com o segredo de túnel.
    A opção (a) é a mais rápida de lançar; a (b) tira a dependência de terceiro.

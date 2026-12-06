@@ -457,6 +457,74 @@ es:
       fields:
         token: Token del túnel
         url: Dirección pública (opcional)
+    central:
+      label: Por la central del integrador
+      description: La dirección y el túnel vienen de la central de quien instaló el servidor. Solo lectura aquí; la central lo crea, cambia y elimina.
+      managed: Este acceso es de la central del integrador; ella lo enciende y lo elimina.
+      bad_payload: La central envió un acceso remoto con formato inválido.
+      replace_note: Encenderlo aquí reemplaza el acceso de la central del integrador mientras este esté encendido.
+      state:
+        waiting: Esperando a la central
+        connected: Conectado
+        error: Con error
+        offline: Supervisor fuera de línea
+        manual: Configurado en el servidor
+        other: Reemplazado por tu túnel
+      hint:
+        waiting: La dirección llega con la respuesta del próximo resumen (hasta 5 minutos después de que la central cree el acceso).
+        manual: Este servidor ya tiene un túnel configurado a mano (archivo .env); tiene prioridad sobre el de la central.
+        other: Encendiste un túnel con token pegado (abajo); tiene prioridad sobre el de la central. Apágalo para volver al de la central.
+        offline: El supervisor no respondió; el túnel de la central se enciende en el próximo resumen que llegue.
+        error: La central envió un acceso que no se pudo encender.
+  integrator:
+    tunnel:
+      title: Acceso remoto
+      subtitle: Dirección ma-<nombre> para ver la casa desde fuera, sin cuenta del cliente en Cloudflare.
+      column: Acceso remoto
+      intro: La central crea el túnel en Cloudflare, la regla de entrada y la dirección. La instalación recibe el token en el próximo resumen y lo enciende sola.
+      name: Nombre en la dirección
+      name_hint: Letras minúsculas, números y guion, de 3 a 30. No puede ser un nombre reservado ni una dirección que ya existe.
+      create: Crear acceso remoto
+      creating: Creando…
+      address: Dirección
+      situation: Situación
+      stale: Último informado por la instalación; Cloudflare no respondió ahora.
+      rotate: Cambiar token
+      rotate_confirm: ¿Cambiar el token del túnel? La instalación recibe el nuevo en el próximo resumen y queda hasta 5 minutos sin acceso desde fuera.
+      remove: Eliminar acceso
+      remove_confirm: ¿Eliminar el acceso remoto %{host}? El túnel y la dirección se borran en Cloudflare y la app fuera de casa deja de funcionar.
+      not_configured: Para crear el acceso remoto desde la central, configura CF_API_TOKEN, CF_ACCOUNT_ID, CF_ZONE_ID y CF_ZONE_NAME en el servidor de la central (docs/remote-access.md).
+      state:
+        none: Sin acceso
+        waiting: Esperando a la instalación
+        connected: Conectado
+        manual: Configurado en el servidor
+        other: Otro túnel encendido
+        error: Con error
+      hint:
+        none: Sin acceso remoto por la central.
+        waiting: Túnel creado; la instalación lo enciende en el próximo resumen.
+        connected: La instalación está conectada al túnel.
+        manual: La instalación tiene un túnel configurado a mano (.env), que tiene prioridad sobre el de la central.
+        other: El dueño de la instalación encendió un túnel con token pegado, que tiene prioridad sobre el de la central.
+        error: La instalación no pudo encender el túnel (supervisor fuera de línea o token rechazado).
+      flash:
+        created: Acceso remoto creado en %{host}. La instalación lo enciende en el próximo resumen.
+        rotated: Token cambiado. La instalación recibe el nuevo en el próximo resumen.
+        removed: Acceso remoto eliminado.
+        destroy_failed: 'La instalación no se eliminó porque el acceso remoto no salió de Cloudflare: %{error}'
+      errors:
+        format: 'El nombre debe tener de 3 a 30 caracteres: letras minúsculas, números y guion (sin guion al inicio, al final ni dos seguidos).'
+        reserved: El nombre %{name} está reservado. Elige otro.
+        taken: La dirección %{host} ya es de otra instalación.
+        dns_exists: Ya existe un registro %{host} en la zona. Elige otro nombre; la central nunca sobrescribe un registro.
+        not_configured: La central no tiene las variables de Cloudflare (CF_*).
+        exists: Esta instalación ya tiene acceso remoto.
+        none: Esta instalación no tiene acceso remoto.
+        no_token: Cloudflare no devolvió el token del túnel.
+        unexpected: Cloudflare respondió en un formato inesperado.
+        unreachable: Cloudflare no respondió. Inténtalo de nuevo en un momento.
+        refused: 'Cloudflare rechazó (%{code}): %{detail}'
   agenda:
     show:
       title: "Agenda"

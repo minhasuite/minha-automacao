@@ -2,6 +2,7 @@
 <% owner = current_user.owner? %>
 <% st = @status %>
 <% live = st["live"] || {} %>
+<% central_on = st["enabled"] && st["provider"] == RemoteAccess::IntegratorTunnel.key %>
 <%= render layout: "web/settings/frame", locals: { current: :remote } do %>
 <section class="ss-card ss-card-pad" aria-labelledby="remote-t">
   <div class="flex flex-wrap items-start justify-between gap-3">
@@ -20,16 +21,23 @@
   <% if st["enabled"] && st["url"] %>
     <p class="mt-3 text-sm"><%= t("remote.address") %> <%= link_to st["url"], st["url"], class: "font-semibold text-accent break-all", target: "_blank", rel: "noopener" %></p>
   <% end %>
-  <% if owner && st["enabled"] %>
+  <% if owner && st["enabled"] && !central_on %>
     <%= render Ss::ButtonComponent.new(label: t("remote.turn_off"), icon: "x-circle", variant: :danger, href: settings_remote_path, method: :delete, class: "mt-4",
                                        confirm: t("remote.off_confirm"), confirm_button: t("remote.turn_off")) %>
   <% end %>
 </section>
 
-<% RemoteAccess.providers.each do |p| %>
+<% if Integrator.reporting? %>
+  <%= render "web/remote_access/central", status: st, live: live, central_on: central_on %>
+<% end %>
+
+<% RemoteAccess.editable_providers.each do |p| %>
   <section class="ss-card ss-card-pad mt-4" aria-labelledby="rp-<%= p.key %>">
     <h2 id="rp-<%= p.key %>" class="flex items-center gap-2"><%= icon(p.icon, "size-5 text-accent") %><%= p.label %></h2>
     <p class="text-sm text-muted mt-1 max-w-2xl"><%= p.description %></p>
+    <% if central_on && owner && !live["manual"] %>
+      <%= render Ss::NoteComponent.new(text: t("remote.central.replace_note"), icon: "information-circle", css: "mt-2") %>
+    <% end %>
     <% if owner && !live["manual"] %>
       <%= ss_form_with url: settings_remote_path(provider: p.key), method: :patch, scope: :remote, class: "mt-3 grid gap-3 max-w-xl", data: { turbo_submits_with: t("onboarding.saving") } do |f| %>
         <% p.fields.each do |fd| %>

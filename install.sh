@@ -18,6 +18,10 @@
 # padrão https://central-automacao.minhasuite.com). Ex.:
 #
 #   curl -fsSL .../install.sh | sudo MA_CODIGO=ABCD-2345 bash
+# MA_INTEGRATOR_URL e MA_INTEGRATOR_TOKEN (central do integrador, docs/PROPOSTA-integrador.md): gravadas como
+# INTEGRATOR_URL e INTEGRATOR_TOKEN no .env só se a chave ainda não existir (não sobrescreve). Com elas, a
+# instalação manda o resumo e recebe o acesso remoto da central sem passo manual.
+#   curl -fsSL .../install.sh | sudo MA_INTEGRATOR_URL=https://central-automacao.minhasuite.com MA_INTEGRATOR_TOKEN=ma_inst_... bash
 # Imagem já carregada na máquina (`docker load`, sem internet) também serve.
 set -euo pipefail
 
@@ -117,12 +121,39 @@ imagem_escolher() {
   return 0
 }
 
+# Central do integrador: valor fora do formato para o instalador (nada de linha quebrada no .env). Roda no começo,
+# antes do apt-get e do .env, e de novo em integrador_gravar.
+integrador_validar() {
+  if [ -n "${MA_INTEGRATOR_URL:-}" ]; then
+    [[ "$MA_INTEGRATOR_URL" =~ ^https?://[A-Za-z0-9.:-]+/?$ ]] \
+      || die "MA_INTEGRATOR_URL=$MA_INTEGRATOR_URL não é um endereço (ex.: https://central-automacao.minhasuite.com)."
+  fi
+  if [ -n "${MA_INTEGRATOR_TOKEN:-}" ]; then
+    [[ "$MA_INTEGRATOR_TOKEN" =~ ^[A-Za-z0-9_-]{16,200}$ ]] || die "MA_INTEGRATOR_TOKEN não parece um token de instalação (ma_inst_...)."
+  fi
+  return 0
+}
+
+# MA_INTEGRATOR_URL/MA_INTEGRATOR_TOKEN → INTEGRATOR_URL/INTEGRATOR_TOKEN no .env $1, só se a chave ainda não existir.
+integrador_gravar() {
+  local env="$1"
+  integrador_validar
+  if [ -n "${MA_INTEGRATOR_URL:-}" ]; then
+    grep -q '^INTEGRATOR_URL=' "$env" || echo "INTEGRATOR_URL=${MA_INTEGRATOR_URL%/}" >> "$env"
+  fi
+  if [ -n "${MA_INTEGRATOR_TOKEN:-}" ]; then
+    grep -q '^INTEGRATOR_TOKEN=' "$env" || echo "INTEGRATOR_TOKEN=$MA_INTEGRATOR_TOKEN" >> "$env"
+  fi
+  return 0
+}
+
 # `source install.sh` (spec/services/perfil_leve_spec.rb) só carrega as funções acima.
 if (return 0 2>/dev/null); then return 0; fi
 
 imagem_escolher "$DIR/.env"
 
 case "${MA_PERFIL:-}" in ""|leve|padrao) ;; *) die "MA_PERFIL=$MA_PERFIL não existe; use MA_PERFIL=leve ou MA_PERFIL=padrao." ;; esac
+integrador_validar
 
 [ "$(id -u)" -eq 0 ] || die "rode como root (curl ... | sudo bash)."
 [ -r /etc/os-release ] && . /etc/os-release
@@ -174,6 +205,7 @@ IP=$(hostname -I 2>/dev/null | awk '{print $1}')
 grep -q '^APP_HOST=' .env || echo "APP_HOST=${IP:-127.0.0.1}" >> .env
 grep -q '^WEB_PORT=' .env || echo "WEB_PORT=$PORT" >> .env
 sed -i '/^IMAGE=/d' .env && echo "IMAGE=$IMAGE" >> .env
+integrador_gravar .env
 
 perfil_escolher .env "$env_existia"
 say "Perfil $PERFIL ($PERFIL_MOTIVO)"

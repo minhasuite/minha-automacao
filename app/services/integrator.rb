@@ -21,6 +21,10 @@ require "json"
 #
 # O resumo leva só contagens e situações: nada de imagem, nome de pessoa, nome de aparelho, localização ou conteúdo
 # de aviso (LGPD). A central sabe SE a casa está bem, não O QUE acontece nela.
+#
+# issues#143: a resposta do resumo traz o acesso remoto criado pela central ("tunnel": {url, token} ou null), que vai
+# direto para o provedor `RemoteAccess::IntegratorTunnel` (estado no tenant, token cifrado): nunca para
+# `storage/integrator.json`.
 module Integrator
   class Error < StandardError; end
 
@@ -177,9 +181,11 @@ module Integrator
     raise Error, "a central respondeu #{status}" unless (200..299).cover?(status)
 
     body = JSON.parse(raw.presence || "{}")
+    body = {} unless body.is_a?(Hash)
     save_state!("sent_at" => now.iso8601, "error" => nil, "max_version" => body["max_version"],
                 "technical_alerts" => body["technical_alerts"].presence_in(%w[integrator owner]),
                 "channel" => body["channel"].presence_in(Updates::CHANNELS))
+    apply_tunnel(body)
     body
   rescue SystemCallError, SocketError, Timeout::Error, IOError, OpenSSL::SSL::SSLError, JSON::ParserError, SafeHttp::Error, Error => e
     save_state!("error" => e.message.truncate(200), "error_at" => now.iso8601)
@@ -200,5 +206,12 @@ module Integrator
     res = SafeHttp.request("POST", URI.join(url, "/api/v1/integrador/resumo").to_s, headers: report_headers, body: JSON.generate(payload),
                                    timeout: TIMEOUT, allow: http_allow)
     [ res.status, res.body ]
+  end
+
+  # O túnel da central nunca quebra o envio do resumo (supervisor fora do ar já vira estado no provedor).
+  def apply_tunnel(body)
+    RemoteAccess::IntegratorTunnel.apply!(body)
+  rescue StandardError => e
+    Rails.logger.warn("[integrador] acesso remoto da central não aplicado: #{e.class}")
   end
 end

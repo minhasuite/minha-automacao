@@ -35,6 +35,13 @@ services:
       VAPID_SUBJECT: ${MINHA_AUTOMACAO_CENTRAL_VAPID_SUBJECT:-mailto:contato@minhasuite.com}
       MEULOG_URL: ${MINHA_AUTOMACAO_CENTRAL_MEULOG_URL:-}
       MEULOG_TOKEN: ${MINHA_AUTOMACAO_CENTRAL_MEULOG_TOKEN:-}
+      # Acesso remoto das instalações (issues#143, Integrator::Tunnel; docs/remote-access.md): conta Cloudflare da
+      # MinhaSuite, token restrito a Account › Cloudflare Tunnel: Edit e Zone › DNS: Edit só na zona minhasuite.com.
+      # Vazias = a central sobe com a função desligada (o botão some e a página diz por quê).
+      CF_API_TOKEN: ${MINHA_AUTOMACAO_CENTRAL_CF_API_TOKEN:-}
+      CF_ACCOUNT_ID: ${MINHA_AUTOMACAO_CENTRAL_CF_ACCOUNT_ID:-}
+      CF_ZONE_ID: ${MINHA_AUTOMACAO_CENTRAL_CF_ZONE_ID:-}
+      CF_ZONE_NAME: ${MINHA_AUTOMACAO_CENTRAL_CF_ZONE_NAME:-}
       # Um processo com a fila dentro (memória da VPS); ouvintes de aparelho não têm o que olhar aqui.
       SOLID_QUEUE_IN_PUMA: "1"
       WEB_CONCURRENCY: "0"

@@ -16,6 +16,8 @@
   <% end %>
 </section>
 
+<%= render "web/integrator/tunnel", installation: i, situation: @tunnel %>
+
 <% if i.last_seen_at %>
   <% s, b, h = i.server, i.backup, i.house %>
   <section class="ss-card ss-card-pad mt-4" aria-labelledby="inst-resumo-t">

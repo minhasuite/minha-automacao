@@ -9,7 +9,7 @@ module Web
 
     before_action :require_owner!
     before_action { raise ActionController::RoutingError, "Not Found" unless Integrator.hub? }
-    before_action :set_installation, only: %i[show update destroy code]
+    before_action :set_installation, only: %i[show update destroy code tunnel_create tunnel_rotate tunnel_destroy]
 
     def index
       @all = Installation.order(:name).to_a.sort_by { |i| [ ORDER.index(i.status) || 9, i.name ] }
@@ -42,6 +42,7 @@ module Web
 
     def show
       @samples = @installation.samples.where(at: 2.days.ago..).order(:at).to_a
+      @tunnel = Integrator::Tunnel.situation(@installation)
     end
 
     def create
@@ -89,9 +90,42 @@ module Web
       end
     end
 
+    # Apagar a instalação remove antes o túnel e o DNS dela; se a Cloudflare falhar, recusa (sem túnel órfão).
     def destroy
+      if @installation.tunnel?
+        host = @installation.tunnel_hostname
+        Integrator::Tunnel.remove!(@installation)
+        audit!("integrator.tunnel.remove", host)
+      end
       @installation.destroy!
       redirect_to integrator_path, notice: t("integrator.flash.removed", name: @installation.name)
+    rescue Integrator::Tunnel::Error => e
+      redirect_to integrator_installation_path(@installation), alert: t("integrator.tunnel.flash.destroy_failed", error: e.message)
+    end
+
+    def tunnel_create
+      host = Integrator::Tunnel.create!(@installation, params.dig(:tunnel, :name))
+      audit!("integrator.tunnel.create")
+      redirect_to integrator_installation_path(@installation), notice: t("integrator.tunnel.flash.created", host: host)
+    rescue Integrator::Tunnel::Error => e
+      redirect_to integrator_installation_path(@installation, tunnel_name: params.dig(:tunnel, :name).to_s.first(40)), alert: e.message
+    end
+
+    def tunnel_rotate
+      Integrator::Tunnel.rotate!(@installation)
+      audit!("integrator.tunnel.rotate")
+      redirect_to integrator_installation_path(@installation), notice: t("integrator.tunnel.flash.rotated")
+    rescue Integrator::Tunnel::Error => e
+      redirect_to integrator_installation_path(@installation), alert: e.message
+    end
+
+    def tunnel_destroy
+      host = @installation.tunnel_hostname
+      Integrator::Tunnel.remove!(@installation)
+      audit!("integrator.tunnel.remove", host)
+      redirect_to integrator_installation_path(@installation), notice: t("integrator.tunnel.flash.removed")
+    rescue Integrator::Tunnel::Error => e
+      redirect_to integrator_installation_path(@installation), alert: e.message
     end
 
     private
@@ -119,6 +153,12 @@ module Web
 
       AuditEvent.create!(tenant_id: @installation.tenant_id, user_id: current_user.id, action: "integrador.instalacao", auditable_type: "Installation",
                          auditable_id: @installation.id, details: changed.to_h { |k, v| [ k, { "from" => v, "to" => @installation[k] } ] })
+    end
+
+    # Trilha sem o token: só a ação e o endereço.
+    def audit!(action, host = @installation.tunnel_hostname)
+      AuditEvent.create!(tenant_id: current_user.tenant_id, user_id: current_user.id, action: action, auditable_type: "Installation",
+                         auditable_id: @installation.id, details: { "hostname" => host }.compact)
     end
   end
 end

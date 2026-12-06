@@ -129,10 +129,21 @@ está vivo (nada de temperatura, backup ou problemas), por isso fica como plano 
   está em produção. Pedido de acesso iniciado pelo técnico e liberação pela central (`/integrador`) ficaram para
   depois.
 
+## Acesso remoto de cada cliente pela central (issues#143, 06/12/2026)
+
+- Na página da instalação, "Criar acesso remoto" cria o túnel Cloudflare (conta da MinhaSuite), a entrada e o DNS
+  `ma-<nome>.minhasuite.com`; a página mostra endereço, situação, "Trocar token" e "Remover acesso", e a lista um selo.
+- A resposta do resumo leva `"tunnel"` (`{url, token}` ou `null`); a instalação liga pelo supervisor com o provedor
+  `central` e conta a situação no bloco `remote` do resumo. Túnel manual e token colado pelo dono valem antes.
+- `CF_*` só no ambiente da central (`docker-compose.central.yml`, vazias por padrão); o `install.sh` aceita
+  `MA_INTEGRATOR_URL`/`MA_INTEGRATOR_TOKEN`. Detalhe, prioridade e permissões do token em `docs/remote-access.md`.
+- Migrar a casa piloto do `ms-tunel-casa` (autossh) é operação à mão depois do deploy.
+
 ## Fora desta proposta (próximas)
 
-- Acesso remoto padronizado por cliente (item 4 da conversa de 24/11). O acesso de técnico do integrador saiu na
-  issues#133 (seção acima).
+- Acesso remoto: o autosserviço (o cliente escolher o subdomínio sem o integrador) e o relay próprio (opção (b) de
+  `docs/remote-access.md`). O acesso por cliente pela central saiu na issues#143 (seção acima) e o de técnico do
+  integrador na issues#133 (seção acima).
 - Confirmação real em todos os drivers e recuperar horário perdido depois de queda (item 1).
 - Descoberta automática na instalação e receitas prontas (item 5).
 
