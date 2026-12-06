@@ -121,17 +121,27 @@ imagem_escolher() {
   return 0
 }
 
-# Central do integrador: MA_INTEGRATOR_URL/MA_INTEGRATOR_TOKEN → INTEGRATOR_URL/INTEGRATOR_TOKEN no .env $1, só se
-# a chave ainda não existir. Valor fora do formato para o instalador (nada de linha quebrada no .env).
-integrador_gravar() {
-  local env="$1"
+# Central do integrador: valor fora do formato para o instalador (nada de linha quebrada no .env). Roda no começo,
+# antes do apt-get e do .env, e de novo em integrador_gravar.
+integrador_validar() {
   if [ -n "${MA_INTEGRATOR_URL:-}" ]; then
     [[ "$MA_INTEGRATOR_URL" =~ ^https?://[A-Za-z0-9.:-]+/?$ ]] \
       || die "MA_INTEGRATOR_URL=$MA_INTEGRATOR_URL não é um endereço (ex.: https://central-automacao.minhasuite.com)."
-    grep -q '^INTEGRATOR_URL=' "$env" || echo "INTEGRATOR_URL=${MA_INTEGRATOR_URL%/}" >> "$env"
   fi
   if [ -n "${MA_INTEGRATOR_TOKEN:-}" ]; then
     [[ "$MA_INTEGRATOR_TOKEN" =~ ^[A-Za-z0-9_-]{16,200}$ ]] || die "MA_INTEGRATOR_TOKEN não parece um token de instalação (ma_inst_...)."
+  fi
+  return 0
+}
+
+# MA_INTEGRATOR_URL/MA_INTEGRATOR_TOKEN → INTEGRATOR_URL/INTEGRATOR_TOKEN no .env $1, só se a chave ainda não existir.
+integrador_gravar() {
+  local env="$1"
+  integrador_validar
+  if [ -n "${MA_INTEGRATOR_URL:-}" ]; then
+    grep -q '^INTEGRATOR_URL=' "$env" || echo "INTEGRATOR_URL=${MA_INTEGRATOR_URL%/}" >> "$env"
+  fi
+  if [ -n "${MA_INTEGRATOR_TOKEN:-}" ]; then
     grep -q '^INTEGRATOR_TOKEN=' "$env" || echo "INTEGRATOR_TOKEN=$MA_INTEGRATOR_TOKEN" >> "$env"
   fi
   return 0
@@ -143,6 +153,7 @@ if (return 0 2>/dev/null); then return 0; fi
 imagem_escolher "$DIR/.env"
 
 case "${MA_PERFIL:-}" in ""|leve|padrao) ;; *) die "MA_PERFIL=$MA_PERFIL não existe; use MA_PERFIL=leve ou MA_PERFIL=padrao." ;; esac
+integrador_validar
 
 [ "$(id -u)" -eq 0 ] || die "rode como root (curl ... | sudo bash)."
 [ -r /etc/os-release ] && . /etc/os-release
