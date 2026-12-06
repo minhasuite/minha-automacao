@@ -61,6 +61,18 @@ de uma linha, entre aspas simples, gravado por script Python (nunca `awk -v`).
 Trocar a chave: nova chave da conta, regravar as duas `.env`, `docker compose
 up -d web worker`. Sem credencial o app funciona inteiro, só sem push.
 
+**Avaliar alertas (issues#128)**: aviso com "Pedir avaliação" traz no
+`actions` do push e do `NotificationSerializer` os botões `ma-ia-ok`/
+`ma-ia-falso` (primeiro) enquanto pendentes; o app não tem regra nova: o
+`Notices.show` monta o que vem e o `Notices.respond` chama `POST
+/push/resposta`. A API manda também `evaluation` (aditivo: nil sem avaliação
+pedida; senão `{pending, result, label, user, at}`) e aceita
+`evaluation=pending` no `GET /api/v1/notifications` e no `PATCH
+/notifications/read`; `meta.filters.evaluations` só vem preenchido quando
+algum aviso pede avaliação (o chip "A avaliar" da tela Avisos aparece por
+ele). O resumo (`/notificacoes/resumo`, tela do servidor) leva a
+`/notificacoes?evaluation=pending`: o app abre os Avisos nativos com o filtro.
+
 O botão da notificação depende do receiver
 `com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver` no
 `AndroidManifest.xml`; sem ele o toque em Sim/Não não faz nada com o app em

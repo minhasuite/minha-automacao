@@ -212,6 +212,11 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `kind: "event"` no motor). Web Push exige https (servidor da casa: só pelo acesso
   externo) e as chaves `VAPID_*` (`bin/vapid-keys`; nunca no repo). Nunca
   mande push de teste para o celular de alguém: teste com navegador headless.
+  Avaliar alerta (Correto/Falso alarme, `docs/push.md` "Avaliar alertas"): ids do sistema `ma-ia-*`
+  (`Notification::EVALUATIONS`; id próprio nunca começa com `ma-`), desviados no `respond!` para
+  `evaluate!` → `data["evaluation"]` (uma vez, independente de `responded_at`) + linha no conjunto
+  `ia_retornos` do local (`Notifications::Evaluation`); filtro `evaluation=pending`; parte `Feedback`
+  do resumo (Section com `url:`).
 - **PWA no iPhone (`docs/pwa.md`)**: manifesto/service worker/sem conexão pelo `Web::PwaController` (SW
   com `VERSION`, guarda só `/sem-conexao`; nada da casa em cache), instalar em Meus aparelhos `#instalar` + aviso
   no Início só no Safari do iPhone (`controllers/pwa/platform.js`), selo do ícone pelo `unread` do Web Push

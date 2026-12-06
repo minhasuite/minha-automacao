@@ -30,22 +30,33 @@ module NotificationsHelper
       mute: (notification_center_mute(n) if n.mute_key) }
   end
 
+  # "Avaliado: Falso alarme, por Fulano" (docs/push.md, "Avaliar alertas").
+  def notification_evaluation_text(n) = t("notifications.evaluation.done", result: n.evaluation_label, user: n.evaluation["user"])
+
+  # Correto / Falso alarme no sino (Ss::NotificationListComponent actions:), enquanto pendente; volta para a mesma tela.
+  def notification_bell_actions(n)
+    n.evaluation_actions.map { |a| { label: a["title"], href: respond_notification_path(n), method: :patch, params: { action_id: a["id"], back: 1 } } }
+  end
+
   private
+
+  def notification_evaluation_badge(n)
+    ok = n.evaluation["result"] == "ok"
+    tag.span(safe_join([ icon(ok ? "check" : "x", "size-3.5"), notification_evaluation_text(n) ]), class: "ss-badge #{ok ? 'ss-badge-success' : 'ss-badge-warn'}")
+  end
 
   def notification_center_text(n)
     extra = [
       (tag.span(t("notifications.merge.count", count: n.count), class: "ss-badge") if n.count > 1),
-      (tag.span(safe_join([ icon("check", "size-3.5"), t("automations.notifications.answered", title: n.response_title, user: n.response["user"]) ]), class: "ss-badge ss-badge-success") if !n.actionable? && n.response)
+      (tag.span(safe_join([ icon("check", "size-3.5"), t("automations.notifications.answered", title: n.response_title, user: n.response["user"]) ]), class: "ss-badge ss-badge-success") if !n.actionable? && n.response),
+      (notification_evaluation_badge(n) if n.evaluation)
     ].compact
     parts = [ (with_money(n.body) if n.body.present?), (tag.span(safe_join(extra, " "), class: "flex flex-wrap gap-1.5 mt-1.5") if extra.any?) ].compact
     safe_join(parts) if parts.any?
   end
 
   def notification_center_actions(n, alert)
-    list = []
-    if n.actionable?
-      list += n.actions.map { |a| { label: a["title"], href: respond_notification_path(n), params: { action_id: a["id"] } } }
-    end
+    list = n.pending_actions.map { |a| { label: a["title"], href: respond_notification_path(n), params: { action_id: a["id"], **@filters.to_h } } }
     if alert && !alert.resolved? && !alert.acked? && SiteMembership.allowed?(alert.site.role_for(current_user), :command, risk: "sensitive")
       list << { label: t("automations.alerts.ack"), href: ack_alert_path(alert, back: "notificacoes"), method: :post, icon: icon("check", "") }
     end

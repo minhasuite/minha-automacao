@@ -26,21 +26,25 @@ module Push
     # Crítico nunca se junta a outro: sem tag própria, ganha uma única.
     def tag = data["tag"].presence || (critical? ? "critico-#{notification.id}" : nil)
 
+    def locale = user.dashboard_prefs.to_h["locale"].presence_in(I18n.available_locales.map(&:to_s)) || I18n.locale
+
+    # Botões do aviso no push: Correto e Falso alarme primeiro (o Chrome mostra
+    # só 2; docs/push.md, "Avaliar alertas"), depois os próprios, até 3.
+    def buttons = (I18n.with_locale(locale) { notification.evaluation_actions } + notification.actions).first(Notification::MAX_ACTIONS)
+
     # "Silenciar 1 h" (docs/push.md, "Menos ruído"): só com espaço (o Chrome
-    # mostra 2 botões), algo a silenciar e fora do crítico.
+    # mostra 2 botões, contando os da avaliação), algo a silenciar e fora do crítico.
     def mute_button
-      return [] if critical? || notification.mute_key.nil? || notification.actions.size >= 2
+      return [] if critical? || notification.mute_key.nil? || buttons.size >= 2
 
       hours = Notifications.user_prefs(user)["mute_hours"].to_i.clamp(1, 168)
-      title = I18n.with_locale(user.dashboard_prefs.to_h["locale"].presence_in(I18n.available_locales.map(&:to_s)) || I18n.locale) do
-        I18n.t("notifications.mute.push_button", count: hours)
-      end
+      title = I18n.with_locale(locale) { I18n.t("notifications.mute.push_button", count: hours) }
       [ { "id" => Notification::MUTE_ACTION, "title" => title } ]
     end
 
     def to_h(capabilities = Notifier::FEATURES)
       can = ->(feature) { capabilities.include?(feature) }
-      buttons = (notification.actions + mute_button) if can.(:buttons)
+      buttons = (self.buttons + mute_button) if can.(:buttons)
       { "title" => notification.title, "body" => notification.body.to_s, "icon" => ICON, "badge" => BADGE,
         "image" => (notification.image_url if can.(:image)),
         "tag" => (tag if can.(:tag)), "renotify" => (true if can.(:tag) && tag && !notification.data["merged"]),

@@ -6,7 +6,9 @@ module Automations
     # "notification_action": gatilho "Resposta de aviso" ou a ação "Esperar
     # resposta do aviso"), imagem (quadro da câmera capturado agora ou URL),
     # link ao tocar e as opções de push: prioridade, tag (substitui o anterior),
-    # validade, fixo e grupo. "Só apagar" tira o aviso com a tag.
+    # validade, fixo e grupo. "Só apagar" tira o aviso com a tag. "Pedir
+    # avaliação" põe os botões do sistema Correto e Falso alarme
+    # (Notification::EVAL_OK/EVAL_FALSE, docs/push.md "Avaliar alertas").
     class NotifyAction < Base
       PHONE_COMMAND_KEYS = %w[tts dnd_on dnd_off silent vibrate normal volume_max volume_mute].freeze
       PHONE_COMMANDS = LocalizedLabel.for("automations.notifier.phone_commands", PHONE_COMMAND_KEYS)
@@ -18,6 +20,9 @@ module Automations
                          f("buttons", :buttons, "Botões (até 3, um por linha: id: Título; para comandar um ponto: id: Título -> ponto comando [valor])",
                            en: "Buttons (up to 3, one per line: id: Title; to command a point: id: Title -> point command [value])",
                            es: "Botones (hasta 3, uno por línea: id: Título; para enviar un comando a un punto: id: Título -> punto comando [valor])"),
+                         f("evaluate", :bool, "Pedir avaliação (botões Correto e Falso alarme; a resposta vai para o conjunto \"IA retornos\")",
+                           en: "Ask for feedback (Correct and False alarm buttons; the answer goes to the \"AI feedback\" dataset)",
+                           es: "Pedir evaluación (botones Correcto y Falsa alarma; la respuesta va al conjunto \"Retornos de IA\")"),
                          f("camera", :camera, "Imagem: quadro da câmera agora", en: "Image: current camera frame", es: "Imagen: cuadro actual de la cámara"),
                          f("image_url", :template, "Ou imagem por URL (https://... ou /...)", en: "Or image by URL (https://... or /...)", es: "O imagen por URL (https://... o /...)"),
                          f("url", :template, "Ao tocar, abrir (/paineis/..., /locais/... ou https://...)", en: "On tap, open (/paineis/..., /locais/... or https://...)", es: "Al tocar, abrir (/paineis/..., /locais/... o https://...)"),
@@ -33,11 +38,20 @@ module Automations
                          # appweb D2: o app executa em vez de mostrar (falar o título e a mensagem, não perturbe, campainha, volume).
                          f("phone_command", :select, "Comando no celular (app)", options: PHONE_COMMANDS, en: "Command on the phone (app)", es: "Comando en el celular (app)") ]
       texts "pt-BR" => { clear: "para apagar, informe a tag.", buttons: "botões: até %{max}, cada um com id (letras minúsculas, números, _ ou -) e título de até 40 letras.",
-                         command: "botão que comanda precisa de ponto e comando.", repeated: "botões com id repetido." },
+                         command: "botão que comanda precisa de ponto e comando.", repeated: "botões com id repetido.",
+                         reserved: "id de botão não pode começar com \"ma-\" (reservado do sistema).",
+                         evaluate: "com \"Pedir avaliação\", use no máximo 1 botão próprio (Correto e Falso alarme ocupam 2 das %{max} vagas).",
+                         asks: "pede avaliação" },
             en: { label: "Notify", clear: "to clear, enter the tag.", buttons: "buttons: up to %{max}, each with an id (lowercase letters, numbers, _ or -) and a title of up to 40 characters.",
-                  command: "a button that sends a command needs a point and a command.", repeated: "buttons with a repeated id." },
+                  command: "a button that sends a command needs a point and a command.", repeated: "buttons with a repeated id.",
+                  reserved: "a button id can't start with \"ma-\" (reserved by the system).",
+                  evaluate: "with \"Ask for feedback\", use at most 1 button of your own (Correct and False alarm take 2 of the %{max} slots).",
+                  asks: "asks for feedback" },
             es: { label: "Avisar", clear: "para borrar, indica la etiqueta.", buttons: "botones: hasta %{max}, cada uno con id (letras minúsculas, números, _ o -) y título de hasta 40 letras.",
-                  command: "un botón que envía comandos necesita punto y comando.", repeated: "botones con id repetido." }
+                  command: "un botón que envía comandos necesita punto y comando.", repeated: "botones con id repetido.",
+                  reserved: "el id del botón no puede empezar con \"ma-\" (reservado del sistema).",
+                  evaluate: "con \"Pedir evaluación\", usa como máximo 1 botón propio (Correcto y Falsa alarma ocupan 2 de los %{max} lugares).",
+                  asks: "pide evaluación" }
 
       def self.rules(node)
         msgs = []
@@ -51,6 +65,10 @@ module Automations
           msgs << text(:command)
         end
         msgs << text(:repeated) if buttons.is_a?(Array) && buttons.map { |b| b.is_a?(Hash) && b["id"] }.uniq.size != buttons.size
+        if buttons.is_a?(Array) && buttons.any? { |b| b.is_a?(Hash) && b["id"].to_s.start_with?(Notification::RESERVED_PREFIX) }
+          msgs << text(:reserved)
+        end
+        msgs << text(:evaluate, max: Notification::MAX_ACTIONS) if node["evaluate"] == true && Array(buttons).size >= Notification::MAX_ACTIONS - 1
         msgs
       end
 
@@ -60,7 +78,7 @@ module Automations
         channels = node["channels"].presence || Notifier.default_channels
         data = data_for(e, node)
         detail = [ body, "canais: #{channels.map { |ch| Notifier.channel_label(ch) }.join(', ').downcase}",
-                   ("botões: #{data['actions'].pluck('title').join(', ')}" if data["actions"]), ("abre #{data['url']}" if data["url"]) ].compact.join(" · ")
+                   ("botões: #{data['actions'].pluck('title').join(', ')}" if data["actions"]), (text(:asks) if data["evaluate"]), ("abre #{data['url']}" if data["url"]) ].compact.join(" · ")
         if node["clear"] == true
           label = "Apagar aviso #{data['tag']}"
           return [ label, "simulated", "Não apagado (simulação)." ] if e.dry_run?
@@ -82,7 +100,8 @@ module Automations
           "tag" => (e.ctx.render(node["tag"]).strip.presence if node["tag"]), "priority" => node["priority"], "group" => node["group"].presence,
           "ttl" => (Dsl.seconds(node["ttl"]) if node["ttl"]), "sticky" => (true if node["sticky"] == true),
           "progress" => (progress(e.ctx.render(node["progress"])) if node["progress"].present?),
-          "command" => node["phone_command"].presence_in(PHONE_COMMAND_KEYS) }.compact.merge(merge_for(e, node))
+          "command" => node["phone_command"].presence_in(PHONE_COMMAND_KEYS), "evaluate" => (true if node["evaluate"] == true) }.compact
+          .merge(node["evaluate"] == true ? {} : merge_for(e, node))
       end
 
       # Menos ruído (só quando o bloco pede `merge`: uma automação pode mandar
