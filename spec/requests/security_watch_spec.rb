@@ -130,6 +130,15 @@ RSpec.describe "Avisos de acesso incomum" do
       call_api("198.51.100.4")
       expect(response).to have_http_status(:ok)
     end
+
+    it "chave de pessoa desativada responde 401 sem aprender rede nem avisar" do
+      call_api("198.51.100.4")
+      owner.update_column(:disabled_at, Time.current) # rubocop:disable Rails/SkipsModelValidations
+      call_api("203.0.113.4")
+      expect(response).to have_http_status(:unauthorized)
+      expect(notes).to be_empty
+      expect(key.reload.security_networks.size).to eq(1)
+    end
   end
 
   describe "rajada de comandos críticos" do
