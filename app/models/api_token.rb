@@ -88,9 +88,16 @@ class ApiToken < ApplicationRecord
 
   def self.redeem_code(code, redirect_uri, client:)
     token = active.where(client: client, last_used_at: nil, access_token_digest: digest(code)).where("access_expires_at > ?", Time.current).first
-    return unless token && token.redirect_uri == redirect_uri.to_s
+    return unless token && token.redirect_uri == redirect_uri.to_s && claim_code!(token)
 
     [ token, *token.rotate! ]
+  end
+
+  # Marca o código como usado num UPDATE condicional: com dois pedidos ao mesmo
+  # tempo, só o primeiro troca o código por token.
+  def self.claim_code!(token)
+    where(id: token.id, last_used_at: nil, access_token_digest: token.access_token_digest)
+      .update_all(last_used_at: Time.current) == 1 # rubocop:disable Rails/SkipsModelValidations
   end
 
   # Access token da diretiva Smart Home (só depois da troca do código).

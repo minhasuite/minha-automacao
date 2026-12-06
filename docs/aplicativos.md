@@ -90,8 +90,9 @@ options:                       # formulário gerado; só valores, nunca estrutur
 ```
 
 Campos opcionais que pedem decisão de segurança (já validados no
-`AppCatalog`; app de terceiro não pode usar `cap_add`, `sysctls`, `connect`
-nem porta baixa):
+`AppCatalog`; app de terceiro não pode usar `cap_add`, `sysctls`, `connect`,
+opção `device` (porta serial/USB do servidor) nem porta baixa, e o supervisor
+recusa de novo; `docs/seguranca.md`, S12):
 
 ```yaml
 command: ["serve"]             # argumentos do container (lista, sem shell)

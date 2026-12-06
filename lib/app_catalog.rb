@@ -228,6 +228,7 @@ module AppCatalog
       fail!("app de terceiro não pode ser do sistema") if data.key?("system")
       fail!("app de terceiro não recebe segredos do servidor") if data.key?("server_env")
       fail!("app de terceiro não pede capacidades, sysctls nem ligação") if data.key?("cap_add") || data.key?("sysctls") || data.key?("connect")
+      fail!("app de terceiro não usa aparelho do servidor (device)") if Array(data["options"]).any? { |o| o.is_a?(Hash) && o["type"] == "device" }
     end
 
     def validate_ports!

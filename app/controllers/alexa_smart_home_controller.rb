@@ -24,7 +24,7 @@ class AlexaSmartHomeController < ActionController::API
     else return oauth_error("unsupported_grant_type")
     end
     return oauth_error("invalid_grant") unless token
-    return token.revoke! && oauth_error("invalid_grant") unless token.user.tenant_id == tenant.id && !token.user.disabled?
+    return token.revoke! && oauth_error("invalid_grant") unless token.user.tenant_id == tenant.id && !token.user.disabled? && same_site?(client, token)
 
     render json: { access_token: access, token_type: "Bearer", expires_in: ApiToken::ACCESS_TTL.to_i, refresh_token: refresh }
   end
@@ -38,6 +38,9 @@ class AlexaSmartHomeController < ActionController::API
     client = OauthClients.find(id)
     client if client&.secret_ok?(secret)
   end
+
+  # Cliente do Google Home é de um local só: código ou refresh de outro local não vale nele.
+  def same_site?(client, token) = client.site_id.nil? || client.site_id == token.site_id
 
   def oauth_error(code, status = :bad_request) = render(json: { error: code }, status: status)
 end

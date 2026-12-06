@@ -28,8 +28,12 @@ class McpController < ActionController::API
   def authenticate!
     plain = request.headers["Authorization"].to_s[/\ABearer (.+)\z/, 1]
     @token = ApiToken.find_mcp(plain)
-    return render(json: { error: "unauthorized" }, status: :unauthorized) unless @token && !@token.user.disabled? && @token.site_id
+    return unauthorized! unless @token && !@token.user.disabled? && @token.site_id
+    # Quem criou o token perdeu o papel no local (removido ou vencido): o token para junto.
+    return unauthorized! unless ActsAsTenant.with_tenant(@token.user.tenant) { Site.find_by(id: @token.site_id)&.role_for(@token.user) }
 
     @token.touch_usage!
   end
+
+  def unauthorized! = render(json: { error: "unauthorized" }, status: :unauthorized)
 end
