@@ -323,7 +323,7 @@ module Drivers
     end
 
     # Usuário e senha de endereço (rtsp://usuário:senha@…) nunca saem em mensagem nem log.
-    def redact(text) = text.to_s.gsub(%r{(\w+://)[^/@\s]+@}, '\1***@')
+    def redact(text) = text.to_s.gsub(%r{(\w+://)[^/\s]+@}, '\1***@')
 
     # Câmera de nuvem: pede o endereço à integração no máximo a cada
     # ON_DEMAND_TTL e só troca a fonte no go2rtc quando ele mudou.

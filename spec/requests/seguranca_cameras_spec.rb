@@ -186,6 +186,7 @@ RSpec.describe "Segurança: câmeras" do
     allow_any_instance_of(Device).to receive(:integration).and_return(double(plugin: plugin)) # rubocop:disable RSpec/AnyInstance
     expect { Drivers::Go2rtc.on_demand(cloud) }.to raise_error(Drivers::Go2rtc::Error) { |e| expect(e.message).not_to include("s3nhaDVR") }
     expect(Drivers::Go2rtc.redact("rtsp://admin:s3nhaDVR@10.0.0.9/x e http://u:p@h")).to eq("rtsp://***@10.0.0.9/x e http://***@h")
+    expect(Drivers::Go2rtc.redact("rtsp://u:p@ss@10.0.0.9/x")).to eq("rtsp://***@10.0.0.9/x")
     expect(logged.string).not_to include("s3nhaDVR")
   end
 end

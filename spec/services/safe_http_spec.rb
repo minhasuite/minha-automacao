@@ -75,6 +75,11 @@ RSpec.describe SafeHttp do
     stub_request(:get, "https://api.exemplo.com/d").to_return(body: "ok")
     described_class.get("https://api.exemplo.com/c", headers: { "Authorization" => "Bearer segredo" })
     expect(a_request(:get, "https://api.exemplo.com/d").with(headers: { "Authorization" => "Bearer segredo" })).to have_been_made # mesmo host: leva
+
+    stub_request(:get, "https://api.exemplo.com:8443/e").to_return(status: 302, headers: { "Location" => "http://api.exemplo.com:8443/f" })
+    stub_request(:get, "http://api.exemplo.com:8443/f").to_return(body: "ok")
+    described_class.get("https://api.exemplo.com:8443/e", headers: { "Authorization" => "Bearer segredo" })
+    expect(a_request(:get, "http://api.exemplo.com:8443/f").with { |r| r.headers.keys.map(&:downcase).exclude?("authorization") }).to have_been_made # https → http: não leva
   end
 
   it "a liberação do dono vale só para o que ele liberou" do

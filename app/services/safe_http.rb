@@ -52,11 +52,11 @@ module SafeHttp
 
   def get(url, **) = request("GET", url, **)
 
-  # Credencial digitada para um host não vai para outro host no redirect.
+  # Credencial digitada para um host não vai para outro host (nem para http) no redirect.
   CREDENTIAL_HEADERS = %w[authorization proxy-authorization cookie].freeze
 
   def redirect_headers(headers, from, to)
-    return headers if from.host.to_s.casecmp?(to.host.to_s) && from.port == to.port
+    return headers if from.scheme == to.scheme && from.host.to_s.casecmp?(to.host.to_s) && from.port == to.port
 
     headers.reject { |k, _| CREDENTIAL_HEADERS.include?(k.to_s.downcase) || k.to_s.downcase.start_with?("x-api-key") }
   end
