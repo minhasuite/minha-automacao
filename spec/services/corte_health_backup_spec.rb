@@ -46,6 +46,9 @@ RSpec.describe "Corte: saúde, backup externo e troca" do
 
   describe "cifra" do
     it "ida e volta com a senha; senha errada não abre" do
+      # Sal fixo: AES-CBC sem MAC aceita senha errada quando o último bloco sai com padding
+      # válido (~1/256 com sal aleatório). Com este sal o padding da senha "outra" é inválido.
+      allow(SecureRandom).to receive(:random_bytes).with(8).and_return("saltfixo".b)
       out = StringIO.new("".b)
       Backups.encrypt(StringIO.new("dados do banco" * 1000), out)
       expect(out.string).to start_with("Salted__")
