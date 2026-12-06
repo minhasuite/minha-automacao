@@ -337,6 +337,45 @@ nesse caso (chaves `automation:<id>` e `schedule:<id>`, para o "Ignorar"), com
 o link para o editor ou para a edição da agenda já preenchida; sem localização,
 o link é para cadastrá-la. Nenhuma: um `ok` "Nenhuma luz por hora fixa".
 
+## Criar por frase (issues#136)
+
+"Quando escurecer, acenda o terraço e o pisca" vira o **rascunho** de uma automação nova. É o mesmo molde do
+"Montar visão por frase" dos painéis (`Dashboards::Compose`).
+
+**Fluxo.** O campo "Descreva a automação" fica no topo da lista de automações e como primeira opção em "Nova
+automação", sempre com a mesma partial (`web/automations/_compose`), só para técnico ou dono. O texto tem até 500
+caracteres. `POST /locais/:site_id/automacoes/compor` chama `Automations::Compose.create!`, que cria a automação
+(`kind: automation`, `enabled: false`, `draft` = resultado, `definition` e `version` como na criação em branco) e
+abre o editor de blocos. Nada é publicado, ligado, simulado nem comandado: a revisão é no editor, e a publicação
+segue o fluxo de sempre (`publish`, `errors_in`, papel × risco e a confirmação do ponto crítico).
+
+**O que vai à IA.** Só a IA da instalação (`Ai::Request`, origem `compor_automacao`, interativa), com o pedido, o
+catálogo dos tipos de bloco (os `PLUGINS` de `TriggerTypes`, `ConditionTypes` e `ActionTypes`: chave, rótulo e
+campos com tipo, obrigatório e opções do select; sem `case` por tipo) e até 300 pontos do local que existem
+(`Points::Query.exists?`). De cada ponto vão o id, o nome, o aparelho, a área, a capacidade, os comandos
+(`commands_for`), se comanda e o risco. Nome com IP, MAC ou URL passa pelo `Sensitive.scrub`. **Nunca vão** valor
+de leitura, endereço, atributo, segredo, credencial nem chave de `Sensitive::KEYS`. Com `:structured` no provedor,
+a resposta vem pelo schema; sem ele, o formato vai no prompt e o JSON é lido do texto. Cada bloco vem como
+`{type, fields_json}`, porque a saída estruturada fecha os objetos (`additionalProperties: false`) e os campos
+mudam de tipo para tipo.
+
+**Descarte.** O resultado passa por `Dsl.normalize` e depois cada bloco de topo é validado sozinho
+(`Dsl::Validator#block_errors`). Ponto inexistente, tipo fora dos PLUGINS, campo desconhecido ou inválido e
+comando que não serve ao ponto tiram o bloco, e o rótulo dele entra em `dropped` (com o nome do ponto quando
+existe). O aviso de sucesso lista até 5 descartados ("Ficou de fora: …"). Sem pelo menos um gatilho e uma ação
+válidos, nada é criado. O resto pode ficar incompleto, porque o editor mostra os erros. Ações que saem para
+fora (HTTP, avisar, IA) não são filtradas: a barreira é a revisão antes de publicar.
+
+**Erros** (`Automations::Compose::Error`, nenhuma automação criada): frase vazia, local sem pontos, sem
+`AiAccount` (`reason: :no_ai`; a tela mostra o link para Configurações → IA), limite do mês
+(`Ai::Request::LimitReached`), falha do provedor (`Ai::Client::Error`), sombra (`Shadow::Blocked`), resposta
+fora do formato e nenhum gatilho e ação válidos. A web volta para a tela de origem (lista ou Nova) com o alerta e
+o texto digitado.
+
+**API.** `POST /api/v1/sites/:site_id/automations/compose` com `{text}`, mesma permissão do `create` (técnico ou
+dono; chave de integração não entra). Responde 201 com a automação completa (`full`) mais `dropped`. Erro do
+serviço volta 422 no formato do `render_error`, com `code` `ai_not_configured` (sem IA) ou `compose_failed`.
+
 ## API
 
 `/api/v1/sites/:id/automations` (GET, POST), `/api/v1/automations/:id` (GET,

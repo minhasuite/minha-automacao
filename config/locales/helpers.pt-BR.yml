@@ -375,6 +375,7 @@ pt-BR:
       teste: "Teste de conexão"
       voz: "Assistente de voz"
       historico: "Perguntar sobre o histórico"
+      compor_automacao: "Criar automação por frase"
     statuses:
       ok: "Ok"
       error: "Erro"

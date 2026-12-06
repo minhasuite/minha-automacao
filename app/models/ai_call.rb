@@ -5,7 +5,8 @@ class AiCall < ApplicationRecord
   acts_as_tenant :tenant
 
   SOURCES = { "automacao" => "Automação", "pergunta" => "Perguntar à casa", "teste" => "Teste de conexão", "voz" => "Assistente de voz",
-              "painel" => "Montar painel", "historico" => "Perguntar sobre o histórico" }.freeze
+              "painel" => "Montar painel", "historico" => "Perguntar sobre o histórico",
+              "compor_automacao" => "Criar automação por frase" }.freeze
   STATUSES = { "ok" => "Ok", "error" => "Erro", "blocked" => "Bloqueada (limite)", "skipped" => "Pulada (quadro igual)" }.freeze
 
   belongs_to :site, optional: true

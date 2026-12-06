@@ -908,3 +908,23 @@ en:
   ai_settings:
     skipped: "Skipped (same frame)"
     skipped_hint: '"Ask the AI" calls not made because the camera frame was nearly the same as the last one sent. They do not count toward the limit.'
+  automations:
+    compose:
+      label: Describe the automation
+      hint: The installation's AI builds a draft with this site's points. Nothing turns on by itself; you review the blocks in the editor and publish.
+      placeholder: "E.g.: when it gets dark, turn on the terrace and the blinker"
+      submit: Generate draft
+      composing: Generating the draft…
+      blank: Or start blank
+      ai_settings: Set up AI
+      flash:
+        created: Draft created by the AI. Check the blocks and publish when it is right.
+        dropped: "Left out: %{names}."
+      errors:
+        empty: Describe what the automation should do.
+        no_points: This site has no points for the AI to use yet.
+        no_ai: No AI provider set up. Paste the key in Settings → AI.
+        limit: "The AI was not called: %{error}"
+        failed: "The AI could not build the draft: %{error}"
+        bad_answer: The AI answered in an unexpected format. Try describing it another way.
+        nothing: "The AI did not reach a valid trigger and action, so nothing was created. Left out: %{dropped}."

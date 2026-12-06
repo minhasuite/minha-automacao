@@ -417,7 +417,8 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   execução na thread ou comando com `automation_run_id` no ponto há < 10 s;
   própria automação ou corrente > 3 = "laço evitado". Comando sempre por
   `Points::Command` (`run:`), nunca direto no driver. Notificação `kind:
-  "automacao"`. O local Casa saiu da sombra (F10) no corte de 09/11/2026.
+  "automacao"`. O local Casa saiu da sombra (F10) no corte de 09/11/2026. Montagem por frase (issues#136) só pela IA da
+  instalação e sempre no rascunho de uma automação nova e desligada (`Automations::Compose`; nunca publica).
 - **Gatilho, condição ou ação nova (F8f)**: cada tipo é um plugin
   (`Automations::Block`) registrado em `Automations::TriggerTypes::PLUGINS`,
   `ConditionTypes::PLUGINS` ou `ActionTypes::PLUGINS`; **nada de `case` por

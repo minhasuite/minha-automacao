@@ -908,3 +908,23 @@ pt-BR:
   ai_settings:
     skipped: "Puladas (quadro igual)"
     skipped_hint: 'Chamadas do "Pedir à IA" que não foram feitas porque o quadro da câmera era quase igual ao último enviado. Não contam no limite.'
+  automations:
+    compose:
+      label: Descreva a automação
+      hint: A IA da instalação monta um rascunho com os pontos deste local. Nada liga sozinho; você revisa os blocos no editor e publica.
+      placeholder: "Ex.: quando escurecer, acenda o terraço e o pisca"
+      submit: Gerar rascunho
+      composing: Gerando o rascunho…
+      blank: Ou comece em branco
+      ai_settings: Configurar a IA
+      flash:
+        created: Rascunho criado pela IA. Confira os blocos e publique quando estiver certo.
+        dropped: "Ficou de fora: %{names}."
+      errors:
+        empty: Descreva o que a automação deve fazer.
+        no_points: Este local ainda não tem pontos para a IA usar.
+        no_ai: Nenhum provedor de IA configurado. Cole a chave em Configurações → IA.
+        limit: "A IA não foi chamada: %{error}"
+        failed: "A IA não conseguiu montar o rascunho: %{error}"
+        bad_answer: A IA respondeu fora do formato. Tente descrever de outro jeito.
+        nothing: "A IA não chegou a um gatilho e uma ação válidos, e nada foi criado. Ficou de fora: %{dropped}."

@@ -233,6 +233,14 @@ module Automations
         @errors
       end
 
+      # Erros de um bloco de topo sozinho (`kind`: :triggers, :conditions ou :actions), sem as regras da
+      # definição inteira (gatilho e ação obrigatórios). O Automations::Compose descarta por aqui.
+      def block_errors(node, kind)
+        @errors = []
+        block(node, kind, e("lists.#{kind}"))
+        @errors
+      end
+
       private
 
       def e(key, **) = I18n.t("automations.dsl.errors.#{key}", **)
