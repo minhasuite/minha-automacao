@@ -27,6 +27,7 @@ RSpec.describe "Segurança: saídas e demonstração" do
   end
 
   it "D3 com o cadastro fechado ninguém cria conta, e a conta do revisor (já existente) entra na web e no app" do
+    anterior = ENV.fetch("OPEN_SIGNUP", nil)
     ENV["OPEN_SIGNUP"] = "false"
     revisor = create(:user, email: "revisor.play@exemplo.com", password: "SenhaDoRevisor1")
     Onboarding.finish!(revisor.tenant)
@@ -39,5 +40,7 @@ RSpec.describe "Segurança: saídas e demonstração" do
     expect(response).to have_http_status(:created)
     post "/entrar", params: { email: revisor.email, password: "SenhaDoRevisor1" }
     expect(response).to redirect_to("/")
+  ensure
+    ENV["OPEN_SIGNUP"] = anterior
   end
 end
