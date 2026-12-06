@@ -788,6 +788,8 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `sites.settings["device_health"]`, junto dos silenciados; classe do sensor por dica em `class_hints`).
   "Sem área" pula aparelho de serviço: `roomless?` no plugin da integração (aberto/fechado). Tela `/saude-aparelhos` (técnico+, web e app pelo
   AppScreen), verificação `device_health` na Saúde e aviso semanal de bateria pelo `HealthCheckJob`.
+  Canal sem nome (issues#121): nome de fábrica só por `Point::DEFAULT_CHANNEL_NAMES` (não o `generic_name?`),
+  sugestão/gravação/nome técnico em `Points::ChannelName` (Saúde e adoção), reparo de formulário declara o campo (`Fix.field`).
 - **Desempenho (aberto/fechado, `docs/desempenho.md`)**: pontos do local e painel
   resolvido em cache curto na memória (`Dashboards::Cache`, chave = carimbo do local
   pelo `xmin`; painel por papel+minuto, 60 s; desligado nos testes), com o nível comum

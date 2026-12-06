@@ -11,7 +11,7 @@ reparo ainda pede o papel dele (`Fix#role`). IP, URL e MAC no texto ficam
 ocultos para quem não cadastra (`Sensitive.scrub`).
 
 **Nada aqui comanda aparelho.** Reparar é ler de novo (reconectar), varrer a
-conta, mudar cadastro (IP, área), apagar cadastro órfão ou levar a outra tela
+conta, mudar cadastro (IP, área, nome do canal), apagar cadastro órfão ou levar a outra tela
 (substituir, editar, reconfigurar, parear).
 
 ## Peças
@@ -45,6 +45,7 @@ Informação (`info`, ex.: sem área) aparece na tela mas não conta na Saúde.
 | `duplicate` | aparelho | mesmo driver + `external_id`, ou mesmo driver + campos de `duplicate_address_keys` (host, porta, canal, caminho…: câmeras do mesmo DVR não contam); o achado fica no mais novo | substituir, apagar |
 | `camera_no_stream` | aparelho | driver `go2rtc` sem ponto `stream` ou com stream sem fonte (`Drivers::Go2rtc.source` nil: sem IP, caminho ou senha) | editar, reconfigurar, substituir |
 | `no_area` | aparelho | sem área e nenhum ponto com área (`info`) | definir área |
+| `channel_no_name` | ponto | canal de comando (onoff/dimmer/color/setpoint, não helper, ativo) em aparelho com 2+ pontos da mesma capacidade, com nome de fábrica (`Point#default_channel_name?`; `info`) | dar nome |
 | `battery_low` | ponto | `device_class: battery` (ou `devices.battery_point_id`) ≤ `battery_low_pct`; erro ≤ `battery_critical_pct`; avisa (`notify: true`) | — |
 | `zero_reading` | ponto | medida ≤ 0 há ≥ `zero_hours` da classe (umidade do solo 0% = fora da terra) | reconectar |
 | `value_stuck` | ponto | medida igual há ≥ `stuck_hours` da classe com o aparelho online | reconectar |
@@ -86,6 +87,7 @@ diferente na conta ou anunciado na rede (UDP, `bin/tuya-udp-watch`;
 | `pair` | link | tela de pareamento Zigbee (ver abaixo) |
 | `replace` | link | "Substituir aparelho" (`Devices::Replace`) |
 | `set_area` | formulário | escolhe a área (auditado pelo `Device`) |
+| `name_point` | formulário | "O que este botão acende?" com a sugestão; grava `points.name` (AuditEvent `update` com a pessoa; a `key` não muda) |
 | `edit` | link | edição do aparelho (IP, RTSP, versão) |
 | `delete_device` | ação com confirmação (perigo) | AuditEvent `device.orphan_delete` com nome, driver, `external_id`, integração, área e chaves dos pontos; depois apaga |
 
@@ -100,6 +102,38 @@ diária (`SignalReport`, a partir das 07:30) tentou em cada aparelho sem sinal e
 o que ainda precisa da pessoa, por local, com portão, fechadura e sirene no
 topo. Mesma regra de acesso desta tela (técnico ou dono do local). Detalhes em
 `docs/confiabilidade.md` ("Rotina diária e relatório das 08:00").
+
+## Canal sem nome (issues#121)
+
+Canal de interruptor multicanal que entra como "Interruptor 1..4" chega assim ao
+painel, à voz, à Alexa (`alexa_label`) e à ponte Matter (`BridgeExposure#label`).
+A regra `channel_no_name` acusa o canal e o reparo `name_point` pergunta o que ele
+acende.
+
+- **Nome de fábrica**: `Point.default_channel_name?(nome, capacidade)`, com a lista num
+  lugar só, `Point::DEFAULT_CHANNEL_NAMES` (`app/models/point.rb`): "Liga/desliga" e
+  equivalentes, "Interruptor/Switch/USB/Luz/Light/Ponto/Canal/Relé N" (com o
+  "(brilho)" do dimmer da Tuya), mais o rótulo da capacidade em pt/en/es
+  (`labels.capabilities`). Acrescentar um nome de fábrica = um padrão nessa lista.
+  Não é o `generic_name?` (regra de exibição), que pega "Sala 3", o próprio nome
+  sugerido: o achado nunca sumiria.
+- **Canal** = ponto de comando de uma capacidade que aparece 2+ vezes no aparelho
+  (`Points::ChannelName.channels`): a lâmpada com "Liga/desliga" e "Intensidade" não
+  é multicanal.
+- **Sugestão** (`Points::ChannelName.suggest`, o mesmo serviço da adoção): 1) o nome
+  do de-para do HA (`ExternalRef` com o ponto de alvo e nome que não seja de fábrica);
+  2) área do ponto ou do aparelho + nº do canal ("Sala 3"; o nº vem do nome de
+  fábrica, senão do dp, senão da posição); 3) vazio.
+- **Salvar** (`Points::ChannelName.rename!`): recusa vazio, mais de 60 caracteres
+  (no reparo e na adoção, não no modelo: nomes antigos longos continuam valendo) e
+  nome de fábrica, com a mensagem no campo e o valor digitado
+  (`Diagnostics::FieldError` → a tela volta com 422). `alexa_name` e
+  `BridgeExposure.name` iguais ao nome antigo são limpos (passam a seguir o nome);
+  o que a pessoa escreveu diferente fica.
+- **Alexa**: o MA não manda `AddOrUpdateReport`; a Alexa só vê o nome novo na
+  próxima descoberta. Ponto com `alexa_exposed` recebe no salvo "Peça à Alexa para
+  descobrir aparelhos". O `endpointId` (id do ponto) não muda: as rotinas seguem.
+- Nunca comanda o aparelho para descobrir o que ele acende.
 
 ## Sem área e limiar por classe (paineis-ia)
 
@@ -122,6 +156,10 @@ topo. Mesma regra de acesso desta tela (técnico ou dono do local). Detalhes em
 - **Reparo novo**: classe `< Diagnostics::Fix` com `describe key:, label:, icon:, kind:, role:, confirm:, danger:`,
   `available?(finding, ctx)` e `call(finding, user:, params:)` (ação/formulário)
   ou `url(finding)` (link). Nome em `Diagnostics::FIXES`. Nunca comande aparelho.
+  Formulário declara o campo em `field(finding, ctx)` → `{type: :select|:text, name:,
+  label:, value:, options:, maxlength:, help:, hide_label:}`; a partial desenha pelo
+  que o reparo diz (sem `case` pela chave) e o controller só passa esse parâmetro.
+  Erro de campo = `raise Diagnostics::FieldError.new(msg, field:, value:)`.
 - **Classe de sensor nova** para leitura suspeita: linha em `sensors:` do YAML.
 
 ## Pareamento Zigbee (TODO de integração)
@@ -137,3 +175,4 @@ chama `<pair_route>_path(site_id:, device_id:)`; só aparece para drivers de
 `spec/services/diagnostics_spec.rb` (cada regra, limiares do local, silenciar,
 reparos, Saúde e aviso de bateria) e `spec/requests/device_health_spec.rb`
 (tela, filtros, reparar/silenciar/ajustes, papel por local e o AppScreen).
+Canal sem nome: `spec/services/channel_name_spec.rb` e `spec/requests/channel_names_spec.rb`.

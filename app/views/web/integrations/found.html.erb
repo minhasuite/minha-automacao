@@ -70,6 +70,27 @@
         <%= f.ss_select "area[#{e['id']}]", options, selected: suggested, label: t("integrations.found.area_of", name: e['name']), hide_label: true, wrapper_class: "min-w-32", id: "area-#{e['id'].to_s.parameterize}" %>
       <% end %>
     <% end %>
+    <%# Aparelho com 2+ canais de nome de fábrica ("Interruptor 1..4"): um campo por canal, já com a sugestão
+        (Points::ChannelName: cômodo da conta + nº). Em branco = fica o nome de fábrica e cai em Saúde dos aparelhos. %>
+    <% multi = pending.filter_map { |e| list = Points::ChannelName.unnamed(Array(e["points"])); [ e, list ] if list.size >= 2 } %>
+    <% if multi.any? %>
+      <section class="ss-card ss-card-pad min-w-0" aria-labelledby="channel-names" data-channel-names>
+        <%= render Ss::CardHeaderComponent.new(title: t("channel_name.adopt.title"), id: "channel-names", heading: :h2, icon: icon("pencil", "")) %>
+        <%= render Ss::NoteComponent.new(text: t("channel_name.adopt.hint"), icon: icon("information-circle", ""), css: "mt-2") %>
+        <div class="mt-4 grid gap-5">
+          <% multi.each do |e, list| %>
+            <%= f.ss_fieldset legend: e["name"], class: "grid gap-3 sm:grid-cols-2 lg:grid-cols-4" do %>
+              <% Array(e["points"]).each_with_index do |p, i| %>
+                <% next unless list.include?(p) %>
+                <% k = Points::ChannelName.field_key(p, i) %>
+                <%= f.ss_text_field "channel[#{e['id']}][#{k}]", label: p["name"], value: Points::ChannelName.suggest_for_entry(@site, e, p, @areas),
+                                                               maxlength: Points::ChannelName::MAX, autocomplete: "off", id: "channel-#{e['id'].to_s.parameterize}-#{k}" %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
   <% end %>
 <% end %>
 

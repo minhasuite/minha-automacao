@@ -15,9 +15,20 @@
 module Diagnostics
   class Error < StandardError; end
 
+  # Erro de um campo do reparo de formulário: a tela volta com a mensagem no campo e o valor digitado.
+  class FieldError < Error
+    attr_reader :field, :value
+
+    def initialize(message, field:, value: nil)
+      super(message)
+      @field = field.to_s
+      @value = value
+    end
+  end
+
   RULES = %w[IntegrationDown HubDown Offline IpChanged RemovedFromAccount NoPoints Duplicate CameraNoStream
-             NoArea BatteryLow ZeroReading ValueStuck ValueJump].freeze
-  FIXES = %w[ApplyIp Reconnect Scan Reconfigure Pair Replace SetArea Edit DeleteDevice].freeze
+             NoArea ChannelNoName BatteryLow ZeroReading ValueStuck ValueJump].freeze
+  FIXES = %w[ApplyIp Reconnect Scan Reconfigure Pair Replace SetArea NamePoint Edit DeleteDevice].freeze
   SEVERITIES = %w[info warn error].freeze
   TONES = { "info" => "info", "warn" => "warn", "error" => "danger" }.freeze
   # Severidade → status da Saúde (informação não é problema lá).

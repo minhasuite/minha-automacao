@@ -25,10 +25,20 @@
           <% if fx.kind == :link %>
             <%= link_to fx.url(f), class: "ss-btn ss-btn-outline ss-btn-sm", data: { fix: key } do %><%= icon(fx.icon, "size-4") %><%= fx.label %><% end %>
           <% elsif fx.kind == :form %>
-            <%= ss_form_with url: device_health_fix_path(site_id: @site.id, **fp), class: "flex flex-wrap items-center gap-2", data: { fix: key } do |form| %>
+            <%# O reparo declara o campo (Fix.field); erro de validação volta com a mensagem no campo e o valor digitado. %>
+            <% fd = fx.field(f, nil) %>
+            <% err = @fix_error if @fix_error && @fix_error[:ref] == f.ref && @fix_error[:fix] == key %>
+            <% text = fd[:type] != :select %>
+            <%= ss_form_with url: device_health_fix_path(site_id: @site.id, **fp), namespace: "#{dom}-#{key}", class: (text ? "flex w-full flex-wrap items-end gap-2" : "flex flex-wrap items-center gap-2"), data: { fix: key } do |form| %>
+              <% form.object = Diagnostics::FixInput.new(err) %>
               <%= hidden_field_tag :ref, f.ref, id: nil %><%= hidden_field_tag :fix, key, id: nil %>
-              <%= form.ss_select :area_id, fx.options(f, nil), label: fx.label, hide_label: true, id: "#{dom}-#{key}", class: "ss-input-sm w-auto" %>
-              <%= render Ss::ButtonComponent.new(label: fx.label, icon: icon(fx.icon, ""), type: :submit, variant: :outline, size: :sm) %>
+              <% if text %>
+                <%= form.ss_text_field fd[:name], label: fd[:label], hide_label: fd[:hide_label], value: (err ? err[:value] : fd[:value]), maxlength: fd[:maxlength], help: fd[:help],
+                                                  required: true, autocomplete: "off", autofocus: err.present?, wrapper_class: "w-full sm:w-auto sm:min-w-72 sm:max-w-md sm:flex-1" %>
+              <% else %>
+                <%= form.ss_select fd[:name], fd[:options], label: fd[:label], hide_label: fd[:hide_label], id: "#{dom}-#{key}", class: "ss-input-sm w-auto" %>
+              <% end %>
+              <%= render Ss::ButtonComponent.new(label: fx.label, icon: icon(fx.icon, ""), type: :submit, variant: (text ? :primary : :outline), size: (text ? nil : :sm)) %>
             <% end %>
           <% else %>
             <% confirm = (fx.respond_to?(:confirm_text) ? fx.confirm_text(f) : Diagnostics::Fix.text(:confirm, label: fx.label, name: f.name)) if fx.confirm? %>
