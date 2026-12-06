@@ -52,6 +52,7 @@ RSpec.describe "Idiomas", type: :request do
 
     it "a tela de entrar segue o navegador e o seletor grava a escolha" do
       owner
+      open_signup! # o link "Criar conta" só aparece com o cadastro aberto (Signup)
       get "/entrar", headers: { "Accept-Language" => "en-US,en;q=0.9" }
       expect(response.body).to include("Welcome back", 'lang="en"', "Create a free account")
       get "/entrar", headers: { "Accept-Language" => "es-ES" }
