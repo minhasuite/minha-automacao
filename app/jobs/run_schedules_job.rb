@@ -10,5 +10,6 @@ class RunSchedulesJob < ApplicationJob
     Points::Stale.tick # sensor parado em "aberto" há tempo demais
     Automations::Triggers.tick
     Notifications::Digest.tick # resumo diário de quem escolheu a hora
+    Notifications::Monthly.tick # relatório mensal (dias 1 a 3) de quem ligou
   end
 end

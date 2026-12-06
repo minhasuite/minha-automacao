@@ -10,6 +10,10 @@ module Notifications
       prefs = Notifications.user_prefs(user)
       prefs["quiet"] = window(params, "quiet", prefs["quiet"])
       prefs["digest"] = { "enabled" => bool(params["digest_enabled"]), "at" => time(params["digest_at"], prefs.dig("digest", "at")) }
+      # Relatório mensal: só quem manda o campo (app antigo não apaga a escolha feita na web).
+      if params.key?("monthly_enabled")
+        prefs["monthly"] = { "enabled" => bool(params["monthly_enabled"]), "at" => time(params["monthly_at"], prefs.dig("monthly", "at")) }
+      end
       prefs["mute_hours"] = params["mute_hours"].to_i.presence_in(MUTE_HOURS) || prefs["mute_hours"]
       Notifications.save_user!(user, prefs)
       return unless user.admin? && params.key?("house_quiet_enabled")
@@ -31,7 +35,7 @@ module Notifications
     # O que a tela e a API mostram.
     def show(user)
       prefs = Notifications.user_prefs(user)
-      out = { "quiet" => prefs["quiet"], "digest" => prefs["digest"], "mute_hours" => prefs["mute_hours"].to_i,
+      out = { "quiet" => prefs["quiet"], "digest" => prefs["digest"], "monthly" => prefs["monthly"], "mute_hours" => prefs["mute_hours"].to_i,
               "mutes" => Notifications.mute_list(user).map { |m| m.merge("until" => m["until"].iso8601) } }
       out["house"] = Notifications.house_prefs(user.tenant).slice("quiet", "merge_s") if user.admin?
       out

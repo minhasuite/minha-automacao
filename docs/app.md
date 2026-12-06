@@ -75,6 +75,12 @@ algum aviso pede avaliação (o chip "A avaliar" da tela Avisos aparece por
 ele). O resumo (`/notificacoes/resumo`, tela do servidor) leva a
 `/notificacoes?evaluation=pending`: o app abre os Avisos nativos com o filtro.
 
+**Tocar no push (issues#132)**: o payload da notificação local leva o `url` do `data` (e o título); o toque no
+corpo, sem botão, abre a tela do servidor desse caminho (`ServerScreen`), com o app aberto ou abrindo por ele (o
+`getNotificationAppLaunchDetails` guarda o toque até o app ter tela). Vale para qualquer push com `url` interno
+(resumo diário, relatório mensal `/notificacoes/resumo-mensal?mes=AAAA-MM`). A tela Avisos tem os atalhos "Resumo
+do dia" e "Relatório mensal".
+
 O botão da notificação depende do receiver
 `com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver` no
 `AndroidManifest.xml`; sem ele o toque em Sim/Não não faz nada com o app em

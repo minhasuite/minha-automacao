@@ -61,7 +61,7 @@ module Api
       def preferences = render_data(Notifications::Settings.show(current_user))
 
       def update_preferences
-        Notifications::Settings.update(current_user, params.permit(:quiet_enabled, :quiet_from, :quiet_to, :digest_enabled, :digest_at, :mute_hours,
+        Notifications::Settings.update(current_user, params.permit(:quiet_enabled, :quiet_from, :quiet_to, :digest_enabled, :digest_at, :monthly_enabled, :monthly_at, :mute_hours,
                                                                    :house_quiet_enabled, :house_quiet_from, :house_quiet_to, :merge_s))
         render_data(Notifications::Settings.show(current_user.reload))
       end
