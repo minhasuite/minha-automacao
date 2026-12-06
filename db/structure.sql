@@ -5738,6 +5738,7 @@ ALTER TABLE public.readings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206150000'),
 ('20261206140000'),
 ('20261206130000'),
 ('20261206120000'),
