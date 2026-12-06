@@ -56,7 +56,9 @@ module EnergyUse
       from = Time.zone.parse(d["from"])
       elapsed = now - from
       prev_from = period == "month" ? from - 1.month : from - (Time.zone.parse(d["to"]) - from)
-      prev_kwh, prev_cost = m.cost_between(prev_from, prev_from + elapsed)
+      # Mês fechado (relatório mensal: `now` no último segundo) contra o mês anterior inteiro, sem passar do início deste.
+      prev_to = period == "month" && now >= Time.zone.parse(d["to"]) - 1.second ? from : [ prev_from + elapsed, from ].min
+      prev_kwh, prev_cost = m.cost_between(prev_from, prev_to)
       { "device" => device, "name" => device.name, "kwh" => d["kwh"], "cost" => d["cost"], "prev_kwh" => prev_kwh.round(2), "prev_cost" => prev_cost,
         "delta_pct" => delta(d["kwh"], prev_kwh), "from" => d["from"], "to" => d["to"], "label" => d["period_label"] }
     end

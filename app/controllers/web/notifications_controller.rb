@@ -94,6 +94,16 @@ module Web
       @parts = Notifications::Digest.build(current_user)
     end
 
+    # Relatório mensal (?mes=AAAA-MM; sem ele, inválido ou no futuro, o mês anterior fechado): a mesma tela é a
+    # versão de impressão (Imprimir / salvar PDF).
+    def monthly
+      tenant = current_user.tenant
+      @month = Notifications::Monthly.month_for(tenant, params[:mes])
+      @current = Notifications::Monthly.current?(tenant, @month)
+      @parts = Notifications::Monthly.build(current_user, @month)
+      @month_name = Notifications::Monthly.month_name(@month)
+    end
+
     private
 
     def respond_flash(n, ok)

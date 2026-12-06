@@ -283,7 +283,9 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   janela da instalação, ação "Avisar" só com `merge`); silêncio = `quiet_scope` (:person/:house)
   no plugin do canal + janelas em `users.dashboard_prefs["notifications"]` e
   `tenants.settings["notifications"]`; silenciar = `Notification#mute_key` (+ botão `ma-mute` no
-  push); parte nova do resumo diário = classe em `Notifications::Digest::SECTIONS`.
+  push); parte nova do resumo diário = classe em `Notifications::Digest::SECTIONS`; parte nova do
+  relatório mensal (`/notificacoes/resumo-mensal`, issues#132) = classe em `Notifications::Monthly::SECTIONS`
+  (mesmo molde, montada pelo `Digest.build(range:, sections:)`; só contagem/agrupamento no banco).
 - **`response_variable` e `continue_on_error` (Lote 1)**: ação que devolve
   dados declara `returns` e chama `respond`; a variável é objeto (Liquid
   `{{ r.x }}`, dentaku `r.x`, `lista.count`). Toda ação fora as de controle

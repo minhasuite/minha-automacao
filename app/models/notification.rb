@@ -14,7 +14,7 @@ class Notification < ApplicationRecord
   belongs_to :user, optional: true
   has_one_attached :image
 
-  KINDS = %w[convite resumo_diario sistema aviso alerta automacao integracao].freeze
+  KINDS = %w[convite resumo_diario resumo_mensal sistema aviso alerta automacao integracao].freeze
   MAX_ACTIONS = 3
   IMAGE_TTL = 7.days
   TOKEN_TTL = 7.days

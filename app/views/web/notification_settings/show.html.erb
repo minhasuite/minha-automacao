@@ -22,6 +22,16 @@
     </div>
   </section>
 
+  <section class="ss-card ss-card-pad" id="relatorio-mensal" aria-labelledby="mensal-t">
+    <h2 id="mensal-t" class="flex items-center gap-2"><%= icon("chart-bar", "size-4") %><%= t("notifications.settings.monthly_title") %></h2>
+    <p class="text-sm text-muted mt-1"><%= t("notifications.settings.monthly_text") %></p>
+    <div class="mt-3 grid gap-4 sm:grid-cols-3 items-end">
+      <%= f.ss_check_box :monthly_enabled, label: t("notifications.settings.monthly_on"), checked: @prefs.dig("monthly", "enabled") == true %>
+      <%= f.ss_time_field :monthly_at, label: t("notifications.settings.monthly_at"), value: @prefs.dig("monthly", "at") %>
+      <div><%= link_to monthly_notifications_path, class: "ss-btn ss-btn-ghost" do %><%= icon("chart-bar", "size-4") %><%= t("notifications.monthly.open") %><% end %></div>
+    </div>
+  </section>
+
   <section class="ss-card ss-card-pad" aria-labelledby="silenciar-t">
     <h2 id="silenciar-t" class="flex items-center gap-2"><%= icon("volume-off", "size-4") %><%= t("notifications.settings.mute_title") %></h2>
     <p class="text-sm text-muted mt-1"><%= t("notifications.settings.mute_text") %></p>

@@ -10,6 +10,7 @@ module ApplicationHelper
 
   NOTIFICATION_KINDS = { "convite" => [ "users", "is-accent" ],
                          "resumo_diario" => [ "calendar", "is-accent" ],
+                         "resumo_mensal" => [ "calendar", "is-accent" ],
                          "aviso" => [ "bell", "is-accent" ],
                          "alerta" => [ "exclamation-circle", "is-danger" ],
                          "automacao" => [ "lightning-bolt", "is-accent" ] }.freeze

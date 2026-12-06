@@ -85,6 +85,7 @@ Rails.application.routes.draw do
       post :unarchive, on: :member, path: "desarquivar"
       delete :unmute, on: :collection, path: "silencios"
       get :digest, on: :collection, path: "resumo"
+      get :monthly, on: :collection, path: "resumo-mensal"
       # Sino do topo (shell-sino): os últimos avisos (frame do popover) e o contador (JSON).
       get :recent, on: :collection, path: "recentes"
       get :count, on: :collection, path: "contagem"

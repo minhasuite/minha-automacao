@@ -227,6 +227,36 @@ verdadeiros ou "open" pelo histórico), alertas, comandos com falha, bateria
 baixa (`devices.battery_point_id` ≤ 20%), aparelhos instáveis (quem caiu e voltou ou
 reiniciou, pela contagem da Saúde dos aparelhos, `Diagnostics::Drops`) e avisos. A tela mostra as mesmas partes.
 
+**Relatório mensal** (`Notifications::Monthly`, issues#132): o resumo do mês para o cliente final, na tela
+`/notificacoes/resumo-mensal?mes=AAAA-MM` (aba "Relatório mensal" da central; sem `mes`, inválido ou no futuro, abre o
+mês anterior fechado no fuso de `Notifications.zone`; o mês corrente vai "até hoje", marcado como parcial). Monta pelo
+mesmo `Digest.build(user, range:, sections:)` com o intervalo do mês e as partes de
+`Notifications::Monthly::SECTIONS` (mesmo molde `describe key:, icon:` + `lines(user, sites, range)`):
+
+- **Energia**: `EnergyUse.report(site, period: "month", now: <fim do mês ou agora>)` por local (kWh, custo com
+  tarifa e variação contra o mês anterior inteiro); some sem medidor. Com `now` no passado o `Dashboards::Energy`
+  não usa o valor atual do ponto para a última hora.
+- **Alertas**: abertos (`opened_at`) e fechados (`resolved_at`) no mês e as 3 regras mais frequentes.
+- **A casa fez sozinha**: `automation_runs` `done` (sem `dry_run` nem `shadow`) e `commands` `source: automation`
+  `confirmed`.
+- **Falhas**: `commands` e `automation_runs` `failed` (fora simulação e sombra), por ponto/automação (4 nomes).
+- **Resolvido**: alertas fechados no mês + pontos com comando `failed` no mês cujo último comando do mês foi
+  `confirmed` (`DISTINCT ON` no banco).
+
+Só os locais da pessoa (`Digest.sites_for`); com mais de um, cada linha leva o nome do local. Tudo por
+contagem/agrupamento no banco. "Imprimir / salvar PDF" chama `window.print()` (Stimulus `print`); a versão impressa
+usa as classes `.ss-print*` da gem e `print:hidden`/`print:block` do Tailwind (sem CSS próprio): sai sem a moldura,
+abas, seletor e botões, com o cabeçalho "Relatório de <mês> · <instalação>". No app a tela vem pelo `AppScreen`
+(o botão de imprimir não vem: é `type=button`).
+
+Push: preferência `prefs["monthly"] = {enabled, at}` (desligada por padrão, `Notifications::USER_DEFAULTS`), na
+tela de preferências logo abaixo do resumo diário. `Monthly.tick` no `RunSchedulesJob`: devido entre os dias 1 e 3
+do mês (`SEND_DAYS`, fuso do local) depois da hora escolhida, uma vez por mês (`dedup_key
+"monthly:<user_id>:<AAAA-MM do mês relatado>"`); depois do dia 3 aquele mês não vai. Kind `resumo_mensal`, no idioma
+da pessoa, `data: {url: "/notificacoes/resumo-mensal?mes=AAAA-MM", tag: "resumo-mensal"}`, corpo com até 3
+números (energia em R$ ou kWh, omitida sem medidor; alertas abertos; falhas). Em sombra (`Shadow::Blocked`) não sai.
+Tocar no push no app abre a tela do `data.url` (`ServerScreen`), como em qualquer push com `url`.
+
 **Central** (`/notificacoes`, `Notifications::Filter`): filtros por tipo,
 área (pelo ponto do aviso), nível e não lidas; "Marcar estas como lidas"
 respeita o filtro; selo do nível e de "N avisos juntos"; menu "Silenciar".

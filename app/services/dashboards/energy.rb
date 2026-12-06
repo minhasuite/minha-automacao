@@ -22,6 +22,8 @@ module Dashboards
       @points = points.select { |p| self.class.supported?(p) }
       @zone = ActiveSupport::TimeZone[site.timezone]
       @now = now.in_time_zone(@zone)
+      # `now` no passado (relatório de um mês fechado): a última hora vem do rollup, não do valor atual do ponto.
+      @live = @now >= Time.current.beginning_of_hour
       @tariff_point = tariff_point
     end
 
@@ -128,13 +130,13 @@ module Dashboards
         prev = nil
         list.each do |r|
           at = r.starts_at.in_time_zone(@zone)
-          next if at >= @now.beginning_of_hour # a hora corrente vem do valor atual
+          next if @live && at >= @now.beginning_of_hour # a hora corrente vem do valor atual
 
           kwh = energy ? delta(prev&.last, r.min, r.last) : r.avg.to_f
           out[at] += kwh * factor
           prev = r
         end
-        out[@now.beginning_of_hour] += live(p, prev, energy) * factor if to >= @now
+        out[@now.beginning_of_hour] += live(p, prev, energy) * factor if @live && to >= @now
       end
       out
     end

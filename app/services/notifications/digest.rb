@@ -7,6 +7,9 @@ module Notifications
   # uma tela); parte nova = classe + nome aqui, nada muda na tela, no push
   # nem no app. "Avalie os alertas" vem primeiro: é a que pede ação e
   # precisa caber no texto do push.
+  #
+  # O relatório mensal (`Notifications::Monthly`) usa o mesmo `build` com o
+  # intervalo do mês e as partes dele (`range:`, `sections:`).
   module Digest
     SECTIONS = %w[Feedback Openings Alerts Failures Battery Unstable Notices].freeze
     PERIOD = 24.hours
@@ -17,7 +20,8 @@ module Notifications
         attr_reader :key, :icon, :url
 
         def describe(key:, icon:, url: nil) = (@key, @icon, @url = key, icon, url)
-        def label = I18n.t("notifications.digest.sections.#{key}")
+        def scope = "notifications.digest"
+        def label = I18n.t("#{scope}.sections.#{key}")
       end
     end
 
@@ -28,9 +32,10 @@ module Notifications
     # Locais que a pessoa vê.
     def sites_for(user) = Site.order(:name).select { |s| s.role_for(user) }
 
-    # [{key, label, icon, lines, url?}] das partes com algo a dizer.
-    def build(user, now = Time.current)
-      range = (now - PERIOD)..now
+    # [{key, label, icon, lines, url?}] das partes com algo a dizer. Sem `range:`, as últimas 24 h
+    # até `now`; `sections:` troca as partes (o relatório mensal passa as dele).
+    def build(user, now = Time.current, range: nil, sections: self.sections)
+      range ||= (now - PERIOD)..now
       sites = sites_for(user)
       sections.filter_map do |s|
         lines = Array(s.lines(user, sites, range)).compact_blank

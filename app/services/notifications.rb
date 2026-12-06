@@ -12,10 +12,11 @@
 # - **Silenciar** uma automação/ponto por X horas (`mutes`, por pessoa):
 #   `Notification#mute_key` ("automation:<id>", "point:<id>"); só tira o push.
 # - **Juntar** avisos seguidos: `Notifications::Merge`.
-# - **Resumo diário**: `Notifications::Digest`.
+# - **Resumo diário**: `Notifications::Digest`; **relatório mensal**: `Notifications::Monthly`.
 module Notifications
   USER_DEFAULTS = { "quiet" => { "enabled" => false, "from" => "22:00", "to" => "07:00" },
                     "digest" => { "enabled" => false, "at" => "08:00" },
+                    "monthly" => { "enabled" => false, "at" => "09:00" },
                     "mute_hours" => 1, "mutes" => {} }.freeze
   HOUSE_DEFAULTS = { "quiet" => { "enabled" => false, "from" => "22:00", "to" => "07:00" }, "merge_s" => 120 }.freeze
   MUTE_HOURS = [ 1, 2, 4, 8, 24 ].freeze
