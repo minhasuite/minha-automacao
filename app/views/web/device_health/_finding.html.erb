@@ -29,7 +29,7 @@
             <% fd = fx.field(f, nil) %>
             <% err = @fix_error if @fix_error && @fix_error[:ref] == f.ref && @fix_error[:fix] == key %>
             <% text = fd[:type] != :select %>
-            <%= ss_form_with url: device_health_fix_path(site_id: @site.id, **fp), namespace: "#{dom}-#{key}", class: (text ? "flex w-full flex-wrap items-end gap-2" : "flex flex-wrap items-center gap-2"), data: { fix: key } do |form| %>
+            <%= ss_form_with url: device_health_fix_path(site_id: @site.id, **fp), namespace: "#{dom}-#{key}", class: (text ? "flex w-full flex-wrap items-start gap-2" : "flex flex-wrap items-center gap-2"), data: { fix: key } do |form| %>
               <% form.object = Diagnostics::FixInput.new(err) %>
               <%= hidden_field_tag :ref, f.ref, id: nil %><%= hidden_field_tag :fix, key, id: nil %>
               <% if text %>
@@ -38,7 +38,13 @@
               <% else %>
                 <%= form.ss_select fd[:name], fd[:options], label: fd[:label], hide_label: fd[:hide_label], id: "#{dom}-#{key}", class: "ss-input-sm w-auto" %>
               <% end %>
-              <%= render Ss::ButtonComponent.new(label: fx.label, icon: icon(fx.icon, ""), type: :submit, variant: (text ? :primary : :outline), size: (text ? nil : :sm)) %>
+              <% if text %>
+                <%# Rótulo invisível do mesmo tamanho: o botão fica na altura da caixa, mesmo com o erro embaixo do campo. %>
+                <div class="ss-field"><span class="ss-label invisible max-sm:hidden" aria-hidden="true"><%= fd[:label] %></span>
+                  <%= render Ss::ButtonComponent.new(label: fx.label, icon: icon(fx.icon, ""), type: :submit, variant: :primary) %></div>
+              <% else %>
+                <%= render Ss::ButtonComponent.new(label: fx.label, icon: icon(fx.icon, ""), type: :submit, variant: :outline, size: :sm) %>
+              <% end %>
             <% end %>
           <% else %>
             <% confirm = (fx.respond_to?(:confirm_text) ? fx.confirm_text(f) : Diagnostics::Fix.text(:confirm, label: fx.label, name: f.name)) if fx.confirm? %>

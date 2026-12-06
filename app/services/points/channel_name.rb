@@ -34,8 +34,11 @@ module Points
       return ref if ref
 
       area = point.area || point.device&.area
-      siblings = point.device ? channels(point.device.points.where(disabled: false).order(:name).to_a) : [ point ]
-      by_area(area&.name, number(point.name, point.address, siblings.index(point)))
+      return "" if area.blank?
+
+      n = number(point.name, point.address, nil) ||
+          number(nil, nil, (point.device ? channels(point.device.points.where(disabled: false).order(:name).to_a) : [ point ]).index(point))
+      by_area(area.name, n)
     end
 
     # Sugestão na adoção (ainda sem ponto): o cômodo da conta (`Integrations.suggest_area`) + nº.

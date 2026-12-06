@@ -690,4 +690,3 @@ en:
     adopt:
       title: "What does each button turn on?"
       hint: "Name each channel: it's what the dashboard, voice and Alexa will use. Left blank, the channel keeps its factory name and shows up in Device health."
-      field: "%{device}: %{channel}"

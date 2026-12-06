@@ -690,4 +690,3 @@ es:
     adopt:
       title: "¿Qué enciende cada botón?"
       hint: "Ponle nombre a cada canal: es lo que usarán el panel, la voz y Alexa. En blanco, el canal queda con el nombre de fábrica y aparece en Salud de los dispositivos."
-      field: "%{device}: %{channel}"
