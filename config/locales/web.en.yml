@@ -813,3 +813,28 @@ en:
       bridge: By the bridge%{by}
       guest: By a guest%{by}
       device: On the device itself (physical button, manufacturer app or another system)
+  packages:
+    kit:
+      title: "Who plays each role"
+      intro: "This package is a kit: pick which device in the house plays each role. We already selected what looks right by name; check it before installing."
+      intro_update: "The roles already chosen still apply. Check the ones marked as new or that need another device."
+      optional: "optional"
+      new_role: "new role"
+      invalid_role: "the previous device no longer exists"
+      blank: "Leave blank"
+      suggested: "Suggested by name."
+      no_match: "No device with %{what} on this site. Adopt one and come back."
+      need_caps: "%{caps}"
+      need_point: "a compatible point"
+      need_area: "a registered area"
+      or: " or "
+      missing: "Choose who plays: %{roles}."
+      replan: "Redo the plan"
+      skip: "Left out"
+      safe: "Installing triggers nothing: automations come in turned off (the one that touches a critical device stays as a draft) and scenes are not run. You turn them on when you want."
+      remove_edited: "The automations you changed after installing also go: %{names}."
+      errors:
+        fields: "fields must be a list of up to %{max} roles."
+        field: "role %{n}: needs a key (lowercase), kind (%{kinds}) and, if present, filter as an object and suggest as a list of texts."
+        unknown: "role marker not declared in fields: %{fields}."
+        mode: "mode \"%{mode}\" doesn't exist."

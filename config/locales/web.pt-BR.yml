@@ -813,3 +813,28 @@ pt-BR:
       bridge: Pela ponte%{by}
       guest: Por convidado%{by}
       device: No próprio aparelho (botão físico, app do fabricante ou outro sistema)
+  packages:
+    kit:
+      title: "Quem faz cada papel"
+      intro: "Este pacote é um kit: escolha qual aparelho da casa faz cada papel. Já deixamos marcado o que parece certo pelo nome; confira antes de instalar."
+      intro_update: "Os papéis já escolhidos continuam valendo. Confira os marcados como novos ou que precisam de outro aparelho."
+      optional: "opcional"
+      new_role: "papel novo"
+      invalid_role: "o aparelho de antes não existe mais"
+      blank: "Deixar em branco"
+      suggested: "Sugerido pelo nome."
+      no_match: "Nenhum aparelho com %{what} neste local. Adote um e volte aqui."
+      need_caps: "%{caps}"
+      need_point: "ponto compatível"
+      need_area: "área cadastrada"
+      or: " ou "
+      missing: "Escolha quem faz: %{roles}."
+      replan: "Refazer o plano"
+      skip: "Fica de fora"
+      safe: "Instalar não aciona nada: as automações entram desligadas (a que mexe em aparelho crítico fica só no rascunho) e as cenas não são executadas. Você liga quando quiser."
+      remove_edited: "Saem também as automações que você mudou depois de instalar: %{names}."
+      errors:
+        fields: "fields precisa ser uma lista de até %{max} papéis."
+        field: "papel %{n}: precisa de key (minúsculas), kind (%{kinds}) e, se tiver, filter como objeto e suggest como lista de textos."
+        unknown: "marcador de papel não declarado em fields: %{fields}."
+        mode: "modo \"%{mode}\" não existe."

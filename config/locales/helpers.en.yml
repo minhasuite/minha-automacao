@@ -288,7 +288,7 @@ en:
       install: "Install"
     show:
       check: "Check for a new version"
-      confirm: "Remove the package and everything it added (blueprints, helpers, dashboards, maps)?"
+      confirm: "Remove the package and everything it added (automations, scenes, alerts, blueprints, helpers, dashboards, maps)?"
       remove: "Remove"
       installed_at: "Installed on:"
       updated_at: "updated on"

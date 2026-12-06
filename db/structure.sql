@@ -958,7 +958,8 @@ CREATE TABLE public.packages (
     manifest jsonb DEFAULT '{}'::jsonb NOT NULL,
     installed jsonb DEFAULT '[]'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    field_values jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
 
@@ -5737,6 +5738,7 @@ ALTER TABLE public.readings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206150000'),
 ('20261206140000'),
 ('20261206130000'),
 ('20261206120000'),

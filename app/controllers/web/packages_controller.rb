@@ -21,15 +21,18 @@ module Web
       load_package(:view)
     end
 
-    # URL → manifesto validado e o plano (o que entra), sem gravar nada.
+    # URL → manifesto validado e o plano (o que entra), sem gravar nada. O
+    # botão Instalar da prévia volta aqui com `install` (o app, pela tela do
+    # servidor, envia o formulário sempre para o `action`).
     def preview
+      return install if params[:install].present?
+
       @site = Site.find(params[:site_id])
       authorize_site!(@site, :manage)
       @url = params[:url].to_s.strip
       @manifest, @source = Packages.fetch(@url)
       @existing = @site.packages.find_by(key: @manifest["key"])
-      @errors = Packages.errors(@manifest, @site)
-      @plan = Packages.preview(@site, @manifest, @existing)
+      plan!(@existing)
       render :preview
     rescue Packages::Error => e
       redirect_to site_packages_path(@site, url: @url), alert: e.message
@@ -39,8 +42,8 @@ module Web
       @site = Site.find(params[:site_id])
       authorize_site!(@site, :manage)
       manifest, source = Packages.fetch(params[:url])
-      package = Packages.install!(@site, manifest, source)
-      redirect_to package_path(package), notice: t("packages.flash.installed", name: package.name, version: package.version)
+      package = Packages.install!(@site, manifest, source, fields: given_fields)
+      redirect_to package_path(package), notice: [ t("packages.flash.installed", name: package.name, version: package.version), *package.warnings ].join(" ")
     rescue Packages::Error, ActiveRecord::RecordInvalid => e
       redirect_to site_packages_path(@site, url: params[:url]), alert: e.message.truncate(300)
     end
@@ -49,8 +52,7 @@ module Web
     def check
       load_package(:manage)
       @manifest, @source, @newer = Packages.check(@package)
-      @errors = Packages.errors(@manifest, @site)
-      @plan = Packages.preview(@site, @manifest, @package)
+      plan!(@package)
       @existing = @package
       @url = @package.source_url
       render :preview
@@ -65,6 +67,22 @@ module Web
     end
 
     private
+
+    # Kits (issues#129): o de-para, os erros e o plano, sem gravar nada.
+    # Trocar um papel volta aqui pela prévia com os valores (`fields_sent`).
+    def plan!(package)
+      @kit = Packages.kit(@site, @manifest, package, given_fields)
+      @errors = Packages.errors(@manifest, @site, @kit)
+      @plan = Packages.preview(@site, @manifest, package, @kit)
+    end
+
+    # nil = a tela ainda não mostrou o de-para (valem o guardado e as sugestões).
+    def given_fields
+      return nil if params[:fields_sent].blank?
+
+      raw = params[:fields]
+      raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : {}
+    end
 
     def load_package(action)
       @package = Package.find(params[:id])

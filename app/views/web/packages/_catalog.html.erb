@@ -40,7 +40,7 @@
           <% end %>
           <% if can?(:manage) %>
             <%= render Ss::ButtonComponent.new(label: t(mine ? "packages.catalog.review" : "packages.index.preview"), icon: icon("eye", "size-4"), href: preview_site_packages_path(site), method: :post,
-                                               params: { url: e.url }, variant: (mine ? :ghost : :primary), size: :sm, form: { class: "contents" }) %>
+                                               params: { url: e.url }, variant: (mine ? :ghost : :primary), size: :sm, form: { class: "contents", data: { turbo: false } }) %>
           <% end %>
         </div>
       </li>

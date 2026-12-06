@@ -288,7 +288,7 @@ es:
       install: "Instalar"
     show:
       check: "Buscar versión nueva"
-      confirm: "¿Quitar el paquete y todo lo que agregó (blueprints, helpers, paneles, mapas)?"
+      confirm: "¿Quitar el paquete y todo lo que agregó (automatizaciones, escenas, alertas, blueprints, helpers, paneles, mapas)?"
       remove: "Quitar"
       installed_at: "Instalado el:"
       updated_at: "actualizado el"
