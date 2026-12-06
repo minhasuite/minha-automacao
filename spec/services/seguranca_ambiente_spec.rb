@@ -3,7 +3,7 @@ require "rake"
 
 # Ambiente da revisão de segurança (docs/seguranca.md): cria o esperado, é idempotente e recusa produção.
 RSpec.describe Seguranca::Ambiente do
-  before(:all) { Rails.application.load_tasks unless Rake::Task.task_defined?("seguranca:ambiente") }
+  before { Rails.application.load_tasks unless Rake::Task.task_defined?("seguranca:ambiente") }
 
   def run_task(name)
     Rake::Task[name].reenable
