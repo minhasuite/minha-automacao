@@ -785,7 +785,6 @@ en:
     change: "%{from} → %{to}"
     became: Became %{to}
     ran: Ran %{at}
-    open_run: See the run
     by: ", by %{name}"
     removed: "(removed)"
     removed_scene: removed scene

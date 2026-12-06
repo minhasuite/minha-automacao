@@ -38,9 +38,12 @@ module Points
 
     Item = Struct.new(:at, :from, :to, :cause, :label, :user, :automation, :scene, :schedule, :origin_point, :helper,
                       keyword_init: true) do
-      def as_json(*)
-        auto = automation && automation.merge(started_at: automation[:started_at]&.iso8601)
-        { at: at.iso8601, from: from, to: to, cause: cause, label: label, user: user, automation: auto, scene: scene,
+      # `zone:` = fuso do local, para o offset da hora ISO ser o dele (o app lê o fuso por ele).
+      def as_json(options = nil)
+        zone = options&.dig(:zone)
+        iso = ->(t) { (zone ? t.in_time_zone(zone) : t).iso8601 }
+        auto = automation && automation.merge(started_at: automation[:started_at] && iso.(automation[:started_at]))
+        { at: iso.(at), from: from, to: to, cause: cause, label: label, user: user, automation: auto, scene: scene,
           schedule: schedule, helper: helper, origin_point: origin_point }
       end
     end

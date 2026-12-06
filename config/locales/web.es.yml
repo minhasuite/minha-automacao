@@ -785,7 +785,6 @@ es:
     change: "%{from} → %{to}"
     became: Quedó %{to}
     ran: Se ejecutó %{at}
-    open_run: Ver la ejecución
     by: ", por %{name}"
     removed: "(eliminado)"
     removed_scene: escena eliminada

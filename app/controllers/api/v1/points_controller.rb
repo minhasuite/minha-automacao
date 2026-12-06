@@ -43,7 +43,7 @@ module Api
       def why
         point = Point.find(params[:id])
         authorize_site!(point.site, :view)
-        render_data({ items: Points::Why.call(point).map(&:as_json) })
+        render_data({ items: Points::Why.call(point).map { |i| i.as_json(zone: point.site.timezone) } })
       end
 
       def create

@@ -785,7 +785,6 @@ pt-BR:
     change: "%{from} → %{to}"
     became: Ficou %{to}
     ran: Rodou %{at}
-    open_run: Ver a execução
     by: ", por %{name}"
     removed: "(removido)"
     removed_scene: cena removida

@@ -80,6 +80,14 @@ RSpec.describe "Por que isso aconteceu? (web e API)" do # rubocop:disable RSpec/
       end
     end
 
+    it "as horas saem no fuso do local (o app lê o fuso pelo offset)" do
+      within(tenant) { casa.update!(timezone: "Asia/Tokyo") }
+      get "/api/v1/points/#{luz.id}/why", headers: auth_headers(dono)
+      item = data["items"].first
+      expect(item["at"]).to end_with("+09:00")
+      expect(item["automation"]["started_at"]).to end_with("+09:00")
+    end
+
     it "sem papel no local = 404" do
       get "/api/v1/points/#{luz.id}/why", headers: auth_headers(sem_papel)
       expect(response).to have_http_status(:not_found)
