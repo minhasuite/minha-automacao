@@ -163,6 +163,17 @@ RSpec.describe HelperTypes::PresenceSim do
       expect([ sala.reload.value, cozinha.reload.value, p.value ]).to eq([ false, true, false ])
     end
 
+    it "desligar o modo com várias luzes acesas por ele apaga todas" do
+      p = sim("lights" => [ sala.id, quarto.id, cozinha.id ])
+      travel_to(at("2026-11-30", "18:00")) { cmd(p, "on") }
+      tick(at("2026-11-30", "19:00"))
+      tick(at("2026-11-30", "20:00"))
+      expect(st(p)["lit"]).to contain_exactly(sala.id.to_s, quarto.id.to_s) # a cozinha apagou às 20:00
+      travel_to(at("2026-11-30", "20:10")) { cmd(p, "off") }
+      expect([ sala.reload.value, quarto.reload.value, cozinha.reload.value ]).to eq([ false, false, false ])
+      expect(st(p)["lit"]).to eq([])
+    end
+
     it "erro num ponto não para os outros" do
       p = sim("lights" => [ cozinha.id, sala.id ])
       travel_to(at("2026-11-30", "18:00")) { cmd(p, "on") }

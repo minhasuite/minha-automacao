@@ -246,8 +246,9 @@ module HelperTypes
       def stop!(point, now, why, st)
         point.report!(false)
         log!(st, now, nil, "stop", "sent", text("why.#{why}"))
-        lights = lights_by_id(point, Array(st["lit"]))
-        Array(st["lit"]).each { |id| (l = lights[id]) && turn!(point, l, false, st, now) }
+        ids = Array(st["lit"]).dup # turn! tira do st["lit"]: iterar sobre a cópia
+        lights = lights_by_id(point, ids)
+        ids.each { |id| (l = lights[id]) && turn!(point, l, false, st, now) }
         st["lit"] = []
       end
 
