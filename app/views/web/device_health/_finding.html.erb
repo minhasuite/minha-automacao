@@ -39,8 +39,8 @@
                 <%= form.ss_select fd[:name], fd[:options], label: fd[:label], hide_label: fd[:hide_label], id: "#{dom}-#{key}", class: "ss-input-sm w-auto" %>
               <% end %>
               <% if text %>
-                <%# Rótulo invisível do mesmo tamanho: o botão fica na altura da caixa, mesmo com o erro embaixo do campo. %>
-                <div class="ss-field"><span class="ss-label invisible max-sm:hidden" aria-hidden="true"><%= fd[:label] %></span>
+                <%# Rótulo invisível de uma linha só (não o texto da pergunta, que quebraria numa coluna estreita): o botão fica na altura da caixa, mesmo com o erro embaixo do campo. %>
+                <div class="ss-field"><span class="ss-label invisible max-sm:hidden" aria-hidden="true">&nbsp;</span>
                   <%= render Ss::ButtonComponent.new(label: fx.label, icon: icon(fx.icon, ""), type: :submit, variant: :primary) %></div>
               <% else %>
                 <%= render Ss::ButtonComponent.new(label: fx.label, icon: icon(fx.icon, ""), type: :submit, variant: :outline, size: :sm) %>
