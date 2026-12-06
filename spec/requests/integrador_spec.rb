@@ -197,6 +197,17 @@ RSpec.describe "Integrador" do
       expect(response.body).to include("Casa A", "Casa B", "Casa C")
     end
 
+    it "offsite_at malformada no resumo não derruba a listagem nem a página da instalação" do
+      inst, token = install("Casa A")
+      report(token, payload.deep_merge("backup" => { "offsite_at" => "ontem" }))
+      expect(response).to have_http_status(:ok)
+      sign_in
+      get "/integrador"
+      expect(response).to have_http_status(:ok)
+      get "/integrador/#{inst.id}"
+      expect(response).to have_http_status(:ok)
+    end
+
     it "libera a versão por onda (com AuditEvent), recusa formato errado e pede confirmação no Todos fora do Piloto" do
       inst, token = install("Piloto", wave: "pilot")
       report(token)

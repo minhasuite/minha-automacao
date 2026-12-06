@@ -62,6 +62,13 @@ RSpec.describe Integrator::Watch do
       report(i, backup: { "offsite_at" => 3.days.ago.iso8601, "local_at" => 1.hour.ago.iso8601 })
       expect(i.reload.active_alerts.keys).to eq([ "backup_late" ])
     end
+
+    it "offsite_at malformada vale como ausente, sem derrubar a avaliação" do
+      i = install
+      expect { report(i, backup: ok.merge("offsite_at" => "ontem")) }.not_to raise_error
+      expect(i.reload.active_alerts.keys).to eq([ "backup_late" ]) # configurada e sem cópia legível = atrasada
+      expect(described_class.parse_time("2026-13-45T99:00")).to be_nil
+    end
   end
 
   describe "versão atrás da liberada" do

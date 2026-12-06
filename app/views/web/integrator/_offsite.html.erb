@@ -2,11 +2,12 @@
 <%# Backup fora de casa (issues#141): data da última cópia, "não configurado", "com falha" e a restauração que falhou.
     Resumo antigo sem offsite_configured = desconhecido: só a data ou "—", sem tom de erro. -%>
 <% b = installation.backup %>
+<% offsite_at = Integrator::Watch.parse_time(b["offsite_at"]) %>
 <span class="inline-flex flex-wrap items-center gap-1">
   <% if b["offsite_configured"] == false %>
     <%= render Ss::BadgeComponent.new(label: t("integrator.offsite.missing"), tone: :danger, dot: true) %>
-  <% elsif b["offsite_at"].present? %>
-    <span class="whitespace-nowrap"><%= ago_text(Time.zone.parse(b["offsite_at"])) %></span>
+  <% elsif offsite_at %>
+    <span class="whitespace-nowrap"><%= ago_text(offsite_at) %></span>
   <% elsif b["offsite_configured"] == true %>
     <%= render Ss::BadgeComponent.new(label: t("integrator.offsite.never"), tone: :warn, dot: true) %>
   <% else %>

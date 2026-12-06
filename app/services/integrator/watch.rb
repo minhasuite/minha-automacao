@@ -38,10 +38,17 @@ module Integrator
       configured = i.backup["offsite_configured"]
       return nil if configured == false
 
-      at = i.backup["offsite_at"].presence
+      at = parse_time(i.backup["offsite_at"])
       return (I18n.t("integrator.alerts.backup_never") if configured == true) if at.nil?
 
-      I18n.t("integrator.alerts.backup_late", at: I18n.l(Time.zone.parse(at), format: :short)) if Time.zone.parse(at) < now - BACKUP_LATE
+      I18n.t("integrator.alerts.backup_late", at: I18n.l(at, format: :short)) if at < now - BACKUP_LATE
+    end
+
+    # Data vinda do resumo (dado do cliente): texto malformado vale como ausente, sem derrubar a central.
+    def parse_time(value)
+      value.presence && Time.zone.parse(value.to_s)
+    rescue ArgumentError
+      nil
     end
 
     # A versão à frente da instalação (a liberada para ela; sem freio, a maior da frota da empresa) ou nil.
