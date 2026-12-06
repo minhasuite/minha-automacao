@@ -56,6 +56,19 @@ RSpec.describe Secrets do
     end
   end
 
+  describe Secrets::Sources::AiAccounts do
+    it "provedor sem chave obrigatória e sem chave fica sem troca guiada; com chave ou chave obrigatória, com troca" do
+      within(tenant) do
+        AiAccount.create!(provider: "wyoming")
+        AiAccount.create!(provider: "anthropic", api_key: "sk-ant-" + "x" * 20)
+        rows = described_class.entries(tenant, now).index_by(&:key)
+        expect(rows["ai-wyoming"]).to have_attributes(guided: false, action: nil)
+        expect(rows["ai-anthropic"].guided).to be(true)
+        expect(rows["ai-anthropic"].action[:url]).to end_with("/ai-anthropic/trocar")
+      end
+    end
+  end
+
   describe Secrets::Sources::HttpActions do
     it "a mesma cifra na definição e no rascunho conta uma vez; cifras diferentes contam cada uma" do
       node = ->(enc) { { "type" => "http", "secret" => { "enc" => enc } } }
@@ -113,6 +126,11 @@ RSpec.describe Secrets do
         expect(out).to match(/QUALQUER_OUTRA\s+definida \(15 caracteres\)/)
         expect(out).to match(/CF_TUNNEL_TOKEN\s+vazia/)
         expect(out).to match(/SUPERVISOR_TOKEN\s+FALTANDO \(obrigatória\)/)
+
+        # DATABASE_URL é montada pelo compose a partir da DB_PASSWORD: fora do .env não é falta.
+        File.write(env, "DB_PASSWORD=SenhaDoBancoSecreta123\n")
+        out, = Open3.capture2e("sh", script, env)
+        expect(out).not_to match(/DATABASE_URL\s+FALTANDO/)
 
         out, = Open3.capture2e({ "MA_ENV_LIST" => File.join(dir, "nao-existe") }, "sh", script, env)
         expect(out).not_to include("192.168.0.10", "SenhaDoBancoSecreta123") # sem a lista, tudo mascarado

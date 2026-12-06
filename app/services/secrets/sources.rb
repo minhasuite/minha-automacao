@@ -47,9 +47,10 @@ module Secrets
           plugin = a.plugin or next
           present = a.api_key.present?
           age = a.secret_rotated_at || a.created_at
+          guided = present || plugin.key_required? # provedor sem chave (wyoming, google_translate) e sem chave: nada a trocar
           Entry.new(key: "ai-#{a.provider}", name: I18n.t("secrets.names.ai"), source: "ai", owner: plugin.label,
-                    rotated_at: a.secret_rotated_at, age_from: age, tail: Secrets.tail(a.api_key), guided: true,
-                    action: { label: I18n.t("secrets.actions.rotate"), url: Secrets.routes.settings_secret_rotation_path("ai-#{a.provider}") },
+                    rotated_at: a.secret_rotated_at, age_from: age, tail: Secrets.tail(a.api_key), guided: guided,
+                    action: ({ label: I18n.t("secrets.actions.rotate"), url: Secrets.routes.settings_secret_rotation_path("ai-#{a.provider}") } if guided),
                     status: Secrets.status_for(tenant, present: present, age_from: age, now: now, used: a.enabled && (present || plugin.key_required?)))
         end
       end
