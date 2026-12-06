@@ -177,9 +177,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   (form com `turbo: false`), nunca em flash.
 - **Cadastro só por convite** (issues#145, `Signup`): depois do primeiro dono, `/criar-conta`,
   `POST /api/v1/auth/signup` e Google sem conta nem convite não criam instalação (403
-  `signup_closed`); `OPEN_SIGNUP=true` reabre (só a demonstração). Trocar a senha revoga os tokens
-  do app (`User#revoke_app_tokens!`; no app, menos o do aparelho). `ma_remember` e a sessão levam
-  Secure só quando o pedido é https (a casa atende http na LAN). Revisão de segurança, escopo,
+  `signup_closed`); `OPEN_SIGNUP=true` reabre (só instância de teste: a demonstração da VPS sobe
+  com `"false"` fixo desde a parte 3, issues#158). Trocar a senha revoga os tokens do app
+  (`User#revoke_app_tokens!`; no app, menos o do aparelho). `ma_remember` e a sessão levam Secure só
+  quando o pedido é https (a casa atende http na LAN). Revisão de segurança, escopo,
   ambiente (`bin/rails seguranca:ambiente` / `seguranca:zerar`) e checklist em `docs/seguranca.md`;
   achado **aberto** nunca entra neste repo público: vai para
   `minha-infra/runbooks/minha-automacao-seguranca.md`.

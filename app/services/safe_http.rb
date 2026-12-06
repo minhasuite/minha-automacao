@@ -5,14 +5,16 @@ require "resolv"
 # HTTP de saída para endereço que o usuário digitou (ação "Chamar HTTP",
 # agenda ICS): só http/https, IP privado/local bloqueado por padrão (SSRF),
 # conexão presa ao IP checado (sem DNS rebinding) e redirect checado de novo
-# a cada salto. Liberação opcional por instalação: `Tenant#http_allow`
-# (host exato ou faixa CIDR, "192.168.68.0/24").
+# a cada salto (sem levar Authorization/Cookie para outro host). IPv6 com IPv4
+# dentro (mapeado, compatível, NAT64) cai na mesma lista. Liberação opcional
+# por instalação: `Tenant#http_allow` (host exato ou faixa CIDR, "192.168.68.0/24").
 module SafeHttp
   class Error < StandardError; end
   class Blocked < Error; end
 
   BLOCKED = %w[0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.168.0.0/16
-               198.18.0.0/15 224.0.0.0/3 ::/128 ::1/128 fc00::/7 fe80::/10 ff00::/8].map { |c| IPAddr.new(c) }.freeze
+               198.18.0.0/15 224.0.0.0/3 ::/96 ::ffff:0:0:0/96 64:ff9b::/96 64:ff9b:1::/48 fc00::/7 fe80::/10 fec0::/10
+               ff00::/8].map { |c| IPAddr.new(c) }.freeze
   METHODS = %w[GET POST PUT PATCH DELETE].freeze
   MAX_REDIRECTS = 3
   MAX_BODY = 2.megabytes
@@ -37,7 +39,8 @@ module SafeHttp
       raise Error, "Redirecionamentos demais." if redirects.zero?
 
       next_method = res.code == "307" || res.code == "308" ? method : "GET"
-      return request(next_method, uri.merge(res["location"]).to_s, headers: headers, body: (body if next_method == method),
+      target = uri.merge(res["location"])
+      return request(next_method, target.to_s, headers: redirect_headers(headers, uri, target), body: (body if next_method == method),
                                                                    timeout: timeout, allow: allow, redirects: redirects - 1)
     end
     Response.new(status: res.code.to_i, body: res.body.to_s, headers: res.to_hash)
@@ -48,6 +51,15 @@ module SafeHttp
   end
 
   def get(url, **) = request("GET", url, **)
+
+  # Credencial digitada para um host não vai para outro host (nem para http) no redirect.
+  CREDENTIAL_HEADERS = %w[authorization proxy-authorization cookie].freeze
+
+  def redirect_headers(headers, from, to)
+    return headers if from.scheme == to.scheme && from.host.to_s.casecmp?(to.host.to_s) && from.port == to.port
+
+    headers.reject { |k, _| CREDENTIAL_HEADERS.include?(k.to_s.downcase) || k.to_s.downcase.start_with?("x-api-key") }
+  end
 
   # IP que a conexão vai usar (o primeiro); Blocked se algum for interno e não liberado.
   def check!(host, allow = current_allow)

@@ -139,6 +139,114 @@ RSpec.describe Supervisor::App do
     app.watchdog!
     expect(docker.calls.map { |c| c[1] }).to eq([ "/containers/#{sick}/restart" ])
   end
+
+  # Revisão de segurança, parte 3 (docs/seguranca.md, item 3.9): só o Rails fala com o supervisor e ele
+  # só mexe nos containers dos aplicativos.
+  describe "segurança (parte 3)" do
+    def raw(path, auth = nil, method: "GET", body: nil)
+      env = Rack::MockRequest.env_for(path, method: method, input: body&.to_json)
+      env["HTTP_AUTHORIZATION"] = auth if auth
+      app.call(env).first
+    end
+
+    let(:digest) { "sha256:#{'b' * 64}" }
+    let(:third) do
+      { "name" => "Terceiro", "category" => "Teste", "icon" => "cube", "description" => "Teste", "image" => "ghcr.io/terceiro/app", "version" => "1.0",
+        "digest" => digest, "network" => "apps", "ports" => [ { "container" => 8080, "host" => 18_081 } ] }
+    end
+
+    it "SUP1 token errado, ausente, só o prefixo ou com o mesmo tamanho = 401; sem SUPERVISOR_TOKEN recusa tudo" do
+      expect(raw("/apps")).to eq(401)
+      expect(raw("/apps", "Bearer ")).to eq(401)
+      expect(raw("/apps", "Bearer #{'t' * 39}u")).to eq(401)
+      expect(raw("/apps", "Bearer #{token}x")).to eq(401)
+      expect(raw("/apps", "Basic #{token}")).to eq(401)
+      expect(raw("/system/update", "Bearer errado", method: "POST", body: { image: "x" })).to eq(401)
+      expect(raw("/apps", "Bearer #{token}")).to eq(200)
+
+      allow(Rack::Utils).to receive(:secure_compare).and_call_original
+      raw("/apps", "Bearer quase")
+      expect(Rack::Utils).to have_received(:secure_compare).with("quase", token) # tempo constante
+
+      open_app = described_class.new(docker: docker, token: nil, network: "x", project: "y")
+      [ "", "Bearer ", "Bearer x" ].each do |h|
+        expect(open_app.call(Rack::MockRequest.env_for("/system/host/reboot", method: "POST", "HTTP_AUTHORIZATION" => h)).first).to eq(401)
+      end
+      expect(docker.calls).to be_empty
+      expect(File.read(Rails.root.join("supervisor/server.rb"))).to include('abort("[supervisor] SUPERVISOR_TOKEN ausente ou curto") if token.length < 32')
+    end
+
+    it "SUP2 :8099 só na rede interna do compose e o token é obrigatório no compose" do
+      compose = YAML.safe_load_file(Rails.root.join("docker-compose.local.yml"), aliases: true)
+      sup = compose.dig("services", "supervisor")
+      expect(sup).not_to have_key("ports")
+      expect(sup["network_mode"]).to be_nil
+      expect(Array(sup["networks"])).not_to include("apps") # os apps instalados não alcançam o supervisor
+      expect(sup.dig("environment", "SUPERVISOR_TOKEN")).to start_with("${SUPERVISOR_TOKEN:?")
+      expect(File.read(Rails.root.join("docker-compose.demo.yml"))).not_to include("supervisor") # a demo não tem supervisor
+    end
+
+    it "SUP3 container sem o label minha-automacao.app não é tocado, nem com o nome do app" do
+      foreign = docker.add(labels: { "com.docker.compose.service" => "web", "name" => "ma-app-uptime_kuma" })
+      expect(req("POST", "/apps/uptime_kuma/restart").first).to eq(404)
+      expect(req("POST", "/apps/uptime_kuma/stop").first).to eq(404)
+      expect(req("DELETE", "/apps/uptime_kuma").first).to eq(404)
+      expect(req("GET", "/apps/uptime_kuma/logs").first).to eq(422)
+      expect(docker.calls.map { |c| c[1] }.grep(/#{foreign}/)).to be_empty
+      expect(docker.containers_by_id).to have_key(foreign)
+
+      docker.add(labels: { "com.docker.compose.project" => "minha-automacao", "com.docker.compose.service" => "mosquitto" })
+      expect(req("POST", "/apps/mosquitto/stop")).to match([ 422, include("error" => "Ação não permitida.") ]) # do sistema: só reiniciar
+      expect(req("DELETE", "/apps/mosquitto").first).to eq(422)
+      expect(req("PUT", "/apps/mosquitto/config", { options: {} }).first).to eq(422)
+    end
+
+    it "SUP4 app de terceiro sem cap_add, sysctls, devices nem porta baixa, barrado no supervisor" do
+      bad = {
+        "cap_add" => third.merge("cap_add" => [ "NET_ADMIN" ]),
+        "sysctls" => third.merge("sysctls" => { "net.ipv4.ip_forward" => 1 }),
+        "device" => third.merge("options" => [ { "key" => "usb", "label" => "USB", "type" => "device", "path" => "/dev/usb" } ]),
+        "porta baixa" => third.merge("ports" => [ { "container" => 53, "host" => 53, "protocol" => "udp" } ]),
+        "porta reservada" => third.merge("ports" => [ { "container" => 5432, "host" => 5432 } ]),
+        "rede do host" => third.merge("network" => "host"),
+        "privileged" => third.merge("privileged" => true),
+        "segredo do servidor" => third.merge("server_env" => { "X" => "MQTT_PASSWORD" })
+      }
+      bad.each do |what, manifest|
+        status, body = req("POST", "/apps/terceiro_x/install", { manifest: manifest })
+        expect(status).to eq(422), what
+        expect(body["error"]).to be_present
+      end
+      expect(docker.calls.select { |c| c[1] == "/containers/create" }).to be_empty
+      expect { AppCatalog.third_party("terceiro_x", bad["device"]) }.to raise_error(AppCatalog::Invalid, /device/) # a loja (AppRepos) barra igual
+
+      expect(req("POST", "/apps/terceiro_x/install", { manifest: third }).first).to eq(202)
+      wait_idle("terceiro_x")
+      host = docker.calls.find { |c| c[1] == "/containers/create" }[2]["HostConfig"]
+      expect(host).to include("Privileged" => false, "NetworkMode" => "ma-apps", "Devices" => [])
+      expect(host.keys).not_to include("CapAdd", "Sysctls", "PidMode", "IpcMode")
+    end
+
+    it "SUP5 opção do pedido não injeta caminho do host nem parâmetro do Docker" do
+      evil = { "serial_port" => "/dev/../etc/shadow", "network_address" => "tcp://h:1\nPrivileged=true" }
+      status, body = req("POST", "/apps/zigbee2mqtt/install", { options: evil, Binds: [ "/:/host" ], HostConfig: { "Privileged" => true }, image: "evil:latest" })
+      expect(status).to eq(422)
+      expect(body["errors"].keys).to include("serial_port", "network_address")
+
+      ok = { "serial_port" => "/dev/ttyUSB0", "network_address" => "", "adapter" => "zstack" }
+      expect(req("POST", "/apps/zigbee2mqtt/install", { options: ok, Binds: [ "/:/host" ], HostConfig: { "Privileged" => true }, image: "evil:latest" }).first).to eq(202)
+      wait_idle("zigbee2mqtt")
+      create = docker.calls.find { |c| c[1] == "/containers/create" }[2]
+      expect(create["Image"]).to start_with("koenkk/zigbee2mqtt")
+      expect(create.dig("HostConfig", "Binds")).to all(start_with("ma-app-zigbee2mqtt-"))
+      expect(create.dig("HostConfig", "Devices")).to eq([ { "PathOnHost" => "/dev/ttyUSB0", "PathInContainer" => "/dev/zigbee", "CgroupPermissions" => "rwm" } ])
+      expect(create.dig("HostConfig", "Privileged")).to be(false)
+
+      expect(req("POST", "/system/update", { image: "ghcr.io/outro/imagem:1" }).first).to eq(422)
+      expect(req("POST", "/system/restore", { file: "../../etc/passwd.sql.gz", source: "backups" }).first).to eq(422)
+      expect(req("GET", "/system/logs?service=db").first).to eq(422)
+    end
+  end
 end
 
 RSpec.describe Supervisor::Docker do

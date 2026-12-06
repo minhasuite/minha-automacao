@@ -83,6 +83,9 @@ Para testar o cadastro fechado, o ambiente já tem gente; para o cadastro aberto
 | bundler-audit | `bundle exec bundle-audit check --update` | Parte 1: antes, alertas críticos e altos em rails 8.1.4, rack, puma, websocket-driver, mqtt, msgpack e addressable; depois da atualização (D1), **nenhum**. Parte 2 (06/12/2026, base de 04/12/2026, 1427 avisos): **nenhum** |
 | importmap audit | `bin/importmap audit` | Nenhum pacote vulnerável |
 
+Parte 3 (06/12/2026, issues#158): as três de novo, sem alerta (brakeman 0, bundle-audit e importmap
+limpos), e o rspec inteiro verde com cobertura de 96%.
+
 O bundler-audit está no grupo development/test; ainda não roda na CI (decisão separada: um aviso novo
 travaria o deploy).
 
@@ -154,20 +157,32 @@ própria pessoa, como notificações e sessões); rotas de dono e administrador 
 `user_id` nem `disabled_at`, e referência a ponto, cena ou área de outro local recusada na validação
 do modelo; `per_page` com teto de 100 (`Pagy::DEFAULT[:limit_max]`).
 
-### Partes 3 e 4
+### Parte 3: entradas de fora (OAuth, webhooks, MCP, convidado, câmeras, supervisor, saídas)
+
+Evidência: `spec/requests/seguranca_oauth_spec.rb` = `SO`, `seguranca_webhooks_spec.rb` = `SW`,
+`seguranca_mcp_spec.rb` = `SM`, `seguranca_convidado_spec.rb` = `SG`, `seguranca_cameras_spec.rb` = `SCM`,
+`seguranca_saidas_spec.rb` = `SD`, `spec/services/safe_http_spec.rb` = `SH` e
+`spec/services/supervisor_server_spec.rb` ("segurança (parte 3)") = `SUP`.
+
+| # | Superfície | O que testar | Como | Resultado | Evidência |
+|---|---|---|---|---|---|
+| 3.1 | OAuth Alexa (`/oauth/autorizar`, `/oauth/token`) | `redirect_uri` só por igualdade exata; cliente de outra instalação recusado; código de uso único, 5 min, um só ganha em pedidos simultâneos; segredo pelo digest em tempo constante | request spec | corrigido (S9) | SO O1–O4 |
+| 3.2 | `/alexa/smart_home` | Token só da Alexa (não vale na API, no `/cable`, no Google nem no MCP); só o local do vínculo; só o exposto; crítico só com a confirmação; papel x risco; vínculo desfeito, pessoa desativada ou sem papel param | request spec | ok | SO O5–O8 |
+| 3.3 | Google Smart Home (`/google/smart_home`) | Mesmo que 3.1 e 3.2; cliente de um local não aceita código nem refresh de outro local; crítico pede confirmação; `DISCONNECT` revoga | request spec | corrigido (S13) | SO O9 |
+| 3.4 | Webhook das automações | Token forte; 404 igual para inexistente e desligada; 10 KB (também em chunked); `rate_limit` por token; o corpo só vira `trigger.data` | request spec | ok | SW W1–W4 |
+| 3.5 | Webhooks dos mensageiros (`/mensageiros/:id`) | Telegram pelo cabeçalho secreto, WhatsApp pela assinatura do app e pelo verify token, ntfy pelo segredo; sem credencial configurada, recusa; gateway HTTP não recebe; Ecowitt | request spec | ok; Ecowitt aceito (A6) | SW W5–W6 |
+| 3.5b | Botão do push (`/push/resposta`) | Token assinado por aviso e pessoa, com validade; uma resposta só, inclusive em paralelo | request spec | ok | SW W7 |
+| 3.6 | MCP (`POST /mcp`) | Revogado, pessoa desativada, sem local ou sem papel no local = 401; papel x risco por ferramenta (crítico nunca); outro local ou instalação; 256 KB | request spec | corrigido (S11) | SM M1–M4 |
+| 3.7 | `GuestLink` (`/convidado/:token`) | Vencido ou revogado = 404; só widgets `guest: true`; nunca crítico, nem forjando `point_id`, comando ou valor; comando vira AuditEvent; link de um local não alcança outro; leitor não comanda | request spec | ok | SG G1–G5 |
+| 3.8 | Câmeras (web e API) | Sem papel = 404 em quadro, ao vivo, MSE, HLS, linha do tempo, reprodução, falar e ajustes; leitor não fala; token HLS assinado, com validade, conferido de novo; `:file` só da lista; `pb_<hex>` só de quem abriu; limite por pessoa; senha fora de resposta, mensagem e log | request spec | corrigido (S15) | SCM C1–C6 |
+| 3.9 | Supervisor | `:8099` só na rede interna; `SUPERVISOR_TOKEN` obrigatório e em tempo constante; só containers com o label; apps do sistema só reiniciar e log; terceiro sem `cap_add`, `sysctls`, devices, porta baixa nem rede do host; opção do pedido não vira caminho nem parâmetro do Docker; tela só do Dono, com AuditEvent | spec + leitura | corrigido (S12); terceiros aceito (A8) | SUP1–SUP5, `resto_supervisor_spec` |
+| 3.10 | `SafeHttp` | 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, 0/8, `::1`, `fc00::/7`, `fe80::/10`, IPv4 dentro do IPv6, IP em decimal/octal/hex, DNS que devolve interno ou muda (conexão presa ao IP checado), redirect para dentro | spec | corrigido (S14) | SH |
+| 3.11 | Saídas para endereço digitado | Clientes HTTP de endereço digitado pelo `SafeHttp`; os da rede local conectam em IP privado por natureza; demonstração com o cadastro fechado | spec + leitura | corrigido (S10); rede local aceito (A9) | SD D1–D3 |
+
+### Parte 4
 
 | # | Superfície | O que testar | Como | Resultado |
 |---|---|---|---|---|
-| 3.1 | OAuth Alexa | `redirect_uri` exato, código de uso único (5 min), segredo do cliente, troca por refresh | request spec | pendente parte 3 |
-| 3.2 | `/alexa/smart_home` | Token só da Alexa, só o local do vínculo, só pontos expostos, risco | request spec | pendente parte 3 |
-| 3.3 | Google Smart Home | Mesmo que 3.1 e 3.2 em `/google/smart_home` | request spec | pendente parte 3 |
-| 3.4 | Webhooks de automação | Token por automação, sem enumeração, limites de corpo | request spec | pendente parte 3 |
-| 3.5 | Webhooks de mensageiros | Assinatura ou segredo do provedor, repetição | request spec | pendente parte 3 |
-| 3.6 | MCP | Token `ma_mcp_` por pessoa e local, papel × risco, revogação | request spec | pendente parte 3 |
-| 3.7 | `GuestLink` | Validade, revogação, só o que o link mostra | request spec | pendente parte 3 |
-| 3.8 | `Cameras::HlsToken` | Token por câmera e pessoa, validade, sem acesso a outra câmera | request spec | pendente parte 3 |
-| 3.9 | Supervisor | `SUPERVISOR_TOKEN` obrigatório, só na rede interna; app de terceiro (manifesto) não ganha privilégio no Docker | leitura + spec | pendente parte 3 |
-| 3.10 | "Chamar HTTP" (`SafeHttp`) | SSRF para a rede interna e metadados | request spec | pendente parte 3 |
 | 4.1 | Túnel | Só o que precisa sai pelo túnel; IP real do cliente para os limites | teste local com proxy | pendente parte 4 |
 | 4.2 | `RemoteAccess` | Ligar/desligar só dono; segredo do provedor fora do log | request spec | pendente parte 4 |
 | 4.3 | Cabeçalhos | HSTS, CSP, X-Frame-Options, `force_ssl` atrás do túnel | curl local | pendente parte 4 |
@@ -177,7 +192,7 @@ do modelo; `per_page` com teto de 100 (`Pagy::DEFAULT[:limit_max]`).
 
 | Id | Superfície | Gravidade | Estado | O que era e o que mudou | Evidência |
 |---|---|---|---|---|---|
-| S1 | Cadastro (web, API, Google) | crítica | corrigido | Com a instalação em uso, qualquer pessoa que chegasse ao servidor criava outra instalação e virava dona dela. Agora, depois do primeiro dono, conta nova só por convite (`Signup`); `OPEN_SIGNUP=true` reabre (a demonstração da VPS) | SL L3 |
+| S1 | Cadastro (web, API, Google) | crítica | corrigido | Com a instalação em uso, qualquer pessoa que chegasse ao servidor criava outra instalação e virava dona dela. Agora, depois do primeiro dono, conta nova só por convite (`Signup`); `OPEN_SIGNUP=true` reabre (instância de teste; a demonstração fecha desde a S10) | SL L3 |
 | S2 | Troca de senha | alta | corrigido | Trocar a senha não derrubava os tokens do app em outros aparelhos. Agora derruba (web: todos; app: menos o do aparelho que trocou). Vínculos de integração (Alexa, Google Home, MCP) e chaves de serviço seguem; redefinir pelo e-mail derruba todos os tokens | SL L7 |
 | S3 | Cookies | média | corrigido | `ma_remember` e a sessão saíam sem Secure pelo túnel (o servidor da casa roda com `FORCE_SSL=false`). Agora Secure quando o pedido é https; por http na LAN, sem (senão o login quebra) | SL L9 |
 | L1 | Login web | baixa | corrigido | E-mail inexistente respondia mais rápido que senha errada | SL L1 |
@@ -191,14 +206,25 @@ do modelo; `per_page` com teto de 100 (`Pagy::DEFAULT[:limit_max]`).
 | S6 | Anúncios Bluetooth e DHCP | média | corrigido (parte 2) | `POST /bluetooth/advertisements` e `/dhcp/leases` são do serviço (chave `write`), mas aceitavam o token do app de qualquer papel, e um anúncio forjado vira leitura de sensor ou sugestão de aparelho. Agora: Bluetooth com a chave ou técnico+ no local; DHCP com a chave ou administrador | SP P4 |
 | S7 | Convite | baixa | corrigido (parte 2) | Dois aceites do mesmo link ao mesmo tempo podiam criar duas contas. Agora o convite fica travado na transação e o segundo aceite vê o link usado | SP P7 |
 | S8 | Dispositivo | baixa | corrigido (parte 2) | `battery_point_id` aceitava ponto de outro local (o resumo da bateria lia esse ponto). Agora precisa ser do mesmo local | SP P4 |
+| S9 | OAuth (`/oauth/token`) | média | corrigido | O código de autorização era conferido e só depois marcado como usado: dois pedidos ao mesmo tempo com o mesmo código podiam sair com dois tokens. Agora a marca é um UPDATE condicional (`ApiToken.claim_code!`) e só um ganha. Vínculos já feitos não mudam | SO O3 |
+| S10 | Demonstração da VPS | média | corrigido | Subia com o cadastro aberto na rede dos outros produtos da VPS, e uma casa nova cadastra integrações da rede local, que conectam em IP privado por natureza. Agora `OPEN_SIGNUP: "false"` fixo no `docker-compose.demo.yml`; a conta do revisor da Play já existe e continua entrando | SD D2–D3 |
+| S11 | MCP | média | corrigido | O token seguia aceito depois que quem o criou perdeu o papel no local (removido ou vencido), e a leitura do estado (`get_live_context`) continuava. Agora o token só vale com papel no local | SM M1 |
+| S12 | Aplicativos de terceiros | média | corrigido | O manifesto de terceiro podia pedir uma porta serial/USB do servidor (opção `device`). Agora é recusado na loja e no supervisor, como `cap_add`, `sysctls` e porta baixa | SUP4 |
+| S13 | Google Home (`/oauth/token`) | baixa | corrigido | O cliente do Google de um local aceitava código ou refresh emitido para outro local da mesma instalação. Agora o token precisa ser do local do cliente | SO O9 |
+| S14 | `SafeHttp` | baixa | corrigido | IPv6 com IPv4 dentro (compatível `::a.b.c.d`, `::ffff:0:a.b.c.d`, NAT64 `64:ff9b::/96`) e `fec0::/10` não estavam na lista; no redirect para outro host, `Authorization`, `Cookie` e `X-Api-Key` iam junto. Agora bloqueados e retirados | SH |
+| S15 | Câmeras | baixa | corrigido | Erro de câmera de nuvem podia trazer o endereço com usuário e senha na mensagem da tela e no log. Agora a credencial sai mascarada (`Drivers::Go2rtc.redact`) | SCM C6 |
 | A5 | `/cable` | baixa | aceito | A assinatura aberta é conferida de novo a cada minuto: quem perde o papel (vencido ou tirado) ainda pode receber até um minuto de avisos de mudança de estado. Comando e pessoa desativada valem na hora | SC C6, C8 |
+| A6 | Webhook da estação Ecowitt | baixa | aceito | O protocolo da Ecowitt não tem segredo: a primeira `PASSKEY` (derivada do MAC) fica gravada e outra é recusada. O webhook só grava leituras de clima, sem comando, e o endereço leva o id aleatório da integração | SW W6 |
+| A7 | Webhook das automações | baixa | aceito | O token vai no caminho da URL (padrão de webhook; quem chama não manda cabeçalho). É aleatório de 32 caracteres, regenerável na tela, e o corpo só vira `trigger.data` | SW W1 |
+| A8 | Aplicativos de terceiros | baixa | aceito | Repositórios de terceiros continuam liberados, só para o Dono e com AuditEvent: o produto é aberto e o dono decide o que roda no servidor dele. A garantia é do supervisor: imagem por digest e manifesto sem privilégio no Docker (S12) | SUP4 |
+| A9 | Integrações da rede local | média | aceito | Drivers da rede local (LanHttp, ONVIF, ISAPI, Shelly, ESPHome, Modbus, Tuya local, miIO, Cast, ADB e afins) conectam em IP privado por projeto e não passam pelo `SafeHttp`; a liberação `http_allow` do dono também abre faixa interna. Num servidor de casa ou empresa é o uso esperado; onde a rede tem outros serviços (a demonstração), o cadastro fica fechado (S10) | SD D1 |
 
 ## Efeitos das correções da parte 1
 
 - **App logado nos celulares:** nada cai na atualização. Só quem trocar a senha depois dela vê os
   outros aparelhos pedirem login de novo (é o motivo da correção).
 - **Revisor da Play:** a conta da demonstração entra por e-mail e senha, que não mudou; a demonstração
-  sobe com `OPEN_SIGNUP=true`, então criar conta lá continua como antes.
+  subia com `OPEN_SIGNUP=true` (criar conta lá continuava); desde a parte 3 sobe fechada (S10).
 - **Servidor da casa por http na LAN:** cookies sem Secure, o login continua (spec SL L9).
 - **Instalação de cliente:** a tela de entrar não mostra mais "Criar conta" depois do primeiro dono;
   gente nova entra pelo convite (Configurações → Pessoas).
@@ -213,3 +239,17 @@ do modelo; `per_page` com teto de 100 (`Pagy::DEFAULT[:limit_max]`).
   um minuto (A5).
 - **`ble-scanner` e `dhcp-watch`:** seguem com a chave de integração `write`, como antes. Quem mandava
   anúncio com o login de uma pessoa comum passa a receber 403.
+
+## Efeitos das correções da parte 3
+
+- **Alexa e Google Home já vinculados:** nada cai. A troca de código e o refresh seguem iguais; só o
+  código usado duas vezes em paralelo e o código de outro local deixam de valer.
+- **MCP:** token de quem saiu do local ou teve o papel vencido passa a dar 401 (é a correção). Com o
+  papel de volta, o mesmo token volta a valer.
+- **Demonstração da VPS:** não se cria mais conta lá. O revisor da Play entra com a conta que já existe;
+  a casa de demonstração é criada à mão pelo script de operação, não pelo cadastro.
+- **Aplicativo de terceiro com porta serial/USB:** não instala mais e, se já estivesse instalado, some
+  da lista do supervisor (o container continua; o Dono remove pelo Docker). Os apps do catálogo do
+  produto (Zigbee2MQTT etc.) não mudam.
+- **Chamar HTTP e afins:** redirect para outro host chega sem `Authorization`/`Cookie`; quem dependia
+  disso passa a chamar o endereço final direto.

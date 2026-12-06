@@ -100,7 +100,7 @@ module Drivers
         # ("config file disabled"); o mesmo vale para o DELETE abaixo.
         request(Net::HTTP::Put, "/api/streams", { name: name, src: src }, ok: [ 400 ])
       rescue Error => e
-        Rails.logger.warn("[go2rtc] stream #{name}: #{e.message}")
+        Rails.logger.warn("[go2rtc] stream #{name}: #{redact(e.message)}")
         p = ActsAsTenant.without_tenant { Point.find_by(id: name) }
         ActsAsTenant.with_tenant(p.tenant) { quality!(p, "unavailable") } if p
       end
@@ -175,7 +175,7 @@ module Drivers
         Rails.application.executor.wrap do
           ActsAsTenant.with_tenant(tenant) { (p = Point.find_by(id: id)) && snapshot(p) }
         rescue Error => e
-          Rails.logger.info("[go2rtc] quadro de #{id}: #{e.message}")
+          Rails.logger.info("[go2rtc] quadro de #{id}: #{redact(e.message)}")
         ensure
           Rails.cache.delete(key)
         end
@@ -319,8 +319,11 @@ module Drivers
     def on_demand(point)
       point.device.integration&.plugin&.stream_url(point)
     rescue StandardError => e
-      raise Error, "Câmera sem conexão (#{e.message.truncate(80)})."
+      raise Error, "Câmera sem conexão (#{redact(e.message).truncate(80)})."
     end
+
+    # Usuário e senha de endereço (rtsp://usuário:senha@…) nunca saem em mensagem nem log.
+    def redact(text) = text.to_s.gsub(%r{(\w+://)[^/\s]+@}, '\1***@')
 
     # Câmera de nuvem: pede o endereço à integração no máximo a cada
     # ON_DEMAND_TTL e só troca a fonte no go2rtc quando ele mudou.
