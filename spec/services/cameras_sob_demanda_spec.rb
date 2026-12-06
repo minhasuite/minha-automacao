@@ -121,6 +121,10 @@ RSpec.describe "Câmeras sob demanda" do
       images, notes = Ai::Images.collect(ctx, [ stream("Garagem").id ], "")
       expect(images.first[:data]).to eq(Base64.strict_encode64(jpeg))
       expect(notes).to eq([])
+
+      blob, trace = Automations::ActionTypes::NotifyAction.camera_image(Struct.new(:ctx).new(ctx), { "camera" => stream("Garagem").id })
+      expect(blob.download).to eq(jpeg)
+      expect(trace).to eq("com quadro de Garagem")
       expect(a_request(:any, /go2rtc/)).not_to have_been_made
     end
   end
