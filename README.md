@@ -5,6 +5,12 @@ Docker), com acesso externo por túnel Cloudflare, como o Home Assistant. Rails 
 
 Proposta e esquema: `../docs/PROPOSTA.md` e `../docs/ESQUEMA-V1.md` (workspace `minha-automacao-workspace`).
 
+## Instalação
+
+Instalar num servidor do cliente: [`docs/instalacao.md`](docs/instalacao.md). Que máquina e coordenador Zigbee comprar (mínimo 8 GB,
+recomendado mini PC sem ventoinha de 16 GB com SSD, cabo de rede) e a lista de conferência:
+[`docs/hardware.md`](docs/hardware.md).
+
 ## Desenvolvimento
 
 Ruby só em container. Guia em `docs/DEV_ENV.md` (Postgres `127.0.0.1:6299`, app `:4121`, login de teste

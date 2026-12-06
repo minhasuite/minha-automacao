@@ -2,8 +2,13 @@
 
 ## Instalar (um comando)
 
-Numa máquina com **Debian 12+, Ubuntu 22.04+ ou Raspberry Pi OS 64 bits**
-(Raspberry Pi 4/5 com 4 GB ou mais, mini PC x86_64), com acesso à internet:
+Numa máquina com **Debian 12+, Ubuntu 22.04+ ou Raspberry Pi OS 64 bits**, com SSD
+e acesso à internet. O que comprar está em [hardware.md](hardware.md): mini PC
+x86_64 de 4 núcleos sem ventoinha com **8 GB** (16 GB recomendado), SSD de 128 GB
+ou mais e rede cabeada. **4 GB não bastam** com câmeras abertas, aplicativo
+"Pesado" do catálogo ou voz local: servem só para casa pequena (até ~150 pontos)
+sem nada disso, como um Raspberry Pi 5 com SSD. Nada de cartão SD, eMMC pequena
+nem notebook.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/minhasuite/minha-automacao/master/install.sh | sudo bash
