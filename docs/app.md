@@ -23,6 +23,7 @@ não conhece nenhuma casa, aparelho ou automação; desenha o painel resolvido
 | Sensores do celular | `POST /sites/:id/mobile_devices`, `POST /mobile_devices/:id/sensors`, `DELETE /mobile_devices/:id` |
 | Pontos do local (widgets, atalhos e controles do Android) | `GET /sites/:id/points?view=app[&commandable=1]`, `GET /points/:id?view=app` |
 | Editor do painel no app (técnico/dono) | `GET /dashboards/:id/definition` (rascunho + `meta.catalog` dos plugins de widget), `PUT /dashboards/:id {definition, publish}` |
+| Acesso técnico temporário (só o dono; issues#133) | `GET /support_accesses[?status=active&user_id=]`, `POST /support_accesses {user_id, site_ids: [], hours: 1\|4\|24\|72}` ou `{user_id, site_ids, expires_at}` (ISO 8601, futura e em até 30 dias), `DELETE /support_accesses/:id` (encerra na hora). Devolve `id`, `user` {id, name, email}, `sites` [{id, name}], `site_ids`, `expires_at`, `remaining_s`, `status` (active/revoked/expired), `granted_by`, `revoked_by`, `revoked_at`. Administrador e membro = 403; chave de integração não entra; erro de regra = 422 `validation_failed`. A tela do app é a da web (Configurações → Pessoas → pessoa, card "Acesso técnico") pelo `/api/v1/screen`; o campo de data própria chega com `kind` `datetime-local` |
 | Fila e jobs (só o dono; `docs/fila.md`) | `GET /api/v1/system/queue` (resumo do Solid Queue + latência dos comandos fila x aparelho, por driver) |
 | Descoberta na rede de casa | mDNS `_minhaautomacao._tcp` (serviço `mdns` do compose local, `bin/mdns-announce`) |
 

@@ -46,18 +46,21 @@ class Site < ApplicationRecord
 
   audited_attributes :name, :shadow
 
-  # Locais que a pessoa vê (membro com acesso válido, ou admin da empresa).
+  # Locais que a pessoa vê (membro com acesso válido, acesso técnico ativo ou admin da empresa).
   def self.visible_to(user)
     return all if user.admin?
 
     where(id: SiteMembership.active.where(user_id: user.id).select(:site_id))
+      .or(where(id: SupportAccess.active.where(user_id: user.id).select(Arel.sql("unnest(support_accesses.site_ids)"))))
   end
 
-  # Papel da pessoa no local (nil = sem acesso).
+  # Papel da pessoa no local (nil = sem acesso). Com acesso técnico ativo (issues#133), o maior entre o papel
+  # normal e o de técnico; o prazo é conferido aqui, a cada pedido (web, API e /cable).
   def role_for(user)
     return "owner" if user.admin?
 
-    memberships.active.find_by(user_id: user.id)&.role
+    role = memberships.active.find_by(user_id: user.id)&.role
+    SupportAccess.active_in?(user, id) ? SiteMembership.max_role(role, SupportAccess::ROLE) : role
   end
 
   def kind_label = KINDS.fetch(kind, kind)

@@ -838,3 +838,69 @@ en:
         field: "role %{n}: needs a key (lowercase), kind (%{kinds}) and, if present, filter as an object and suggest as a list of texts."
         unknown: "role marker not declared in fields: %{fields}."
         mode: "mode \"%{mode}\" doesn't exist."
+  # Acesso técnico temporário (issues#133).
+  support_access:
+    title: Technician access
+    hint: Let this person work as a technician for a while, only in the chosen places. When it ends, their previous role comes back.
+    admin_full: '%{name} is %{role} of this installation and already has full access to every place: technician access changes nothing.'
+    admin_switch_hint: To give access only for a while, switch to member and grant technician access.
+    to_member: Switch to member
+    to_member_confirm: '%{name} stops being an administrator and keeps only the role in each place.'
+    disabled: A disabled person can't get technician access.
+    owner_only: Only the owner grants and ends technician access.
+    none: No technician access granted.
+    sites: Places
+    already_role: 'In %{site} this person is already %{role}: the access changes nothing there.'
+    duration: Duration
+    durations:
+      h1: 1 hour
+      h4: 4 hours
+      h24: 24 hours
+      h72: 72 hours
+      until: Until a date
+    until: End date and time
+    until_hint: Only with “Until a date”. Up to 30 days.
+    grant: Grant technician access
+    badge: Technician access until %{until}
+    remaining_h: '%{h} h %{m} min left'
+    remaining_m: '%{m} min left'
+    active_sites: 'Places: %{sites}'
+    granted_by: Granted by %{name}
+    end_now: End access now
+    end_confirm: '%{name} loses technician access now and goes back to the previous role.'
+    end_button: End
+    history: Recent access
+    history_item: '%{from} until %{until}'
+    history_revoked: Ended by %{name}
+    history_expired: Expired
+    banner_owner: Technician access granted to %{name} until %{until}.
+    banner_self: You have technician access until %{until}.
+    banner_open: See person
+    granted: Technician access granted to %{name} until %{until}.
+    revoked: Technician access for %{name} ended.
+    formats:
+      support_today: '%H:%M'
+      support_other: '%m/%d %H:%M'
+    errors:
+      owner_only: Only the installation owner grants or ends technician access.
+      self: The owner can't grant technician access to themselves.
+      admin: Administrators and the owner already have full access; switch to member before granting.
+      disabled: A disabled person can't get technician access.
+      already: This person already has active technician access. End it before granting again.
+      duration: Choose a duration or enter the end date and time.
+      no_site: Choose at least one place.
+      past: The end date must be in the future.
+      too_far: The end date must be within 30 days.
+    notify:
+      warn:
+        title: Technician access ends in 15 min
+        body: Technician access for %{name} ends at %{until} (%{sites}).
+      ended:
+        title: Technician access for %{name} ended
+        body: The time ran out (%{until}) and the previous role is back in %{sites}.
+      ended_self:
+        title: Your technician access ended
+        body: The time ran out (%{until}) in %{sites}. To come back, ask the installation owner.
+      revoked:
+        title: Your technician access was ended
+        body: The installation owner ended your technician access in %{sites} (it would last until %{until}).

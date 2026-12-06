@@ -1,7 +1,9 @@
 <% owner = current_user.owner? %>
 <% locked = !owner || @person.owner? || @person == current_user %>
+<% status_badge = tag.span(@person.disabled? ? t("people.disabled") : t("people.active"), class: "ss-badge ss-badge-#{@person.disabled? ? 'danger' : 'success'}") %>
+<% support_badge = (render(Ss::BadgeComponent.new(label: t("support_access.badge", until: @support_active.until_label), tone: :warn, icon: icon("lock-open", ""))) if @support_active) %>
 <%= render "web/shared/header", title: @person.name, subtitle: "#{@person.email} · #{@person.role_label}", back: people_path,
-                                badge: tag.span(@person.disabled? ? t("people.disabled") : t("people.active"), class: "ss-badge ss-badge-#{@person.disabled? ? 'danger' : 'success'}") %>
+                                badge: safe_join([ status_badge, support_badge ].compact, " ") %>
 <%= render layout: "web/settings/frame", locals: { current: :people } do %>
 <section class="ss-card ss-card-pad" aria-labelledby="papel-t">
   <h2 id="papel-t"><%= t("people.install_role") %></h2>
@@ -35,6 +37,9 @@
     <% end %>
   <% end %>
 </section>
+
+<%= render "web/people/support", person: @person, owner: owner, active: @support_active, history: @support_history, sites: @sites,
+                                 memberships: @memberships, error: @support_error, form: @support_form %>
 
 <%# mobile-ajustes: painéis que a pessoa abre em cada local e o padrão dela na web e no app. %>
 <section class="ss-card ss-card-pad mt-4" aria-labelledby="paineis-t">

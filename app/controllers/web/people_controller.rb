@@ -8,11 +8,15 @@ module Web
 
     before_action :require_admin!
     before_action :require_owner!, except: %i[index show]
-    before_action :load_person, only: %i[show update destroy toggle sites dashboards]
+    before_action :load_person, only: %i[show update destroy toggle sites dashboards grant_support revoke_support]
     before_action :protect_owner!, only: %i[update destroy toggle]
 
     def index
       @people = current_user.tenant.users.order(table_sort({ "name" => "users.name", "role" => "users.role" }, default: "name")).to_a
+      @support = SupportAccess.active.where(user_id: @people.map(&:id)).index_by(&:user_id)
+      @site_counts = SiteMembership.active.where(user_id: @people.map(&:id)).pluck(:user_id, :site_id)
+                                   .concat(@support.values.flat_map { |a| a.site_ids.map { |s| [ a.user_id, s ] } })
+                                   .uniq.group_by(&:first).transform_values(&:size)
       @invites = Invite.pending.includes(:site).order(created_at: :desc).to_a
       @sites = Site.order(:name).to_a
     end
@@ -32,6 +36,29 @@ module Web
       @sites = Site.order(:name).to_a
       @memberships = SiteMembership.where(user: @person).index_by(&:site_id)
       @site_dashboards = Dashboard.where(site_id: @memberships.keys).ordered.to_a.group_by(&:site_id)
+      @support_active = SupportAccess.active.find_by(user_id: @person.id)
+      @support_history = SupportAccess.where(user_id: @person.id).where.not(id: @support_active&.id).recent.limit(5).includes(:granted_by, :revoked_by).to_a
+    end
+
+    # issues#133: acesso técnico temporário (SupportAccesses). { support: { duration: "1"|"4"|"24"|"72"|"until", until:, site_ids: [] } }
+    def grant_support
+      p = params.fetch(:support, {}).permit(:duration, :until, site_ids: [])
+      sites = Site.where(id: Array(p[:site_ids]).compact_blank)
+      until_at = parse_until(p[:until], sites.first) if p[:duration] == "until"
+      access = SupportAccesses.grant!(by: current_user, user: @person, site_ids: sites.ids,
+                                      hours: (p[:duration] unless p[:duration] == "until"), until_at: until_at)
+      redirect_to person_path(@person), notice: t("support_access.granted", name: @person.name, until: access.until_label)
+    rescue SupportAccesses::Error => e
+      @support_error = e.message
+      @support_form = p
+      show
+      render :show, status: :unprocessable_content
+    end
+
+    def revoke_support
+      access = SupportAccess.find_by!(id: params[:access_id], user_id: @person.id)
+      SupportAccesses.revoke!(access, by: current_user)
+      redirect_to person_path(@person), notice: t("support_access.revoked", name: @person.name)
     end
 
     # Opção (a): o dono cria a conta com e-mail e senha inicial.
@@ -105,6 +132,14 @@ module Web
     private
 
     def load_person = @person = current_user.tenant.users.find(params[:id])
+
+    # "Até uma data": data e hora do campo no fuso do (primeiro) local escolhido.
+    def parse_until(value, site)
+      zone = ActiveSupport::TimeZone[site&.timezone.to_s] || Time.zone
+      value.present? ? zone.parse(value.to_s) : nil
+    rescue ArgumentError
+      nil
+    end
 
     def require_admin!
       redirect_to root_path, alert: t("notices.people_admin_only") unless current_user.admin?

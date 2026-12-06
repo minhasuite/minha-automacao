@@ -37,6 +37,11 @@ production:
   server_watch:
     class: ServerWatchJob
     schedule: every minute
+  # Acesso técnico temporário (issues#133): aviso de 15 min, vencimento (AuditEvent, /cable e aviso). O corte do
+  # acesso é por pedido (Site#role_for); isto não precisa rodar para o técnico perder o acesso.
+  support_access_sweep:
+    class: SupportAccessSweepJob
+    schedule: every minute
   # Integrador (Integrator): resumo da instalação para a central (só com INTEGRATOR_URL/TOKEN) e, na central,
   # os avisos sobre as instalações (só com INTEGRATOR_HUB=1).
   integrator_report:

@@ -84,10 +84,25 @@ está vivo (nada de temperatura, backup ou problemas), por isso fica como plano 
 - **Restaurar noutro hardware**: runbook curto e testado (servidor novo → `install.sh` → restaurar a cópia mais
   nova → aparelhos de volta). Teste de aceite: restaurar a casa do Herlon num segundo equipamento.
 
+## Acesso do integrador na instalação do cliente (issues#133, 06/12/2026)
+
+- **O Dono é o cliente.** Em instalação nova, a conta do integrador entra como `member` **sem papel fixo** em local
+  nenhum. Administrador e dono da instalação são donos de todos os locais (`Site#role_for`), e com isso o acesso
+  técnico não mudaria nada.
+- O integrador só entra por **acesso técnico temporário**: o cliente abre Configurações → Pessoas → a conta do
+  integrador → "Acesso técnico" e libera por 1, 4, 24 ou 72 h ou até uma data (em até 30 dias), nos locais
+  escolhidos. Dá para encerrar na hora ("Encerrar acesso agora"). O app do cliente faz o mesmo pela mesma tela.
+- O cliente vê o aviso no topo enquanto houver liberação, recebe aviso 15 min antes do fim e no fim, e o Diário do
+  local mostra quem liberou, até quando, a entrada do integrador e o que ele cadastrou no período.
+- É orientação de operação, sem código que force. Rebaixar a conta do integrador nas instalações que já existem é
+  manual, cliente por cliente (no atalho "Trocar para membro" da página da pessoa), porque muda o acesso de quem já
+  está em produção. Pedido de acesso iniciado pelo técnico e liberação pela central (`/integrador`) ficaram para
+  depois.
+
 ## Fora desta proposta (próximas)
 
-- Acesso remoto padronizado por cliente e o acesso de técnico do integrador em todas as instalações (item 4 da
-  conversa de 24/11).
+- Acesso remoto padronizado por cliente (item 4 da conversa de 24/11). O acesso de técnico do integrador saiu na
+  issues#133 (seção acima).
 - Confirmação real em todos os drivers e recuperar horário perdido depois de queda (item 1).
 - Descoberta automática na instalação e receitas prontas (item 5).
 

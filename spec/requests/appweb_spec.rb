@@ -112,6 +112,29 @@ RSpec.describe "Telas do servidor no app (appweb)" do
     end
   end
 
+  # issues#133: o acesso técnico abre no app pela mesma página da pessoa (sem tela nativa).
+  it "acesso técnico: a página da pessoa traz selo, tempo restante e o encerrar com confirmação; o envio libera e encerra" do
+    tec = create(:user, tenant: tenant, name: "Teste Técnico", role: "member")
+    path = "/configuracoes/pessoas/#{tec.id}"
+    screen(path)
+    grant = all_blocks.find { |b| b["t"] == "form" && b["action"] == "#{path}/acesso-tecnico" }
+    fields = all_blocks.select { |b| b["t"] == "field" }.index_by { |f| f["name"] }
+    expect(fields["support[duration]"]["options"].map { |o| o["value"] }).to eq(%w[1 4 24 72 until])
+    expect(fields["support[site_ids][]"]).to include("kind" => "checkbox", "value" => site.id, "checked" => true)
+    submit(grant["action"], grant["hidden"] + [ [ "support[duration]", "4" ], [ "support[site_ids][]", site.id ] ])
+    expect(page["flash"]).to include(a_hash_including("tone" => "success"))
+    access = within(tenant) { SupportAccess.sole }
+
+    screen(path)
+    # O selo chega como trecho com tom (cabeçalho e card): o texto com a hora e o tempo restante.
+    expect(all_blocks.to_s).to include("Acesso técnico até #{within(tenant) { access.until_label }}", "Faltam 3 h 59 min")
+    stop = all_blocks.find { |b| b["t"] == "form" && b["action"] == "#{path}/acesso-tecnico/#{access.id}" }
+    expect(stop).to include("method" => "delete", "confirm" => a_string_including("perde o acesso técnico"))
+    submit(stop["action"], stop["hidden"], method: stop["method"])
+    expect(access.reload).to be_revoked
+    expect(page["flash"]).to include(a_hash_including("tone" => "success"))
+  end
+
   it "respeita o papel: leitor não abre a tela de técnico" do
     reader = create(:user, tenant: tenant, name: "Teste Leitor", role: "member")
     get "/api/v1/screen", params: { path: "/locais/#{site.id}/integracoes/nova?tipo=shelly" }, headers: auth_headers(reader)

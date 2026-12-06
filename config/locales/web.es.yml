@@ -838,3 +838,69 @@ es:
         field: "papel %{n}: necesita key (minúsculas), kind (%{kinds}) y, si lo tiene, filter como objeto y suggest como lista de textos."
         unknown: "marcador de papel no declarado en fields: %{fields}."
         mode: "el modo \"%{mode}\" no existe."
+  # Acesso técnico temporário (issues#133).
+  support_access:
+    title: Acceso técnico
+    hint: Habilite a la persona como técnico por un tiempo, solo en los lugares elegidos. Al terminar, vuelve el rol que tenía.
+    admin_full: '%{name} es %{role} de la instalación y ya tiene acceso total a todos los lugares: el acceso técnico no cambia nada.'
+    admin_switch_hint: Para dar acceso solo por un tiempo, cambie a miembro y habilite el acceso técnico.
+    to_member: Cambiar a miembro
+    to_member_confirm: '%{name} deja de ser administrador y se queda solo con el rol de cada lugar.'
+    disabled: Una persona desactivada no recibe acceso técnico.
+    owner_only: Solo el dueño habilita y termina el acceso técnico.
+    none: Sin acceso técnico habilitado.
+    sites: Lugares
+    already_role: 'En %{site} la persona ya es %{role}: el acceso no cambia nada allí.'
+    duration: Duración
+    durations:
+      h1: 1 hora
+      h4: 4 horas
+      h24: 24 horas
+      h72: 72 horas
+      until: Hasta una fecha
+    until: Fecha y hora del fin
+    until_hint: Solo con “Hasta una fecha”. En hasta 30 días.
+    grant: Habilitar acceso técnico
+    badge: Acceso técnico hasta %{until}
+    remaining_h: Faltan %{h} h %{m} min
+    remaining_m: Faltan %{m} min
+    active_sites: 'Lugares: %{sites}'
+    granted_by: Habilitado por %{name}
+    end_now: Terminar acceso ahora
+    end_confirm: '%{name} pierde el acceso técnico ahora y vuelve al rol de antes.'
+    end_button: Terminar
+    history: Últimos accesos
+    history_item: '%{from} hasta %{until}'
+    history_revoked: Terminado por %{name}
+    history_expired: Venció
+    banner_owner: Acceso técnico habilitado para %{name} hasta %{until}.
+    banner_self: Tiene acceso técnico hasta %{until}.
+    banner_open: Ver persona
+    granted: Acceso técnico habilitado para %{name} hasta %{until}.
+    revoked: Acceso técnico de %{name} terminado.
+    formats:
+      support_today: '%H:%M'
+      support_other: '%d/%m %H:%M'
+    errors:
+      owner_only: Solo el dueño de la instalación habilita o termina el acceso técnico.
+      self: El dueño no se habilita acceso técnico a sí mismo.
+      admin: Administrador y dueño ya tienen acceso total; cambie a miembro antes de habilitar.
+      disabled: Una persona desactivada no recibe acceso técnico.
+      already: Esta persona ya tiene un acceso técnico activo. Termínelo antes de habilitar de nuevo.
+      duration: Elija la duración o informe la fecha y la hora del fin.
+      no_site: Elija al menos un lugar.
+      past: La fecha del fin tiene que ser futura.
+      too_far: La fecha del fin tiene que caer en hasta 30 días.
+    notify:
+      warn:
+        title: El acceso técnico termina en 15 min
+        body: El acceso técnico de %{name} termina a las %{until} (%{sites}).
+      ended:
+        title: Acceso técnico de %{name} terminado
+        body: El plazo venció (%{until}) y la persona volvió al rol de antes en %{sites}.
+      ended_self:
+        title: Su acceso técnico terminó
+        body: El plazo terminó (%{until}) en %{sites}. Para volver, pídalo al dueño de la instalación.
+      revoked:
+        title: Su acceso técnico fue terminado
+        body: El dueño de la instalación terminó su acceso técnico en %{sites} (iba hasta %{until}).

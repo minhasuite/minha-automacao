@@ -11,7 +11,7 @@
 # ponytail: itens com o mesmo `at` exato na virada da página podem pular um;
 # trocar o cursor por (at, id) se aparecer.
 module Logbook
-  SOURCES = %w[Changes Commands Runs Scenes Alerts Quality Audit Logins].freeze
+  SOURCES = %w[Changes Commands Runs Scenes Alerts Quality Audit Logins Support].freeze
   PAGE = 40
   PERIODS = { "24h" => 24.hours, "7d" => 7.days, "30d" => 30.days, "365d" => 365.days }.freeze
   PERIOD_LABELS = LocalizedLabel.for("labels.periods", %w[24h 7d 30d 365d])
@@ -61,6 +61,7 @@ module Logbook
   # Pessoas com acesso ao local (membros e administradores da instalação).
   def people(site)
     User.where(tenant_id: site.tenant_id).where(id: SiteMembership.where(site_id: site.id).select(:user_id))
+        .or(User.where(tenant_id: site.tenant_id, id: SupportAccess.for_site(site.id).select(:user_id)))
         .or(User.where(tenant_id: site.tenant_id, role: %w[owner admin])).order(:name)
   end
 
@@ -325,6 +326,34 @@ module Logbook
         names = users.pluck(:id, :name).to_h
         AuditEvent.where(action: "login", user_id: names.keys, created_at: f.window).order(created_at: :desc).limit(f.limit).map do |e|
           item(at: e.created_at, title: names[e.user_id].to_s, state: text(:entered), detail: (text("via.#{e.details['via']}") if e.details["via"].present?))
+        end
+      end
+    end
+
+    # Acesso técnico temporário (issues#133): liberou, encerrou e venceu, com quem fez e o prazo. Só o dono.
+    # O que o técnico fez no período já sai em "Cadastro" e a entrada dele em "Entradas".
+    class Support < Base
+      describe key: "support", label: "Acesso técnico", icon: "lock-open", role: :admin
+      ACTIONS = %w[support.grant support.revoke support.expire].freeze
+      TONES = { "support.grant" => "warn", "support.revoke" => "muted", "support.expire" => "muted" }.freeze
+      texts "pt-BR" => { states: { grant: "Liberado", revoke: "Encerrado", expire: "Venceu" }, until: "até %{at}" },
+            en: { label: "Technician access", states: { grant: "Granted", revoke: "Ended", expire: "Expired" }, until: "until %{at}" },
+            es: { label: "Acceso técnico", states: { grant: "Habilitado", revoke: "Terminado", expire: "Venció" }, until: "hasta %{at}" }
+
+      def self.fetch(f)
+        return [] if f.narrowed?
+
+        scope = AuditEvent.where(tenant_id: f.site.tenant_id, auditable_type: "SupportAccess", action: ACTIONS, created_at: f.window,
+                                 auditable_id: SupportAccess.for_site(f.site.id).select(:id))
+        scope = scope.where(user_id: f.user_id) if f.user_id
+        events = scope.order(created_at: :desc).limit(f.limit).to_a
+        users = User.where(id: events.filter_map(&:user_id)).index_by(&:id)
+        events.map do |e|
+          at = (Time.iso8601(e.details["expires_at"].to_s) rescue nil) # rubocop:disable Style/RescueModifier
+          detail = [ (text(:until, at: SupportAccess.time_label(at, f.site.timezone, now: e.created_at)) if at),
+                     Array(e.details["sites"]).join(", ").presence ].compact.join(" · ")
+          item(at: e.created_at, title: e.details["person"].to_s, state: text("states.#{e.action.delete_prefix('support.')}"),
+               tone: TONES.fetch(e.action, "muted"), user: users[e.user_id]&.name, detail: detail.presence)
         end
       end
     end

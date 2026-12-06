@@ -48,6 +48,7 @@
       <%# Avisos: o sino no canto direito da barra de cima (shell-sino), não mais no menu. %>
       <% if current_user %><% s.with_bell do %><%= render "web/notifications/bell" %><% end %><% end %>
       <% s.with_side_footer do %><%= render "web/shared/side_footer" %><% end %>
+      <%= render "web/shared/support_banner" if current_user %>
       <%= yield %>
     <% end %>
   <% end %>

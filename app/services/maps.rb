@@ -10,7 +10,8 @@ module Maps
 
   def roles = SiteMembership::ROLES.drop(SiteMembership::ROLES.index(MIN_ROLE))
   def allowed_role?(role) = roles.include?(role.to_s)
-  def allowed?(user) = user.admin? || SiteMembership.active.where(user_id: user.id, role: roles).exists?
+  # Acesso técnico ativo (issues#133) conta: técnico está acima de morador.
+  def allowed?(user) = user.admin? || SiteMembership.active.where(user_id: user.id, role: roles).exists? || SupportAccess.active.exists?(user_id: user.id)
 
   # → {zones:, people:, center:}. Pessoa sem coordenada exata fica no centro
   # da zona em que está (`precise: false`); fora de zona e sem coordenada, sem posição.

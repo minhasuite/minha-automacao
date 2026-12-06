@@ -20,6 +20,8 @@ module Accounts
           sites: SiteSerializer.new(Site.order(:name)).to_h,
           # Papel por local e os painéis permitidos (mobile-ajustes: `dashboard_ids`, nil = todos).
           site_memberships: SiteMembership.order(:created_at).map { |r| r.as_json(only: %w[site_id user_id role area_ids dashboard_ids expires_at]) },
+          # Acesso técnico temporário (issues#133): quem, onde, até quando e quem liberou/encerrou.
+          support_accesses: SupportAccess.order(:created_at).map { |r| r.as_json(except: "tenant_id") },
           areas: AreaSerializer.new(Area.order(:name)).to_h,
           devices: DeviceSerializer.new(Device.order(:name), params: { reveal: @user.admin? }).to_h,
           points: PointSerializer.new(Point.order(:key), params: { reveal: @user.admin? }).to_h,

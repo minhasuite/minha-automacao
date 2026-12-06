@@ -1884,6 +1884,26 @@ CREATE TABLE public.system_logs (
 
 
 --
+-- Name: support_accesses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.support_accesses (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    granted_by_id uuid,
+    revoked_by_id uuid,
+    site_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL,
+    expires_at timestamp(6) without time zone NOT NULL,
+    revoked_at timestamp(6) without time zone,
+    warned_at timestamp(6) without time zone,
+    ended_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: taggings; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2711,6 +2731,14 @@ ALTER TABLE ONLY public.solid_queue_semaphores
 
 ALTER TABLE ONLY public.system_logs
     ADD CONSTRAINT system_logs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: support_accesses support_accesses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_accesses
+    ADD CONSTRAINT support_accesses_pkey PRIMARY KEY (id);
 
 
 --
@@ -4294,6 +4322,20 @@ CREATE INDEX index_system_logs_on_last_at ON public.system_logs USING btree (las
 
 
 --
+-- Name: index_support_accesses_on_tenant_id_and_expires_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_support_accesses_on_tenant_id_and_expires_at ON public.support_accesses USING btree (tenant_id, expires_at);
+
+
+--
+-- Name: index_support_accesses_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_support_accesses_on_user_id ON public.support_accesses USING btree (user_id);
+
+
+--
 -- Name: index_taggings_on_tag_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5732,12 +5774,45 @@ ALTER TABLE public.readings
 
 
 --
+-- Name: support_accesses fk_rails_e2e31b9327; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_accesses
+    ADD CONSTRAINT fk_rails_e2e31b9327 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: support_accesses fk_rails_9bef8dec9e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_accesses
+    ADD CONSTRAINT fk_rails_9bef8dec9e FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: support_accesses fk_rails_28fe4174fa; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_accesses
+    ADD CONSTRAINT fk_rails_28fe4174fa FOREIGN KEY (granted_by_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: support_accesses fk_rails_eb77f1a0a0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_accesses
+    ADD CONSTRAINT fk_rails_eb77f1a0a0 FOREIGN KEY (revoked_by_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206160000'),
 ('20261206150000'),
 ('20261206140000'),
 ('20261206130000'),
