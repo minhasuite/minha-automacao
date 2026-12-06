@@ -99,6 +99,18 @@ es:
       submit: Crear cuenta y continuar
       taken: Esta instalación ya tiene dueño. Entra con tu cuenta.
       tenant_name: Casa de %{name}
+    integrator:
+      title: Central del integrador
+      subtitle: 'Si quien instaló Minha Automação cuida de tu casa, escribe el código que te dio. ¿Sin código? Salta este paso.'
+      code: Código de registro
+      code_hint: 'Son 8 letras y números, como ABCD-2345. Vale 7 días y una sola vez.'
+      url: Dirección de la central
+      url_hint: 'Déjala así, salvo que tu integrador te haya dado otra.'
+      privacy: 'La central recibe solo la salud del servidor y conteos (temperatura, disco, copia, cuántos aparatos), nunca imágenes, nombres ni lo que pasa en casa.'
+      submit: Unir a la central
+      blank: 'Escribe el código de registro o elige Ahora no.'
+      linked: Unida a la central como %{name}
+      linked_server: Unida a la central por el servidor
     home:
       title: Tu casa
       subtitle: 'Ponle nombre y di dónde está: la zona horaria ajusta los horarios y la ubicación trae el clima y el amanecer.'
@@ -216,6 +228,25 @@ es:
       delete_aria: Confirmación para eliminar
       delete_button: Eliminar cuenta
     system:
+      integrator:
+        title: Central del integrador
+        text: 'Quien lo instaló sigue la salud del servidor en una central (solo conteos y estados, nunca imágenes ni nombres). Para unir, escribe el código de registro que te dio el integrador.'
+        state_on: Unida
+        state_off: Sin unir
+        name: Nombre en la central
+        server: Definida en el servidor
+        url: Dirección de la central
+        sent: Último envío
+        never: nunca
+        error: Último error
+        env_note: 'Definida en el servidor (.env): para cambiarla o quitarla, edita el .env.'
+        unlink: Desunir
+        unlink_confirm: '¿Desunir de la central %{name}? El integrador deja de ver la salud del servidor hasta un código nuevo.'
+        code: Código de registro
+        code_hint: 'El código vale 7 días y una sola vez. Deja la dirección así, salvo que tu integrador te haya dado otra.'
+        link: Unir con código
+        linked: Unida a la central como %{name}.
+        unlinked: Desunida de la central.
       subtitle: 'Sistema: actualización, copia de los datos y acceso desde afuera.'
       backup_title: Copia y exportar
       backup_text_html: El servidor de casa guarda una copia de la base cada día (los últimos 7 días quedan en <code>backups/</code> en el servidor). Aquí descargas los datos en JSON cuando quieras.

@@ -1,12 +1,6 @@
 <%= render "web/shared/header", title: t("integrator.title"), subtitle: t("integrator.subtitle") %>
 <%= render layout: "web/settings/frame", locals: { current: :integrator } do %>
-<% if @plain %>
-  <section class="ss-card ss-card-grad p-4 mb-4" role="status" aria-labelledby="nova-inst-t">
-    <h2 id="nova-inst-t" class="flex items-center gap-2"><%= icon("desktop-computer", "size-4") %><%= t("integrator.created", name: @created.name) %></h2>
-    <p class="text-sm text-muted mt-1"><%= t("integrator.copy_now") %></p>
-    <%= render Ss::CodeBlockComponent.new(text: "INTEGRATOR_URL=#{request.base_url}\nINTEGRATOR_TOKEN=#{@plain}", label: t("integrator.env"), id: "inst-env", css: "mt-3") %>
-  </section>
-<% end %>
+<% if @plain %><%= render "web/integrator/code", code: @code, token: @plain, title: t("integrator.created", name: @created.name) %><% end %>
 
 <% if @all.empty? %>
   <%= render Ss::EmptyStateComponent.new(title: t("integrator.empty"), text: t("integrator.empty_hint"), css: "ss-card") %>

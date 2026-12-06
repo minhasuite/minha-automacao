@@ -858,7 +858,9 @@ CREATE TABLE public.installations (
     updated_at timestamp(6) without time zone NOT NULL,
     wave character varying DEFAULT 'all'::character varying NOT NULL,
     technical_alerts_to_integrator boolean DEFAULT true NOT NULL,
-    beta_runs jsonb DEFAULT '{}'::jsonb NOT NULL
+    beta_runs jsonb DEFAULT '{}'::jsonb NOT NULL,
+    code_digest character varying,
+    code_expires_at timestamp(6) without time zone
 );
 
 
@@ -3642,6 +3644,13 @@ CREATE INDEX index_installation_samples_on_installation_id_and_at ON public.inst
 
 
 --
+-- Name: index_installations_on_code_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_installations_on_code_digest ON public.installations USING btree (code_digest) WHERE (code_digest IS NOT NULL);
+
+
+--
 -- Name: index_installations_on_tenant_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5869,6 +5878,7 @@ ALTER TABLE ONLY public.support_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206200000'),
 ('20261206190000'),
 ('20261206180000'),
 ('20261206170000'),

@@ -13,6 +13,11 @@
 # MA_PERFIL (leve|padrao; sem ela: o que já está no .env, `padrao` em instalação
 # antiga sem perfil e, em instalação nova, `leve` com até 4,5 GB de memória).
 #   curl -fsSL .../install.sh | sudo MA_PERFIL=leve bash
+# MA_CODIGO (código de registro que a central do integrador mostra em "Nova instalação":
+# no fim a casa fica ligada à central, sem editar .env) e MA_CENTRAL (endereço da central;
+# padrão https://central-automacao.minhasuite.com). Ex.:
+#
+#   curl -fsSL .../install.sh | sudo MA_CODIGO=ABCD-2345 bash
 # Imagem já carregada na máquina (`docker load`, sem internet) também serve.
 set -euo pipefail
 
@@ -180,6 +185,20 @@ grep -q '^CF_TUNNEL_TOKEN=.' .env && profiles+=(--profile tunnel)
 docker compose "${profiles[@]}" pull -q --ignore-pull-failures # a imagem do produto já está aqui
 docker compose "${profiles[@]}" up -d --remove-orphans
 
+# Central do integrador (MA_CODIGO): o código vai pelo ambiente do exec (-e sem valor), nunca na linha de
+# comando. Falha aqui não falha a instalação: dá para ligar depois em Configurações → Sistema.
+registrar() {
+  [ -n "${MA_CODIGO:-}" ] || return 0
+  say "Central do integrador"
+  export MA_CODIGO MA_CENTRAL="${MA_CENTRAL:-}"
+  if out=$(docker compose exec -T -e MA_CODIGO -e MA_CENTRAL web bin/rails integrador:registrar 2>&1); then
+    printf '%s\n' "$out" | tail -n 1
+  else
+    printf '%s\n' "$out" | tail -n 3 >&2
+    printf 'A instalação está pronta; ligue à central depois em Configurações → Sistema.\n'
+  fi
+}
+
 say "Esperando o servidor responder"
 for _ in $(seq 1 60); do
   if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/up"; then
@@ -189,6 +208,7 @@ for _ in $(seq 1 60); do
     outro=$([ "$PERFIL" = leve ] && echo padrao || echo leve)
     printf 'Perfil: %s (%s). Para trocar, rode o instalador de novo com MA_PERFIL=%s:\n' "$PERFIL" "$PERFIL_MOTIVO" "$outro"
     printf '  curl -fsSL https://raw.githubusercontent.com/minhasuite/minha-automacao/master/install.sh | sudo MA_PERFIL=%s bash\n' "$outro"
+    registrar
     exit 0
   fi
   sleep 5

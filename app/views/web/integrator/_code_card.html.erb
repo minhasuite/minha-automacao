@@ -1,0 +1,10 @@
+<%# locals: (installation:) -%>
+<%# Gerar novo código (issues#142): a resposta (turbo-stream) põe o código no #inst-code-slot e refaz este card. %>
+<section class="ss-card ss-card-pad mt-4 flex flex-wrap items-center justify-between gap-3" id="inst-code-card" aria-labelledby="inst-codigo-t">
+  <div class="min-w-0">
+    <h2 id="inst-codigo-t"><%= t("integrator.code.title") %></h2>
+    <p class="text-sm text-muted mt-1"><%= installation.code_pending? ? t("integrator.code.pending", at: l(installation.code_expires_at, format: :short)) : t("integrator.code.hint") %></p>
+  </div>
+  <%= render Ss::ButtonComponent.new(label: t("integrator.code.generate"), icon: icon("link", ""), href: integrator_installation_code_path(installation), method: :post, variant: :outline,
+                                     confirm: (t("integrator.code.confirm", name: installation.name) if installation.last_seen_at), confirm_button: (t("integrator.code.generate") if installation.last_seen_at), confirm_tone: (:warn if installation.last_seen_at)) %>
+</section>

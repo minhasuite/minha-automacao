@@ -34,8 +34,9 @@ integrador (`POST` https, um token por instalação):
 conteúdo de aviso, histórico de leituras. A central vê **se** a casa está bem, não **o que** acontece nela.
 
 Do lado do MA: uma classe `Integrator::Report` monta o resumo a partir do `Health` e do `SystemPlugin` (nada
-calculado duas vezes) e um job recorrente manda (`IntegratorReportJob`). Liga com `INTEGRATOR_URL` e
-`INTEGRATOR_TOKEN` no `.env` (sem eles, desligado, como as outras credenciais).
+calculado duas vezes) e um job recorrente manda (`IntegratorReportJob`). Liga pelo **código de registro** da central
+(issues#142: primeira configuração, Configurações → Sistema ou `MA_CODIGO` no `install.sh`) ou, como alternativa
+manual, com `INTEGRATOR_URL` e `INTEGRATOR_TOKEN` no `.env` (sem nenhum dos dois, desligado).
 
 ## 2. A central do integrador
 
@@ -68,7 +69,9 @@ Lista Clara e o app. Nada de produto novo. A tela só aparece onde `INTEGRATOR_H
   - cliente fora do canal Estável ou piloto fora do Beta (issues#144; atenção, depois de 15 min, para a troca de
     grupo não avisar e "voltar" no resumo seguinte);
   - ficou sem rede (com a duração).
-- O token de cada instalação nasce na central ("Nova instalação" → token para o `.env` do cliente).
+- O acesso de cada instalação nasce na central: "Nova instalação" mostra um código de registro (uso único, 7 dias)
+  que a instalação troca por um token novo (`POST /api/v1/integrador/registro`); as linhas do `.env` ficam como
+  alternativa. "Gerar novo código" na página da instalação serve para servidor reinstalado.
 - **Aparelhos homologados** (issues#130): `/integrador/aparelhos` mostra, por driver/integração e modelo, o que
   foi testado na casa piloto, o que só passou em simulador e o que nunca foi testado, para não vender o que não
   funciona. Fonte em `config/homologacao.yml`; status e passo a passo em [aparelhos-homologados.md](aparelhos-homologados.md).
@@ -161,4 +164,10 @@ está vivo (nada de temperatura, backup ou problemas), por isso fica como plano 
   fora de casa (`offsite_configured` no resumo; `offsite_missing`, `offsite_error`, `backup_late` só pela cópia fora
   de casa), aviso de versão atrasada pela régua da onda, ondas Piloto/Todos e avisos técnicos só para o integrador
   com volta ao dono.
+- 06/12/2026 (issues#142): registro por código, sem SSH nem `.env`: código curto de uso único (7 dias) na "Nova
+  instalação" e em "Gerar novo código", troca por token em `POST /api/v1/integrador/registro` (limite por IP),
+  `Integrator.register!` (URL/nome/token cifrado em `storage/integrator.json`, saída pelo `SafeHttp`) usado pelo passo
+  "Central do integrador" da primeira configuração, por Configurações → Sistema (ligar/desligar, AuditEvent
+  `integrator.link`/`integrator.unlink`) e pela rake `integrador:registrar` do `install.sh` (`MA_CODIGO`/`MA_CENTRAL`).
+  Parte 2: imagem pronta que pede o código no primeiro boot.
 

@@ -99,6 +99,18 @@ pt-BR:
       submit: Criar conta e continuar
       taken: Esta instalação já tem dono. Entre com a sua conta.
       tenant_name: Casa de %{name}
+    integrator:
+      title: Central do integrador
+      subtitle: 'Se quem instalou o Minha Automação acompanha a sua casa, digite o código que ele passou. Sem código, pule este passo.'
+      code: Código de registro
+      code_hint: 'São 8 letras e números, como ABCD-2345. Vale por 7 dias e só uma vez.'
+      url: Endereço da central
+      url_hint: 'Deixe como está, a não ser que o integrador tenha passado outro.'
+      privacy: 'A central recebe só a saúde do servidor e contagens (temperatura, disco, backup, quantos aparelhos), nunca imagens, nomes ou o que acontece na casa.'
+      submit: Ligar à central
+      blank: 'Digite o código de registro ou use Agora não.'
+      linked: Ligada à central como %{name}
+      linked_server: Ligada à central pelo servidor
     home:
       title: Sua casa
       subtitle: 'Dê um nome e diga onde fica: o fuso acerta os horários e a localização traz o clima e o nascer do sol.'
@@ -216,6 +228,25 @@ pt-BR:
       delete_aria: Confirmação para excluir
       delete_button: Excluir conta
     system:
+      integrator:
+        title: Central do integrador
+        text: 'Quem instalou acompanha a saúde do servidor por uma central (só contagens e situações, nunca imagens ou nomes). Para ligar, digite o código de registro que o integrador passou.'
+        state_on: Ligada
+        state_off: Desligada
+        name: Nome na central
+        server: Definida no servidor
+        url: Endereço da central
+        sent: Último envio
+        never: nunca
+        error: Último erro
+        env_note: 'Definida no servidor (.env): para mudar ou desligar, edite o .env.'
+        unlink: Desligar
+        unlink_confirm: 'Desligar da central %{name}? O integrador deixa de ver a saúde do servidor até um novo código.'
+        code: Código de registro
+        code_hint: 'O código vale por 7 dias e só uma vez. Deixe o endereço como está, a não ser que o integrador tenha passado outro.'
+        link: Ligar por código
+        linked: Ligada à central como %{name}.
+        unlinked: Desligada da central.
       subtitle: 'Sistema: atualização, cópia dos dados e acesso de fora de casa.'
       backup_title: Backup e exportar
       backup_text_html: O servidor de casa guarda uma cópia do banco todo dia (os últimos 7 dias ficam em <code>backups/</code> no servidor). Aqui você baixa os dados em JSON quando quiser.
