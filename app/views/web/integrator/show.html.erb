@@ -2,7 +2,6 @@
 <% series = ->(attr, name, unit) { { name: name, unit: unit, decimals: 0, points: @samples.filter_map { |s| (v = s.public_send(attr)) && [ s.at, v ] } } } %>
 <%= render "web/shared/header", title: i.name, subtitle: t("integrator.subtitle_one", version: i.version_tag.presence || "—", channel: i.report.dig("version", "channel") || "—") %>
 <%= render layout: "web/settings/frame", locals: { current: :integrator } do %>
-<div id="inst-code-slot"><% if @code %><%= render "web/integrator/code", code: @code, title: t("integrator.code.new_title") %><% end %></div>
 <section class="ss-card ss-card-pad" aria-labelledby="inst-estado-t">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="inst-estado-t"><%= t("integrator.state") %></h2>
@@ -43,6 +42,8 @@
 <% end %>
 
 <%= render "web/integrator/code_card", installation: i %>
+<%# Logo abaixo do botão: no celular o código novo aparece onde a pessoa está, sem subir a página. %>
+<div id="inst-code-slot" class="mt-4 empty:hidden"><% if @code %><%= render "web/integrator/code", code: @code, title: t("integrator.code.new_title") %><% end %></div>
 
 <section class="ss-card ss-card-pad mt-4" aria-labelledby="inst-ajustes-t">
   <h2 id="inst-ajustes-t"><%= t("integrator.settings") %></h2>

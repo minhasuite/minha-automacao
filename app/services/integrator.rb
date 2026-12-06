@@ -77,7 +77,7 @@ module Integrator
     raise Error, register_error(0) unless body["token"].to_s.start_with?("ma_inst_")
 
     save_state!("url" => base, "token_enc" => ActiveRecord::Encryption.encryptor.encrypt(body["token"]), "name" => body["name"].to_s.truncate(80),
-                "linked_at" => now.iso8601, "sent_at" => nil, "error" => nil, "error_at" => nil, "max_version" => nil)
+                "linked_at" => now.iso8601, "sent_at" => nil, "error" => nil, "error_at" => nil, "max_version" => nil, "channel" => nil)
     audit!(user, "integrator.link", "url" => base, "name" => body["name"].to_s.truncate(80))
     name
   rescue SafeHttp::Error => e
@@ -87,12 +87,12 @@ module Integrator
   end
 
   # Apaga só o que o registro gravou (a ligação pelo .env fica: é do servidor), inclusive o freio de versão
-  # e o destino dos avisos técnicos que aquela central mandou.
+  # o destino dos avisos técnicos e o canal que aquela central mandou.
   def unlink!(user: nil)
     return false if env? || state["token_enc"].blank?
 
     old = state
-    File.write(state_path, JSON.generate(old.except(*LINK_KEYS, "sent_at", "error", "error_at", "max_version", "technical_alerts")))
+    File.write(state_path, JSON.generate(old.except(*LINK_KEYS, "sent_at", "error", "error_at", "max_version", "technical_alerts", "channel")))
     audit!(user, "integrator.unlink", "url" => old["url"], "name" => old["name"])
     true
   end

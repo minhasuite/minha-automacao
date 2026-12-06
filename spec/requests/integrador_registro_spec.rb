@@ -127,7 +127,9 @@ RSpec.describe "Integrador: registro por código" do
 
     it "registra: grava URL, nome e token cifrado, e o próximo resumo já sai com o token novo" do
       req = stub_registro
+      Integrator.save_state!("channel" => "beta") # canal imposto por outra central antes
       expect(Integrator.register!("central.exemplo.com/", "abcd 2345", user: owner)).to eq("Casa do João")
+      expect(Integrator.channel).to be_nil
       expect(req.with(body: { code: "abcd 2345" }.to_json)).to have_been_requested
 
       raw = File.read(Integrator.state_path)
@@ -222,10 +224,11 @@ RSpec.describe "Integrador: registro por código" do
       expect(response.body).not_to include("ma_inst_novo")
       expect(audits("integrator.link").count).to eq(1)
 
-      Integrator.save_state!("max_version" => "v0.9.3")
+      Integrator.save_state!("max_version" => "v0.9.3", "channel" => "beta")
       delete "/configuracoes/sistema/central"
       expect(Integrator.reporting?).to be(false)
       expect(Integrator.max_version).to be_nil # o freio daquela central sai junto
+      expect(Integrator.state).not_to have_key("channel") # e o canal que ela impôs
       expect(audits("integrator.unlink").last.user_id).to eq(owner.id)
       expect(audits("integrator.unlink").last.details.to_s).not_to include("ma_inst")
 
