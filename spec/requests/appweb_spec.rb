@@ -174,6 +174,7 @@ RSpec.describe "Telas do servidor no app (appweb)" do
       "regras" => "/locais/#{site.id}/regras", "automacao" => "/automacoes/#{auto.id}/editar", "automacao_json" => "/automacoes/#{auto.id}/json",
       "scripts" => "/locais/#{site.id}/scripts", "cenas" => "/locais/#{site.id}/cenas", "blueprints" => "/locais/#{site.id}/blueprints",
       "helpers" => "/locais/#{site.id}/helpers", "helper_novo" => "/locais/#{site.id}/helpers/novo?tipo=timer",
+      "helper_presenca_simulada" => "/locais/#{site.id}/helpers/novo?tipo=presence_sim",
       "assistente" => "/locais/#{site.id}/assistente", "expor" => "/locais/#{site.id}/expor", "listas" => "/locais/#{site.id}/listas",
       "agenda" => "/locais/#{site.id}/agenda", "pacotes" => "/locais/#{site.id}/pacotes", "ferramentas" => "/locais/#{site.id}/ferramentas",
       "prontos" => "/locais/#{site.id}/paineis/prontos", "busca" => "/busca?q=luz",

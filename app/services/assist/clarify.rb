@@ -40,6 +40,9 @@ module Assist
     def ask(ctx, intent, points, command, value = nil)
       return intent.send(:run, ctx, points, command, value, done: :done) unless ctx.pending_key
 
+      # Ordem estável: a busca não tem ORDER BY e o Postgres pode devolver as
+      # linhas em outra ordem; "a segunda" precisa ser sempre a mesma.
+      points = points.sort_by { |p| [ p.created_at, p.id ] }
       Rails.cache.write(ctx.pending_key, { "intent" => intent.key, "command" => command, "value" => value, "points" => points.map(&:id) },
                         expires_in: PENDING_TTL)
       names = labels(points)

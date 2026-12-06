@@ -72,6 +72,37 @@ padrão sim; não = volta ao inicial quando o worker sobe, `HelperTypes.boot!`).
   atributo `band` é a faixa; `HelperTypes::Tariff.price_at(ponto, hora)`
   serve aos widgets de energia (custo hora a hora). Feriado conta como dia útil.
 
+- **Presença simulada** (`presence_sim`, modo férias, issues#131): ponto
+  `onoff` que recebe on/off/toggle (painel, web, app, voz, automação). Config
+  em `address`: `lights` (pontos liga/desliga ou dimmer que recebem comando;
+  crítico é recusado), `activation` (`manual` | `auto`), `weeks` (1 a 8,
+  padrão 4), `jitter_min` (0 a 30, padrão 15), `after`/`before` (janela, como
+  no Período do dia; padrão `sunset` → `sunrise`, ou 18:00 → 06:00 sem
+  coordenadas no local) e, no automático, `sources` = a zona da casa.
+  - **Plano**: ao ligar, ao salvar e na virada do dia local (fuso do local),
+    lê `readings` do mesmo dia da semana nas últimas N semanas; um minuto entra
+    se a luz estava acesa nele em pelo menos metade das semanas com dado,
+    cortado pela janela; aceso por menos de 5 min não entra. Luz com dado em
+    menos de metade das semanas fica de fora (`no_history`), como a que não
+    costuma acender na janela (`never_on`), a crítica e a removida. A
+    variação é sorteada uma vez por intervalo, sem sair da janela. Tudo fica em
+    `address.state` (`day`, `plan`, `skipped`, `lit`, `log`, `manual_off`,
+    `zone_was`); o relógio (a cada minuto) **só lê o plano**, nunca as semanas
+    de leitura.
+  - **Execução**: acende no começo de cada intervalo (uma vez; luz já acesa
+    fica como está e não vira "dele") e apaga as que ele acendeu quando nenhum
+    intervalo delas vale mais (`state.lit`). Desligar o modo apaga só essas.
+    Ponto crítico é pulado de novo na hora (o que virou crítico depois).
+    Comando com `source: "automation"`, `origin_point_id` = o helper e
+    `origin_kind: "helper"` (o "Por que isso aconteceu?"); erro ou bloqueio
+    numa luz não para as outras. Em sombra o comando não sai, o Shadow
+    registra e a lista diz "Teria feito".
+  - **Tela**: a página do helper mostra o plano do dia (ou o motivo de cada
+    luz fora) e as últimas 20 ações (hora, luz, acender/apagar, situação),
+    pelo painel `web/site_helpers/panels/_presence_sim` (qualquer tipo pode
+    ter o seu painel ali).
+  - Automático e presença: `docs/presenca.md`.
+
 ### Pacote 2: helpers de medição (como os do HA)
 
 Valem para todos: a origem é um ponto numérico do local; o estado interno

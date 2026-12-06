@@ -72,6 +72,18 @@ atalho para a tela), pelo "Adicionar ao painel" da tela
 - "Quando a Kadidja chegar" = gatilho **Pessoa entrou ou saiu de zona** com a zona Casa e `enter`.
 - O gatilho "Ponto mudou" também serve (a pessoa é um ponto enum).
 
+## Presença simulada (modo férias, issues#131)
+
+O helper **Presença simulada** (`presence_sim`, `docs/helpers.md`) no
+automático lê a zona da casa (`HelperTypes::Zone.home`): liga quando ela chega
+a 0 e desliga (apagando só as luzes que ele acendeu) quando passa de 0 para 1
+ou mais. Não tem atraso próprio: a tolerância de saída já está em cada pessoa
+(`away_delay_s`). Desligado à mão com a casa vazia, fica desligado até a
+próxima saída (alguém volta e todos saem de novo). Sem pessoa no local, o
+automático fica indisponível. Liga sempre que a casa esvazia, mas só acende
+dentro da janela (padrão do pôr ao nascer do sol). Ligar pelo alarme em
+"Férias" é uma automação que comanda o helper.
+
 ## Painel e API
 
 - Widget **Pessoas** (`people`): todas as pessoas (ou só as de `zone`), com a zona e desde quando.

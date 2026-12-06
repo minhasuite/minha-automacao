@@ -5,6 +5,9 @@
     <%= link_to t("site_helpers.form.cancel"), site_helpers_path(@site), class: "ss-btn ss-btn-ghost" %>
   <% end %>
   <aside class="grid gap-4">
+    <%# Painel próprio do tipo (web/site_helpers/panels/_<key>), se houver: plano, últimas ações. -%>
+    <% panel = "web/site_helpers/panels/#{@plugin.key}" %>
+    <%= render panel, point: @point if lookup_context.exists?(panel, [], true) %>
     <section class="ss-card ss-card-pad" aria-labelledby="uso">
       <h2 id="uso" class="flex items-center gap-2"><%= icon("collection", "size-5") %><%= t("site_helpers.edit.used") %></h2>
       <%= render "web/shared/usages", usages: @usages, empty: t("site_helpers.edit.unused") %>
