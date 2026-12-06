@@ -3,7 +3,7 @@ module Api
     # Pontos do dispositivo e comandos. Cadastro: técnico ou dono. Comando: o
     # papel mínimo depende do risco do ponto (SiteMembership::MIN_ROLE_BY_RISK).
     class PointsController < BaseController
-      self.key_actions = { index: "read", site_index: "read", show: "read", history: "read", command: "command", talk: "command", write_value: "write", reset: "write" }
+      self.key_actions = { index: "read", site_index: "read", show: "read", history: "read", why: "read", command: "command", talk: "command", write_value: "write", reset: "write" }
       TALK_MAX = Cameras::Talk::MAX
 
       # ?view=app: cada ponto como no dashboard resolvido (texto, comandos,
@@ -36,6 +36,14 @@ module Api
         return render_data(Dashboards::Resolver.point_json(point, role)) if params[:view] == "app"
 
         render_data(PointSerializer.new(point, params: { reveal: reveal_sensitive? }).to_h)
+      end
+
+      # GET /points/:id/why — "Por que isso aconteceu?" (issues#125): até 5 mudanças de valor, a mais
+      # recente primeiro, com o texto de valor e a causa prontos (Points::Why). Mesma regra do show.
+      def why
+        point = Point.find(params[:id])
+        authorize_site!(point.site, :view)
+        render_data({ items: Points::Why.call(point).map { |i| i.as_json(zone: point.site.timezone) } })
       end
 
       def create

@@ -776,3 +776,38 @@ es:
       gate: El portón aparece como Cerradura. Como todo punto crítico, nunca viene marcado y solo entra con la confirmación de exponer.
       by_type: Lo que acepta cada asistente
       source: 'Fuente de Alexa: la lista oficial de tipos Matter de Amazon. Lo que no queda claro aparece como "por confirmar".'
+  point_why:
+    action: ¿Por qué pasó esto?
+    title: ¿Por qué pasó esto?
+    subtitle: Los últimos cambios de %{name} y quién causó cada uno.
+    empty: Aún no hay cambios registrados
+    error: No se pudieron cargar los cambios.
+    change: "%{from} → %{to}"
+    became: Quedó %{to}
+    ran: Se ejecutó %{at}
+    by: ", por %{name}"
+    removed: "(eliminado)"
+    removed_scene: escena eliminada
+    removed_automation: automatización eliminada
+    causes:
+      person_web: "%{name}, por la web"
+      person_app: "%{name}, por la app"
+      api_key: Clave de integración
+      automation: Automatización %{name}
+      automation_removed: Automatización eliminada
+      automation_generic: Automatización
+      scene: Escena %{scene}
+      scene_by: Escena %{scene}, por %{name}
+      scene_automation: Escena %{scene}, por la automatización %{name}
+      scene_schedule: Escena %{scene}, por la agenda %{name}
+      schedule: Agenda %{name}
+      auto_off: Apagado automático
+      helper: Grupo o helper %{name}
+      mirror: Reflejando %{name}
+      alexa: Por Alexa%{by}
+      google: Por Google%{by}
+      voice: Por voz%{by}
+      push: Por el botón del aviso%{by}
+      bridge: Por el puente%{by}
+      guest: Por un invitado%{by}
+      device: En el propio aparato (botón físico, app del fabricante u otro sistema)

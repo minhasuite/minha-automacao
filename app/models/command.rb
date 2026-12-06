@@ -9,6 +9,10 @@ class Command < ApplicationRecord
 
   STATUSES = LocalizedLabel.for("labels.command_statuses", %w[pending sent confirmed failed expired skipped])
   SOURCES = LocalizedLabel.for("labels.command_sources", %w[web api automation alexa voice push bridge google guest])
+  # De onde veio o comando de origem interna (`origin_kind` + `origin_id`, issues#125): cena (id da
+  # cena), agenda (id da agenda), desligar automático (id do ponto), helper (id do ponto do helper) e
+  # automação (id da automação; fica quando a execução é apagada e o automation_run_id vira nulo).
+  ORIGIN_KINDS = %w[scene schedule auto_off helper automation].freeze
   # Comando que não saiu nesse tempo não sai mais (portão abrindo 5 min depois).
   TTL = 1.minute
   # Comando de automação que o Zigbee não confirmou ("ligar/desligar" das 23:30 com a rede fora por 2 min,
@@ -29,6 +33,7 @@ class Command < ApplicationRecord
 
   validates :status, inclusion: { in: STATUSES.keys }
   validates :source, inclusion: { in: SOURCES.keys }
+  validates :origin_kind, inclusion: { in: ORIGIN_KINDS }, allow_nil: true
 
   scope :recent, -> { order(created_at: :desc) }
 

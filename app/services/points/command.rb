@@ -35,14 +35,20 @@ module Points
     # Mesmo `client_uuid` (reenvio do app offline) devolve o comando já criado.
     # `origin`: ponto cujo espelhamento gerou o comando (anti-eco do PointLink).
     # `run`: execução de automação que mandou (proteção contra laço, F6).
-    def self.call(point, command, value = nil, source:, user: Current.user, client_uuid: nil, origin: nil, run: nil)
+    # `origin_kind`/`origin_id`: de onde veio o comando interno (Command::ORIGIN_KINDS: cena,
+    # agenda, desligar automático, helper), para o "Por que isso aconteceu?" (Points::Why). Com `run`
+    # e sem origem, a origem é a automação (a FK zera o `automation_run_id` quando a execução sai).
+    def self.call(point, command, value = nil, source:, user: Current.user, client_uuid: nil, origin: nil, run: nil,
+                  origin_kind: nil, origin_id: nil)
       existing = ::Command.find_by(client_uuid: client_uuid) if client_uuid.present?
       return existing if existing
 
       value = new(point, command.to_s, value).tap(&:new_value).value # valida (e normaliza) antes de criar
       Shadow.intercept!(point, command.to_s, value, source) # F10: em sombra, aparelho não recebe nada
+      origin_kind, origin_id = "automation", run.automation_id if run && origin_kind.nil?
       attrs = { site: point.site, point: point, command: command.to_s, value: value, source: source, user: user,
-                client_uuid: client_uuid.presence, origin_point_id: origin&.id, automation_run_id: run&.id }
+                client_uuid: client_uuid.presence, origin_point_id: origin&.id, automation_run_id: run&.id,
+                origin_kind: origin_kind, origin_id: origin_id }
       skipped = skip_dead(point, source, attrs)
       return skipped if skipped
       record = ::Command.create!(attrs)
@@ -60,7 +66,8 @@ module Points
       values = points.map { |p| new(p, command.to_s, value).tap(&:new_value).value }
       points.each_with_index { |p, i| Shadow.intercept!(p, command.to_s, values[i], source) }
       rows = points.each_with_index.filter_map do |p, i|
-        attrs = { site: p.site, point: p, command: command.to_s, value: values[i], source: source, user: user, automation_run_id: run&.id }
+        attrs = { site: p.site, point: p, command: command.to_s, value: values[i], source: source, user: user, automation_run_id: run&.id,
+                  origin_kind: run && "automation", origin_id: run&.automation_id }
         skip_dead(p, source, attrs) ? nil : attrs
       end
       return nil if rows.empty?

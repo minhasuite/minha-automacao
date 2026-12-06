@@ -389,6 +389,13 @@ RSpec.describe "ondaA1: paridade HA (organização e automações)" do
       expect(s.reload.value).to be true
     end
 
+    it "mudar o tipo de um interruptor: o comando na origem leva o run da automação e a origem do helper (issues#125)" do
+      s = helper("switch_as_x", "source" => rele.id, "kind" => "light")
+      run = AutomationRun.create!(automation: Automation.create!(site: site, name: "Boa noite"), site: site, status: "running", started_at: Time.current)
+      Points::Command.call(s, "off", nil, source: "automation", user: nil, run: run)
+      expect(rele.commands.order(:created_at).last).to have_attributes(automation_run_id: run.id, origin_kind: "helper", origin_id: s.id)
+    end
+
     it "termostato liga e desliga com a tolerância; higrostato pela umidade" do
       t = helper("generic_thermostat", "source" => temp.id, "switch" => rele.id, "mode" => "heat", "tolerance" => "0.5", "target" => "22")
       temp.report!(21.0)

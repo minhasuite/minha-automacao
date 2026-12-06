@@ -776,3 +776,38 @@ en:
       gate: The gate shows up as a Lock. Like every critical point, it is never checked by default and only goes in with the expose confirmation.
       by_type: What each assistant accepts
       source: 'Alexa source: Amazon''s official list of Matter device types. What it doesn''t make clear shows as "to be confirmed".'
+  point_why:
+    action: Why did this happen?
+    title: Why did this happen?
+    subtitle: The latest changes to %{name} and what caused each one.
+    empty: No change recorded yet
+    error: Could not load the changes.
+    change: "%{from} → %{to}"
+    became: Became %{to}
+    ran: Ran %{at}
+    by: ", by %{name}"
+    removed: "(removed)"
+    removed_scene: removed scene
+    removed_automation: removed automation
+    causes:
+      person_web: "%{name}, on the web"
+      person_app: "%{name}, on the app"
+      api_key: Integration key
+      automation: Automation %{name}
+      automation_removed: Removed automation
+      automation_generic: Automation
+      scene: Scene %{scene}
+      scene_by: Scene %{scene}, by %{name}
+      scene_automation: Scene %{scene}, by the automation %{name}
+      scene_schedule: Scene %{scene}, by the schedule %{name}
+      schedule: Schedule %{name}
+      auto_off: Auto off
+      helper: Group or helper %{name}
+      mirror: Mirroring %{name}
+      alexa: By Alexa%{by}
+      google: By Google%{by}
+      voice: By voice%{by}
+      push: By the notification button%{by}
+      bridge: By the bridge%{by}
+      guest: By a guest%{by}
+      device: On the device itself (physical button, manufacturer app or another system)

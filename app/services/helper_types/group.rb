@@ -93,7 +93,8 @@ module HelperTypes
         next if point.capability == "media" && !Points::Command.commands_for(m).include?(target) # player do grupo que não faz isso (TV sem volume exato)
 
         Points::Command.call(m, target, value, source: parent&.source || "automation", user: parent&.user,
-                                             run: parent&.automation_run_id && AutomationRun.find_by(id: parent.automation_run_id)).error
+                                             run: parent&.automation_run_id && AutomationRun.find_by(id: parent.automation_run_id),
+                                             origin_kind: "helper", origin_id: point.id).error
       rescue Points::Command::Error => e
         "#{m.name}: #{e.message}"
       end

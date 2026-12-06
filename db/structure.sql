@@ -534,7 +534,9 @@ CREATE TABLE public.commands (
     origin_point_id uuid,
     automation_run_id uuid,
     attempts integer DEFAULT 0 NOT NULL,
-    batch_id uuid
+    batch_id uuid,
+    origin_kind character varying,
+    origin_id uuid
 );
 
 
@@ -5674,6 +5676,7 @@ ALTER TABLE public.readings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206130000'),
 ('20261206120000'),
 ('20261205120000'),
 ('20261127120000'),

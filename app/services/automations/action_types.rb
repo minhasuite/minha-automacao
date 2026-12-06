@@ -112,7 +112,7 @@ module Automations
         scene = e.ctx.site.scenes.find_by(id: node["scene"]) or raise Engine::Failure, "Cena removida do local."
         return [ "Acionar cena #{scene.name}", "simulated", "Não acionada (simulação): #{scene.items.size} comandos" ] if e.dry_run?
 
-        commands, failures = scene.activate!(source: "automation", user: nil)
+        commands, failures = scene.activate!(source: "automation", user: nil, run: e.run)
         [ "Acionar cena #{scene.name}", failures.any? ? "error" : "ok", [ "#{commands.size} comandos", *failures ].join(" · ") ]
       end
     end
