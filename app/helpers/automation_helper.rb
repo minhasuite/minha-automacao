@@ -15,7 +15,7 @@ module AutomationHelper
     of_point = ->(rel) { point ? rel.where(point_id: point.id) : rel }
     links = site.point_links
     links = links.where(source_point_id: point.id).or(site.point_links.where(target_point_id: point.id)) if point
-    { schedules: of_point.call(site.schedules).includes(:point, :scene).order(:name).to_a,
+    { schedules: of_point.call(site.schedules).includes(:scene, point: %i[device tags]).order(:name).to_a,
       links: links.includes(:source_point, :target_point).order(:created_at).to_a,
       notify_rules: of_point.call(site.notify_rules).includes(:point).order(:created_at).to_a,
       alert_rules: of_point.call(site.alert_rules).includes(:point).order(:name).to_a }

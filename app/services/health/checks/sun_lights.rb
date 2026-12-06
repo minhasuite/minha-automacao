@@ -36,7 +36,7 @@ module Health
       end
 
       def self.schedules
-        Schedule.where(enabled: true, kind: "time").includes(:site, :point, :scene).order(:name).filter_map do |sc|
+        Schedule.where(enabled: true, kind: "time").includes(:site, :scene, point: %i[device tags]).order(:name).filter_map do |sc|
           s = Automations::SunSuggestion.for_schedule(sc) or next
           finding("schedule:#{sc.id}", text(:schedule, site: sc.site.name, name: sc.name), s, sc.site,
                   { label: text(:edit_schedule), url: routes.edit_schedule_path(sc, **(s.location ? { sol: 1 } : {})) })
