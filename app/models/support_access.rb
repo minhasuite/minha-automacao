@@ -34,7 +34,13 @@ class SupportAccess < ApplicationRecord
   def remaining_s(now = Time.current) = active?(now) ? (expires_at - now).to_i : 0
   def ended_on = revoked_at || expires_at
 
-  def sites = Site.where(id: site_ids).order(:name)
+  # Memorizado por site_ids: o histórico e a listagem da API chamam sites/zone mais de uma vez por item.
+  def sites
+    return @sites if @sites_key == site_ids
+
+    @sites_key = site_ids.dup
+    @sites = Site.where(id: site_ids).order(:name).to_a
+  end
 
   # Fuso do primeiro local (a hora do selo e dos avisos sai nele).
   def zone = sites.first&.timezone.presence || Time.zone.tzinfo.name

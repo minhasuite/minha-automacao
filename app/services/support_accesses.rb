@@ -67,7 +67,8 @@ module SupportAccesses
   end
 
   def expiry(hours, until_at)
-    return Time.current + hours.to_i.hours if hours.present? && SupportAccess::HOURS.include?(hours.to_i)
+    h = Integer(hours.to_s, 10, exception: false) # "4abc" não vira 4
+    return Time.current + h.hours if h && SupportAccess::HOURS.include?(h)
     return until_at if until_at.is_a?(Time) || until_at.is_a?(ActiveSupport::TimeWithZone)
 
     raise Error, I18n.t("support_access.errors.duration")
@@ -89,7 +90,7 @@ module SupportAccesses
                        details: details.merge(user_id: access.user_id, site_ids: access.site_ids))
   end
 
-  def site_names(access) = access.sites.pluck(:name)
+  def site_names(access) = access.sites.map(&:name)
 
   # Aviso no idioma da pessoa, com a hora no fuso do local.
   def notify(access, user, kind, dedup_key)

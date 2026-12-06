@@ -68,6 +68,7 @@ RSpec.describe SupportAccesses do
       expect { grant(hours: nil, until_at: 31.days.from_now) }.to raise_error(SupportAccesses::Error, /30 dias/)
       expect { grant(site_ids: []) }.to raise_error(SupportAccesses::Error, /local/)
       expect { grant(hours: 5) }.to raise_error(SupportAccesses::Error, /duração/)
+      expect { grant(hours: "4abc") }.to raise_error(SupportAccesses::Error, /duração/)
       grant
       expect { grant }.to raise_error(SupportAccesses::Error, /Já há/)
       within(tenant) { SupportAccess.update_all(revoked_at: Time.current) } # rubocop:disable Rails/SkipsModelValidations
