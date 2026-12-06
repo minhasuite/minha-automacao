@@ -5,6 +5,7 @@
   <% end %>
 <% end %>
 <%= render "web/automations/tabs", site: @site, current: :automations %>
+<% if can?(:manage) %><%= render "web/automations/compose", site: @site, from: "lista", css: "mb-4" %><% end %>
 
 <% if @total.zero? %>
   <%= render Ss::EmptyStateComponent.new(title: t("automations.index.empty"), css: "ss-card",

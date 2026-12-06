@@ -32,6 +32,21 @@ module Web
       redirect_to edit_automation_path(@automation), notice: t("automations.flash.created")
     end
 
+    # "Descreva a automação" (lista e Nova): a IA da instalação monta o rascunho
+    # de uma automação nova e desligada; nada é publicado (Automations::Compose).
+    def compose
+      @site = Site.find(params[:site_id])
+      authorize_site!(@site, :manage)
+      automation, result = Automations::Compose.create!(@site, params[:text], user: current_user)
+      notice = t("automations.compose.flash.created")
+      notice = "#{notice} #{t('automations.compose.flash.dropped', names: result.dropped.first(5).to_sentence)}" if result.dropped.any?
+      redirect_to edit_automation_path(automation), notice: notice
+    rescue Automations::Compose::Error => e
+      flash[:compose_text] = params[:text].to_s.first(Automations::Compose::MAX_TEXT)
+      flash[:compose_no_ai] = true if e.reason == :no_ai
+      redirect_to compose_back, alert: e.message
+    end
+
     def edit
       load_automation(:manage)
       @draft = @automation.working_draft
@@ -284,6 +299,9 @@ module Web
       @site = @automation.site
       authorize_site!(@site, action)
     end
+
+    # Volta para a tela de onde veio o pedido (lista ou Nova), com o texto preservado.
+    def compose_back = params[:from] == "nova" ? new_site_automation_path(@site) : site_automations_path(@site)
 
     def list_path = @automation.script? ? site_scripts_path(@site) : site_automations_path(@site)
     def back = url_from(params[:back].presence) || edit_automation_path(@automation)

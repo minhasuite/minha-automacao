@@ -1,0 +1,17 @@
+<%# "Descreva a automação" (issues#136): a IA da instalação monta o rascunho de uma automação nova e desligada.
+    Uma partial só, na lista (`from: "lista"`) e em Nova (`from: "nova"`); o erro volta para a mesma tela com o texto. %>
+<%= ss_form_with url: compose_site_automations_path(site), method: :post, class: "ss-card ss-card-pad grid gap-3 #{local_assigns[:css]}",
+                 data: { turbo_submits_with: t("automations.compose.composing") } do |f| %>
+  <%= hidden_field_tag :from, from, id: nil %>
+  <div class="flex flex-wrap items-end gap-3">
+    <%= f.ss_text_area :text, label: t("automations.compose.label"), id: "compose-text-#{from}", rows: 2, required: true, autofocus: from == "nova",
+                              maxlength: Automations::Compose::MAX_TEXT, placeholder: t("automations.compose.placeholder"),
+                              value: flash[:compose_text], wrapper_class: "flex-1 min-w-64" %>
+    <%= render Ss::ButtonComponent.new(label: t("automations.compose.submit"), icon: "sparkles", type: :submit, variant: :outline,
+                                       submitting: t("automations.compose.composing")) %>
+  </div>
+  <%= render Ss::NoteComponent.new(text: t("automations.compose.hint"), icon: icon("information-circle", "")) %>
+  <% if flash[:compose_no_ai] %>
+    <div><%= render Ss::ButtonComponent.new(label: t("automations.compose.ai_settings"), icon: "cog", href: settings_ai_path, variant: :ghost, size: :sm) %></div>
+  <% end %>
+<% end %>

@@ -908,3 +908,23 @@ es:
   ai_settings:
     skipped: "Omitidas (cuadro igual)"
     skipped_hint: 'Llamadas de "Pedir a la IA" que no se hicieron porque el cuadro de la cámara era casi igual al último enviado. No cuentan para el límite.'
+  automations:
+    compose:
+      label: Describa la automatización
+      hint: La IA de la instalación arma un borrador con los puntos de este lugar. Nada se enciende solo; usted revisa los bloques en el editor y publica.
+      placeholder: "Ej.: cuando oscurezca, encienda la terraza y la intermitente"
+      submit: Generar borrador
+      composing: Generando el borrador…
+      blank: O empiece en blanco
+      ai_settings: Configurar la IA
+      flash:
+        created: Borrador creado por la IA. Revise los bloques y publique cuando esté correcto.
+        dropped: "Quedó fuera: %{names}."
+      errors:
+        empty: Describa lo que debe hacer la automatización.
+        no_points: Este lugar aún no tiene puntos para que la IA use.
+        no_ai: Ningún proveedor de IA configurado. Pegue la clave en Configuración → IA.
+        limit: "La IA no fue llamada: %{error}"
+        failed: "La IA no pudo armar el borrador: %{error}"
+        bad_answer: La IA respondió fuera del formato. Intente describirlo de otra forma.
+        nothing: "La IA no llegó a un disparador y una acción válidos, y no se creó nada. Quedó fuera: %{dropped}."

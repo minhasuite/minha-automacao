@@ -375,6 +375,7 @@ es:
       teste: "Prueba de conexión"
       voz: "Asistente de voz"
       historico: "Preguntar sobre el historial"
+      compor_automacao: "Automatización a partir de una frase"
     statuses:
       ok: "Ok"
       error: "Error"

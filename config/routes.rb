@@ -226,6 +226,7 @@ Rails.application.routes.draw do
       # Automações da DSL (F6): editor, versões e simulação só para técnico ou dono.
       resources :automations, path: "automacoes", path_names: { new: "nova", edit: "editar" }, except: :show, shallow: true do
         post :bulk, on: :collection, path: "lote"
+        post :compose, on: :collection, path: "compor" # rascunho por frase (Automations::Compose)
         member do
           get :run, path: "executar", action: :run_form
           patch :fields, path: "campos"
@@ -672,6 +673,7 @@ Rails.application.routes.draw do
       # Automações (F6).
       resources :sites, only: [] do
         resources :automations, except: %i[new edit], shallow: true do
+          post :compose, on: :collection # rascunho por frase (Automations::Compose)
           member do
             post :publish
             post :revert

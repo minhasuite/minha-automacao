@@ -37,6 +37,18 @@ module Api
         render_data(full(automation), status: :created)
       end
 
+      # {text} → automação nova, desligada, só com rascunho montado pela IA da
+      # instalação (Automations::Compose); nada é publicado. 201 com `full` +
+      # `dropped` (blocos que a IA sugeriu e não passaram na validação).
+      def compose
+        site = Site.find(params[:site_id])
+        authorize_site!(site, :manage)
+        automation, result = Automations::Compose.create!(site, params[:text], user: current_user)
+        render_data(full(automation).merge(dropped: result.dropped), status: :created)
+      rescue Automations::Compose::Error => e
+        render_error(e.reason == :no_ai ? :ai_not_configured : :compose_failed, e.message, status: :unprocessable_content)
+      end
+
       def update
         automation = find(:manage)
         Automation.transaction do

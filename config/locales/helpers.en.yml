@@ -375,6 +375,7 @@ en:
       teste: "Connection test"
       voz: "Voice assistant"
       historico: "Ask about the history"
+      compor_automacao: "Automation from a sentence"
     statuses:
       ok: "OK"
       error: "Error"
