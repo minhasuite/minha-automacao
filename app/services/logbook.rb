@@ -365,13 +365,16 @@ module Logbook
       end
 
       def self.detail(rule, d)
-        extra = case rule
-                when "api_key" then [ text(:key, name: d["key"]), (d["reason"] == "idle" ? text("reasons.idle", days: d["days"]) : text("reasons.network")) ]
-                when "command_burst" then [ (text(:key, name: d["key"]) if d["key"]), text(:burst, n: d["count"], s: d["window_s"]) ]
-                when "failed_logins" then [ text(:fails, n: d["count"], min: d["window_min"]) ]
-                else [ d["device"] ]
-                end
-        (extra + [ (Logbook::Sources::Logins.text("via.#{d['via']}") if d["via"].present?), (d["ip"].presence && "IP #{d['ip']}") ]).compact_blank.join(" · ").presence
+        (extra(rule, d) + [ (Logbook::Sources::Logins.text("via.#{d['via']}") if d["via"].present?), (d["ip"].presence && "IP #{d['ip']}") ]).compact_blank.join(" · ").presence
+      end
+
+      def self.extra(rule, d)
+        case rule
+        when "api_key" then [ text(:key, name: d["key"]), (d["reason"] == "idle" ? text("reasons.idle", days: d["days"]) : text("reasons.network")) ]
+        when "command_burst" then [ (text(:key, name: d["key"]) if d["key"]), text(:burst, n: d["count"], s: d["window_s"]) ]
+        when "failed_logins" then [ text(:fails, n: d["count"], min: d["window_min"]) ]
+        else [ d["device"] ]
+        end
       end
     end
 
