@@ -27,7 +27,7 @@ module Diagnostics
   end
 
   RULES = %w[IntegrationDown HubDown Offline IpChanged RemovedFromAccount NoPoints Duplicate CameraNoStream
-             NoArea ChannelNoName BatteryLow ZeroReading ValueStuck ValueJump].freeze
+             NoArea ChannelNoName BatteryLow ZeroReading ValueStuck ValueJump Rebooted Unstable].freeze
   FIXES = %w[ApplyIp Reconnect Scan Reconfigure Pair Replace SetArea NamePoint Edit DeleteDevice].freeze
   SEVERITIES = %w[info warn error].freeze
   TONES = { "info" => "info", "warn" => "warn", "error" => "danger" }.freeze
@@ -129,15 +129,18 @@ module Diagnostics
 
   def worst(findings) = findings.map(&:severity).max_by { |s| SEVERITIES.index(s) }
 
-  # Aviso de bateria baixa (e das outras regras com `notify: true`): um por
-  # achado por semana, para dono e administradores. Ligado por local
-  # (`battery_notify`). Chamado pelo HealthCheckJob.
+  # Aviso das regras com `notify: true`: um por achado por semana, para dono e
+  # administradores. Cada regra liga pelo seu ajuste do local (`notify_setting`:
+  # `battery_notify` na bateria, `unstable_notify` em "Cai e volta" e "Reiniciou").
+  # Chamado pelo HealthCheckJob.
   def notify!(tenant, now: Time.current)
     ActsAsTenant.with_tenant(tenant) do
       Site.find_each.flat_map do |site|
-        next [] unless settings(site)["battery_notify"]
+        values = settings(site)
+        on = rules.select { |r| r.notify? && values[r.notify_setting] }.to_set
+        next [] if on.empty?
 
-        run(site, now: now).select { |f| f.rule.notify? && !f.snoozed? }.filter_map do |f|
+        run(site, now: now).select { |f| on.include?(f.rule) && !f.snoozed? }.filter_map do |f|
           Notifier.notify!(kind: "sistema", title: "#{f.rule.label}: #{f.name}", body: [ f.reason, f.detail ].compact.join(" · "),
                            data: { "url" => Rails.application.routes.url_helpers.device_health_path(site_id: site.id), "tag" => "saude-aparelhos:#{f.ref}" },
                            dedup_key: "saude-aparelhos:#{f.ref}:#{now.to_date.cweek}-#{now.to_date.cwyear}")

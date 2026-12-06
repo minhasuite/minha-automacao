@@ -20,11 +20,12 @@ conta, mudar cadastro (IP, área, nome do canal), apagar cadastro órfão ou lev
 |---|---|
 | Registro de regras | `Diagnostics::RULES` (`app/services/diagnostics.rb`), classes em `app/services/diagnostics/rules.rb` |
 | Registro de reparos | `Diagnostics::FIXES`, classes em `app/services/diagnostics/fixes.rb` |
-| O que as regras olham | `Diagnostics::Context` (aparelhos, pontos, hub de cada filho, inventário da conta, duplicados, pulos de leitura numa consulta só) |
+| O que as regras olham | `Diagnostics::Context` (aparelhos, pontos, hub de cada filho, inventário da conta, duplicados, pulos de leitura, quedas e reinícios: cada um numa consulta só) |
+| Quedas e reinícios | `Diagnostics::Drops` (`drops`/`reboots`): a contagem das regras `unstable` e `rebooted` e da parte "Aparelhos instáveis" do resumo diário |
 | Limiares | `config/device_diagnostics.yml`; o local muda por cima em `sites.settings["device_health"]["values"]` (formulário "Ajustes deste local") |
 | Silenciar | `sites.settings["device_health"]["snoozed"]` = `{ref → até}`; AuditEvent `device_health.snooze` |
 | Saúde do sistema | verificação `device_health` em `Health::CHECKS` (`Health::Checks::DeviceHealth`, uma linha por local com a contagem; só informa, `alerts: false`) |
-| Aviso de bateria | `Diagnostics.notify!` no `HealthCheckJob` (a cada 10 min; uma notificação por achado por semana, `dedup_key`), ligado por local (`battery_notify`) |
+| Aviso por regra | `Diagnostics.notify!` no `HealthCheckJob` (a cada 10 min; uma notificação por achado por semana, `dedup_key`) para as regras com `notify: true`; cada uma liga pelo seu ajuste do local (`describe notify_setting:`): `battery_notify` na bateria, `unstable_notify` em `unstable` e `rebooted` |
 | Tela | `Web::DeviceHealthController`, `web/device_health/show` + `_finding` |
 
 Achado (`Diagnostics::Finding`): regra, sujeito (aparelho, ponto ou
@@ -50,6 +51,49 @@ Informação (`info`, ex.: sem área) aparece na tela mas não conta na Saúde.
 | `zero_reading` | ponto | medida ≤ 0 há ≥ `zero_hours` da classe (umidade do solo 0% = fora da terra) | reconectar |
 | `value_stuck` | ponto | medida igual há ≥ `stuck_hours` da classe com o aparelho online | reconectar |
 | `value_jump` | ponto | duas leituras seguidas (`readings`, últimas `jump_lookback_hours`) com diferença ≥ `jump` em ≤ `jump_minutes` | reconectar |
+| `rebooted` ("Reiniciou") | aparelho | ponto de tempo ligado (`uptime_points`) voltou a zero ≥ `unstable_drops` vezes em `unstable_days` dias; erro no dobro. Motivo: watchdog, superaquecimento ou falta de energia; avisa (`unstable_notify`) | reconectar, editar |
+| `unstable` ("Cai e volta") | aparelho | caiu e voltou ≥ `unstable_drops` vezes em `unstable_days` dias; erro no dobro. Não vale sem sinal agora (fica `offline`), coberto por hub/integração fora, removido nem com `rebooted` (um achado por aparelho). Motivo: energia, rede ou superaquecimento; avisa (`unstable_notify`) | reconectar, editar |
+
+## Cai e volta e Reiniciou (issues#123)
+
+O DVR que reinicia pelo watchdog, o roteador e o servidor caem e voltam sem
+ficar "sem sinal" na hora em que alguém olha. As duas regras contam o que
+aconteceu na janela (`Diagnostics::Drops`, uma consulta por local cada):
+
+- **Queda** = evento `kind: "quality"` de um ponto do aparelho com `payload.to`
+  `unavailable` ou `error`, seguido da volta a `good` (consulta em `events` com
+  `point_id IN (...)`, índice `(point_id, at)`). `stale` (sensor aberto além do
+  limite, `Points::Stale`) não é queda. Pontos do mesmo aparelho no mesmo minuto
+  = uma queda; queda que voltou em menos de `unstable_min_down_s` não conta; o
+  minuto em que `unstable_mass_devices` ou mais aparelhos do local caíram juntos
+  não conta para nenhum (foi servidor, rede ou integração: o roteador já aparece
+  em "Reiniciou").
+- **Reinício** = ponto de tempo ligado achado por dado (`uptime_points` no YAML:
+  `address.field` igual ou terminando em `_<field>`; hoje `uptime` em h ou s do
+  Fritz, UniFi, Synology, UPnP e SMLIGHT) cujo valor cai entre duas leituras
+  seguidas (`readings` com `LAG`). No `host_up_since` do Sistema (texto ISO, com
+  `since: true`), reinício = valor novo mais de `jitter_s` (300 s) depois do
+  anterior: `SystemPlugin.booted_at` arredonda ao minuto e oscila 1 min sem reiniciar.
+  Integração nova com tempo ligado = o campo dela na lista, sem código.
+- **DVR**: o ouvinte (`DvrEvents::Listener.run_once`) marca a volta: ao reabrir o
+  fluxo, os pontos de movimento `unavailable` voltam a `good` com o mesmo valor
+  (`DvrEvents.restore`). Só a qualidade muda, então gatilho e espelhamento não
+  disparam (`Point#report!` só chama `Automations.on_change` com valor novo).
+- Detalhe: "N quedas em D dias · última há X" / "Reiniciou N vezes em D dias · última há X".
+- O resumo diário (`Notifications::Digest::Unstable`, docs/push.md) usa a mesma
+  contagem nas últimas 24 h, com 1 ou mais ocorrências: "DVR caiu 3 vezes,
+  Roteador reiniciou 1 vez", até 4 nomes e "e mais N".
+
+Ajustes (`config/device_diagnostics.yml`):
+
+| Chave | Padrão | Na tela | O que é |
+|---|---|---|---|
+| `unstable_drops` | 3 | sim (2–50) | quedas ou reinícios na janela para virar achado; o dobro = erro |
+| `unstable_days` | 7 | sim (1–30) | janela, em dias |
+| `unstable_notify` | true | sim | avisar (uma vez por aparelho por semana) |
+| `unstable_min_down_s` | 60 | não | queda mais curta que isso não conta |
+| `unstable_mass_devices` | 5 | não | minuto com tantos aparelhos caídos juntos não conta |
+| `uptime_points` | `uptime` (h, s), `host_up_since` | não | pontos de tempo ligado da regra "Reiniciou" |
 
 ## Contato local × nuvem
 
@@ -147,7 +191,7 @@ acende.
 ## Estender
 
 - **Regra nova**: classe `< Diagnostics::Rule` com
-  `describe key:, label:, description:, subject: :device|:point|:integration, severity:, icon:` [`notify: true`],
+  `describe key:, label:, description:, subject: :device|:point|:integration, severity:, icon:` [`notify: true, notify_setting: "<ajuste booleano>"`],
   `texts` com en/es (o `i18n_coverage_spec` confere), `applies?(sujeito, ctx)`
   e, se precisar, `finding` (chame `super(..., severity:, reason:, detail:, since:)`)
   e `fixes` (chaves de `FIXES`). Nome em `Diagnostics::RULES`. Limiar novo vai
@@ -173,6 +217,7 @@ chama `<pair_route>_path(site_id:, device_id:)`; só aparece para drivers de
 ## Testes
 
 `spec/services/diagnostics_spec.rb` (cada regra, limiares do local, silenciar,
-reparos, Saúde e aviso de bateria) e `spec/requests/device_health_spec.rb`
+reparos, Saúde, aviso de bateria e o aviso por regra, cai e volta e reiniciou), `spec/services/digest_unstable_spec.rb`
+(parte "Aparelhos instáveis" do resumo), `spec/services/dvr_events_spec.rb` (volta do DVR) e `spec/requests/device_health_spec.rb`
 (tela, filtros, reparar/silenciar/ajustes, papel por local e o AppScreen).
 Canal sem nome: `spec/services/channel_name_spec.rb` e `spec/requests/channel_names_spec.rb`.

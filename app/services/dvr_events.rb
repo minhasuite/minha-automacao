@@ -64,6 +64,14 @@ module DvrEvents
     end
   end
 
+  # O fluxo reabriu: o movimento que estava indisponível volta a `good` com o mesmo valor. Só a qualidade muda
+  # (o evento de qualidade marca a volta para a Saúde, regra "Cai e volta"); `Point#report!` sem valor novo não
+  # chama `Automations.on_change`, então gatilho e espelhamento não disparam.
+  def restore(device)
+    device.points.where(capability: "motion", quality: "unavailable").select { |p| p.address["dvr_event"] == "motion" }
+          .each { |p| p.report!(p.value, quality: "good") }
+  end
+
   # Uma linha por vez do fluxo do DVR, no padrão do Onvif::Listener: uma thread por aparelho, nova tentativa com
   # espera crescente (até MAX_BACKOFF); caiu = movimento indisponível até voltar.
   class Listener
@@ -125,6 +133,7 @@ module DvrEvents
             return false unless res.is_a?(Net::HTTPSuccess)
 
             opened = true
+            with_device(device_id) { |d| DvrEvents.restore(d) }
             res.read_body do |chunk|
               buffer << chunk
               lines, _, buffer = buffer.rpartition("\n")

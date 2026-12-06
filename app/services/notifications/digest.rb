@@ -6,7 +6,7 @@ module Notifications
   # `lines(user, sites, range)` → textos); parte nova = classe + nome aqui,
   # nada muda na tela, no push nem no app.
   module Digest
-    SECTIONS = %w[Openings Alerts Failures Battery Notices].freeze
+    SECTIONS = %w[Openings Alerts Failures Battery Unstable Notices].freeze
     PERIOD = 24.hours
 
     # Base dos plugins de parte.

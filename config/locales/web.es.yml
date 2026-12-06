@@ -560,7 +560,7 @@ es:
     show_snoozed: "Mostrar silenciados"
     none: "Ningún problema en los dispositivos"
     none_filtered: "Ningún hallazgo con esos filtros"
-    none_hint: "El diagnóstico revisa señal, IP, cuenta, puntos, batería, lecturas sospechosas, cámaras, área y duplicados."
+    none_hint: "El diagnóstico revisa señal, IP, cuenta, puntos, batería, lecturas sospechosas, caídas y reinicios, cámaras, área y duplicados."
     clear: "Limpiar filtros"
     count:
       one: "%{count} hallazgo"
@@ -588,6 +588,9 @@ es:
       battery_notify: "Avisar cuando la batería baje (una vez por semana por dispositivo)"
       offline_hours: "Sin señal cuenta después de (horas)"
       offline_error_days: "Sin señal pasa a error después de (días)"
+      unstable_drops: "Caídas o reinicios para señalar (veces)"
+      unstable_days: "Ventana de caídas y reinicios (días)"
+      unstable_notify: "Avisar cuando un dispositivo se caiga y vuelva o se reinicie (una vez por semana por dispositivo)"
       save: "Guardar ajustes"
   signal_report:
     title: "Dispositivos sin señal"

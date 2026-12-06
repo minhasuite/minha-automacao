@@ -560,7 +560,7 @@ en:
     show_snoozed: "Show snoozed"
     none: "No device problems"
     none_filtered: "No findings with these filters"
-    none_hint: "The diagnosis checks signal, IP, account, points, battery, suspicious readings, cameras, area and duplicates."
+    none_hint: "The diagnosis checks signal, IP, account, points, battery, suspicious readings, drops and reboots, cameras, area and duplicates."
     clear: "Clear filters"
     count:
       one: "%{count} finding"
@@ -588,6 +588,9 @@ en:
       battery_notify: "Alert when the battery gets low (once a week per device)"
       offline_hours: "Offline counts after (hours)"
       offline_error_days: "Offline becomes an error after (days)"
+      unstable_drops: "Drops or reboots to flag (times)"
+      unstable_days: "Window for drops and reboots (days)"
+      unstable_notify: "Alert when a device drops and comes back or reboots (once a week per device)"
       save: "Save settings"
   signal_report:
     title: "Devices without signal"

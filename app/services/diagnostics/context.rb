@@ -1,7 +1,7 @@
 module Diagnostics
   # O que as regras olham de um local, carregado uma vez por diagnóstico:
   # aparelhos (fora os internos e os desativados), pontos, integrações,
-  # ajustes, hub de cada filho, duplicados e pulos de leitura.
+  # ajustes, hub de cada filho, duplicados, pulos de leitura, quedas e reinícios.
   class Context
     attr_reader :site, :now, :settings
 
@@ -124,6 +124,13 @@ module Diagnostics
         wanted.empty? ? {} : jump_rows(wanted)
       end
     end
+
+    # Janela das regras "Cai e volta" e "Reiniciou" (`unstable_days`).
+    def unstable_range = (now - settings["unstable_days"].to_i.days)..now
+
+    # Quedas e reinícios na janela, {device_id => [instantes]} (Diagnostics::Drops, uma consulta cada).
+    def drops = @drops ||= Drops.drops(self, unstable_range)
+    def reboots = @reboots ||= Drops.reboots(self, unstable_range)
 
     private
 

@@ -354,5 +354,58 @@ module Diagnostics
         super(point, ctx, since: j[:at], detail: text(:detail, from: num(j[:from]), to: num(j[:to]), unit: point.unit.to_s, min: j[:minutes]))
       end
     end
+
+    # Aparelho que reiniciou sozinho várias vezes na janela: o tempo ligado voltou a zero
+    # (Diagnostics::Drops.reboots). Vem antes de "Cai e volta": o reinício explica a queda.
+    class Rebooted < Rule
+      describe key: "rebooted", label: "Reiniciou", icon: "refresh", notify: true, notify_setting: "unstable_notify",
+               description: "O tempo ligado do aparelho voltou a zero várias vezes na janela do local."
+      texts "pt-BR" => { reason: "Reiniciou sozinho várias vezes: watchdog (travou e se reiniciou), superaquecimento ou falta de energia. Confira a ventilação, a fonte e o nobreak.",
+                         detail: "Reiniciou %{n} vezes %{window} · última %{ago}", window: "em %{d} dias", window_one: "em 1 dia" },
+            en: { label: "Rebooted", description: "The device's uptime went back to zero several times within the site's window.",
+                  reason: "It restarted on its own several times: watchdog (it froze and rebooted), overheating or power loss. Check the ventilation, the power supply and the UPS.",
+                  detail: "Rebooted %{n} times %{window} · last %{ago}", window: "in %{d} days", window_one: "in 1 day" },
+            es: { label: "Se reinició", description: "El tiempo encendido del dispositivo volvió a cero varias veces en la ventana del sitio.",
+                  reason: "Se reinició solo varias veces: watchdog (se colgó y se reinició), sobrecalentamiento o falta de energía. Revisa la ventilación, la fuente y el UPS.",
+                  detail: "Se reinició %{n} veces %{window} · última %{ago}", window: "en %{d} días", window_one: "en 1 día" }
+
+      def self.times(device, ctx) = ctx.reboots[device.id].to_a
+
+      # Fora: removido, sem sinal agora (fica com "Sem sinal") e coberto por hub ou integração fora.
+      def self.eligible?(device, ctx) = device.removed_at.nil? && !ctx.offline?(device) && !ctx.covered?(device)
+
+      def self.limit(ctx) = [ ctx.settings["unstable_drops"].to_i, 1 ].max
+
+      def self.applies?(device, ctx) = eligible?(device, ctx) && times(device, ctx).size >= limit(ctx)
+      def self.fixes(_device, _ctx) = %w[reconnect edit]
+
+      def self.finding(device, ctx)
+        list = times(device, ctx)
+        days = ctx.settings["unstable_days"].to_i
+        window = days == 1 ? text(:window_one) : text(:window, d: days)
+        super(device, ctx, severity: list.size >= limit(ctx) * 2 ? "error" : "warn", since: list.first,
+                           detail: text(:detail, n: list.size, window: window, ago: ago(list.last, ctx.now)))
+      end
+    end
+
+    # Aparelho que caiu e voltou várias vezes na janela (Diagnostics::Drops.drops: sem as quedas curtas
+    # e sem os minutos em que vários aparelhos caíram juntos).
+    class Unstable < Rebooted
+      describe key: "unstable", label: "Cai e volta", icon: "status-offline", notify: true, notify_setting: "unstable_notify",
+               description: "O aparelho caiu e voltou várias vezes na janela do local."
+      texts "pt-BR" => { reason: "Caiu e voltou várias vezes: energia instável, rede (Wi-Fi fraco, cabo, roteador) ou superaquecimento. Confira a tomada, o sinal e a ventilação.",
+                         detail: "%{n} quedas %{window} · última %{ago}", window: "em %{d} dias", window_one: "em 1 dia" },
+            en: { label: "Drops and comes back", description: "The device dropped and came back several times within the site's window.",
+                  reason: "It dropped and came back several times: unstable power, network (weak Wi-Fi, cable, router) or overheating. Check the outlet, the signal and the ventilation.",
+                  detail: "%{n} drops %{window} · last %{ago}", window: "in %{d} days", window_one: "in 1 day" },
+            es: { label: "Se cae y vuelve", description: "El dispositivo se cayó y volvió varias veces en la ventana del sitio.",
+                  reason: "Se cayó y volvió varias veces: energía inestable, red (Wi-Fi débil, cable, router) o sobrecalentamiento. Revisa el enchufe, la señal y la ventilación.",
+                  detail: "%{n} caídas %{window} · última %{ago}", window: "en %{d} días", window_one: "en 1 día" }
+
+      def self.times(device, ctx) = ctx.drops[device.id].to_a
+
+      # Um achado por aparelho: quem reiniciou fica só com "Reiniciou".
+      def self.applies?(device, ctx) = super && !Rebooted.applies?(device, ctx)
+    end
   end
 end
