@@ -41,11 +41,25 @@ auxiliares no GHCR.
   estável + contador), imagem `:vX.Y.Z-beta.N` + `:latest-beta` e uma
   pré-release com as notas desde a anterior.
 - **Estável toda segunda** (`promover-estavel.yml`, 10h de Brasília): a beta
-  mais nova publicada há 48 h vira `vX.Y.Z` (mesmo commit) e o CI/CD da tag
-  publica `:vX.Y.Z` + `:latest-stable` e a release. Manual pelo Actions, com
-  a beta e a idade mínima como entrada. Mudança grande = tag `vX.Y.0` à mão.
-- **Canal por servidor** (Configurações → Sistema): Estável ou Beta. A casa do
-  Herlon fica no Beta (piloto).
+  que a central do integrador diz estar **apta** vira `vX.Y.Z` (mesmo commit)
+  e o CI/CD da tag publica `:vX.Y.Z` + `:latest-stable` e a release. Apta
+  (issues#144, 06/12/2026, no lugar das 48 h de idade) = ao menos um piloto a
+  roda há N dias (padrão 3, editável em `/integrador`) e nenhuma falha dela foi
+  registrada em piloto algum (atualização para ela que voltou ou falhou, fila
+  parada ou Saúde com erro abertas depois do início; sem sinal, calor, disco,
+  internet e backup não contam). O passo consulta `GET
+  <vars.INTEGRATOR_URL>/api/v1/integrador/promocao` com o
+  `secrets.INTEGRATOR_PROMOTION_TOKEN`; central fora do ar, resposta não 2xx
+  ou nenhuma apta = não promove, avisa no log e sai 0. Manual pelo Actions:
+  a beta informada também precisa ser a apta, salvo com `forcar` (exige a
+  beta e grava "(forçada, sem aval da central)" na tag). Mudança grande = tag
+  `vX.Y.0` à mão.
+- **Canal por servidor** (Configurações → Sistema): Estável ou Beta. Servidor
+  ligado a uma central do integrador recebe o canal dela pelo grupo
+  (issues#144: Piloto no Beta, Cliente no Estável; `Integrator.channel` vale
+  acima do `storage/update-settings.json`), e a tela mostra o seletor
+  desabilitado com "definido pelo integrador". Só o canal muda: "atualizar
+  sozinho" continua do servidor. A casa do Herlon fica no Beta (piloto).
 - **Atualizar sozinho**: janela de 2 h (padrão 3h–5h), estável só com 2 dias
   de publicada, beta na hora; usa o mesmo `bin/ma-update` (backup, troca, volta
   sozinho). Versão que voltou ou falhou não é tentada de novo sozinha.

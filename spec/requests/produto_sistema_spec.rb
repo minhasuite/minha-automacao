@@ -166,6 +166,88 @@ RSpec.describe "Produto: sistema e acesso remoto" do
       expect(beta).to have_been_requested
     end
 
+    describe "canal imposto pela central do integrador (issues#144)" do
+      let(:state) { Rails.root.join("tmp/teste-integrator-#{SecureRandom.hex(4)}.json") }
+      let(:central) { "https://central.exemplo.com/api/v1/integrador/resumo" }
+
+      around do |ex|
+        with_env("INTEGRATOR_URL" => "https://central.exemplo.com", "INTEGRATOR_TOKEN" => "ma_inst_x") { ex.run }
+      ensure
+        FileUtils.rm_f(state)
+      end
+
+      before { allow(Integrator).to receive(:state_path).and_return(state) }
+
+      def answer(body) = stub_request(:post, central).to_return(status: 200, body: body.to_json)
+
+      it "resposta com channel muda o canal; sem channel volta ao do arquivo; sem central nada muda" do
+        Updates.configure!(channel: "stable", auto: "0", window_start: "3")
+        answer(max_version: nil, channel: "beta")
+        Integrator.send_report!({ "schema" => 2 })
+        expect(Integrator.channel).to eq("beta")
+        expect(Updates.channel).to eq("beta")
+        expect(Updates.latest(force: true)).to include("tag" => "v1.1.1-beta.10") # o cache continua por canal
+        expect(Updates.settings["channel"]).to eq("stable") # o arquivo do servidor fica como estava
+
+        answer(max_version: nil)
+        Integrator.send_report!({ "schema" => 2 })
+        expect(Integrator.channel).to be_nil
+        expect(Updates.channel).to eq("stable")
+
+        answer(channel: "nightly")
+        Integrator.send_report!({ "schema" => 2 })
+        expect(Updates.channel).to eq("stable") # canal desconhecido = sem trava
+
+        answer(channel: "beta")
+        Integrator.send_report!({ "schema" => 2 })
+        with_env("INTEGRATOR_URL" => nil) { expect(Updates.channel).to eq("stable") } # sem central configurada, o do servidor
+      end
+
+      it "não liga nem desliga o atualizar sozinho, e ir do beta para o estável não rebaixa a versão" do
+        Updates.configure!(channel: "beta", auto: "1", window_start: "3")
+        answer(channel: "stable")
+        Integrator.send_report!({ "schema" => 2 })
+        expect(Updates.settings).to include("auto" => true, "channel" => "beta")
+        expect(Updates.channel).to eq("stable")
+        with_env("RELEASE_TAG" => "v1.1.1-beta.10") do
+          expect(Updates.available?(Updates.latest(force: true))).to be(false) # v1.1.0 < v1.1.1-beta.10
+          expect(Updates::Auto.start_if_due!(Time.zone.parse("2026-11-04 03:30"))).to eq(:none)
+        end
+        with_env("RELEASE_TAG" => "v1.1.0-beta.3") { expect(Updates.available?(Updates.latest)).to be(false) } # a beta não volta para a estável dela
+      end
+
+      it "na tela, o canal travado aparece desabilitado com a nota; salvar sem channel grava janela e auto" do
+        Updates.configure!(channel: "beta", auto: "0", window_start: "3")
+        answer(channel: "stable")
+        Integrator.send_report!({ "schema" => 2 })
+        within(tenant) { create(:site) }
+        sign_in
+        get "/configuracoes/sistema"
+        select = Nokogiri::HTML(response.body).at_css("select#up-channel")
+        expect(select["disabled"]).to be_present
+        expect(select.at_css("option[selected]")["value"]).to eq("stable")
+        expect(response.body).to include("Canal definido pelo integrador")
+        expect(select["aria-describedby"]).to eq("up-channel-locked")
+
+        post "/configuracoes/sistema/atualizacao", params: { auto: "1", window_start: "22" }
+        expect(flash[:notice]).to eq("Atualização salva.")
+        expect(Updates.settings).to include("auto" => true, "window_start" => 22, "channel" => "beta")
+        post "/configuracoes/sistema/atualizacao", params: { channel: "beta", auto: "0", window_start: "22" }
+        expect(Updates.settings["channel"]).to eq("beta") # travado: o canal enviado não muda nada
+        expect(Updates.channel).to eq("stable")
+      end
+
+      it "sem trava, o formulário é o de sempre (sem channel = canal inválido)" do
+        within(tenant) { create(:site) }
+        sign_in
+        get "/configuracoes/sistema"
+        expect(Nokogiri::HTML(response.body).at_css("select#up-channel")["disabled"]).to be_nil
+        expect(response.body).not_to include("definido pelo integrador")
+        post "/configuracoes/sistema/atualizacao", params: { auto: "1", window_start: "22" }
+        expect(flash[:alert]).to eq("Canal inválido.")
+      end
+    end
+
     it "avisa o fim da atualização uma vez; a que voltou fica marcada para não repetir sozinha" do
       within(tenant) { create(:site) }
       File.write(status_file, { state: "rolled_back", step: "done", to: "x:v1.1.0", at: Time.current.utc.iso8601, message: "Voltou." }.to_json)

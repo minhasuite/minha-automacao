@@ -11,6 +11,8 @@
 <% if @all.empty? %>
   <%= render Ss::EmptyStateComponent.new(title: t("integrator.empty"), text: t("integrator.empty_hint"), css: "ss-card") %>
 <% else %>
+  <%= render "web/integrator/channels", promotion: @promotion %>
+
   <%# Painel de frota (issues#141): quantas em cada situação (filtro ?status=, ordem do servidor) e em cada versão. %>
   <section class="mb-4 grid grid-cols-1 gap-3" aria-labelledby="frota-t">
     <h2 id="frota-t" class="sr-only"><%= t("integrator.fleet.title") %></h2>
@@ -29,8 +31,10 @@
           primary: { label: t("integrator.fleet.clear"), url: integrator_path }) %>
   <% else %>
     <%= render Ss::DataTableComponent.new(rows: @installations, id: "instalacoes", caption: t("integrator.title"), tools: false, max_height: "none", mobile: :compact) do |tb| %>
-      <% tb.column :name, t("integrator.client"), mobile: :title do |i| %><span class="block min-w-0"><%= link_to i.name, integrator_installation_path(i), class: "font-semibold text-ink whitespace-nowrap" %><span class="block text-xs text-muted whitespace-nowrap"><%= i.version_tag.presence || "—" %> · <%= t("integrator.waves.names.#{i.wave}") %></span></span><% end %>
+      <% tb.column :name, t("integrator.client"), mobile: :title do |i| %><span class="block min-w-0"><%= link_to i.name, integrator_installation_path(i), class: "font-semibold text-ink whitespace-nowrap" %><span class="block text-xs text-muted whitespace-nowrap num"><%= i.version_tag.presence || "—" %></span></span><% end %>
       <% tb.column :status, t("integrator.state"), mobile: :badge do |i| %><%= render "web/integrator/status", installation: i %><% end %>
+      <% tb.column :group, t("integrator.group"), mobile: :meta do |i| %><%= t("integrator.groups.#{i.wave}") %><% end %>
+      <% tb.column :channel, t("integrator.channel"), mobile: :meta do |i| %><% c = i.reported_channel %><% if c && c != i.channel %><%= render Ss::BadgeComponent.new(label: t("integrator.channels.#{c}", default: c), tone: :warn, title: t("integrator.channel_expected", channel: t("integrator.channels.#{i.channel}"))) %><% else %><%= c ? t("integrator.channels.#{c}", default: c) : "—" %><% end %><% end %>
       <% tb.column :seen, t("integrator.seen"), mobile: :meta do |i| %><%= i.last_seen_at ? ago_text(i.last_seen_at) : t("integrator.never") %><% end %>
       <% tb.column :offsite, t("integrator.backup_offsite"), mobile: :meta do |i| %><%= render "web/integrator/offsite", installation: i %><% end %>
       <% tb.column :temp, t("integrator.temp"), mobile: :meta do |i| %><span class="num"><%= i.server["temp"] ? "#{i.server['temp']} °C" : "—" %></span><% end %>

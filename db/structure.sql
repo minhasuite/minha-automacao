@@ -857,7 +857,8 @@ CREATE TABLE public.installations (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     wave character varying DEFAULT 'all'::character varying NOT NULL,
-    technical_alerts_to_integrator boolean DEFAULT true NOT NULL
+    technical_alerts_to_integrator boolean DEFAULT true NOT NULL,
+    beta_runs jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
 
@@ -5868,6 +5869,7 @@ ALTER TABLE ONLY public.support_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206190000'),
 ('20261206180000'),
 ('20261206170000'),
 ('20261206160000'),

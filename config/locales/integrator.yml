@@ -47,6 +47,44 @@ pt-BR:
     save: Salvar
     remove: Remover
     remove_confirm: Remover a instalação %{name}? O servidor do cliente para de aparecer aqui (o token deixa de valer).
+    group: Grupo
+    channel: Canal
+    channel_expected: 'O grupo pede o canal %{channel}.'
+    groups:
+      pilot: Piloto
+      all: Cliente
+    channels:
+      stable: Estável
+      beta: Beta
+    channels_block:
+      title: Canais beta e estável
+      hint: 'Pilotos rodam o beta e clientes o estável: a central impõe o canal pelo grupo de cada instalação. Uma beta vira estável depois de %{days} dias sem falha em todos os pilotos que a rodaram.'
+      days: Dias sem falha
+      days_suffix: dias
+      saved: Dias sem falha salvos.
+      invalid: 'Use um número inteiro de %{min} a %{max} dias.'
+      no_pilot: Nenhum piloto marcado
+      no_pilot_hint: 'Abra uma ou duas instalações de confiança e mude o grupo para Piloto: elas recebem o beta antes dos clientes e liberam a estável.'
+      no_beta: Nenhuma beta em teste
+      no_beta_hint:
+        one: 'O piloto não roda uma beta agora. A contagem começa quando ele atualizar para uma beta.'
+        other: 'Nenhum dos %{count} pilotos roda uma beta agora. A contagem começa quando um piloto atualizar para uma beta.'
+      apt: '%{beta} está apta à estável'
+      apt_hint: 'Passou os dias exigidos sem falha nos pilotos. A promoção de segunda às 10h cria a estável a partir dela.'
+      failed: '%{beta} falhou nos pilotos'
+      counting: '%{beta} em teste nos pilotos'
+      apt_at: 'Sem falha até agora: fica apta em %{at}.'
+      no_signal: 'Nenhum piloto com esta beta está mandando resumo: a contagem só fecha com um piloto com sinal.'
+      testing: Beta em teste
+      stable_clients: Clientes no estável
+      pilot_days:
+        one: '%{days} dia em teste'
+        other: '%{days} dias em teste'
+      reasons:
+        rolled_back: a atualização voltou para a versão anterior
+        failed: a atualização falhou
+        queue: fila parada
+        health: Saúde com erro
     status:
       waiting: Aguardando
       ok: Ok
@@ -65,6 +103,7 @@ pt-BR:
       offsite_missing: Sem backup fora de casa
       offsite_error: Backup fora de casa falhando
       version_behind: Versão atrasada
+      channel: Canal fora do grupo
     alerts:
       offline: sem sinal desde %{since}
       hot: servidor a %{temp} °C
@@ -78,6 +117,7 @@ pt-BR:
       offsite_error: a cópia do backup fora de casa está falhando
       backup_never: nenhuma cópia fora de casa até agora
       version_behind: na versão %{version} há mais de 7 dias; a liberada é %{target}
+      channel: '%{group} no canal %{channel}; o do grupo é %{expected}'
     checks:
       integrations: Integrações
       devices: Aparelhos
@@ -147,22 +187,22 @@ pt-BR:
       restore_failed: restauração falhou
     waves:
       title: Ondas de atualização
-      hint: 'Libere a versão primeiro para o Piloto e, quando estiver boa, para Todos. Vazio = sem freio da onda; o freio da instalação continua valendo.'
+      hint: 'Libere a versão primeiro para o Piloto e, quando estiver boa, para os Clientes. Vazio = sem freio da onda; o freio da instalação continua valendo.'
       names:
         pilot: Piloto
-        all: Todos
+        all: Clientes
       desc:
         pilot: Algumas casas que recebem a versão antes.
-        all: As demais instalações.
+        all: As instalações de cliente (todas as que não são piloto).
       version: Versão liberada
       release: Liberar
       'on': '%{on} de %{total} instalações já estão na %{version}.'
       free: 'Sem freio: %{total} instalações atualizam até a mais nova.'
-      confirm_all: 'Nenhuma instalação do Piloto usa esta versão (Piloto: %{pilot}). Liberar para Todos mesmo assim?'
+      confirm_all: 'Nenhuma instalação do Piloto usa esta versão (Piloto: %{pilot}). Liberar para os Clientes mesmo assim?'
       saved: Versão da onda %{wave} salva.
       invalid: 'Versão inválida: use o formato v0.9.3.'
-      field: Onda de atualização
-      field_hint: 'Versão liberada para esta instalação: %{version}.'
+      field: Grupo
+      field_hint: 'Piloto roda o beta e Cliente o estável (a central impõe o canal). Versão liberada para esta instalação: %{version}. Canal: %{channel}.'
       no_brake: sem freio
     technical:
       label: Avisos técnicos só para o integrador
@@ -219,6 +259,44 @@ en:
     save: Save
     remove: Remove
     remove_confirm: Remove installation %{name}? The client's server stops showing here (the token stops working).
+    group: Group
+    channel: Channel
+    channel_expected: 'The group requires the %{channel} channel.'
+    groups:
+      pilot: Pilot
+      all: Client
+    channels:
+      stable: Stable
+      beta: Beta
+    channels_block:
+      title: Beta and stable channels
+      hint: 'Pilots run beta and clients run stable: the hub sets the channel by each installation''s group. A beta becomes stable after %{days} days without failures on every pilot that ran it.'
+      days: Days without failures
+      days_suffix: days
+      saved: Days without failures saved.
+      invalid: 'Use a whole number from %{min} to %{max} days.'
+      no_pilot: No pilot marked
+      no_pilot_hint: 'Open one or two trusted installations and change the group to Pilot: they get beta before the clients and clear the stable release.'
+      no_beta: No beta being tested
+      no_beta_hint:
+        one: 'The pilot does not run a beta now. The count starts when it updates to a beta.'
+        other: 'None of the %{count} pilots runs a beta now. The count starts when a pilot updates to a beta.'
+      apt: '%{beta} is ready for stable'
+      apt_hint: 'It went the required days without failures on the pilots. The Monday 10 a.m. promotion creates the stable release from it.'
+      failed: '%{beta} failed on the pilots'
+      counting: '%{beta} being tested on the pilots'
+      apt_at: 'No failures so far: ready on %{at}.'
+      no_signal: 'No pilot running this beta is sending summaries: the count only closes with a pilot online.'
+      testing: Beta being tested
+      stable_clients: Clients on stable
+      pilot_days:
+        one: '%{days} day in test'
+        other: '%{days} days in test'
+      reasons:
+        rolled_back: the update rolled back to the previous version
+        failed: the update failed
+        queue: queue stuck
+        health: Health with errors
     status:
       waiting: Waiting
       ok: Ok
@@ -237,6 +315,7 @@ en:
       offsite_missing: No off-site backup
       offsite_error: Off-site backup failing
       version_behind: Version behind
+      channel: Channel off its group
     alerts:
       offline: no signal since %{since}
       hot: server at %{temp} °C
@@ -250,6 +329,7 @@ en:
       offsite_error: the off-site backup copy is failing
       backup_never: no off-site copy so far
       version_behind: on %{version} for more than 7 days; the released one is %{target}
+      channel: '%{group} on the %{channel} channel; the group''s is %{expected}'
     checks:
       integrations: Integrations
       devices: Devices
@@ -319,22 +399,22 @@ en:
       restore_failed: restore failed
     waves:
       title: Update waves
-      hint: 'Release the version to the Pilot first and, when it is good, to Everyone. Empty = no wave brake; the installation brake still applies.'
+      hint: 'Release the version to the Pilot first and, when it is good, to the Clients. Empty = no wave brake; the installation brake still applies.'
       names:
         pilot: Pilot
-        all: Everyone
+        all: Clients
       desc:
         pilot: A few homes that get the version first.
-        all: All other installations.
+        all: Client installations (every one that is not a pilot).
       version: Released version
       release: Release
       'on': '%{on} of %{total} installations are already on %{version}.'
       free: 'No brake: %{total} installations update up to the newest.'
-      confirm_all: 'No Pilot installation runs this version (Pilot: %{pilot}). Release it to Everyone anyway?'
+      confirm_all: 'No Pilot installation runs this version (Pilot: %{pilot}). Release it to the Clients anyway?'
       saved: '%{wave} wave version saved.'
       invalid: 'Invalid version: use the v0.9.3 format.'
-      field: Update wave
-      field_hint: 'Version released for this installation: %{version}.'
+      field: Group
+      field_hint: 'Pilot runs beta and Client runs stable (the hub sets the channel). Version released for this installation: %{version}. Channel: %{channel}.'
       no_brake: no brake
     technical:
       label: Technical alerts only to the integrator
@@ -391,6 +471,44 @@ es:
     save: Guardar
     remove: Quitar
     remove_confirm: ¿Quitar la instalación %{name}? El servidor del cliente deja de aparecer aquí (el token deja de valer).
+    group: Grupo
+    channel: Canal
+    channel_expected: 'El grupo pide el canal %{channel}.'
+    groups:
+      pilot: Piloto
+      all: Cliente
+    channels:
+      stable: Estable
+      beta: Beta
+    channels_block:
+      title: Canales beta y estable
+      hint: 'Los pilotos usan la beta y los clientes la estable: la central impone el canal por el grupo de cada instalación. Una beta pasa a estable después de %{days} días sin fallas en todos los pilotos que la usaron.'
+      days: Días sin fallas
+      days_suffix: días
+      saved: Días sin fallas guardados.
+      invalid: 'Use un número entero de %{min} a %{max} días.'
+      no_pilot: Ningún piloto marcado
+      no_pilot_hint: 'Abra una o dos instalaciones de confianza y cambie el grupo a Piloto: reciben la beta antes que los clientes y liberan la estable.'
+      no_beta: Ninguna beta en prueba
+      no_beta_hint:
+        one: 'El piloto no usa una beta ahora. La cuenta empieza cuando actualice a una beta.'
+        other: 'Ninguno de los %{count} pilotos usa una beta ahora. La cuenta empieza cuando un piloto actualice a una beta.'
+      apt: '%{beta} está apta para estable'
+      apt_hint: 'Pasó los días exigidos sin fallas en los pilotos. La promoción del lunes a las 10 h crea la estable a partir de ella.'
+      failed: '%{beta} falló en los pilotos'
+      counting: '%{beta} en prueba en los pilotos'
+      apt_at: 'Sin fallas hasta ahora: queda apta el %{at}.'
+      no_signal: 'Ningún piloto con esta beta está enviando resumen: la cuenta solo cierra con un piloto con señal.'
+      testing: Beta en prueba
+      stable_clients: Clientes en estable
+      pilot_days:
+        one: '%{days} día en prueba'
+        other: '%{days} días en prueba'
+      reasons:
+        rolled_back: la actualización volvió a la versión anterior
+        failed: la actualización falló
+        queue: cola detenida
+        health: Salud con error
     status:
       waiting: Esperando
       ok: Ok
@@ -409,6 +527,7 @@ es:
       offsite_missing: Sin copia fuera de casa
       offsite_error: Copia fuera de casa fallando
       version_behind: Versión atrasada
+      channel: Canal fuera del grupo
     alerts:
       offline: sin señal desde %{since}
       hot: servidor a %{temp} °C
@@ -422,6 +541,7 @@ es:
       offsite_error: la copia fuera de casa está fallando
       backup_never: ninguna copia fuera de casa hasta ahora
       version_behind: en la versión %{version} hace más de 7 días; la liberada es %{target}
+      channel: '%{group} en el canal %{channel}; el del grupo es %{expected}'
     checks:
       integrations: Integraciones
       devices: Aparatos
@@ -491,22 +611,22 @@ es:
       restore_failed: restauración falló
     waves:
       title: Oleadas de actualización
-      hint: 'Libere la versión primero para el Piloto y, cuando esté buena, para Todos. Vacío = sin freno de la oleada; el freno de la instalación sigue valiendo.'
+      hint: 'Libere la versión primero para el Piloto y, cuando esté buena, para los Clientes. Vacío = sin freno de la oleada; el freno de la instalación sigue valiendo.'
       names:
         pilot: Piloto
-        all: Todos
+        all: Clientes
       desc:
         pilot: Algunas casas que reciben la versión antes.
-        all: Las demás instalaciones.
+        all: Las instalaciones de cliente (todas las que no son piloto).
       version: Versión liberada
       release: Liberar
       'on': '%{on} de %{total} instalaciones ya están en la %{version}.'
       free: 'Sin freno: %{total} instalaciones actualizan hasta la más nueva.'
-      confirm_all: 'Ninguna instalación del Piloto usa esta versión (Piloto: %{pilot}). ¿Liberar para Todos de todos modos?'
+      confirm_all: 'Ninguna instalación del Piloto usa esta versión (Piloto: %{pilot}). ¿Liberar para los Clientes de todos modos?'
       saved: Versión de la oleada %{wave} guardada.
       invalid: 'Versión inválida: use el formato v0.9.3.'
-      field: Oleada de actualización
-      field_hint: 'Versión liberada para esta instalación: %{version}.'
+      field: Grupo
+      field_hint: 'Piloto usa la beta y Cliente la estable (la central impone el canal). Versión liberada para esta instalación: %{version}. Canal: %{channel}.'
       no_brake: sin freno
     technical:
       label: Avisos técnicos solo para el integrador

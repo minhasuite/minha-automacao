@@ -134,10 +134,16 @@ imagem em `IMAGE` e o commit em `APP_VERSION`) e a mais nova publicada.
 - **Canais (distribuição, `docs/PROPOSTA-distribuicao.md`)**: todo master
   verde vira uma **beta** `vX.Y.Z-beta.N` (pré-release + imagem
   `:vX.Y.Z-beta.N` e `:latest-beta`); toda segunda às 10h o
-  `promover-estavel.yml` promove a beta mais nova com 48 h a **estável**
-  `vX.Y.Z` (mesmo commit; o CI/CD da tag publica a imagem e a release). Em
+  `promover-estavel.yml` promove a **estável** `vX.Y.Z` (mesmo commit; o
+  CI/CD da tag publica a imagem e a release) só a partir da beta que a central
+  do integrador diz estar apta: N dias (padrão 3) sem falha em todos os pilotos
+  que a rodaram. Central fora do ar ou nenhuma apta = nada é promovido; à mão,
+  o input `forcar` passa por cima e fica escrito na tag. Em
   Configurações → Sistema o dono escolhe o canal (Estável/Beta, em
-  `storage/update-settings.json`, por servidor) e liga **Atualizar sozinho**:
+  `storage/update-settings.json`, por servidor); ligado a uma central do
+  integrador (`INTEGRATOR_URL`/`INTEGRATOR_TOKEN`), o canal vem dela pelo grupo
+  da instalação (Piloto = Beta, Cliente = Estável) e aparece travado, "definido
+  pelo integrador". Liga também **Atualizar sozinho**:
   o `UpdateAutoJob` (a cada 15 min) atualiza na janela de 2 h escolhida,
   estável só com 2 dias de publicada, e não repete sozinho a versão que voltou
   ou falhou. O fim de toda atualização vira aviso para dono e administradores.

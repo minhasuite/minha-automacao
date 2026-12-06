@@ -27,6 +27,8 @@ services:
       APP_HOST: ${MINHA_AUTOMACAO_CENTRAL_APP_HOST:-central-automacao.minhasuite.com}
       RAILS_LOG_TO_STDOUT: "true"
       INTEGRATOR_HUB: "1"
+      # Token do GET /api/v1/integrador/promocao, lido pelo promover-estavel.yml (issues#144); vazio = 401 sempre.
+      INTEGRATOR_PROMOTION_TOKEN: ${MINHA_AUTOMACAO_CENTRAL_INTEGRATOR_PROMOTION_TOKEN:-}
       # Web Push (o integrador recebe os avisos da central no navegador/PWA do celular).
       VAPID_PUBLIC_KEY: ${MINHA_AUTOMACAO_CENTRAL_VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${MINHA_AUTOMACAO_CENTRAL_VAPID_PRIVATE_KEY:-}

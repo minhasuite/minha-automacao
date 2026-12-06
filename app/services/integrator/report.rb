@@ -1,8 +1,11 @@
 module Integrator
   # O resumo que a instalação manda para a central (só contagens e situações; ver o topo de `Integrator`).
   # Reaproveita o que já existe: Saúde (`Health.run`), integração Sistema, `ServerVitals`, backups e versão.
+  # Schema 2 (issues#144): `update` = o resultado da última atualização ({state, tag, at}, sem passo nem mensagem),
+  # para a central contar a falha da beta no piloto. A central aceita o schema 1 (sem o bloco).
   module Report
-    SCHEMA = 1
+    SCHEMA = 2
+    UPDATE_ENDED = %w[done rolled_back failed].freeze
 
     module_function
 
@@ -27,8 +30,16 @@ module Integrator
           "restored_at" => backup["restored_at"], "restore_ok" => (Backups.restore_ok?(now) if backup["restored_at"])
         },
         "health" => health(tenants),
-        "house" => house(tenants, now)
+        "house" => house(tenants, now),
+        "update" => update
       }
+    end
+
+    # Fim da última atualização (pelo botão ou sozinha) ou nil (nenhuma, ou rodando). Só situação, versão e hora.
+    def update(st = Updates.status)
+      return nil unless UPDATE_ENDED.include?(st["state"])
+
+      { "state" => st["state"], "tag" => st["to"].to_s.split(":").last.presence, "at" => st["at"] }
     end
 
     # Situação de cada verificação da Saúde (a pior entre as empresas) e quantos itens com problema; sem os textos.

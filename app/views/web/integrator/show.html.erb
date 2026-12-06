@@ -46,8 +46,8 @@
   <%= ss_form_with model: i, scope: :installation, url: integrator_installation_path(i), method: :patch, class: "mt-3 grid gap-4 md:grid-cols-2" do |f| %>
     <%= f.ss_text_field :name, label: t("integrator.client"), required: true, maxlength: 80 %>
     <%= f.ss_text_field :max_version, label: t("integrator.max_version"), placeholder: "v0.9.3", help: t("integrator.max_version_hint"), class: "num" %>
-    <%= f.ss_select :wave, Integrator::Waves::ALL.map { |w| [ t("integrator.waves.names.#{w}"), w ] }, label: t("integrator.waves.field"),
-                    help: t("integrator.waves.field_hint", version: i.released_version || t("integrator.waves.no_brake")) %>
+    <%= f.ss_select :wave, Integrator::Waves::ALL.map { |w| [ t("integrator.groups.#{w}"), w ] }, label: t("integrator.waves.field"),
+                    help: t("integrator.waves.field_hint", version: i.released_version || t("integrator.waves.no_brake"), channel: t("integrator.channels.#{i.channel}")) %>
     <%= f.ss_check_box :technical_alerts_to_integrator, label: t("integrator.technical.label"), help: t("integrator.technical.hint"), wrapper_class: "md:col-span-2" %>
     <%= f.ss_text_area :notes, label: t("integrator.notes"), rows: 3, wrapper_class: "md:col-span-2" %>
     <div class="md:col-span-2 flex flex-wrap gap-2">

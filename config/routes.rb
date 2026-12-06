@@ -432,6 +432,8 @@ Rails.application.routes.draw do
     get "integrador/aparelhos", to: "integrator#devices", as: :integrator_devices
     # Versão liberada por onda (issues#141): também antes do integrador/:id.
     patch "integrador/ondas/:wave", to: "integrator#wave", as: :integrator_wave, constraints: { wave: /pilot|all/ }
+    # Dias sem falha no beta antes da estável (issues#144): também antes do integrador/:id.
+    patch "integrador/canais", to: "integrator#channels", as: :integrator_channels
     get "integrador/:id", to: "integrator#show", as: :integrator_installation
     patch "integrador/:id", to: "integrator#update"
     delete "integrador/:id", to: "integrator#destroy"
@@ -507,6 +509,8 @@ Rails.application.routes.draw do
     namespace :v1 do
       # Central do integrador (Integrator): resumo das instalações, com o token de cada uma.
       post "integrador/resumo", to: "integrator_reports#create", as: :integrator_report
+      # Beta apta à estável (issues#144), lida pelo promover-estavel.yml com o INTEGRATOR_PROMOTION_TOKEN.
+      get "integrador/promocao", to: "integrator_promotions#show", as: :integrator_promotion
       post "auth/signup", to: "auth#signup"
       post "auth/login", to: "auth#login"
       get "auth/providers", to: "auth#providers"

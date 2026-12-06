@@ -386,6 +386,7 @@ en:
     saved: Update settings saved.
     auto_title: Update automatically
     channel: Channel
+    channel_locked: 'Set by the integrator: whoever maintains your server picks the channel.'
     channels:
       stable: Stable
       beta: Beta (new features first, less tested)
