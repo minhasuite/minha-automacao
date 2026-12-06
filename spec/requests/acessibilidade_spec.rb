@@ -153,6 +153,32 @@ RSpec.describe "Acessibilidade das telas do cliente" do
       expect(page.text.squish).to include("Sem sinal")
     end
 
+    it "comando que falha com resposta 200 manda X-Command-Error (o a11y_live anuncia na região assertive)" do
+      frame = { "Turbo-Frame" => "point_#{luz.id}" }
+      post "/pontos/#{luz.id}/comando", params: { command: "off" }, headers: frame
+      expect(response).to have_http_status(:ok)
+      expect(response.headers["X-Command-Error"]).to be_nil
+
+      within(tenant) { device.update!(disabled: true) }
+      post "/pontos/#{luz.id}/comando", params: { command: "on" }, headers: frame
+      expect(response).to have_http_status(:ok)
+      expect(CGI.unescape(response.headers["X-Command-Error"])).to eq("Ponto desativado.")
+
+      # Widget do painel: o 303 volta para o quadro, e o GET do quadro repassa o erro do flash (aparelho ativo,
+      # senão o quadro some; o erro vem do driver).
+      within(tenant) { device.update!(disabled: false) }
+      allow(Points::Command).to receive(:call).and_raise(Points::Command::Error.new(:driver_failed, "O aparelho não respondeu."))
+      d = within(tenant) { Dashboard.ensure_for(site).first }
+      wid = "wh-#{luz.id}"
+      post "/pontos/#{luz.id}/comando", params: { command: "toggle", dashboard_id: d.id, widget_id: wid }, headers: { "Turbo-Frame" => "w_#{wid}" }
+      expect(response).to have_http_status(:see_other)
+      follow_redirect!(headers: { "Turbo-Frame" => "w_#{wid}" })
+      expect(response).to have_http_status(:ok)
+      expect(CGI.unescape(response.headers["X-Command-Error"])).to eq("O aparelho não respondeu.")
+      get "/paineis/#{d.id}/w/#{wid}"
+      expect(response.headers["X-Command-Error"]).to be_nil
+    end
+
     it "avisos: título da lista antes dos dias" do
       page = audit("/notificacoes")
       expect(page.css("h2").map { |h| h.text.squish }).to include("Lista de avisos")

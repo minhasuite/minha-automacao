@@ -42,6 +42,7 @@ module Web
       resolver = Dashboards::Resolver.new(@dashboard, role: @site_role)
       w = resolver.widget(params[:widget_id]) or raise ActiveRecord::RecordNotFound
       points = resolver.points_payload
+      command_error_header(flash[:alert]) # erro do comando que redirecionou para cá (a11y_live, issues#127)
       render partial: "web/dashboards/widget", locals: { w: w, points: points, dashboard: @dashboard, badge: params[:badge].present?, error: flash[:alert] }
     end
 

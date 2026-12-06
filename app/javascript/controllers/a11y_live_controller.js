@@ -30,7 +30,9 @@ export default class extends Controller {
         const t = setTimeout(() => { this.timers.delete(t); this.refocus(key) }, ms)
         this.timers.add(t)
       })
-      if (e.detail?.success === false) this.say(this.failedValue, w, true)
+      // Erro do aparelho/driver volta 200 (quadro do tile ou do widget): o servidor manda X-Command-Error.
+      const err = this.commandError(e.detail?.fetchResponse)
+      if (e.detail?.success === false || err !== null) this.sayRaw([ this.failedValue.replace("%{what}", w), err ].filter(Boolean).join(". "), true)
       else this.say(this.doneValue, w)
     }
     this.onBell = (e) => {
@@ -84,6 +86,13 @@ export default class extends Controller {
     // Junta ação e nome sem repetir: "Desligar" + "Luz da sala"; "Desligar Luz da sala" + "Luz da sala" = uma vez.
     return parts.map((t) => (t || "").replace(/\s+/g, " ").trim()).filter(Boolean)
       .reduce((acc, t) => (acc.includes(t) ? acc : (t.includes(acc) ? t : [ acc, t ].filter(Boolean).join(" "))), "")
+  }
+
+  // A mensagem do X-Command-Error (codificada como URL), "" se veio sem texto, ou null se não houve erro.
+  commandError(fetchResponse) {
+    const raw = fetchResponse?.header?.("X-Command-Error") ?? fetchResponse?.response?.headers?.get?.("X-Command-Error")
+    if (raw == null) return null
+    try { return decodeURIComponent(raw).trim() } catch { return "" }
   }
 
   say(template, what, error = false) { this.sayRaw(template.replace("%{what}", what), error) }
