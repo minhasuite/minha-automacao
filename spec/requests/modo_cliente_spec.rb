@@ -60,7 +60,7 @@ RSpec.describe "Modo cliente" do
       morador = person("resident")
       sign_in(morador)
       [ "/configuracoes/sistema", "/configuracoes/paineis", "/saude-aparelhos", "/locais", "/locais/#{site.id}", "/locais/#{site.id}/automacoes",
-        "/dispositivos/#{device.id}", "/configuracoes" ].each do |path|
+        "/locais/#{site.id}/paineis", "/dispositivos/#{device.id}", "/configuracoes" ].each do |path|
         get path
         next expect(response).to(redirect_to(settings_account_path)) if path == "/configuracoes"
 

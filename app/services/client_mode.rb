@@ -12,7 +12,9 @@ module ClientMode
     "web/sessions" => nil, "web/passwords" => nil, "web/invites" => nil, "web/oauth" => nil, "web/onboarding" => nil,
     "web/locales" => nil, "web/pwa" => nil, "web/guest" => nil,
     # Painéis, widgets e o ponto (comando pelo papel x risco).
-    "web/dashboard" => nil, "web/dashboards" => nil, "web/custom_panels" => nil, "web/points" => nil,
+    # Do `web/dashboards`, só o uso: a lista em `/locais/:id/paineis` é tela técnica (filha de Locais).
+    "web/dashboard" => nil, "web/dashboards" => %w[show widget widget_points batch prefer kiosk_settings],
+    "web/custom_panels" => nil, "web/points" => nil,
     "web/todo_lists" => nil, "web/agenda" => nil, "web/media" => nil, "web/ask" => nil,
     # Câmeras, cenas, assistente e falar.
     "web/cameras" => nil, "web/camera_hls" => nil, "web/scenes" => nil, "web/assist" => nil,

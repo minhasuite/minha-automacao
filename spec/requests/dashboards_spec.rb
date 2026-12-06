@@ -154,7 +154,8 @@ RSpec.describe "Dashboards: web e API" do
       expect(response.body).to include("Luz")
       expect(response.body).not_to include("Editar painel")
       get "/paineis/#{d.id}/editar"
-      expect(flash[:alert]).to include("papel")
+      # Convidado está no modo cliente (issues#126): o editor fecha antes da checagem de papel.
+      expect(flash[:alert]).to eq(I18n.t("flash.client_mode_only"))
       patch "/paineis/#{d.id}/rascunho", params: { op: "add_view", title: "X" }
       expect(within(tenant) { d.reload.draft }).to be_nil
       post "/pontos/#{gate.id}/comando", params: { command: "toggle", dashboard_id: d.id, widget_id: "wh-#{gate.id}" }
