@@ -67,10 +67,12 @@ class Integration < ApplicationRecord
   end
 
   def unignore!(ids)
-    ids = Array(ids).map(&:to_s).compact_blank & ignored_ids
+    ids = Array(ids).map(&:to_s).compact_blank
     return if ids.empty?
 
-    patch_settings!("settings = jsonb_set(settings, '{ignored}', COALESCE(settings->'ignored', '[]'::jsonb) - ARRAY[?]::text[])", ids)
+    # Sem pré-filtro em memória: a cópia pode estar velha diante de um ignore! concorrente.
+    patch_settings!("settings = jsonb_set(settings, '{ignored}', (settings->'ignored') - ARRAY[?]::text[])", ids,
+                    where: "settings ? 'ignored'")
   end
 
   # Credenciais em JSON ({} se vazias ou ilegíveis).
@@ -92,8 +94,8 @@ class Integration < ApplicationRecord
   private
 
   # UPDATE só da expressão dada e relê `settings` (sem marcar mudança no objeto).
-  def patch_settings!(sql, *binds)
-    self.class.where(id: id).update_all([ sql, *binds ]) # rubocop:disable Rails/SkipsModelValidations
+  def patch_settings!(sql, *binds, where: nil)
+    self.class.where(id: id).where(where).update_all([ sql, *binds ]) # rubocop:disable Rails/SkipsModelValidations
     self[:settings] = self.class.where(id: id).pick(:settings)
     clear_attribute_changes(%w[settings])
   end

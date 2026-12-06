@@ -127,6 +127,11 @@ RSpec.describe Integrations::NewDevices do
       integration.ignore!([])
       integration.unignore!(%w[zz])
       expect(integration.reload.settings["ignored"]).to eq([])
+
+      stale = Integration.find(integration.id) # cópia velha, sem o ignorado
+      integration.ignore!(%w[c3])
+      stale.unignore!(%w[c3])
+      expect(integration.reload.ignored_ids).to eq([])
     end
   end
 end
