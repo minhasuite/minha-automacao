@@ -66,7 +66,7 @@ module Bridges
 
     def current_key(tenant)
       id = settings(tenant)["key_id"] or return
-      ServiceApiKey.active.find_by(id: id)
+      ServiceApiKey.of_tenant(tenant).active.find_by(id: id)
     end
 
     def revoke!(tenant) = current_key(tenant)&.revoke!
