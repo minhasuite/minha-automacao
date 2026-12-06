@@ -124,7 +124,7 @@ jobs:
           n=$(git tag -l "v$next-beta.*" | sed 's/.*-beta\.//' | sort -n | tail -1 || true)
           echo "release=v$next-beta.$(( ${n:-0} + 1 ))" >> "$GITHUB_OUTPUT"
       # master → :latest + :sha-<sha> + :vX.Y.Z-beta.N + :latest-beta; tag → :vX.Y.Z + :latest-stable
-      # (com a versão gravada na imagem).
+      # (com a versão gravada na imagem). A imagem da ponte Matter sai junto, com as mesmas tags.
       # O push para o GHCR falha sozinho de vez em quando (403 num blob): até 3 tentativas.
       - name: Build e push
         run: |
@@ -145,13 +145,21 @@ jobs:
             got=$(docker run --rm --entrypoint printenv "$repo:$release" RELEASE_TAG || true)
             [ "$got" = "$release" ] || { echo "imagem saiu com RELEASE_TAG='$got'"; exit 1; }
           fi
-          for t in 1 2 3; do
-            ok=1
-            for tag in "${tags[@]}"; do docker push "$repo:$tag" || { ok=0; break; }; done
-            [ "$ok" = 1 ] && exit 0
-            sleep $((t * 20))
-          done
-          exit 1
+          # Ponte Matter (matter-bridge/): imagem própria com as mesmas tags; o supervisor sobe a da
+          # versão em uso (RELEASE_TAG) quando o Dono liga a ponte na aba Matter.
+          bridge=ghcr.io/minhasuite/minha-automacao-matter-bridge
+          docker build "${tags[@]/#/-t$bridge:}" matter-bridge
+          push() {
+            for t in 1 2 3; do
+              ok=1
+              for tag in "${tags[@]}"; do docker push "$1:$tag" || { ok=0; break; }; done
+              [ "$ok" = 1 ] && return 0
+              sleep $((t * 20))
+            done
+            return 1
+          }
+          push "$repo"
+          push "$bridge"
       # Só depois da imagem no GHCR: a release é o que a tela de atualização consulta.
       # Estável: notas desde a estável anterior. Beta: pré-release (o GitHub cria a
       # tag no commit; tag criada pelo GITHUB_TOKEN não dispara outro workflow).

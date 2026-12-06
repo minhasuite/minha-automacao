@@ -33,7 +33,8 @@ RSpec.describe "Pessoas e Energia" do
   describe "presença" do
     it "tolerância: 'Fora' só depois do tempo; voltar no meio cancela; chegar vale na hora" do
       net = net_point(true)
-      t0 = Time.current.change(usec: 0)
+      # meio-dia no fuso do local: a linha do tempo corta por dia, e perto da meia-noite a saída caía no dia anterior
+      t0 = Time.current.in_time_zone(site.timezone).change(hour: 12, usec: 0)
       ana = travel_to(t0) { helper("person", "name" => "Ana", "sources" => [ net.id ], "away_delay_min" => "3") }
       expect(ana).to have_attributes(value: "Casa")
       expect(ana.address["away_delay_s"]).to eq(180)

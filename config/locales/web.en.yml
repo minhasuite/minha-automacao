@@ -691,3 +691,85 @@ en:
     adopt:
       title: "What does each button turn on?"
       hint: "Name each channel: it's what the dashboard, voice and Alexa will use. Left blank, the channel keeps its factory name and shows up in Device health."
+  # integ: Matter bridge turned on from the Matter tab (supervisor), pairing guide and what goes through.
+  matter_bridge:
+    title: Bridge on the server
+    key_name: Matter bridge (automatic)
+    code: Pairing code
+    advanced: Advanced mode (manual install)
+    no_supervisor: The bridge can only be turned on from this screen on the home server (there is no supervisor here).
+    owner_only: Only the installation owner can turn the bridge on or off.
+    turn_on: Turn on the bridge
+    turn_off: Turn off the bridge
+    off_confirm: Turn off the bridge? Alexa, Google Home and Apple Home stop seeing and controlling these points until you turn it back on. The pairing is kept.
+    flash:
+      "on": Bridge starting. The QR shows up here in a few seconds.
+      "off": Bridge turned off and service key revoked.
+    states:
+      "on": "On"
+      starting: Starting
+      manual: Started by hand
+      "off": "Off"
+      offline: Supervisor offline
+    hint:
+      "on": The bridge is running with its own key, created automatically. New sites are added to it.
+      starting: Starting the bridge service. This screen refreshes by itself.
+      manual: The bridge was started by hand on the server (docker compose). To turn it on here, stop that one first.
+      "off": Turn it on so Alexa, Google Home and Apple Home can find the exposed points. No compose or .env needed.
+      offline: The apps supervisor didn't answer. Check Settings → Health.
+      unavailable: Turning it on from here only works on the home server. Here, use the advanced mode below.
+    pair_when:
+      "off": Turn on the bridge above. The QR and the code show up here next.
+      starting: The bridge is starting. The QR shows up in a few seconds.
+      "on": The bridge is on but hasn't reported yet. Wait a little; if nothing shows up, check Health.
+      other: The QR and the code show up here as soon as the bridge reports.
+    ecosystems:
+      alexa: Alexa
+      google: Google
+      apple: Apple
+      unsure: "%{names} to be confirmed"
+      badge_unsure: "%{name}: to be confirmed"
+    guide:
+      title: How to pair
+      intro: Use the QR or the code above. The phone must be on the same Wi-Fi network as the server.
+      alexa:
+        title: Alexa (Echo)
+        steps:
+          - In the Alexa app, tap Devices and then +.
+          - Choose Add Device → Matter.
+          - When asked whether the device has the Matter logo, tap Yes.
+          - Scan the QR on this screen or tap "Try another way" and type the code.
+          - Wait for Alexa to list the exposed points. Give them short names to say.
+      google:
+        title: Google Home
+        steps:
+          - In the Google Home app, tap + and then Device.
+          - Choose Matter and scan the QR (or type the code).
+          - Pick the room for each point and finish.
+        warning: 'Honest warning: Google only accepts this bridge (a test device, VID 0xFFF1) after you register a test integration in the Google Home Developer Console with the same account as the app. Without it, pairing stops halfway.'
+      apple:
+        title: Apple Home
+        steps:
+          - In the Home app, tap + and then Add Accessory.
+          - Scan the QR or tap "More options" to type the code.
+          - The uncertified accessory warning is expected. Tap Add Anyway.
+      multi:
+        title: In more than one app
+        steps:
+          - In the app that already paired, open the bridge and tap "Share with other apps" (Alexa) or "Turn on pairing mode" (Google and Apple).
+          - That app shows a new code, valid for a few minutes.
+          - In the second app, pair as above using the new code.
+      missing:
+        title: Not found?
+        steps:
+          - The phone is on the same network as the server, not on the guest network and without Wi-Fi isolation (AP isolation).
+          - The router has IPv6 and mDNS (multicast) turned on.
+          - The Echo supports Matter (4th generation Echo or newer, recent Echo Dot and Echo Show).
+          - The "uncertified device" warning is expected; go ahead.
+          - If it still doesn't show up, turn the bridge off and on here and try again.
+    limits:
+      title: What goes through the bridge
+      not_passing: Scenes and scripts don't go through the bridge, and sirens have no Matter type. Use the Alexa skill or a routine in the app itself for them.
+      gate: The gate shows up as a Lock. Like every critical point, it is never checked by default and only goes in with the expose confirmation.
+      by_type: What each assistant accepts
+      source: 'Alexa source: Amazon''s official list of Matter device types. What it doesn''t make clear shows as "to be confirmed".'

@@ -318,6 +318,41 @@ module Health
       def self.url = Rails.application.routes.url_helpers
     end
 
+    # Pontes de exposição (Matter…): fora do ar, aguardando pareamento ou pareada com N controladores.
+    # Só a ponte ligada pela tela ou com algo exposto; sem isso, nenhum item. Lê a situação que o
+    # serviço manda (`::Bridges.status`, expira em STATUS_TTL), sem caso por ponte.
+    class Bridges < Check
+      describe key: "bridges", label: "Pontes de exposição", icon: "chip"
+      texts "pt-BR" => { title: "Ponte %{name}", down: "Fora do ar: o serviço da ponte não deu sinal nos últimos minutos.", waiting: "Aguardando pareamento",
+                         paired_one: "Pareada com 1 controlador", paired: "Pareada com %{n} controladores", open: "Abrir a ponte" },
+            en: { label: "Exposure bridges", title: "%{name} bridge", down: "Offline: the bridge service hasn't reported in the last few minutes.", waiting: "Waiting to be paired",
+                  paired_one: "Paired with 1 controller", paired: "Paired with %{n} controllers", open: "Open the bridge" },
+            es: { label: "Puentes de exposición", title: "Puente %{name}", down: "Fuera de línea: el servicio del puente no dio señal en los últimos minutos.", waiting: "Esperando emparejamiento",
+                  paired_one: "Emparejado con 1 controlador", paired: "Emparejado con %{n} controladores", open: "Abrir el puente" }
+
+      def self.items(tenant)
+        ::Bridges.plugins.filter_map do |bridge|
+          site_id = BridgeExposure.where(bridge: bridge.key).pick(:site_id)
+          next unless bridge.enabled?(tenant) || site_id
+
+          site = Site.find_by(id: site_id) || Site.order(:name).first
+          fix = { label: text(:open), url: Rails.application.routes.url_helpers.site_bridge_path(site, bridge.key) } if site
+          st = ::Bridges.status(bridge, tenant)
+          title = text(:title, name: bridge.title)
+          at = Time.zone.parse(st["at"].to_s) if st && st["at"].present?
+          if st.nil?
+            item(key: bridge.key, status: "error", title: title, detail: text(:down), fix: fix)
+          elsif !ActiveModel::Type::Boolean.new.cast(st["commissioned"])
+            item(key: bridge.key, status: "warn", title: title, detail: text(:waiting), fix: fix, at: at)
+          else
+            item(key: bridge.key, status: "ok", title: title, detail: paired(st["fabrics"].to_i), at: at)
+          end
+        end
+      end
+
+      def self.paired(n) = n == 1 ? text(:paired_one) : text(:paired, n: n)
+    end
+
     # O que falta para trocar o Home Assistant (ou outro sistema) por este (docs/cutover.md). Só informa.
     class Cutover < Check
       describe key: "cutover", label: "Pronto para a troca", icon: "check-circle", alerts: false

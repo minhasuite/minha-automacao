@@ -102,6 +102,8 @@ module Supervisor
     PATH = %r{\A/apps(?:/([a-z0-9_]+)(?:/([a-z]+))?)?\z}
 
     def initialize(docker:, token:, network:, project:, env: ENV)
+      @web_port = env["WEB_PORT"].to_s.match?(/\A\d{1,5}\z/) ? env["WEB_PORT"].to_s : "80"
+      @release_tag = env["RELEASE_TAG"].to_s
       @docker = docker
       @token = token.to_s
       @network = network
@@ -154,6 +156,9 @@ module Supervisor
       when "GET /system/remote" then json(200, data: remote_status)
       when "POST /system/remote" then remote_on(body["provider"].to_s, body["token"].to_s)
       when "DELETE /system/remote" then remote_off
+      when "GET /system/matter-bridge" then json(200, data: matter_status)
+      when "POST /system/matter-bridge" then matter_on(body["key"].to_s)
+      when "DELETE /system/matter-bridge" then matter_off
       when "GET /system/host" then json(200, data: host_probe)
       when "POST /system/host/reboot" then host_power("reboot")
       when "POST /system/host/shutdown" then host_power("poweroff")
@@ -378,6 +383,68 @@ module Supervisor
     def remote_off
       @docker.containers([ REMOTE_LABEL ]).each { |c| @docker.call(:delete, "/containers/#{c['Id']}", query: { force: 1 }) }
       json(200, data: remote_status)
+    end
+
+    # Ponte Matter ligada pela aba Matter (o serviço `matter-bridge` do compose,
+    # perfil manual, tem prioridade e aparece como "ligada à mão"). Rede do host
+    # (mDNS/IPv6 e porta 5540), o MESMO volume do perfil (o pareamento não se
+    # perde ao trocar de um para o outro) e teto de memória. A chave do serviço
+    # vem do Rails e só vai para o Env do container: nunca para log nem resposta.
+    MATTER_LABEL = "minha-automacao.matter-bridge".freeze
+    MATTER_NAME = "minha-automacao-matter-bridge".freeze
+    MATTER_REPO = ENV.fetch("MATTER_BRIDGE_IMAGE_REPO", "ghcr.io/minhasuite/minha-automacao-matter-bridge")
+    MATTER_LOCAL = "minha-automacao-matter-bridge:local".freeze
+    MATTER_MEMORY_MB = 192
+    MATTER_KEY = /\Asvc_[A-Za-z0-9_-]{20,100}\z/
+
+    def matter_status
+      manual = compose_service("matter-bridge")
+      manual = nil unless manual && @docker.inspect(manual["Id"]).dig("State", "Running")
+      c = @docker.containers([ MATTER_LABEL ]).first
+      info = c && @docker.inspect(c["Id"])
+      { manual: !manual.nil?, state: info&.dig("State", "Status"), started_at: info&.dig("State", "StartedAt"),
+        image: info&.dig("Config", "Image"), memory_limit_mb: MATTER_MEMORY_MB }
+    end
+
+    def matter_on(key)
+      return json(422, error: "Chave do serviço inválida.") unless key.match?(MATTER_KEY)
+      return json(409, error: "A ponte Matter já está ligada à mão no servidor (docker compose).") if matter_status[:manual]
+
+      image = matter_image
+      matter_off
+      volume = "#{@project}_matter-bridge-data"
+      @docker.call(:post, "/volumes/create", body: { Name: volume, Labels: { "com.docker.compose.project" => @project, "com.docker.compose.volume" => "matter-bridge-data" } })
+      mem = MATTER_MEMORY_MB * 1_048_576
+      body = { "Image" => image, "Env" => [ "MA_URL=http://127.0.0.1:#{@web_port}", "MA_API_KEY=#{key}" ],
+               "Labels" => { MATTER_LABEL => "1" },
+               "HostConfig" => { "NetworkMode" => "host", "Binds" => [ "#{volume}:/data" ], "RestartPolicy" => { "Name" => "unless-stopped" },
+                                 "Memory" => mem, "MemorySwap" => mem } }
+      _, created = @docker.call(:post, "/containers/create", body: body, query: { name: MATTER_NAME })
+      @docker.call(:post, "/containers/#{created['Id']}/start")
+      Supervisor.log("ponte Matter ligada (#{image})")
+      json(200, data: matter_status)
+    end
+
+    def matter_off
+      @docker.containers([ MATTER_LABEL ]).each { |c| @docker.call(:delete, "/containers/#{c['Id']}", query: { force: 1 }) }
+      json(200, data: matter_status)
+    end
+
+    # A imagem da versão em uso (RELEASE_TAG gravada pelo CI); sem ela ou sem acesso ao GHCR, a :local construída à mão.
+    def matter_image
+      tag = @release_tag
+      if tag.match?(/\A[\w][\w.-]{0,63}\z/)
+        ref = "#{MATTER_REPO}:#{tag}"
+        begin
+          pull_or_local(ref)
+          return ref
+        rescue Error
+          nil
+        end
+      end
+      return MATTER_LOCAL if @docker.call(:get, "/images/#{MATTER_LOCAL}/json").first == 200
+
+      raise Error, "Imagem da ponte Matter indisponível (sem acesso ao GHCR e sem a :local)."
     end
 
     private

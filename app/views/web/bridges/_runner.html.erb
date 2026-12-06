@@ -1,0 +1,20 @@
+<%# A ponte no servidor: estado e ligar/desligar (só o dono, só com o supervisor). A chave é emitida sozinha. %>
+<% tones = { "on" => "success", "starting" => "warn", "manual" => "success", "off" => "muted", "offline" => "danger" } %>
+<section class="ss-card ss-card-pad" aria-labelledby="run-t">
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="run-t" class="font-bold"><%= t("matter_bridge.title") %></h2>
+    <% if tones[state] %><span class="ss-badge ss-badge-<%= tones[state] %>"><%= t("matter_bridge.states.#{state}") %></span><% end %>
+  </div>
+  <p class="text-sm text-muted mt-1"><%= t("matter_bridge.hint.#{state}") %></p>
+  <% if current_user.owner? %>
+    <% if state == "off" %>
+      <%= render Ss::ButtonComponent.new(label: t("matter_bridge.turn_on"), icon: "power", href: service_site_bridge_path(@site, @bridge.key), method: :post, css: "mt-3",
+                                         form: { data: { turbo: false } }) %>
+    <% elsif %w[on starting].include?(state) %>
+      <%= render Ss::ButtonComponent.new(label: t("matter_bridge.turn_off"), icon: "x-circle", variant: :danger, href: service_site_bridge_path(@site, @bridge.key), method: :delete, css: "mt-3",
+                                         confirm: t("matter_bridge.off_confirm"), confirm_button: t("matter_bridge.turn_off"), form: { data: { turbo: false } }) %>
+    <% end %>
+  <% elsif %w[on off starting].include?(state) %>
+    <p class="text-xs text-muted mt-2"><%= t("matter_bridge.owner_only") %></p>
+  <% end %>
+</section>

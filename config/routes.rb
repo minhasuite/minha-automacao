@@ -307,6 +307,9 @@ Rails.application.routes.draw do
       # integ: pontes de exposição (Matter…): o que expor, pareamento e chave do serviço.
       resources :bridges, controller: "bridges", path: "pontes", only: %i[show update], param: :key do
         post :service_key, on: :member, path: "chave"
+        # Ligar/desligar a ponte pelo supervisor (só o dono; chave emitida sozinha).
+        post :service, on: :member, path: "servico", action: :service_on
+        delete :service, on: :member, path: "servico", action: :service_off
       end
       # Helpers (F8e): catálogo de tipos (plugins), lista com valor e cadastro.
       resources :helpers, controller: "site_helpers", path: "helpers", except: :show, path_names: { new: "novo", edit: "editar" }, shallow: true

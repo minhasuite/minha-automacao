@@ -25,6 +25,10 @@ desenvolvedor.
    lento. Sai num job à parte, depois do amd64, para não atrasar o deploy.
 3. **Imagens `:local`** (`homekit-bridge`, `flasher`, `matter-bridge`): passam
    a ser construídas e publicadas pelo CI em `ghcr.io/minhasuite/…`.
+   **Feito para a `matter-bridge`** (issues#117, 05/12/2026): o job `build`
+   publica `ghcr.io/minhasuite/minha-automacao-matter-bridge` com as mesmas
+   tags da imagem principal, e o supervisor sobe a da versão em uso
+   (`RELEASE_TAG`, cai para a `:local`). Faltam `homekit-bridge` e `flasher`.
 
 ## Etapas
 

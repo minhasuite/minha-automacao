@@ -36,6 +36,7 @@ class FakeDocker
     case [ method, path ]
     in [ :post, "/containers/create" ]
       id = add(labels: body["Labels"], policy: body.dig("HostConfig", "RestartPolicy", "Name"), env: body["Env"], state: "created")
+      @containers_by_id[id]["Config"]["Image"] = body["Image"]
       [ 201, { "Id" => id } ]
     in [ :post, %r{/containers/(\w+)/start} ] then @containers_by_id[$1]["State"].merge!("Status" => "running", "Running" => true)
     in [ :post, %r{/containers/(\w+)/stop} ] then @containers_by_id[$1]["State"].merge!("Status" => "exited", "Running" => false)
