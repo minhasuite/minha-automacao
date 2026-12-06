@@ -18,11 +18,9 @@
     </p>
     <% unless repaired %>
       <p class="text-sm text-ink-2 mt-1 break-words">
-        <%= t("signal_report.since", at: l(e.since, format: :short), ago: Diagnostics::Rule.ago(e.since, Time.current)) %>
-        <% if e.cloud_at %>
-          · <%= t("signal_report.since_local", at: e.local_at ? l(e.local_at, format: :short) : t("signal_report.never")) %>
-          · <%= t("signal_report.since_cloud", at: l(e.cloud_at, format: :short)) %>
-        <% end %>
+        <% ago = Diagnostics::Rule.ago(e.since, Time.current) %>
+        <%= t(e.cloud_at ? "signal_report.since_local" : "signal_report.since", at: l(e.since, format: :short), ago: ago) %>
+        <% if e.cloud_at %> · <%= t("signal_report.since_cloud", at: l(e.cloud_at, format: :short)) %><% end %>
       </p>
     <% end %>
     <% steps = e.repair&.steps.to_a.reject { |s| s["result"] == "unsupported" && e.repair.steps.size > 1 } %>
