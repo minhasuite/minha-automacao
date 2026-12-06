@@ -127,6 +127,22 @@ RSpec.describe "Pacotes: kits com de-para" do
     expect(site.blueprints.where("source LIKE 'package:%'").count).to eq(0)
   end
 
+  it "mudar o blueprint do kit atualiza a automação que ninguém editou, sem aviso falso" do
+    package = Packages.install!(site, kit, url)
+    v2 = kit.deep_dup.tap do |m|
+      m["version"] = "1.1.0"
+      m["items"].find { |i| i["key"] == "aviso-aberto" }["definition"]["actions"].first["message"] = "{{ trigger.point }} segue aberto."
+    end
+    expect(Packages.preview(site, v2, package, Packages.kit(site, v2, package)).find { |i| i["key"] == "portao-aberto" }["note"]).to be_nil
+
+    updated = Packages.install!(site, v2, url)
+    expect(updated.warnings).to eq([])
+    gate_auto = site.automations.find(updated.ref("automation", "portao-aberto")["id"])
+    expect(gate_auto.definition["actions"].first["message"]).to eq("{{ trigger.point }} segue aberto.") # publicada, não presa no rascunho
+    expect(gate_auto.enabled).to be false
+    expect(Packages.edited(updated.reload)).to eq([])
+  end
+
   it "valida papéis, marcadores, blueprint, cena e canais do alerta" do
     bad = kit.deep_dup.tap do |m|
       m["fields"] << { "key" => "Ruim", "kind" => "number" }

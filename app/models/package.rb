@@ -21,5 +21,9 @@ class Package < ApplicationRecord
   def kit? = Packages::Kit.kit?(manifest)
   # Avisos da última instalação (automação editada que ficou com a versão nova no rascunho).
   def warnings = @warnings ||= []
+  # Refs que a pessoa editou, apurados antes de instalar: o blueprint do kit,
+  # ao mudar, já refaz o rascunho das automações ligadas (Blueprint#propagate!).
+  attr_writer :edited_refs
+  def edited?(type, key) = Array(@edited_refs).any? { |r| r["type"] == type && r["key"] == key }
   def ref(type, key) = Array(installed).find { |r| r["type"] == type && r["key"] == key }
 end

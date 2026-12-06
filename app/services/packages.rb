@@ -150,6 +150,7 @@ module Packages
 
     ActiveRecord::Base.transaction do
       refs = []
+      package.edited_refs = Array(package.installed).select { |r| item_type(r["type"])&.edited?(site, r) }
       manifest["items"].each_with_index.sort_by { |item, i| [ item_type(item["type"]).position, i ] }.each do |item, _i|
         type = item_type(item["type"])
         ready = resolve(type, item, manifest, kit, refs: refs) or next
@@ -524,7 +525,7 @@ module Packages
           record = bp ? bp.create_automation!(name: attrs[:name], values: item["inputs"].to_h, publish: publish) : site.automations.create!(attrs.merge(draft: definition))
           record.update!(attrs.slice(:description, :mode)) if bp
           record.publish!(record.draft) if !bp && publish && record.errors_in(record.draft).empty?
-        elsif edited?(site, package.ref(key, item["key"]))
+        elsif package.edited?(key, item["key"])
           record.update!(draft: definition)
           package.warnings << text(:warn, name: record.name)
         else
