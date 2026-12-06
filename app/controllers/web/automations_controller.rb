@@ -37,6 +37,7 @@ module Web
       @draft = @automation.working_draft
       @errors = @automation.errors_in(@draft)
       @focus = params[:b]
+      @sun = Automations::SunSuggestion.for_automation(@automation, @draft).index_by(&:path)
     end
 
     # Nome, modo, rótulos e ligar/desligar (a lista manda só `enabled`).
@@ -72,9 +73,9 @@ module Web
       focus = apply(editor)
       @automation.update!(draft: editor.definition)
       redirect_to edit_automation_path(@automation, b: focus, anchor: focus && "b-#{focus.tr('.', '-')}"),
-                  notice: t("automations.flash.draft_saved")
-    rescue KeyError
-      redirect_to edit_automation_path(@automation), alert: t("automations.flash.block_gone")
+                  notice: t(params[:op] == "sunset" ? "automations.sun_suggestion.switched" : "automations.flash.draft_saved")
+    rescue KeyError => e
+      redirect_to edit_automation_path(@automation), alert: t(e.message == "sol" ? "automations.sun_suggestion.unavailable" : "automations.flash.block_gone")
     end
 
     def publish
@@ -264,8 +265,18 @@ module Web
       when "remove" then editor.remove(target) && nil
       when "toggle" then editor.toggle(target)
       when "duplicate" then editor.duplicate(target)
+      when "sunset" then editor.use_sunset(target, sun_offset(target))
       else raise KeyError, "op"
       end
+    end
+
+    # Deslocamento sugerido para o gatilho (recalculado aqui, nunca vindo do formulário). Automação de
+    # blueprint não troca: o blueprint refaz o rascunho.
+    def sun_offset(target)
+      raise KeyError, "sol" if @automation.blueprint_id
+
+      s = Automations::SunSuggestion.for_automation(@automation).find { |x| x.path == target && x.location }
+      s ? s.offset_min : raise(KeyError, "sol")
     end
 
     def load_automation(action)

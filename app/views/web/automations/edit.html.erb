@@ -65,7 +65,17 @@
       <section class="ss-card ss-card-pad" aria-labelledby="sec-<%= kind %>">
         <h2 id="sec-<%= kind %>" class="ss-steps-head"><%= script ? t("automations.edit.sequence") : t("automations.kind_titles.#{kind}") %></h2>
         <p class="text-sm text-muted mb-3"><%= script ? t("automations.edit.sequence_hint") : t("automations.kind_hints.#{kind}") %></p>
-        <%= render "web/automations/list", list: Array(@draft[kind.to_s]), path: kind.to_s, kind: kind, points: by_id, automation: @automation %>
+        <% sun = if kind == :triggers && @sun.any?
+                   capture do
+                     @sun.each_value do |s|
+                       use = (render(Ss::ButtonComponent.new(label: t("automations.sun_suggestion.use"), icon: icon("sun", "size-4"), href: draft_automation_path(@automation), method: :patch,
+                                                             params: { op: "sunset", target: s.path }, variant: :outline, size: :sm, form: { class: "contents" })) if s.location && !@automation.blueprint_id && can?(:manage))
+                       concat render("web/automations/sun_suggestion", suggestion: s, site: @site, action: use, css: "mt-3",
+                                                                        extra: (t("automations.sun_suggestion.blueprint") if @automation.blueprint_id))
+                     end
+                   end
+                 end %>
+        <%= render "web/automations/list", list: Array(@draft[kind.to_s]), path: kind.to_s, kind: kind, points: by_id, automation: @automation, after: sun %>
       </section>
     <% end %>
   </div>

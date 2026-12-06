@@ -2,6 +2,11 @@
 <%= ss_form_with model: record.new_record? ? [ site, record ] : record, class: "ss-card ss-card-pad grid gap-4 md:grid-cols-3 max-w-4xl" do |f| %>
   <%= render "web/shared/errors", record: record %>
   <%= hidden_field_tag :back, params[:back], id: nil %>
+  <% if @sun %>
+    <% use = (link_to(safe_join([ icon("sun", "size-4"), t("automations.sun_suggestion.use") ]), edit_schedule_path(record, back: params[:back], sol: 1), class: "ss-btn ss-btn-outline ss-btn-sm") if @sun.location && !@sun_filled) %>
+    <%= render "web/automations/sun_suggestion", suggestion: @sun, site: site, action: use, css: "md:col-span-3",
+                                                 extra: (t("automations.sun_suggestion.filled", when: @sun.when_label) if @sun_filled) %>
+  <% end %>
   <div class="md:col-span-3"><%= f.ss_text_field :name, label: t("automations.settings.name"), required: true, placeholder: t("automations.schedules.name_ph"), autofocus: true %></div>
   <%= f.ss_select :kind, Schedule::KINDS.invert, label: t("automations.kind_titles.triggers") %>
   <%= f.ss_time_field :time_of_day, label: t("automations.schedules.time"), class: "num" %>

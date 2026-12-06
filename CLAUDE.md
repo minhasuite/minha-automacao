@@ -832,6 +832,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   fica para IA/aviso). Tarefa lenta = `include SlowJob` (fila `slow`, semáforo
   `JOB_SLOW_THREADS`), nunca um segundo processo de worker. Tempo por tela/widget no
   `Perf` (Saúde → Desempenho).
+- **Pôr do sol no lugar da hora fixa (issues#124)**: `Automations::SunSuggestion` é a regra única (editor, regras
+  simples e Saúde `SunLights`, informativa): luz = `Assist::Kinds.match?(site, "light", p)` como está (não unificar
+  os outros `light?`); deslocamento pelo pôr do sol **mais cedo do ano**, nunca o de hoje; só propõe (rascunho ou
+  formulário da agenda), nunca publica. `docs/automacoes.md`.
 - Nunca acione de teste portão, sirene, ar-condicionado, irrigação ou
   bomba/filtro da piscina; leitura de estado pode.
 

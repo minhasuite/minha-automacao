@@ -1,0 +1,18 @@
+<%# locals: (suggestion:, site:, action: nil, extra: nil, css: nil) -%>
+<%# Nota do pôr do sol (Automations::SunSuggestion) no editor de automação e nas regras simples: hoje, a hora em que acenderia
+    com o deslocamento sugerido e o pôr do sol mais cedo e mais tarde do ano; sem localização, o pedido para cadastrar (link só
+    para quem administra o local). `action` = o botão de trocar (quem chama decide se aparece). -%>
+<div class="grid gap-2 justify-items-start <%= css %>">
+  <% if suggestion.location %>
+    <%= render Ss::NoteComponent.new(icon: icon("sun", ""), tone: :accent,
+                                     text: t("automations.sun_suggestion.located", at: suggestion.at, sunset: l(suggestion.today_sunset, format: "%H:%M"), when: suggestion.when_label,
+                                                                                   lit: l(suggestion.lit_today, format: "%H:%M"), earliest: suggestion.earliest, latest: suggestion.latest)) %>
+  <% else %>
+    <%= render(Ss::NoteComponent.new(icon: icon("sun", ""), tone: :accent)) do %>
+      <%= t("automations.sun_suggestion.no_location", at: suggestion.at) %>
+      <% if can?(:admin) %><%= link_to t("automations.sun_suggestion.add_location"), edit_site_path(site), class: "text-accent font-bold" %><% else %><%= t("automations.sun_suggestion.add_location") %><% end %>
+    <% end %>
+  <% end %>
+  <% if extra %><%= render Ss::NoteComponent.new(text: extra, icon: icon("information-circle", "")) %><% end %>
+  <%= action %>
+</div>

@@ -43,6 +43,19 @@ module AutomationHelper
     "#{schedule.when_label} · #{action}"
   end
 
+  # Nota do pôr do sol na linha da agenda que acende luz por hora fixa (issues#124); o botão abre a edição
+  # já preenchida com o pôr do sol (só grava quando a pessoa salva).
+  def schedule_sun_note(schedule, back)
+    s = Automations::SunSuggestion.for_schedule(schedule) or return nil
+    if s.location && can?(:manage)
+      label = t("automations.sun_suggestion.use_named", name: schedule.name)
+      use = link_to(edit_schedule_path(schedule, back: back, sol: 1), class: "ss-btn ss-btn-outline ss-btn-sm", "aria-label": label) do
+        safe_join([ icon("sun", "size-4"), t("automations.sun_suggestion.use") ])
+      end
+    end
+    render "web/automations/sun_suggestion", suggestion: s, site: schedule.site, action: use
+  end
+
   def notify_detail(rule)
     on = rule.to_value.nil? ? t("rules.every_change") : t("rules.when_becomes", value: point_value_label(rule.point, rule.to_value))
     "#{on} · #{channels_label(rule.channels)}"
