@@ -1,8 +1,10 @@
 module Web
   # "Perguntar à casa" (Lote 2, o `conversation.process` do HA): pergunta
-  # livre sobre o estado atual, com os pontos do local (e o resumo das
-  # últimas horas) como contexto. Só leitura: a IA não executa comando nem
-  # vê nada além do texto do contexto. Qualquer papel no local. A tela
+  # livre sobre o estado atual e o histórico do local (Ai::Ask: os pontos e o
+  # resumo das últimas horas como contexto e, com saída estruturada, o
+  # Diário até 30 dias, a conexão dos pontos e a energia por ferramentas).
+  # Só leitura: a IA não executa comando. Qualquer papel no local; o papel
+  # decide que fontes do Diário a IA vê (nunca as Entradas). A tela
   # própria (/perguntar) saiu em shell-sino: fica o card do painel (aqui) e o
   # "Falar com a casa" (Assist, que cai no Ai::Ask quando nenhuma intenção casa).
   class AskController < ApplicationController
@@ -14,7 +16,7 @@ module Web
       @question = params[:question].to_s.strip.truncate(1_000)
       @placeholder = params[:placeholder].to_s.truncate(120).presence
       @site_id = site.id
-      @response = Ai::Ask.response(site: site, question: @question) if @question.present?
+      @response = Ai::Ask.response(site: site, question: @question, role: site.role_for(current_user)) if @question.present?
       render partial: "web/ask/widget_answer"
     rescue Ai::Client::Error => e
       @error = e.message

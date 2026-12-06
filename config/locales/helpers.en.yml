@@ -374,6 +374,7 @@ en:
       pergunta: "Ask the house"
       teste: "Connection test"
       voz: "Voice assistant"
+      historico: "Ask about the history"
     statuses:
       ok: "OK"
       error: "Error"
@@ -389,6 +390,7 @@ en:
       admins: "Admins only."
   ask:
     blank: "Type the question."
+    history_incomplete: "I couldn't finish looking up the history. Try asking another way."
     not_ready: "Turn on an AI provider in Settings → AI to ask from here."
     widget_ph: "E.g. is any door open?"
     question: "Your question"
