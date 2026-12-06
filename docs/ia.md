@@ -108,7 +108,7 @@ e de 60 s (tempo esgotado) eram passageiras (429/5xx/529 ou conexão presa) sem 
   prompt nem a resposta.
 
 **Limite (`Ai::Budget`)**: passou do limite, a próxima chamada é bloqueada
-(`AiCall` com `status: "blocked"`, não conta no gasto) e os administradores
+(`AiCall` com `status: "blocked"`, não conta no gasto; a pulada por quadro igual, `skipped`, também não) e os administradores
 recebem um aviso, uma vez por mês (`dedup_key`). Com `continue_on_error`, a
 automação segue.
 
@@ -123,6 +123,31 @@ automação segue.
   contrato `response_variable`: `{data, provider, model, tokens, cost}`
   (`{{ ia.data }}`, `ia.data.anomalia` na expressão). O trace mostra só
   provedor, modelo, tokens e quantas imagens.
+
+  **Pular quadro igual** (issues#134, desligado por padrão): com câmera na ação, "Pular se o quadro for quase
+  igual ao último enviado" (`skip_same`) compara o quadro que a ação já buscou com o último que foi de fato para a
+  IA **nesta automação** (`Ai::FrameDiff`): miniatura 64×36 em cinza, conta a fração de pixels cuja diferença passa
+  de 25/255 (não a média do quadro: uma pessoa pequena sumiria na média). Abaixo do limiar em **todas** as câmeras
+  = pula. O limiar é `skip_threshold` (% de pixels mudados, padrão 1, de 0,1 a 50); alto demais pula a pessoa
+  parada na calçada. Câmera sem quadro, primeira vez (sem referência) ou imagem por URL/anexo = não entra na
+  conta e a IA é chamada. A referência fica no `Rails.cache` por 24 h e só é trocada quando a IA é chamada, então
+  uma mudança lenta (alguém chegando aos poucos) acaba passando. Custa ~1,5 ms por câmera num quadro do substream
+  (640×360) e só roda quando a ação executa: nada de laço, timer ou processo no servidor.
+  - Pulada: nada vai ao provedor, não conta no limite, o passo termina "ok" com "pulada: quadro igual (x%)" e a
+    resposta traz `skipped: true` e `data` nil (no caminho normal, `skipped: false`). Use `ia.skipped` na condição
+    seguinte (ex.: "Se" com a expressão `ia.skipped` → parar antes do aviso, porque `ia.data` vem vazio).
+  - Fica um `AiCall` com `status: "skipped"` ("Pulada (quadro igual)"), custo e tokens zero, provedor da ação (ou
+    o padrão, ou `none`). Fora do gasto, do limite (`AiCall.charged`) e do card "Uso de IA"; Configurações → IA
+    mostra "Puladas (quadro igual)" no mês ao lado de "Chamadas" e a linha na tabela de uso com selo neutro.
+  - Exemplo da calçada: gatilho "Pessoa · Calçada" (`docs/cameras.md`, ponto do DVR) + "Pedir à IA" com a câmera
+    da calçada e o pulo ligado. Para medir antes/depois (no `bin/rails dbconsole` do servidor):
+
+    ```sql
+    SELECT a.name, c.status, count(*), sum(c.cost)
+      FROM ai_calls c JOIN automations a ON a.id = c.automation_id
+     WHERE c.created_at >= now() - interval '7 days'
+     GROUP BY a.name, c.status ORDER BY a.name, c.status;
+    ```
 - **`ai_data` "Gerar dados por IA"**: o mesmo, com o estado da casa antes do
   pedido (`Ai::PointContext`): os pontos escolhidos por ponto, área (do ponto
   ou do dispositivo) ou etiqueta, até 150, com valor, qualidade, há quanto

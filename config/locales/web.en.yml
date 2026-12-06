@@ -904,3 +904,7 @@ en:
       revoked:
         title: Your technician access was ended
         body: The installation owner ended your technician access in %{sites} (it would last until %{until}).
+  # Configurações → IA: chamadas puladas no mês (issues#134, "Pedir à IA" com quadro igual)
+  ai_settings:
+    skipped: "Skipped (same frame)"
+    skipped_hint: '"Ask the AI" calls not made because the camera frame was nearly the same as the last one sent. They do not count toward the limit.'

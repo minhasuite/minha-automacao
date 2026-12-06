@@ -3,7 +3,7 @@ module Dashboards
     # Uso de IA do local (o `sensor.ia_historico` do HA, aqui pelo AiCall): chamadas hoje e no mês, falhas
     # em 30 dias e, para quem administra (técnico ou dono, como em Configurações → IA), o gasto estimado do
     # mês. Abaixo, as automações que mais chamaram a IA em 30 dias. Nunca há prompt nem resposta (o AiCall
-    # não guarda).
+    # não guarda). As puladas (quadro igual, issues#134) não chamaram o provedor e ficam fora de tudo aqui.
     class AiUsageWidget < Base
       TOP = 6
       describe type: "ai_usage", label: "Uso de IA", icon: "sparkles"
@@ -16,7 +16,7 @@ module Dashboards
 
       def self.data(r, _w, _binds)
         tz = r.site.timezone
-        calls = AiCall.where(site_id: [ r.site.id, nil ])
+        calls = AiCall.made.where(site_id: [ r.site.id, nil ])
         today = Time.current.in_time_zone(tz).beginning_of_day
         month = Time.current.in_time_zone(tz).beginning_of_month
         recent = calls.where(created_at: 30.days.ago..)

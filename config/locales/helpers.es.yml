@@ -378,6 +378,7 @@ es:
       ok: "Ok"
       error: "Error"
       blocked: "Bloqueada (límite)"
+      skipped: "Omitida (cuadro igual)"
     flash:
       limits: "Predeterminado y límite guardados."
       unknown: "Proveedor desconocido."

@@ -904,3 +904,7 @@ pt-BR:
       revoked:
         title: Seu acesso técnico foi encerrado
         body: O dono da instalação encerrou seu acesso técnico em %{sites} (ia até %{until}).
+  # Configurações → IA: chamadas puladas no mês (issues#134, "Pedir à IA" com quadro igual)
+  ai_settings:
+    skipped: "Puladas (quadro igual)"
+    skipped_hint: 'Chamadas do "Pedir à IA" que não foram feitas porque o quadro da câmera era quase igual ao último enviado. Não contam no limite.'

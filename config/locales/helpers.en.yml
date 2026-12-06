@@ -378,6 +378,7 @@ en:
       ok: "OK"
       error: "Error"
       blocked: "Blocked (limit)"
+      skipped: "Skipped (same frame)"
     flash:
       limits: "Default and limit saved."
       unknown: "Unknown provider."

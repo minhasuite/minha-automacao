@@ -378,6 +378,7 @@ pt-BR:
       ok: "Ok"
       error: "Erro"
       blocked: "Bloqueada (limite)"
+      skipped: "Pulada (quadro igual)"
     flash:
       limits: "Padrão e limite salvos."
       unknown: "Provedor desconhecido."

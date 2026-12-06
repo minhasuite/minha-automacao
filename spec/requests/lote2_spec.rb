@@ -48,6 +48,25 @@ RSpec.describe "Lote 2: telas de IA e dados" do
       expect(acc.reload).to have_attributes(api_key: nil, enabled: false)
     end
 
+    it "mostra as chamadas feitas e as puladas no mês (zero sem nenhuma); a pulada não conta no limite e tem selo neutro" do
+      get "/configuracoes/ia"
+      html = Nokogiri::HTML(response.body)
+      numbers = html.css("dl div").to_h { |d| [ d.at("dt").text.strip, d.at("dd").text.strip ] }
+      expect(numbers).to include("Chamadas" => "0", "Puladas (quadro igual)" => "0")
+
+      within(tenant) do
+        AiCall.create!(site: site, source: "automacao", provider: "anthropic", model: "claude-haiku-5-5", cost: 0.01, status: "ok")
+        2.times { AiCall.create!(site: site, source: "automacao", provider: "anthropic", cost: 0, status: "skipped") }
+      end
+      get "/configuracoes/ia"
+      html = Nokogiri::HTML(response.body)
+      numbers = html.css("dl div").to_h { |d| [ d.at("dt").text.strip, d.at("dd").text.strip ] }
+      expect(numbers).to include("Chamadas" => "1", "Puladas (quadro igual)" => "2")
+      badges = html.css("#uso-ia .ss-badge").select { |b| b.text.strip == "Pulada (quadro igual)" }
+      expect(badges).not_to be_empty
+      expect(badges.map { |b| b["class"].split }).to all(eq([ "ss-badge" ]))
+    end
+
     it "testar conexão registra a chamada, marca o teste e mostra no uso; erro fica no cartão" do
       within(tenant) { AiAccount.create!(provider: "anthropic", api_key: "sk") }
       anthropic_ok

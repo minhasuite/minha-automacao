@@ -11,13 +11,16 @@ module Ai
 
     module_function
 
-    # → [[{media_type:, data:}], ["nota", ...]]
-    def collect(ctx, camera_ids, urls_text)
+    # → [[{media_type:, data:}], ["nota", ...]]. `frames` (opcional) recebe {id da câmera → JPEG} do que chegou,
+    # para o "Pular se o quadro for quase igual" comparar sem buscar de novo (Ai::FrameDiff).
+    def collect(ctx, camera_ids, urls_text, frames: nil)
       images = []
       notes = []
       Array(camera_ids).each do |id|
         point = ctx.point(id) or next notes << "câmera removida"
-        images << encode("image/jpeg", Cameras::Still.fetch(point))
+        jpeg = Cameras::Still.fetch(point)
+        frames[id.to_s] = jpeg if frames
+        images << encode("image/jpeg", jpeg)
       rescue Drivers::Go2rtc::Error, Integrations::Error => e
         notes << "#{point.name}: #{e.message}"
       end
