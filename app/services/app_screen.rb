@@ -20,12 +20,14 @@ module AppScreen
 
   module_function
 
-  # Caminho da web que o app pode abrir: só rotas do escopo web, sem as de sessão.
-  def allowed!(verb, path)
+  # Caminho da web que o app pode abrir: só rotas do escopo web, sem as de sessão. No modo cliente (issues#126),
+  # só as da lista de liberação (`ClientMode`): o resto é 404, como na API.
+  def allowed!(verb, path, user: nil)
     raise Denied unless path.is_a?(String) && path.start_with?("/") && !path.start_with?("//")
 
     route = Rails.application.routes.recognize_path(path.split("?").first, method: verb.upcase)
     raise Denied unless route[:controller].to_s.start_with?("web/") && DENY.exclude?(route[:controller])
+    raise Denied if user&.client_mode? && !ClientMode.web_allowed?(route[:controller].to_s, route[:action])
   rescue ActionController::RoutingError
     raise Denied
   end
@@ -33,7 +35,7 @@ module AppScreen
   # Faz o pedido à web por dentro (mesmo processo), seguindo redirecionamentos
   # com o cookie (o flash do redirect aparece na tela seguinte).
   def dispatch(user:, verb:, path:, fields:, request:, files: nil)
-    allowed!(verb, path)
+    allowed!(verb, path, user: user)
     cookie = nil
     status = nil
     MAX_REDIRECTS.times do
@@ -49,7 +51,7 @@ module AppScreen
         verb = "get"
         fields = nil
         files = nil
-        allowed!(verb, path)
+        allowed!(verb, path, user: user)
         next
       end
       text = +""

@@ -27,7 +27,7 @@ RSpec.describe "Pareamento Zigbee (web e app)" do
   def sign_in(u = owner) = post("/entrar", params: { email: u.email, password: "12345678" })
 
   def member(role)
-    create(:user, tenant: tenant, role: "member").tap { |u| SiteMembership.create!(site: site, user: u, role: role) }
+    create(:user, tenant: tenant, role: "member").tap { |u| SiteMembership.create!(site: site, user: u, role: role) }.then { |u| modo_completo!(u) }
   end
 
   def z2m(ieee, name, type: "EndDevice")

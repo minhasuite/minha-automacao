@@ -76,11 +76,14 @@ module Search
 
     ctx = Context.for(user)
     groups = sources.each_with_index.filter_map do |s, i|
-      list = s.call(q, ctx).map { |r| rank(r, q, ctx) }.sort_by.with_index { |r, j| [ -r.score, j ] }.first(LIMIT)
+      list = s.call(q, ctx).select { |r| open?(r, user) }.map { |r| rank(r, q, ctx) }.sort_by.with_index { |r, j| [ -r.score, j ] }.first(LIMIT)
       [ list, i ] if list.any?
     end
     groups.sort_by { |list, i| [ -list.first.score, i ] }.flat_map(&:first).first(MAX)
   end
+
+  # Modo cliente (issues#126): resultado que leva a tela fechada (aparelho, área do cadastro, automação) não aparece.
+  def open?(r, user) = r.url.blank? || !r.url.start_with?("/") || ClientMode.path_allowed?(user, r.url)
 
   # Nota: o quanto bate (título vale mais) + recente/comandado + favorito.
   def rank(r, q, ctx)
@@ -98,7 +101,7 @@ module Search
     return if id.blank?
 
     source = sources.find { |s| s.prefix == prefix } or return
-    source.lookup(id, ctx)&.then { |r| r.with(recent: true, favorite: ctx.favorites.include?(r.key)) }
+    source.lookup(id, ctx)&.then { |r| r.with(recent: true, favorite: ctx.favorites.include?(r.key)) if open?(r, ctx.user) }
   rescue ActiveRecord::RecordNotFound
     nil
   end

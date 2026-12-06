@@ -56,7 +56,7 @@ RSpec.describe "Relatório de aparelhos sem sinal" do # rubocop:disable RSpec/De
     it "membro sem papel técnico não vê (nem o IP)" do
       login(member("resident"))
       get "/saude-aparelhos/relatorio"
-      expect(response).to redirect_to("/locais")
+      expect(response).to redirect_to("/") # issues#126: morador está no modo cliente (a tela é do técnico)
       follow_redirect!
       expect(response.body).not_to include("192.168.68.102")
     end

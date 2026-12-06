@@ -9,6 +9,7 @@ module Api
       include Pagy::Backend
       include MeuLogInstrumented
       include SiteAuthorization
+      include ClientModeGate
 
       set_current_tenant_through_filter
 
@@ -19,6 +20,7 @@ module Api
       before_action :authenticate_request!
       before_action :check_service_key!
       before_action :set_tenant
+      before_action :client_mode_gate! # issues#126: modo cliente → 404 fora da lista de liberação (ClientMode)
 
       rescue_from ActiveRecord::RecordNotFound do
         render_error(:not_found, "Recurso não encontrado.", status: :not_found)

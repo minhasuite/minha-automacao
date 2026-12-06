@@ -17,11 +17,15 @@ RSpec.describe "Segurança: papéis, API e chaves" do
   let(:portao) { amb[:pontos][2] }
   let(:pessoas) { {} }
 
+  # issues#126: estes casos conferem o papel NO local; com técnico noutro local a pessoa fica no modo completo
+  # (o fechamento do modo cliente está em spec/requests/modo_cliente_spec.rb).
+  def modo_completo_todos! = [ membro, convidado ].each { |u| modo_completo!(u) }
+
   # Pessoa "member" da instalação com `papel` na Casa (nil = sem papel em local nenhum).
   def na_casa(papel)
     pessoas[papel] ||= create(:user, tenant: tenant, role: "member", email: "seg.#{papel || 'sem'}@teste.com").tap do |u|
       within(tenant) { create(:site_membership, site: casa, user: u, role: papel) } if papel
-    end
+    end.tap { |u| modo_completo!(u) if papel }
   end
 
   def api(verb, path, user, **params) = send(verb, path, params: params, headers: auth_headers(user), as: :json)
@@ -252,6 +256,7 @@ RSpec.describe "Segurança: papéis, API e chaves" do
     end
 
     it "BFLA: membro e administrador nas rotas de dono/administrador = 403" do
+      modo_completo_todos!
       { membro => [ [ :post, "/api/v1/sites" ], [ :get, "/api/v1/health_checks" ], [ :patch, "/api/v1/company" ], [ :post, "/api/v1/company/invites" ],
                     [ :get, "/api/v1/api_keys" ], [ :get, "/api/v1/system/queue" ] ],
         admin => [ [ :patch, "/api/v1/company" ], [ :post, "/api/v1/company/invites" ], [ :get, "/api/v1/api_keys" ], [ :post, "/api/v1/api_keys" ] ] }.each do |u, lista|
@@ -294,6 +299,7 @@ RSpec.describe "Segurança: papéis, API e chaves" do
     end
 
     it "achado corrigido (P4-b): anúncios Bluetooth e DHCP só pela chave do serviço, técnico+ ou administrador" do
+      modo_completo_todos!
       within(tenant) { casa.integrations.create!(driver: "bluetooth", name: "BT") }
       corpo = { adverts: [ { mac: "A4:C1:38:00:00:09", rssi: -60, data: "" } ] }
       api(:post, "/api/v1/bluetooth/advertisements", na_casa("resident"), **corpo)
@@ -394,6 +400,7 @@ RSpec.describe "Segurança: papéis, API e chaves" do
     end
 
     it "API: membro não muda papel no local; dono do local não mexe em gente de outra instalação; convite nunca é de dono" do
+      modo_completo_todos!
       m = within(tenant) { SiteMembership.find_by!(site: casa, user: convidado) }
       api(:patch, "/api/v1/members/#{m.id}", membro, role: "owner")
       expect(response).to have_http_status(:forbidden)

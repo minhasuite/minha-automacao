@@ -1,7 +1,11 @@
 class DeviceSerializer < ApplicationSerializer
   EDITABLE = [ :area_id, :driver, :name, :manufacturer, :model, :serial, :external_id, :firmware, :battery_point_id, :disabled, :listen, :poll_s, { address: {} } ].freeze
 
-  attributes :id, :site_id, :area_id, :driver, :name, :manufacturer, :model, :external_id
+  attributes :id, :site_id, :area_id
+  # issues#126: driver e id externo são nomes técnicos, só para técnico ou dono (`reveal`).
+  attributes :driver, if: proc { params[:reveal] }
+  attributes :name, :manufacturer, :model
+  attributes :external_id, if: proc { params[:reveal] }
   # IP, usuário, MAC e afins só com `params: { reveal: true }` (técnico ou dono; Sensitive).
   attribute(:serial) { |d| params[:reveal] || d.serial.nil? ? d.serial : Sensitive::MASK }
   attribute(:address) { |d| params[:reveal] ? d.address : Sensitive.mask(d.address) }

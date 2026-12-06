@@ -117,6 +117,7 @@ RSpec.describe "Web: locais, áreas, dispositivos e pontos" do
     site = point.site
     guest = create(:user, tenant: tenant, role: "member")
     within(tenant) { create(:site_membership, site: site, user: guest, role: "guest") }
+    modo_completo!(guest)
     sign_in(guest)
 
     get "/"

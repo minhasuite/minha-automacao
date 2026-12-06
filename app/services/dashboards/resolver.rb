@@ -256,7 +256,8 @@ module Dashboards
       helpers = ApplicationController.helpers
       on = p.value == true || p.value == "open"
       title, context = p.display_names
-      json = p.slice(*POINT_FIELDS).merge(
+      fields = Sensitive.reveal?(role) ? POINT_FIELDS : POINT_FIELDS - %i[key] # issues#126: chave só para técnico ou dono
+      json = p.slice(*fields).merge(
         "value" => p.value, "text" => helpers.point_value_text(p), "on" => on, "area_id" => p.effective_area_id,
         "device" => p.device.name, "min" => p.min&.to_f, "max" => p.max&.to_f, "step" => p.step&.to_f,
         "commands" => (cmds = Points::Command.commands_for(p)), "actions" => Points::Command.actions_for(p),

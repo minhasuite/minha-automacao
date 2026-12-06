@@ -69,6 +69,9 @@ RSpec.describe "Busca rápida e painel rápido" do
       site.automations.create!(name: "Boa noite automática")
       guest = create(:user, tenant: tenant, role: "member")
       create(:site_membership, site: site, user: guest, role: "guest")
+      cliente = guest.dup.tap { |g| g.id = guest.id } # o mesmo visitante, ainda no modo cliente (issues#126)
+      expect(kinds("boa noite", cliente)).to eq(%w[point]) # o script leva ao editor, que o modo cliente não abre
+      modo_completo!(guest) # daqui em diante, o papel no local
 
       expect(kinds("agenda familia")).to eq([ "integration" ])
       expect(kinds("agenda familia", guest)).to eq([])

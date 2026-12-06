@@ -242,7 +242,7 @@ RSpec.describe "Experiência do painel" do
     it "membro não mexe no aparelho de outra pessoa; o painel que ele não vê não vale" do
       member = create(:user, tenant: tenant, role: "member")
       within(tenant) do
-        create(:site_membership, site: site, user: member, role: "resident")
+        create(:site_membership, site: site, user: member, role: "resident").tap { modo_completo!(member) }
         outro.update!(roles: [ "owner" ])
       end
       dev = within(tenant) { PanelDevice.create!(key: "web:abcdefghij", name: "Do dono", dashboard: outro, user: user) }

@@ -85,6 +85,7 @@ RSpec.describe "Diário e Histórico" do
   it "visitante não vê cadastro nem entradas" do
     guest = create(:user, tenant: tenant, role: "member")
     within(tenant) { SiteMembership.create!(site: site, user: guest, role: "guest") }
+    modo_completo!(guest)
     seed!
     post("/entrar", params: { email: guest.email, password: "12345678" })
     get "/diario"

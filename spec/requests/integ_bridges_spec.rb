@@ -136,9 +136,10 @@ RSpec.describe "Ponte Matter (integ)" do
 
     it "quem não é dono do local não vê os botões e é recusado como no salvar" do
       within(tenant) { light.update!(alexa_exposed: true) }
-      resident = create(:user, tenant: tenant, role: "member")
-      within(tenant) { create(:site_membership, site: site, user: resident, role: "resident") }
-      post "/entrar", params: { email: resident.email, password: "12345678" }
+      # Técnico vê o local mas não administra; o morador está no modo cliente e nem abre a tela (issues#126).
+      tech = create(:user, tenant: tenant, role: "member")
+      within(tenant) { create(:site_membership, site: site, user: tech, role: "technician") }
+      post "/entrar", params: { email: tech.email, password: "12345678" }
       get "/locais/#{site.id}/pontes/matter"
       expect(response.body).to include("Luz da sala")
       expect(response.body).not_to include("Marcar sugeridos", "Copiar da skill")
@@ -149,6 +150,16 @@ RSpec.describe "Ponte Matter (integ)" do
       expect(response.status).to eq(update_status)
       expect(exposures).to be_empty
       within(tenant) { expect(AuditEvent.where(action: "bridge.copy_from_alexa")).to be_empty }
+    end
+
+    it "morador (modo cliente) volta ao Início e não altera a ponte" do
+      resident = create(:user, tenant: tenant, role: "member")
+      within(tenant) { create(:site_membership, site: site, user: resident, role: "resident") }
+      post "/entrar", params: { email: resident.email, password: "12345678" }
+      get "/locais/#{site.id}/pontes/matter"
+      expect(response).to redirect_to(root_path)
+      post "/locais/#{site.id}/pontes/matter/copiar-da-alexa"
+      expect(exposures).to be_empty
     end
   end
 end

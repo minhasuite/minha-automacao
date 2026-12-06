@@ -28,7 +28,7 @@ RSpec.describe "Corte: saúde, Leitor e dados sensíveis" do
       get "/configuracoes/sistema"
       expect(response.body).to include("/configuracoes/saude")
 
-      sign_in(member("resident", "teste-morador@ex.com"))
+      sign_in(modo_completo!(member("resident", "teste-morador@ex.com"))) # o papel no local (o modo cliente fecha tudo)
       get "/configuracoes/saude"
       expect(response).to have_http_status(:not_found)
       get "/configuracoes/sistema"
@@ -52,12 +52,13 @@ RSpec.describe "Corte: saúde, Leitor e dados sensíveis" do
 
       get "/locais"
       expect(response).to redirect_to("/")
+      # issues#126: o Leitor é um caso do modo cliente: as telas técnicas voltam ao Início com o aviso dele.
       get "/locais/#{site.id}"
-      expect(flash[:alert]).to eq("Leitor só vê os painéis.")
+      expect(flash[:alert]).to eq(I18n.t("flash.client_mode_only"))
       get "/dispositivos/#{device.id}"
-      expect(flash[:alert]).to eq("Leitor só vê os painéis.")
+      expect(flash[:alert]).to eq(I18n.t("flash.client_mode_only"))
       get "/locais/#{site.id}/automacoes"
-      expect(flash[:alert]).to eq("Leitor só vê os painéis.")
+      expect(flash[:alert]).to eq(I18n.t("flash.client_mode_only"))
       get "/pontos/#{lamp.id}"
       expect(response).to have_http_status(:ok)
 
@@ -65,7 +66,7 @@ RSpec.describe "Corte: saúde, Leitor e dados sensíveis" do
       expect(response).to redirect_to("/configuracoes/conta")
       %w[/configuracoes/paineis /configuracoes/sistema /configuracoes/exportar /configuracoes/saude].each do |path|
         get path
-        expect(response).to have_http_status(:not_found), path
+        expect(response).to redirect_to("/"), path
       end
       get "/configuracoes/conta"
       expect(response.body).not_to include("/configuracoes/paineis")
@@ -104,7 +105,7 @@ RSpec.describe "Corte: saúde, Leitor e dados sensíveis" do
       expect(data["address"]).to include("host" => "192.168.68.50", "username" => "admin")
       expect(data["serial"]).to eq("SN123")
 
-      resident = member("resident", "teste-morador@ex.com")
+      resident = modo_completo!(member("resident", "teste-morador@ex.com")) # o papel no local (o modo cliente fecha /dispositivos)
       h = auth_headers(resident)
       get "/api/v1/devices/#{device.id}", headers: h
       expect(data["address"]).to eq("host" => "oculto", "username" => "oculto", "port" => 554, "mac" => "oculto")

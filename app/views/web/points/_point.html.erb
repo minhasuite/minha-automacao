@@ -54,8 +54,9 @@
       <p class="text-xs text-muted"><%= t("points.no_control") %></p>
     <% end %>
   <% end %>
-  <%# Canal já nomeado: o nome técnico curto ("Interruptor 3", senão "dp 3") fica só como detalhe, no lugar da capacidade. %>
-  <% tech = Points::ChannelName.technical(point, inventory: (@channel_inventory ||= {}))&.split(" · ")&.first %>
+  <%# Canal já nomeado: o nome técnico curto ("Interruptor 3", senão "dp 3") fica só como detalhe, no lugar da capacidade
+      (issues#126: só para técnico ou dono). %>
+  <% tech = (Points::ChannelName.technical(point, inventory: (@channel_inventory ||= {}))&.split(" · ")&.first if reveal_sensitive?) %>
   <%= render Ss::DeviceTileComponent.new(name: point.name, state: [ point_value_text(point), tech || point.capability_label, (point.risk_label unless point.risk == "normal") ].compact_blank.join(" · "),
                                          on: on, status: off_line ? :unavailable : (locked ? :locked : (flight["pending"] ? :pending : (flight["failed"] ? :error : :ready))), icon: icon(point_icon(point)).to_s, url: point_path(point),
                                          toggle_url: (command_point_path(point) if switch), toggle_params: { command: on ? "off" : "on" },

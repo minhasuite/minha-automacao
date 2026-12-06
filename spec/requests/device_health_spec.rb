@@ -90,7 +90,7 @@ RSpec.describe "Saúde dos aparelhos" do
     within(tenant) { create(:site_membership, site: site, user: morador, role: "resident") }
     sign_in(morador)
     get "/saude-aparelhos"
-    expect(response).to redirect_to("/locais")
+    expect(response).to redirect_to("/") # issues#126: morador está no modo cliente (a tela é do técnico)
     post "/saude-aparelhos/silenciar", params: { site_id: site.id, ref: "offline:#{tomada.id}", days: 7 }
     expect(within(tenant) { Diagnostics.snoozes(site.reload) }).to be_empty
   end

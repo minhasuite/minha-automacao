@@ -10,6 +10,7 @@ não conhece nenhuma casa, aparelho ou automação; desenha o painel resolvido
 | Para quê | Onde |
 |---|---|
 | Login, refresh, sessão | `POST /api/v1/auth/{login,refresh}`, `DELETE /auth/logout`, `GET /me` |
+| Modo cliente (issues#126) | `GET /me` → `client_mode` (booleano, aditivo): `true` para quem não é técnico nem dono em nenhum local (`User#client_mode?`). O app só obedece: sem a aba Automações, sem editar painel, sem Configurar a casa e sem as ferramentas do menu (Diário, Histórico, Mapa, Pessoas, Energia, Detecções, Dispositivos, sensores e tags). Sem o campo (servidor antigo) = `false`. As rotas técnicas da API e da `/screen` dão 404 nesse modo (`ClientMode`) |
 | Locais, áreas, aparelhos | `GET /sites` (com `my_role` e `points_stream`), `/sites/:id/areas`, `/sites/:id/devices` |
 | Pontos de um aparelho como o app desenha | `GET /devices/:id/points?view=app` (texto, `commands`, `actions`, `can_command` pelo papel) |
 | Painel | `GET /sites/:id/dashboards`, `GET /dashboards/:id` (resolvido, `points` com `can_command`) |

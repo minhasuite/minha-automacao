@@ -76,6 +76,7 @@ RSpec.describe "Robô no painel e tela de integrações (F8)" do
     integration = within(tenant) { site.integrations.create!(driver: "alexa", name: "Alexa") }
     guest = create(:user, tenant: tenant, role: "member")
     within(tenant) { create(:site_membership, site: site, user: guest, role: "guest") }
+    modo_completo!(guest)
     sign_in(guest)
     get "/locais/#{site.id}/integracoes"
     expect(response.body).to include("Aguardando login")

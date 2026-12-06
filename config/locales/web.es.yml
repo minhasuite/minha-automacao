@@ -2,6 +2,7 @@
 es:
   flash:
     owner_only: Solo el dueño puede hacer eso.
+    client_mode_only: Esta pantalla es del técnico de la instalación.
     locale_saved: Idioma cambiado.
     too_many: Demasiados intentos. Espera un minuto.
     signup_closed: Esta instalación solo acepta cuentas nuevas por invitación. Pide un enlace a quien la administra.
@@ -352,6 +353,7 @@ es:
     summary: Resumen
     views: Vistas del panel
     empty: Esta vista todavía está vacía.
+    empty_ask: Pida al técnico de la instalación que ponga los aparatos en los ambientes.
     empty_hint: Abre el editor y agrega secciones y widgets.
     section: Sección
   updates:

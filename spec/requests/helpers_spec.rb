@@ -79,7 +79,7 @@ RSpec.describe "Helpers do local (F8e)" do
 
     it "papel: hóspede vê e comanda (risco normal), mas não cadastra" do
       t = create_helper("toggle", { name: "Visita" })
-      guest = create(:user, tenant: tenant, role: "member").tap { |u| within(tenant) { create(:site_membership, site: site, user: u, role: "guest") } }
+      guest = create(:user, tenant: tenant, role: "member").tap { |u| within(tenant) { create(:site_membership, site: site, user: u, role: "guest") } }.then { |u| modo_completo!(u) }
       sign_in(guest)
       get "/locais/#{site.id}/helpers"
       expect(response.body).to include("Visita", "ss-switch")
