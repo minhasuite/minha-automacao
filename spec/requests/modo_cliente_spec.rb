@@ -179,6 +179,18 @@ RSpec.describe "Modo cliente" do
       expect(list.pluck("name")).to eq([ "Casa do cliente" ])
       expect(list.first["default"]).to be true
     end
+
+    it "o Início do menu leva o nome do painel liberado mesmo quando ele é só do app" do
+      within(tenant) do
+        Dashboard.ensure_for(site).first.update!(roles: %w[technician owner])
+        dashboard, = Dashboards::Presets.create!(site, Dashboards::Presets["client_home"], {}, author: owner)
+        dashboard.update!(roles: %w[viewer guest operator resident], show_in: "app", name: "Teste Só App")
+      end
+      sign_in(person("resident"))
+      get "/"
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Teste Só App")
+    end
   end
 
   describe "nome técnico" do

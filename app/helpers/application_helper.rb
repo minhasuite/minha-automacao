@@ -103,7 +103,7 @@ module ApplicationHelper
     # pessoa: o Início abre o primeiro painel visível a ela (Dashboard.default_for), e o menu segue o mesmo.
     dashboards = Dashboard.where(site_id: Site.visible_to(user).select(:id)).ordered.includes(:site).to_a
     visible = dashboards.select { |d| d.visible_to?(d.site.role_for(user), user) }
-    home = visible.find(&:site_default?) || visible.find { |d| d.shown_in?("web") }
+    home = visible.find(&:site_default?) || visible.find { |d| d.shown_in?("web") } || visible.first
     list = [ { key: "home", label: home&.name || t("nav.home"), path: root_path, icon: home&.icon_name || "lightning-bolt" } ]
     list += Dashboard.sidebar_for(user).reject { |d| d.id == home&.id }.map { |d| { key: "dash:#{d.id}", label: d.name, path: dashboard_path(d), icon: d.icon_name } }
     list += Cards.panels(Site.visible_to(user)).map { |p| { key: "panel:#{p['package'].id}:#{p['key']}", label: p["name"], path: custom_panel_path(p["package"], p["key"]), icon: p["icon"] } } # resto
