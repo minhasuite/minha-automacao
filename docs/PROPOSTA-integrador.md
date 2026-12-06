@@ -142,7 +142,7 @@ está vivo (nada de temperatura, backup ou problemas), por isso fica como plano 
 ## Fora desta proposta (próximas)
 
 - Acesso remoto: o autosserviço (o cliente escolher o subdomínio sem o integrador) e o relay próprio (opção (b) de
-  `docs/remote-access.md`). O acesso por cliente pela central saiu na issues#143 (seção abaixo) e o de técnico do
+  `docs/remote-access.md`). O acesso por cliente pela central saiu na issues#143 (seção acima) e o de técnico do
   integrador na issues#133 (seção acima).
 - Confirmação real em todos os drivers e recuperar horário perdido depois de queda (item 1).
 - Descoberta automática na instalação e receitas prontas (item 5).

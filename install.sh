@@ -126,12 +126,12 @@ imagem_escolher() {
 integrador_gravar() {
   local env="$1"
   if [ -n "${MA_INTEGRATOR_URL:-}" ]; then
-    printf '%s' "$MA_INTEGRATOR_URL" | grep -Eq '^https?://[A-Za-z0-9.:-]+/?$' \
+    [[ "$MA_INTEGRATOR_URL" =~ ^https?://[A-Za-z0-9.:-]+/?$ ]] \
       || die "MA_INTEGRATOR_URL=$MA_INTEGRATOR_URL não é um endereço (ex.: https://central-automacao.minhasuite.com)."
     grep -q '^INTEGRATOR_URL=' "$env" || echo "INTEGRATOR_URL=${MA_INTEGRATOR_URL%/}" >> "$env"
   fi
   if [ -n "${MA_INTEGRATOR_TOKEN:-}" ]; then
-    printf '%s' "$MA_INTEGRATOR_TOKEN" | grep -Eq '^[A-Za-z0-9_-]{16,200}$' || die "MA_INTEGRATOR_TOKEN não parece um token de instalação (ma_inst_...)."
+    [[ "$MA_INTEGRATOR_TOKEN" =~ ^[A-Za-z0-9_-]{16,200}$ ]] || die "MA_INTEGRATOR_TOKEN não parece um token de instalação (ma_inst_...)."
     grep -q '^INTEGRATOR_TOKEN=' "$env" || echo "INTEGRATOR_TOKEN=$MA_INTEGRATOR_TOKEN" >> "$env"
   fi
   return 0

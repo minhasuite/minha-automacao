@@ -74,6 +74,15 @@ RSpec.describe "Integrador: acesso remoto pela central" do
       expect(inst.reload.tunnel?).to be(false)
     end
 
+    it "falha ao apagar o DNS no desfazer ainda tenta apagar o túnel" do
+      stub_create
+      stub_request(:get, "#{acc}/cfd_tunnel/#{tid}/token").to_return(fail(500, "boom"))
+      d = stub_delete
+      stub_request(:delete, "#{zone}/dns_records/dns1").to_return(fail(500, "dns fora"))
+      expect { Integrator::Tunnel.create!(inst, "casa-do-joao") }.to raise_error(Integrator::Tunnel::Error, "A Cloudflare recusou (500): boom")
+      expect(d[:tunnel]).to have_been_requested
+    end
+
     it "erro ao criar o DNS apaga só o túnel; Cloudflare fora do ar vira texto" do
       stub_create
       stub_request(:post, "#{zone}/dns_records").to_return(fail(400, "Record already exists."))

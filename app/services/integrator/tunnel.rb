@@ -73,9 +73,14 @@ module Integrator
     end
 
     # Desfaz na ordem inversa; um erro aqui não esconde o erro original (vai para o log, sem token).
+    # Cada passo tenta sozinho: falhar no DNS não deixa o túnel órfão.
     def undo!(created)
-      CloudflareApi.delete_dns(created[:dns]) if created[:dns]
-      CloudflareApi.delete_tunnel(created[:tunnel]) if created[:tunnel]
+      undo_step(created) { CloudflareApi.delete_dns(created[:dns]) } if created[:dns]
+      undo_step(created) { CloudflareApi.delete_tunnel(created[:tunnel]) } if created[:tunnel]
+    end
+
+    def undo_step(created)
+      yield
     rescue CloudflareApi::Error => e
       Rails.logger.warn("[integrador] não deu para desfazer o túnel #{created[:tunnel]}: #{e.message}")
     end
