@@ -1,4 +1,4 @@
-<%# locals: (list:, path:, kind:, points:, automation:) -%>
+<%# locals: (list:, path:, kind:, points:, automation:, after: nil) -%>
 <%# Blocos no Ss::BlockListComponent; o liga/desliga, mover, duplicar e remover são ops do rascunho (PATCH/POST em draft_automation_path com op e target), no servidor. -%>
 <% if list.any? %>
   <%= render Ss::BlockListComponent.new(name: "blocks", label: t(kind.in?(%i[triggers conditions actions options]) ? "automations.kind_titles.#{kind}" : "automations.list.blocks"),
@@ -19,8 +19,9 @@
     <% end %>
   <% end %>
 <% end %>
+<%= after %>
 <% if can?(:manage) %>
-  <%= ss_form_with url: draft_automation_path(automation), method: :patch, class: "flex flex-wrap items-center gap-2 #{'mt-3' if list.any?}" do |f| %>
+  <%= ss_form_with url: draft_automation_path(automation), method: :patch, class: "flex flex-wrap items-center gap-2 #{'mt-3' if list.any? || after}" do |f| %>
     <%= hidden_field_tag :op, "add", id: nil %><%= hidden_field_tag :target, path, id: nil %>
     <% if kind == :options %>
       <%= render Ss::ButtonComponent.new(label: t("automations.list.add_option"), icon: icon("plus", "size-4"), type: :submit, variant: :ghost, size: :sm) %>

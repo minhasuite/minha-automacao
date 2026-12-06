@@ -73,6 +73,16 @@ module Automations
       list.delete_at(i)
     end
 
+    # issues#124: "Usar pôr do sol" — o gatilho de horário vira o do sol com o
+    # deslocamento sugerido (SunSuggestion), com os mesmos dias e id.
+    def use_sunset(path, offset_min)
+      list, i = parent(path)
+      raise KeyError, "sol" unless path.start_with?("triggers.") && SunSuggestion.fixed_time?(list[i])
+
+      list[i] = SunSuggestion.sun_trigger(list[i], offset_min)
+      path
+    end
+
     private
 
     def new_block(kind, type)

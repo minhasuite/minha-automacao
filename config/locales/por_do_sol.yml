@@ -1,0 +1,43 @@
+# Sugestão do pôr do sol para luz por hora fixa (issues#124, Automations::SunSuggestion).
+pt-BR:
+  automations:
+    sun_suggestion:
+      at_sunset: ao pôr do sol
+      at_sunset_offset: "ao pôr do sol %{offset} min"
+      located: "Às %{at} a luz acende cedo no verão e tarde no inverno. Hoje o sol se põe às %{sunset}; %{when}, ela acenderia às %{lit}. No ano, o pôr do sol vai de %{earliest} a %{latest}."
+      no_location: "Para acender pelo pôr do sol em vez de às %{at}:"
+      add_location: Cadastre a localização do local
+      blueprint: "Esta automação vem de um blueprint: troque o horário no blueprint."
+      use: Usar pôr do sol
+      use_named: "Usar pôr do sol em %{name}"
+      switched: "Gatilho trocado pelo pôr do sol no rascunho. Revise e publique, ou descarte o rascunho para desfazer."
+      unavailable: Esse gatilho não tem sugestão do pôr do sol.
+      filled: "Preenchido com %{when}. Confira e salve para trocar a agenda."
+en:
+  automations:
+    sun_suggestion:
+      at_sunset: at sunset
+      at_sunset_offset: "at sunset %{offset} min"
+      located: "At %{at} the light turns on early in summer and late in winter. Today the sun sets at %{sunset}; %{when}, it would turn on at %{lit}. Over the year, sunset goes from %{earliest} to %{latest}."
+      no_location: "To turn on at sunset instead of at %{at}:"
+      add_location: Add the site's location
+      blueprint: "This automation comes from a blueprint: change the time in the blueprint."
+      use: Use sunset
+      use_named: "Use sunset in %{name}"
+      switched: "Trigger switched to sunset in the draft. Review and publish, or discard the draft to undo."
+      unavailable: This trigger has no sunset suggestion.
+      filled: "Filled in with %{when}. Check it and save to change the schedule."
+es:
+  automations:
+    sun_suggestion:
+      at_sunset: al atardecer
+      at_sunset_offset: "al atardecer %{offset} min"
+      located: "A las %{at} la luz se enciende temprano en verano y tarde en invierno. Hoy el sol se pone a las %{sunset}; %{when}, se encendería a las %{lit}. En el año, la puesta del sol va de %{earliest} a %{latest}."
+      no_location: "Para encender al atardecer en lugar de a las %{at}:"
+      add_location: Registra la ubicación del lugar
+      blueprint: "Esta automatización viene de un blueprint: cambia la hora en el blueprint."
+      use: Usar atardecer
+      use_named: "Usar atardecer en %{name}"
+      switched: "Disparador cambiado al atardecer en el borrador. Revisa y publica, o descarta el borrador para deshacer."
+      unavailable: Este disparador no tiene sugerencia del atardecer.
+      filled: "Completado con %{when}. Revísalo y guarda para cambiar la agenda."

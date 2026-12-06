@@ -15,7 +15,7 @@ module AutomationHelper
     of_point = ->(rel) { point ? rel.where(point_id: point.id) : rel }
     links = site.point_links
     links = links.where(source_point_id: point.id).or(site.point_links.where(target_point_id: point.id)) if point
-    { schedules: of_point.call(site.schedules).includes(:point, :scene).order(:name).to_a,
+    { schedules: of_point.call(site.schedules).includes(:scene, point: %i[device tags]).order(:name).to_a,
       links: links.includes(:source_point, :target_point).order(:created_at).to_a,
       notify_rules: of_point.call(site.notify_rules).includes(:point).order(:created_at).to_a,
       alert_rules: of_point.call(site.alert_rules).includes(:point).order(:name).to_a }
@@ -41,6 +41,19 @@ module AutomationHelper
   def schedule_detail(schedule)
     action = schedule.scene ? t("rules.scene", name: schedule.scene.name) : [ command_label(schedule.command), schedule.value, schedule.point.name ].compact.join(" ")
     "#{schedule.when_label} · #{action}"
+  end
+
+  # Nota do pôr do sol na linha da agenda que acende luz por hora fixa (issues#124); o botão abre a edição
+  # já preenchida com o pôr do sol (só grava quando a pessoa salva).
+  def schedule_sun_note(schedule, back)
+    s = Automations::SunSuggestion.for_schedule(schedule) or return nil
+    if s.location && can?(:manage)
+      label = t("automations.sun_suggestion.use_named", name: schedule.name)
+      use = link_to(edit_schedule_path(schedule, back: back, sol: 1), class: "ss-btn ss-btn-outline ss-btn-sm", "aria-label": label) do
+        safe_join([ icon("sun", "size-4"), t("automations.sun_suggestion.use") ])
+      end
+    end
+    render "web/automations/sun_suggestion", suggestion: s, site: schedule.site, action: use
   end
 
   def notify_detail(rule)

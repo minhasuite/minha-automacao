@@ -303,6 +303,40 @@ salvar") vem desligado: editar não mexe na casa. Acionar: lista, painel
 (`scene_bar`), ação `scene` e `POST /api/v1/scenes/:id/activate` (chave:
 `command`).
 
+**Pôr do sol no lugar da hora fixa (issues#124)**: luz que acende num horário
+fixo acende cedo no verão e tarde no inverno. `Automations::SunSuggestion`
+reconhece o caso e o editor e as regras simples mostram a sugestão; nada troca
+sozinho.
+
+- *Quando aparece*: gatilho `time` com `at` (não `every` nem `at_point`) numa
+  automação (scripts fora), ou agenda `kind: "time"`, que **acende luz**:
+  comando `on` (ou `set` > 0 num dimmer) num ponto de luz, ou cena que liga um.
+  Ponto de luz = `Assist::Kinds.match?(site, "light", ponto)` (capacidade,
+  `device_class`, rótulo ou nome; o local ajusta em
+  `sites.settings["assist_kinds"]`, e "luz indicadora" e afins nunca contam).
+  Desligar por hora fixa nunca recebe sugestão.
+- *Deslocamento*: hora fixa − pôr do sol **mais cedo do ano** no local,
+  arredondado a 5 min (17:00 com o mais cedo às 17:25 → `-25m`). No dia mais
+  escuro acende como hoje; no verão acompanha o sol. Mais de 2 h de distância
+  (não é "acender ao escurecer") ou dia sem pôr do sol (círculo polar) = sem
+  sugestão. O ano de sol é calculado uma vez por local e ano (cache).
+- *Nota*: hoje o sol se põe às X, com o deslocamento acenderia às Y, e o pôr do
+  sol vai de A a B no ano. **Usar pôr do sol** (técnico ou dono) troca o
+  gatilho no **rascunho** por `{"type":"sun","event":"sunset","offset":…}` com
+  os mesmos `days` e `id` (op `sunset` do `draft`, deslocamento recalculado no
+  servidor); quem edita revisa e publica, e "Descartar rascunho" desfaz.
+  Automação de blueprint mostra a nota sem o botão (o blueprint refaz o
+  rascunho). Na agenda, que não tem rascunho, o botão abre a edição já com
+  `kind: "sunset"` e o `offset_min` sugerido (`?sol=1`): só grava ao salvar.
+- *Sem latitude/longitude*: a nota pede "Cadastre a localização do local"
+  (link para editar o local só para quem tem papel de dono), sem o botão.
+
+Na Saúde, **Luzes com hora fixa** (`Health::Checks::SunLights`, informativa,
+`alerts: false`): um `warn` por automação publicada e ligada ou agenda ligada
+nesse caso (chaves `automation:<id>` e `schedule:<id>`, para o "Ignorar"), com
+o link para o editor ou para a edição da agenda já preenchida; sem localização,
+o link é para cadastrá-la. Nenhuma: um `ok` "Nenhuma luz por hora fixa".
+
 ## API
 
 `/api/v1/sites/:id/automations` (GET, POST), `/api/v1/automations/:id` (GET,
