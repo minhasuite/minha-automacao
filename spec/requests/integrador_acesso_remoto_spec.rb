@@ -155,7 +155,7 @@ RSpec.describe "Integrador: acesso remoto pela central" do
   describe "resumo" do
     let(:payload) { { "schema" => 1, "version" => { "tag" => "v1.0.0" }, "server" => { "temp" => 50 }, "remote" => { "state" => "running", "url" => "https://ma-casa.minhasuite.com" } } }
 
-    def report(tok = inst_and_token.last) = post("/api/v1/integrador/resumo", params: payload, as: :json, headers: { "Authorization" => "Bearer #{tok}" })
+    def report(tok = inst_and_token[1]) = post("/api/v1/integrador/resumo", params: payload, as: :json, headers: { "Authorization" => "Bearer #{tok}" })
 
     it "com túnel leva url e token; grava a situação contada" do
       give_tunnel!
