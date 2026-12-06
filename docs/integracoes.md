@@ -69,6 +69,18 @@ varredura e da adoção o plugin grava o estado atual (`Plugin.refresh`).
   Voltou: limpa.
 - Novo na conta (a partir da 2ª varredura): notificação `integracao`
   "Novo dispositivo encontrado" e o badge "N novo(s) para adicionar" no card.
+  O aviso adota sem abrir a tela (`Integrations::NewDevices`, issues#122): até
+  3 novos, um aviso por aparelho com "Adicionar em <cômodo>" e "Ignorar"; mais
+  que isso, um só com "Adicionar todos" e "Ignorar todos". Cômodo sugerido:
+  cômodo da nuvem, palavra do nome igual a uma área, área do último aparelho
+  adotado da integração, senão sem cômodo. Aparelho crítico
+  (`Integrations.critical?`: portão, sirene, alarme, fechadura, irrigação/
+  válvula, bomba, piscina, ou ponto `critical`/`gate`/`lock`) só tem
+  "Ignorar"; o toque no corpo abre os encontrados. O botão exige o papel de
+  gerenciar o local, reconfere crítico e "já adotado" na hora e nunca manda
+  comando ao aparelho. Ignorados ficam em `settings["ignored"]` (gravação
+  atômica: `ok!`/`error!` só mexem na chave deles), saem dos pendentes e do
+  aviso e aparecem nos encontrados com o selo "Ignorado"; adotar tira o selo.
 - Lote 8: ponto que o mapa de dados passou a trazer (cor da lâmpada, evento
   do robô) entra no aparelho já cadastrado na próxima varredura
   (`Integrations.add_points`; casa pelo endereço `dps` ou `siid/piid/eiid`).

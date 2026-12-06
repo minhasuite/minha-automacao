@@ -654,3 +654,31 @@ pt-BR:
         one: "%{names} e mais 1 aparelho sem sinal"
         other: "%{names} e mais %{count} aparelhos sem sinal"
       body: "%{pending} pendente(s) · %{fresh} novo(s) · %{repaired} reparado(s) hoje"
+  # issues#122: aviso de aparelho novo da varredura com adotar/ignorar.
+  new_devices:
+    title_one: Novo dispositivo encontrado
+    title_many:
+      one: 1 novo dispositivo encontrado
+      other: "%{count} novos dispositivos encontrados"
+    body_one: "%{integration}: %{name}. Toque para revisar."
+    body_many: "%{integration}: %{names}. Toque para revisar."
+    and_more:
+      one: "%{names} e mais 1"
+      other: "%{names} e mais %{count}"
+    add_in: Adicionar em %{area}
+    add_no_area: Adicionar sem cômodo
+    add_all: Adicionar todos
+    ignore: Ignorar
+    ignore_all: Ignorar todos
+    added_in: "%{name} adicionado em %{area}"
+    added_no_area: "%{name} adicionado sem cômodo"
+    already: "%{name} já estava no local"
+    added_many:
+      zero: Nenhum dispositivo adicionado
+      one: 1 dispositivo adicionado
+      other: "%{count} dispositivos adicionados"
+    to_review:
+      one: 1 ficou para revisar na tela de encontrados.
+      other: "%{count} ficaram para revisar na tela de encontrados."
+    ignored_badge: Ignorado
+    ignored_hint: Ignorado não avisa de novo; dá para adicionar mesmo assim.

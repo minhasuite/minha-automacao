@@ -593,7 +593,7 @@ pt-BR:
       none_read: A conta ainda não tem aparelhos lidos.
       nothing_new: Nada novo para adicionar.
       offline: Fora do ar
-      pending_html: <strong class="num">%{n}</strong> aparelho(s) novo(s). Marque os que quer e a área de cada um (vem do cômodo da conta).
+      pending_html: <strong class="num">%{n}</strong> aparelho(s) novo(s). Marque os que quer e a área de cada um (sugerida pelo cômodo da conta, pelo nome ou pelo último adicionado).
       pick: Escolher
       points: Pontos
       read_failed: 'Não deu para ler a conta:'

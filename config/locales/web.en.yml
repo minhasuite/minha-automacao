@@ -654,3 +654,31 @@ en:
         one: "%{names} and 1 more device without signal"
         other: "%{names} and %{count} more devices without signal"
       body: "%{pending} pending · %{fresh} new · %{repaired} fixed today"
+  # issues#122: new device notice from the scan, with add/ignore.
+  new_devices:
+    title_one: New device found
+    title_many:
+      one: 1 new device found
+      other: "%{count} new devices found"
+    body_one: "%{integration}: %{name}. Tap to review."
+    body_many: "%{integration}: %{names}. Tap to review."
+    and_more:
+      one: "%{names} and 1 more"
+      other: "%{names} and %{count} more"
+    add_in: Add to %{area}
+    add_no_area: Add without a room
+    add_all: Add all
+    ignore: Ignore
+    ignore_all: Ignore all
+    added_in: "%{name} added to %{area}"
+    added_no_area: "%{name} added without a room"
+    already: "%{name} was already in the site"
+    added_many:
+      zero: No device added
+      one: 1 device added
+      other: "%{count} devices added"
+    to_review:
+      one: 1 left to review on the found devices screen.
+      other: "%{count} left to review on the found devices screen."
+    ignored_badge: Ignored
+    ignored_hint: Ignored devices don't notify again; you can still add them.

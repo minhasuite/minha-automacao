@@ -13,7 +13,8 @@
 # Aparelho já cadastrado (driver + external_id; câmera também pelo IP) nunca
 # duplica: a varredura só o liga à integração e atualiza a chave/IP. O que
 # sumiu da conta fica com `removed_at` (nada é apagado). Aparelho novo na
-# conta vira notificação "Novo dispositivo encontrado" e conta no card.
+# conta vira notificação "Novo dispositivo encontrado" com "Adicionar em
+# <cômodo>" e "Ignorar" (`Integrations::NewDevices`) e conta no card.
 module Integrations
   class Error < StandardError; end
 
@@ -91,8 +92,9 @@ module Integrations
     integration.ok!
     plugin.refresh(integration)
     known = matched_ids(integration)
-    fresh = list.reject { |e| known.include?(e["id"]) || before.include?(e["id"]) }
-    notify_new(integration, fresh) if fresh.any? && !first
+    ignored = integration.ignored_ids
+    fresh = list.reject { |e| known.include?(e["id"]) || before.include?(e["id"]) || ignored.include?(e["id"]) }
+    NewDevices.notify(integration, fresh) if fresh.any? && !first
     counts.merge(found: list.size, fresh: fresh.size)
   rescue StandardError => e
     integration.error!(e) if integration.persisted?
@@ -154,10 +156,23 @@ module Integrations
 
   def drivers_of(e) = Array(e["match_drivers"].presence || e["kind"])
 
-  # Encontrados e ainda não adicionados (o "novo" do card).
+  # Encontrados, ainda não adicionados e não ignorados (o "novo" do card).
   def pending(integration)
     known = matched_ids(integration)
-    integration.found.reject { |e| known.include?(e["id"]) }
+    ignored = integration.ignored_ids
+    integration.found.reject { |e| known.include?(e["id"]) || ignored.include?(e["id"]) }
+  end
+
+  # Aparelho em que não se adota com um toque (aviso só com "Ignorar"):
+  # portão, sirene, alarme, fechadura, irrigação/válvula, bomba e piscina.
+  # Regex própria: a `Tuya::Import::RISKY` define o risco dos pontos na
+  # importação e fica como está. Na dúvida, crítico.
+  CRITICAL = /port[aã]o|\bgate\b|garage.?door|sirene|siren|alarm|fechadura|\block\b|irriga|\brega\b|regador|sprinkler|v[aá]lvula|valve|bomba|\bpump\b|piscina|\bpool\b/i
+  CRITICAL_CAPABILITIES = %w[gate lock].freeze
+
+  def critical?(e)
+    Array(e["points"]).any? { |p| p.is_a?(Hash) && (p["risk"].to_s == "critical" || CRITICAL_CAPABILITIES.include?(p["capability"].to_s)) } ||
+      [ e["name"], e["model"], e["category"] ].join(" ").match?(CRITICAL)
   end
 
   # Área sugerida pelo cômodo da nuvem: área de mesmo nome, ou "new:<cômodo>".
@@ -179,6 +194,7 @@ module Integrations
       ActiveRecord::Base.transaction { create_device(integration, site, e, area_for(site, area_ref)) }
       1
     end
+    integration.unignore!(picks.keys)
     for_driver(integration.driver).refresh(integration) if added.positive?
     added
   end
@@ -207,13 +223,5 @@ module Integrations
     n = 1
     key = "#{base}_#{n += 1}" while site.points.exists?(key: key)
     key
-  end
-
-  def notify_new(integration, fresh)
-    names = fresh.first(3).map { |e| e["name"] }.join(", ") + (fresh.size > 3 ? " e mais #{fresh.size - 3}" : "")
-    Notifier.notify!(kind: "integracao", title: fresh.one? ? "Novo dispositivo encontrado" : "#{fresh.size} novos dispositivos encontrados",
-                     body: "#{integration.name}: #{names}. Abra a integração para adicionar.",
-                     data: { integration_id: integration.id, site_id: integration.site_id },
-                     dedup_key: "integracao:#{integration.id}:#{Digest::SHA1.hexdigest(fresh.map { |e| e['id'] }.sort.join(','))}")
   end
 end

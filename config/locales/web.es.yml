@@ -654,3 +654,31 @@ es:
         one: "%{names} y 1 dispositivo más sin señal"
         other: "%{names} y %{count} dispositivos más sin señal"
       body: "%{pending} pendiente(s) · %{fresh} nuevo(s) · %{repaired} reparado(s) hoy"
+  # issues#122: aviso de dispositivo nuevo del escaneo, con agregar/ignorar.
+  new_devices:
+    title_one: Nuevo dispositivo encontrado
+    title_many:
+      one: 1 nuevo dispositivo encontrado
+      other: "%{count} nuevos dispositivos encontrados"
+    body_one: "%{integration}: %{name}. Toca para revisar."
+    body_many: "%{integration}: %{names}. Toca para revisar."
+    and_more:
+      one: "%{names} y 1 más"
+      other: "%{names} y %{count} más"
+    add_in: Agregar en %{area}
+    add_no_area: Agregar sin ambiente
+    add_all: Agregar todos
+    ignore: Ignorar
+    ignore_all: Ignorar todos
+    added_in: "%{name} agregado en %{area}"
+    added_no_area: "%{name} agregado sin ambiente"
+    already: "%{name} ya estaba en el lugar"
+    added_many:
+      zero: Ningún dispositivo agregado
+      one: 1 dispositivo agregado
+      other: "%{count} dispositivos agregados"
+    to_review:
+      one: 1 quedó para revisar en la pantalla de encontrados.
+      other: "%{count} quedaron para revisar en la pantalla de encontrados."
+    ignored_badge: Ignorado
+    ignored_hint: Lo ignorado no vuelve a avisar; se puede agregar igual.

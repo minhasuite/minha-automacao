@@ -593,7 +593,7 @@ en:
       none_read: No devices have been read from the account yet.
       nothing_new: Nothing new to add.
       offline: Offline
-      pending_html: <strong class="num">%{n}</strong> new device(s). Check the ones you want and pick an area for each (suggested from the account's room).
+      pending_html: <strong class="num">%{n}</strong> new device(s). Check the ones you want and pick an area for each (suggested from the account's room, the name or the last one added).
       pick: Select
       points: Points
       read_failed: 'Couldn''t read the account:'

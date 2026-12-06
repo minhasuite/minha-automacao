@@ -3,7 +3,8 @@
 # (Push::TRANSPORTS). `dedup_key` impede repetir o mesmo alerta.
 #
 # Lote 1: o aviso pode ter botões (`data["actions"]`, até 3 {id, title}; com
-# `point_id` + `command` (+ `value`) o botão também comanda o ponto),
+# `point_id` + `command` (+ `value`) o botão também comanda o ponto; com
+# `adopt`/`ignore` adota ou ignora aparelho novo da integração),
 # imagem (anexo `image`, com validade de IMAGE_TTL, ou `data["image_url"]`),
 # link ao tocar (`data["url"]`) e opções de push (`priority`, `tag`, `ttl`,
 # `sticky`, `group`). A resposta vale uma vez (`responded_at`/`response`) e
@@ -111,6 +112,7 @@ class Notification < ApplicationRecord
 
     reload
     run_command(action, user)
+    run_integration(action, user)
     site_id = data["site_id"]
     Automations::Triggers.event(site_id, "notification_action", event_payload(action, user)) if site_id
     true
@@ -130,6 +132,17 @@ class Notification < ApplicationRecord
     Points::Command.call(point, action["command"], action["value"], source: "push", user: user)
   rescue Points::Command::Error => e # inclui o modo sombra (Shadow::Blocked)
     Rails.logger.info("[aviso] botão #{action['id']}: #{e.message}")
+  end
+
+  # Botão do aviso de aparelho novo (`adopt`/`ignore`, issues#122): adota ou
+  # ignora pela `Integrations::NewDevices`, com o papel de quem tocou. Erro
+  # não desfaz a resposta.
+  def run_integration(action, user)
+    return unless action["adopt"].is_a?(Hash) || action["ignore"].is_a?(Hash)
+
+    ActsAsTenant.with_tenant(tenant) { Integrations::NewDevices.respond(action, user) }
+  rescue StandardError => e
+    Rails.error.report(e, handled: true, context: { notification_id: id, action: action["id"] })
   end
 
   def event_payload(action, user)
