@@ -1,32 +1,59 @@
 module Diagnostics
   # Reparos seguros (registro em `Diagnostics::FIXES`).
   module Fixes
-    # IP novo que a varredura da conta já conhece (DHCP trocou): grava no cadastro.
+    # IP novo (DHCP trocou) que a varredura da conta já conhece ou que o
+    # próprio aparelho Tuya anunciou na rede (UDP, bin/tuya-udp-watch): grava no
+    # cadastro com AuditEvent (de/para e a origem). Usado também pela rotina
+    # diária de aparelhos sem sinal (SignalReport), sem pessoa.
     class ApplyIp < Fix
       describe key: "apply_ip", label: "Usar o IP novo", icon: "refresh"
-      texts "pt-BR" => { done: "%{name}: IP atualizado para %{host}.", none: "A conta não traz outro IP para este aparelho." },
-            en: { label: "Use the new IP", done: "%{name}: IP updated to %{host}.", none: "The account has no other IP for this device." },
-            es: { label: "Usar la IP nueva", done: "%{name}: IP actualizada a %{host}.", none: "La cuenta no trae otra IP para este dispositivo." }
+      texts "pt-BR" => { done: "%{name}: IP atualizado para %{host}.", none: "Nem a conta nem a rede trazem outro IP para este aparelho." },
+            en: { label: "Use the new IP", done: "%{name}: IP updated to %{host}.", none: "Neither the account nor the network has another IP for this device." },
+            es: { label: "Usar la IP nueva", done: "%{name}: IP actualizada a %{host}.", none: "Ni la cuenta ni la red traen otra IP para este dispositivo." }
       ACTION = "device.ip_update".freeze
+      # Anúncio UDP mais velho que isso não vale: o aparelho anuncia a cada poucos segundos.
+      ANNOUNCE_FRESH = 24.hours
 
-      def self.new_host(device)
-        return nil unless device&.integration && device.external_id.present?
+      def self.new_host(device) = candidate(device)&.first
+
+      # [IP, origem] ("udp" = o aparelho anunciou na rede; "account" = a varredura da conta) ou nil.
+      # O anúncio vence: é o aparelho dizendo onde está agora.
+      def self.candidate(device)
+        return nil unless device && device.removed_at.nil?
+
+        current = device.address.to_h["host"]
+        udp = device.announced_host.presence if device.tuya_local? && device.announced_at && device.announced_at > ANNOUNCE_FRESH.ago
+        return [ udp, "udp" ] if udp && udp != current
+
+        host = account_host(device)
+        [ host, "account" ] if host && host != current
+      end
+
+      def self.account_host(device)
+        return nil unless device.integration && device.external_id.present?
 
         e = device.integration.found.find { |x| x["id"].to_s == device.external_id.to_s } or return nil
-        host = e.dig("address", "host").presence
-        host if host && host != device.address.to_h["host"]
+        e.dig("address", "host").presence
       end
 
       def self.available?(finding, _ctx) = new_host(finding.device).present?
 
       def self.call(finding, user:, params: {})
         device = finding.device
-        host = new_host(device) or raise Error, text(:none)
+        host = apply!(device, user: user) or raise Error, text(:none)
+        text(:done, name: device.name, host: host)
+      end
+
+      # Troca o IP (→ o IP novo ou nil se não há outro).
+      def self.apply!(device, user: nil)
+        host, source = candidate(device)
+        return nil unless host
+
         before = device.address.to_h["host"]
         device.update!(address: device.address.to_h.merge("host" => host))
         AuditEvent.create!(tenant_id: device.tenant_id, user_id: user&.id, action: ACTION, auditable_type: "Device", auditable_id: device.id,
-                           details: { "from" => before, "to" => host })
-        text(:done, name: device.name, host: host)
+                           details: { "from" => before, "to" => host, "source" => source })
+        host
       end
     end
 

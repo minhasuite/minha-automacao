@@ -77,6 +77,10 @@ production:
   automation_sweep:
     class: AutomationSweepJob
     schedule: every 5 minutes
+  # Aparelhos sem sinal (SignalReport): reparo a partir das 07:30 e relatório às 08:00, no fuso de cada instalação.
+  signal_report:
+    class: SignalReportJob
+    schedule: every 10 minutes
   # --- fim confiabilidade ---
 
 development: {}

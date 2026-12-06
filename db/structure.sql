@@ -681,6 +681,23 @@ CREATE TABLE public.device_tokens (
 
 
 --
+-- Name: device_repairs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.device_repairs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    device_id uuid NOT NULL,
+    day date NOT NULL,
+    steps jsonb DEFAULT '[]'::jsonb NOT NULL,
+    recovered boolean DEFAULT false NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: devices; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -711,7 +728,9 @@ CREATE TABLE public.devices (
     removed_at timestamp(6) without time zone,
     last_error character varying,
     discovered_at timestamp(6) without time zone,
-    cloud_seen_at timestamp(6) without time zone
+    cloud_seen_at timestamp(6) without time zone,
+    announced_host character varying,
+    announced_at timestamp(6) without time zone
 );
 
 
@@ -2324,6 +2343,14 @@ ALTER TABLE ONLY public.device_tokens
 
 
 --
+-- Name: device_repairs device_repairs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.device_repairs
+    ADD CONSTRAINT device_repairs_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: devices devices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3379,6 +3406,27 @@ CREATE INDEX index_device_tokens_on_user_id ON public.device_tokens USING btree 
 
 
 --
+-- Name: index_device_repairs_on_device_id_and_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_device_repairs_on_device_id_and_day ON public.device_repairs USING btree (device_id, day);
+
+
+--
+-- Name: index_device_repairs_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_device_repairs_on_tenant_id ON public.device_repairs USING btree (tenant_id);
+
+
+--
+-- Name: index_device_repairs_on_tenant_id_and_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_device_repairs_on_tenant_id_and_day ON public.device_repairs USING btree (tenant_id, day);
+
+
+--
 -- Name: index_devices_on_area_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4385,6 +4433,30 @@ ALTER TABLE ONLY public.shadow_actions
 
 ALTER TABLE ONLY public.assist_satellites
     ADD CONSTRAINT fk_rails_0fa4457e47 FOREIGN KEY (site_id) REFERENCES public.sites(id) ON DELETE CASCADE;
+
+
+--
+-- Name: device_repairs fk_rails_7c55f116dd; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.device_repairs
+    ADD CONSTRAINT fk_rails_7c55f116dd FOREIGN KEY (device_id) REFERENCES public.devices(id) ON DELETE CASCADE;
+
+
+--
+-- Name: device_repairs fk_rails_66300e9a16; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.device_repairs
+    ADD CONSTRAINT fk_rails_66300e9a16 FOREIGN KEY (site_id) REFERENCES public.sites(id) ON DELETE CASCADE;
+
+
+--
+-- Name: device_repairs fk_rails_a72c16ae3c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.device_repairs
+    ADD CONSTRAINT fk_rails_a72c16ae3c FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 
 --
@@ -5602,6 +5674,7 @@ ALTER TABLE public.readings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206120000'),
 ('20261205120000'),
 ('20261127120000'),
 ('20261124180000'),

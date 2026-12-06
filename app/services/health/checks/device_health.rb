@@ -3,7 +3,7 @@ module Health
     # Saúde dos aparelhos (Diagnostics): por local, quantos achados contam
     # (sem os silenciados e sem os só informativos) e o link para a tela com o
     # motivo e os reparos. Não avisa sozinha: a bateria baixa tem aviso próprio
-    # (`Diagnostics.notify!`) e o aparelho sem sinal já avisa pela "Aparelhos e pontos".
+    # (`Diagnostics.notify!`) e o aparelho sem sinal só pelo relatório das 08:00 (SignalReport).
     class DeviceHealth < Check
       describe key: "device_health", label: "Saúde dos aparelhos", icon: "chip", alerts: false
       texts "pt-BR" => { title: "%{site}: diagnóstico dos aparelhos", clean: "Nada a reparar", open: "Abrir a saúde dos aparelhos",

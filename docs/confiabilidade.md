@@ -55,6 +55,105 @@ portão) continua sendo comandado pela automação, mesmo com o status offline
 - Comando de **pessoa** (web, app, voz, Alexa) sempre tenta: é por ele (ou pela
   leitura periódica) que o aparelho volta.
 
+## Rotina diária e relatório das 08:00 (`SignalReport`, issues#115)
+
+Aparelho sem sinal **não avisa na hora** nem se repete: o assunto é só de um
+relatório por dia, às 08:00 de cada instalação (fuso do primeiro local,
+`Notifications.zone`), para dono e administradores. `SignalReportJob` roda a
+cada 10 min (`config/recurring.yml`, bloco "confiabilidade") e decide pela hora
+local de cada instalação; o estado do dia fica em
+`tenants.settings["signal_report"]` (`started_on`, `repaired_on`,
+`reported_on`, `scanned`). Hora fixa, sem ajuste.
+
+**Quem entra:** sem sinal agora (status `offline`/`error` ou os últimos
+comandos falhando, a regra do `Reliability.signal_lost`, mas **sem** o limite
+de `dead_device_hours`) e com o último contato há mais de 1 h. No aparelho com
+IP o contato que conta é o local (o portão que só a nuvem vê entra, com os dois
+contatos na tela); sem IP, o mais recente entre local, nuvem e comando
+confirmado. Fora: virtual, desativado, removido. **Novo** = último contato nas
+últimas 24 h; **antigo** = antes disso.
+
+**Reparo (a partir das 07:30, uma vez por aparelho por dia):**
+
+1. reconectar: a leitura do reparo "Reconectar" (`PollDeviceJob` com
+   `reconnect: true`, só leitura; só driver com `Polling.supported?`);
+2. IP novo: se a conta (`integration.found`) ou o anúncio UDP (abaixo)
+   trazem outro IP, troca como o "Usar o IP novo"
+   (`Diagnostics::Fixes::ApplyIp.apply!`, AuditEvent `device.ip_update` com
+   `user_id` nulo, de/para e `source` = `udp` ou `account`) e reconecta de novo;
+3. varrer a conta (`Integrations.start_sync!`), no máximo uma vez por
+   integração por dia, só da integração com aparelho sem sinal.
+
+Nunca manda comando a aparelho. O que tentou fica em `DeviceRepair` (por
+aparelho e dia local, `steps` na ordem, `recovered`), guardado 30 dias
+(`SignalReport::KEEP`), na exportação e no "zerar dados". Se o servidor estava
+fora às 07:30, o reparo roda quando ele volta, antes do relatório. Reparo que
+começou e não terminou (reinício no meio) recomeça depois de 30 min.
+
+**Relatório (08:00):** `Notifier.notify!` sem `user` (dono e administradores),
+`dedup_key` `relatorio-sem-sinal:<tenant>:<data local>`, `tag`
+`relatorio-sem-sinal`, `url` `/saude-aparelhos/relatorio`, prioridade alta
+quando há crítico. Título: os críticos pelo nome ("Portão da frente e mais 3
+aparelhos sem sinal") ou só a contagem; corpo: pendentes, novos e reparados
+hoje. Sem pendência, nada sai (e nada sai à tarde quando outro aparelho cai:
+amanhã ele entra). O resumo diário opcional (`Notifications::Digest`) não
+mudou. **Crítico** = ponto `critical`, capacidade `gate`, `device_class`
+gate/garage_door/lock/siren ou nome de portão, fechadura ou sirene (a regra
+`Tuya::Import::RISKY` mais "fechadura"): vem num grupo próprio no topo da
+página e no título.
+
+**Página** `/saude-aparelhos/relatorio` (link na Saúde dos aparelhos; no app
+pelo AppScreen, e o toque no push abre ela): locais em que a pessoa é técnico
+ou dono, por local; grupos "Portão, fechadura e sirene", "Novos", "Antigos" e
+"Reparados hoje" (voltou depois do reparo de hoje, não conta como pendente).
+Cada aparelho: local/área, desde quando (local e nuvem separados quando tem os
+dois), causa provável (`offline`, `hub_down`, `integration_down`,
+`ip_changed`, a regra da Saúde dos aparelhos), o que a rotina tentou e o que
+precisa da pessoa (texto fixo por causa e driver em
+`signal_report.need.*`). Estados: tudo em dia, rotina que ainda não rodou
+hoje. IP só para quem cadastra (`Sensitive`).
+
+**Na sombra** (instalação inteira, `settings["shadow"]`), nem reparo nem aviso.
+
+### Fim do aviso repetido
+
+Os itens "<local>: aparelhos sem sinal" (verificação Aparelhos e pontos) e
+"aparelhos sem sinal há mais de X h" (Confiabilidade) continuam na Saúde com o
+mesmo status, mas com `quiet: true` no `Health::Item`: o `Health.alert!` não
+avisa deles. O `Health.alert!` já era um por problema por dia; o ciclo de 10
+min vinha da conferência da nuvem Tuya (`Tuya::CloudListener`,
+`RECONCILE_EVERY` = 600 s): ela gravava os pontos do aparelho com IP sem sinal
+na rede local como "bom", a leitura local os derrubava para "indisponível" de
+novo, e cada volta era um evento de qualidade e uma mudança na contagem de
+pontos indisponíveis (que regra ou automação da instalação pode estar olhando).
+Agora o valor da nuvem entra, mas o ponto indisponível de aparelho com IP sem
+sinal continua indisponível até a rede local responder
+(`Drivers::TuyaLocal.report`). Regra ou automação criada pela pessoa não foi
+alterada.
+
+### Anúncio UDP dos aparelhos Tuya (`bin/tuya-udp-watch`)
+
+O aparelho Tuya anuncia o próprio IP em broadcast a cada poucos segundos
+(6666 = 3.1 em claro; 6667 = 3.3/3.4 cifrado com a chave UDP pública; 6699 =
+3.5 em AES-GCM). O sidecar `tuya-udp-watch` (Ruby puro; decodificador em
+`app/services/tuya_announce.rb`) só ouve e manda device_id, IP e versão para
+`POST /api/v1/tuya/announces` quando vê IP novo para o device_id ou a cada 30
+min por aparelho; pacote que não decodifica é ignorado. A API casa só com
+aparelho `tuya_local` já cadastrado (`external_id`) nos locais da chave e grava
+`devices.announced_host`/`announced_at`, sem trocar o `address.host`; device_id
+desconhecido é ignorado. A troca é do reparo da rotina e do "Usar o IP novo"
+(anúncio das últimas 24 h vence a conta). Sem o sidecar, a rotina segue sem
+esse passo.
+
+Para ligar no servidor da casa:
+
+1. Configurações → Chaves: crie uma chave de integração só com **write**, nos
+   locais com aparelho Tuya local;
+2. no `.env` do servidor: `TUYA_UDP_WATCH_KEY=<a chave>`;
+3. `docker compose -f docker-compose.local.yml --profile tuya-udp up -d tuya-udp-watch`
+   (rede do host; as portas 6666/6667/6699 não podem estar presas por outro
+   ouvinte, como o LocalTuya do HA na mesma máquina).
+
 ## Execuções sem dono (`Automations::Sweeper`)
 
 `AutomationSweepJob` no início do worker (2 min depois, fecha o que rodava
@@ -74,7 +173,8 @@ Verificação **Confiabilidade** (Configurações → Saúde): aparelhos sem sin
 (só informa), ponto com 3 comandos seguidos falhando, automação com 3
 execuções seguidas falhando/interrompidas e pico de comandos com falha (≥ 10
 na última hora). Itens com erro viram aviso (app + push) pelo `HealthCheckJob`,
-um por problema por dia (`dedup_key`). `failure_streak` muda o 3.
+um por problema por dia (`dedup_key`). `failure_streak` muda o 3. Aparelho
+sem sinal não avisa daqui (`quiet`): só pelo relatório das 08:00 (acima).
 
 A fila parada (tarefa pronta esperando > 5 min, trabalhador sem sinal) não
 pode ser avisada pelo próprio worker: o `Reliability::Watchdog` roda numa

@@ -81,7 +81,7 @@ RSpec.describe "Saúde dos aparelhos: diagnóstico (Diagnostics)" do
       msg = Diagnostics.fix("apply_ip").call(f, user: nil)
       expect(msg).to include("192.168.0.77")
       expect(d.reload.address).to include("host" => "192.168.0.77", "version" => "3.3")
-      expect(AuditEvent.where(action: "device.ip_update", auditable_id: d.id).last.details).to eq("from" => "192.168.0.10", "to" => "192.168.0.77")
+      expect(AuditEvent.where(action: "device.ip_update", auditable_id: d.id).last.details).to eq("from" => "192.168.0.10", "to" => "192.168.0.77", "source" => "account")
       expect(run.map { |x| x.rule.key }).not_to include("ip_changed")
     end
   end

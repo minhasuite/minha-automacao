@@ -15,11 +15,13 @@ module Health
   TONES = { "ok" => "success", "warn" => "warn", "error" => "danger" }.freeze
   BOOTED_AT = Time.current
 
-  Item = Data.define(:key, :status, :title, :detail, :at, :fix, :ignored) do
-    def initialize(key:, status:, title:, detail: nil, at: nil, fix: nil, ignored: false)
+  # `quiet`: aparece na tela com o status de sempre, mas não vira aviso (aparelho
+  # sem sinal: o assunto é só do relatório das 08:00, SignalReport).
+  Item = Data.define(:key, :status, :title, :detail, :at, :fix, :ignored, :quiet) do
+    def initialize(key:, status:, title:, detail: nil, at: nil, fix: nil, ignored: false, quiet: false)
       raise ArgumentError, "status inválido: #{status}" unless STATUSES.include?(status.to_s)
 
-      super(key: key.to_s, status: status.to_s, title: title, detail: detail, at: at, fix: fix, ignored: ignored)
+      super(key: key.to_s, status: status.to_s, title: title, detail: detail, at: at, fix: fix, ignored: ignored, quiet: quiet)
     end
 
     def problem? = status != "ok"
@@ -80,13 +82,14 @@ module Health
     end
   end
 
-  # Aviso aos administradores (canal do app e push) para cada item com erro: um por problema por dia.
+  # Aviso aos administradores (canal do app e push) para cada item com erro: um por problema por dia
+  # (item `quiet`, como o de aparelho sem sinal, só na tela).
   # `only`: só essas verificações. `push_now`: entrega o push aqui mesmo, sem o
   # SendPushJob (Reliability::Watchdog: a fila pode estar parada).
   def alert!(tenant, now: Time.current, only: nil, push_now: false)
     # Só roda as verificações que avisam (as só informativas, como o diagnóstico dos aparelhos, ficam para a tela).
     run(tenant, only: only || checks.select(&:alerts?).map(&:key)).select { |r| r.check.alerts? }.flat_map do |r|
-      r.items.select { |i| i.status == "error" && !i.ignored }.filter_map do |i|
+      r.items.select { |i| i.status == "error" && !i.ignored && !i.quiet }.filter_map do |i|
         ActsAsTenant.with_tenant(tenant) do
           n = Notifier.notify!(kind: "sistema", title: "#{r.check.label}: #{i.title}", body: i.detail, push: !push_now,
                                data: { "url" => "/configuracoes/saude", "tag" => "saude:#{r.check.key}:#{i.key}" },

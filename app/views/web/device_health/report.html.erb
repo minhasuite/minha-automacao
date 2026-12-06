@@ -1,0 +1,51 @@
+<%# Relatório da rotina diária de aparelhos sem sinal (SignalReport, docs/confiabilidade.md). O push das 08:00 abre aqui; o app abre pelo AppScreen. %>
+<% r = @report %>
+<%= render "web/shared/header", title: t("settings.title"), subtitle: t("signal_report.subtitle") do %>
+  <%= link_to device_health_path, class: "ss-btn ss-btn-ghost" do %><%= icon("chip", "size-4") %><%= t("signal_report.back") %><% end %>
+<% end %>
+<%= render layout: "web/settings/frame", locals: { current: :device_health } do %>
+
+<h2 class="sr-only"><%= t("signal_report.title") %></h2>
+<% if r.ran %>
+  <%= render Ss::NoteComponent.new(text: t("signal_report.ran", date: l(r.day)), icon: icon("check-circle", ""), css: "mb-4") %>
+<% else %>
+  <%= render Ss::NoteComponent.new(text: t("signal_report.not_ran"), icon: icon("clock", ""), tone: :warn, css: "mb-4", data: { signal_report: "not-ran" }) %>
+<% end %>
+
+<%= render Ss::KpiStripComponent.new(label: t("signal_report.summary"), count: false, css: "mb-4", items: [
+      { label: t("signal_report.kpi.pending"), value: r.pending.size.to_s },
+      { label: t("signal_report.kpi.critical"), value: r.critical.size.to_s },
+      { label: t("signal_report.kpi.fresh"), value: r.fresh_count.to_s },
+      { label: t("signal_report.kpi.repaired"), value: r.repaired.size.to_s }
+    ]) %>
+
+<% if r.pending.empty? && r.repaired.empty? %>
+  <%= render Ss::EmptyStateComponent.new(title: t("signal_report.empty_title"), text: t("signal_report.empty_text"), css: "ss-card", data: { signal_report: "empty" }) %>
+<% else %>
+  <div class="grid gap-4">
+    <% r.sites.each do |sr| %>
+      <% reveal = Sensitive.reveal?(sr.site.role_for(current_user)) %>
+      <section class="ss-card ss-card-pad min-w-0" aria-labelledby="sr-<%= sr.site.id %>" data-site="<%= sr.site.id %>">
+        <%= render Ss::CardHeaderComponent.new(title: sr.site.name, id: "sr-#{sr.site.id}", heading: :h2, icon: icon("home", ""),
+                                               tone: (sr.critical.any? ? "danger" : (sr.pending.any? ? "warn" : "success"))) %>
+        <% if sr.empty? %>
+          <p class="mt-2 text-sm text-muted"><%= t("signal_report.site_empty") %></p>
+        <% else %>
+          <% [ [ :critical, sr.critical ], [ :fresh, sr.fresh ], [ :old, sr.old ], [ :repaired, sr.repaired ] ].each do |group, list| %>
+            <% next if list.empty? %>
+            <h3 class="mt-4 text-sm font-bold text-ink-2 flex items-center gap-2" data-group="<%= group %>">
+              <%= t("signal_report.groups.#{group}") %>
+              <span class="ss-badge ss-badge-<%= group == :critical ? "danger" : (group == :repaired ? "success" : "muted") %>"><%= list.size %></span>
+            </h3>
+            <ul class="mt-1 divide-y divide-line">
+              <% list.each do |e| %>
+                <%= render "web/device_health/signal_entry", e: e, repaired: group == :repaired, reveal: reveal %>
+              <% end %>
+            </ul>
+          <% end %>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+<% end %>
+<% end %>

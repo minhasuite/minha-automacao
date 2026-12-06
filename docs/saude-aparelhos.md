@@ -71,14 +71,15 @@ e `status`, como antes. O "sem sinal desde" (`Diagnostics::Context#offline_since
 (`cloud_seen_at`) mostram os dois.
 
 Reparo só aparece quando serve (`Fix.available?`): "Usar o IP novo" só com IP
-diferente na conta, "Reconectar" só em driver com leitura (`Polling`),
+diferente na conta ou anunciado na rede (UDP, `bin/tuya-udp-watch`;
+`docs/confiabilidade.md`), "Reconectar" só em driver com leitura (`Polling`),
 "Varrer" só com integração, "Substituir" só com outro aparelho no local etc.
 
 ## Reparos
 
 | Chave | Tipo | O que faz |
 |---|---|---|
-| `apply_ip` | ação | grava o IP do inventário no `address.host`; AuditEvent `device.ip_update` (de/para) |
+| `apply_ip` | ação | grava no `address.host` o IP que o aparelho Tuya anunciou na rede nas últimas 24 h (UDP, `announced_host`) ou, sem anúncio, o do inventário da conta; AuditEvent `device.ip_update` (de/para e `source` `udp`/`account`). A rotina diária (`SignalReport`) usa o mesmo `ApplyIp.apply!`, sem pessoa |
 | `reconnect` | ação (comando sensível) | `PollDeviceJob(reconnect: true)`: leitura, Tuya tenta as versões do protocolo |
 | `scan` | ação | `Integrations.start_sync!` (traz IP, chave, pontos e marca removidos) |
 | `reconfigure` | link | assistente da integração (`connect_integration_path`) |
@@ -90,6 +91,15 @@ diferente na conta, "Reconectar" só em driver com leitura (`Polling`),
 
 Na tela, o reparo é refeito na hora: o controller roda o diagnóstico de novo e
 só executa se o achado ainda existe e ainda oferece aquele reparo.
+
+## Relatório de aparelhos sem sinal
+
+`/saude-aparelhos/relatorio` (botão "Relatório de sem sinal" no topo desta
+tela; o push das 08:00 abre ela, no app pelo AppScreen): o que a rotina
+diária (`SignalReport`, a partir das 07:30) tentou em cada aparelho sem sinal e
+o que ainda precisa da pessoa, por local, com portão, fechadura e sirene no
+topo. Mesma regra de acesso desta tela (técnico ou dono do local). Detalhes em
+`docs/confiabilidade.md` ("Rotina diária e relatório das 08:00").
 
 ## Sem área e limiar por classe (paineis-ia)
 
