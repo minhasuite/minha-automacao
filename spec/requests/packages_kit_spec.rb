@@ -26,6 +26,9 @@ RSpec.describe "Pacotes: kits (web e API)" do
       expect(body).to include("Quem faz cada papel", "Portão", "Bomba da piscina", "Refazer o plano", "Instalar não aciona nada")
       expect(body).to include("Nenhum aparelho com câmera neste local") # o papel sem aparelho compatível explica o que falta
       expect(body).to match(/<option selected="selected" value="#{pump.id}">/)
+      expect(body).to include('data-turbo="false"') # a prévia responde 200 a um POST: o Turbo só aceita redirect
+      get "/locais/#{site.id}/pacotes"
+      expect(Nokogiri::HTML(response.body).at_css("form[action='/locais/#{site.id}/pacotes/previa']")["data-turbo"]).to eq("false")
 
       post "/locais/#{site.id}/pacotes/previa", params: { url: url, fields_sent: "1", fields: { portao: "", bomba: lamp.id } }
       expect(response.body).to include("Escolha quem faz: Portão.")

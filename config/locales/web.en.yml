@@ -823,7 +823,6 @@ en:
       invalid_role: "the previous device no longer exists"
       blank: "Leave blank"
       suggested: "Suggested by name."
-      points_help: "Hold Ctrl (or Cmd) to select more than one."
       no_match: "No device with %{what} on this site. Adopt one and come back."
       need_caps: "%{caps}"
       need_point: "a compatible point"

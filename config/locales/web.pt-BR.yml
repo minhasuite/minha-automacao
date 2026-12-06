@@ -823,7 +823,6 @@ pt-BR:
       invalid_role: "o aparelho de antes não existe mais"
       blank: "Deixar em branco"
       suggested: "Sugerido pelo nome."
-      points_help: "Segure Ctrl (ou Cmd) para marcar mais de um."
       no_match: "Nenhum aparelho com %{what} neste local. Adote um e volte aqui."
       need_caps: "%{caps}"
       need_point: "ponto compatível"

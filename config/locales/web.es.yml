@@ -823,7 +823,6 @@ es:
       invalid_role: "el aparato de antes ya no existe"
       blank: "Dejar en blanco"
       suggested: "Sugerido por el nombre."
-      points_help: "Mantén Ctrl (o Cmd) para marcar más de uno."
       no_match: "Ningún aparato con %{what} en este lugar. Adopta uno y vuelve aquí."
       need_caps: "%{caps}"
       need_point: "un punto compatible"

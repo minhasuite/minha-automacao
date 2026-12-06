@@ -2,7 +2,7 @@
 <%= render "web/sites/tabs", site: @site, current: :packages %>
 
 <% if can?(:manage) %>
-  <%= ss_form_with url: preview_site_packages_path(@site), class: "ss-card ss-card-pad mb-4 flex flex-wrap items-end gap-3" do |f| %>
+  <%= ss_form_with url: preview_site_packages_path(@site), data: { turbo: false }, class: "ss-card ss-card-pad mb-4 flex flex-wrap items-end gap-3" do |f| %>
     <%= f.ss_url_field :url, label: t("packages.index.url"), value: params[:url], required: true, placeholder: t("packages.index.url_ph"), wrapper_class: "min-w-64 flex-1" %>
     <%= render Ss::ButtonComponent.new(label: t("packages.index.preview"), icon: icon("eye", "size-4"), type: :submit) %>
     <p class="basis-full text-xs text-muted"><%= t("packages.index.hint_html") %></p>

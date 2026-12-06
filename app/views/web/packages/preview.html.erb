@@ -15,7 +15,8 @@
   <% end %>
 <% end %>
 
-<%= ss_form_with url: preview_site_packages_path(@site), scope: :fields do |f| %>
+<%# A prévia responde 200 a um POST (não redireciona): fora do Turbo, que só aceita redirect. %>
+<%= ss_form_with url: preview_site_packages_path(@site), scope: :fields, data: { turbo: false } do |f| %>
   <%= hidden_field_tag :url, @url, id: nil %>
   <% if @kit.any? %>
     <%= hidden_field_tag :fields_sent, "1", id: nil %>
@@ -34,7 +35,13 @@
               <%= render Ss::NoteComponent.new(text: t("packages.kit.no_match", what: @kit.need(r)), icon: "exclamation", tone: (r.required ? :danger : :warn), css: "mt-1") %>
             </div>
           <% elsif r.kind == "points" %>
-            <%= f.ss_select r.key, opts, label: label, selected: Array(@kit.values[r.key]), multiple: true, size: [ opts.size, 6 ].min.clamp(3, 6), include_hidden: true, wrapper_class: wide, help: t("packages.kit.points_help") %>
+            <%= f.ss_fieldset legend: label, wrapper_class: wide, class: "grid gap-2 sm:grid-cols-2" do %>
+              <%= hidden_field_tag "fields[#{r.key}][]", "", id: nil %>
+              <% opts.each do |name, id| %>
+                <%= f.ss_check_box r.key, label: name, multiple: true, checked_value: id, unchecked_value: nil, id: "fields_#{r.key}_#{id}",
+                                   checked: Array(@kit.values[r.key]).include?(id) %>
+              <% end %>
+            <% end %>
           <% else %>
             <%= f.ss_select r.key, opts, label: label, selected: @kit.values[r.key], include_blank: t("packages.kit.blank"),
                             help: (t("packages.kit.suggested") if @kit.values[r.key].present? && @kit.values[r.key] == @kit.suggestion(r)) %>
