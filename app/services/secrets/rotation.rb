@@ -34,6 +34,8 @@ module Secrets
       when "ai"
         account = AiAccount.find_by(provider: id) or return
         plugin = account.plugin or return
+        return unless account.api_key.present? || plugin.key_required? # mesma regra do inventário (Sources::AiAccounts)
+
         Target.new(key: key, record: account, label: plugin.label, hint: I18n.t("secrets.hints.ai", name: plugin.label))
       end
     end

@@ -65,6 +65,8 @@ RSpec.describe Secrets do
         expect(rows["ai-wyoming"]).to have_attributes(guided: false, action: nil)
         expect(rows["ai-anthropic"].guided).to be(true)
         expect(rows["ai-anthropic"].action[:url]).to end_with("/ai-anthropic/trocar")
+        expect(Secrets::Rotation.target("ai-wyoming")).to be_nil
+        expect(Secrets::Rotation.target("ai-anthropic")).to be_present
       end
     end
   end
