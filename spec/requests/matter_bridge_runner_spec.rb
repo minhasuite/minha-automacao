@@ -99,6 +99,22 @@ RSpec.describe "Ponte Matter: ligar pela tela" do
       expect(keys.count { |k| k.revoked_at.nil? }).to eq(1)
     end
 
+    it "desligar e religar revogam a chave mesmo com um local dela já apagado" do
+      other = within(tenant) { create(:site, name: "Loja") }
+      stub_request(:post, "#{base}/system/matter-bridge").to_return(body: { data: { state: "running" } }.to_json)
+      post "/locais/#{site.id}/pontes/matter/servico"
+      first = keys.sole
+      within(tenant) { other.destroy! }
+      post "/locais/#{site.id}/pontes/matter/servico"
+      expect(first.reload.revoked_at).to be_present
+      second = keys.find { |k| k.revoked_at.nil? }
+      stub_request(:delete, "#{base}/system/matter-bridge").to_return(body: { data: {} }.to_json)
+      delete "/locais/#{site.id}/pontes/matter/servico"
+      expect(flash[:notice]).to include("revogada")
+      expect(second.reload.revoked_at).to be_present
+      expect(tenant.reload.settings.dig("matter_bridge", "enabled")).to be(false)
+    end
+
     it "falha do supervisor revoga a chave recém-emitida e mostra o erro" do
       stub_request(:post, "#{base}/system/matter-bridge").to_return(status: 409, body: { error: "A ponte Matter já está ligada à mão no servidor (docker compose)." }.to_json)
       post "/locais/#{site.id}/pontes/matter/servico"

@@ -15,7 +15,8 @@ class ServiceApiKey < ApplicationRecord
 
   validates :name, presence: true
   validate :scopes_known
-  validate :sites_of_the_installation
+  # Só ao criar ou trocar os locais: revogar uma chave com um local já apagado não pode falhar.
+  validate :sites_of_the_installation, if: -> { new_record? || will_save_change_to_site_ids? }
 
   normalizes :name, with: ->(v) { v.to_s.squish }
 
