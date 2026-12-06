@@ -325,6 +325,15 @@ RSpec.describe "Saúde dos aparelhos: diagnóstico (Diagnostics)" do
       expect(keys).to contain_exactly([ "offline", "Teste Fora" ], [ "removed", "Teste Removido" ])
     end
 
+    it "aparelho coberto por hub fora não entra" do
+      hub = dev("Teste Hub", status: "offline", last_seen_at: 2.hours.ago, external_id: "hub1")
+      child = dev("Teste Filho", address: { "via" => "hub1" })
+      drops(child, 3)
+      readings(uptime(child), [ 10, 0.1, 1, 0.2, 5, 0.5 ])
+      expect(Diagnostics::Context.new(site, now: now).covered?(child)).to be(true)
+      expect(keys).to contain_exactly([ "offline", hub.name ])
+    end
+
     it "o limiar e a janela mudados no local valem" do
       d = dev("Teste Roteador")
       drops(d, 2, start: 3.days.ago)
