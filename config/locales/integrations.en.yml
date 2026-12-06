@@ -5,6 +5,7 @@ en:
       models:
         bridge_exposure:
           confirm_critical: '%{name} (critical risk) needs confirmation'
+          duplicate_name: 'There is already a point called "%{name}" on this bridge: pick another name'
         service_api_key:
           attributes:
             scopes:
@@ -160,6 +161,25 @@ en:
     apps: '%{n} app(s)'
     clear: Clear search
     confirm: 'I confirm exposing %{name}: anyone with access to the home in the paired app will be able to operate it.'
+    copy:
+      blocked: The skill's points are critical or would repeat a name on the bridge. Tick and confirm them on the row.
+      button: Copy from the Alexa skill
+      confirm:
+        one: 1 point will be exposed on the bridge, with the skill's spoken name.
+        other: '%{count} points will be exposed on the bridge, with the skill''s spoken name.'
+      confirm_button: Copy
+      done:
+        one: 1 point copied from the Alexa skill.
+        other: '%{count} points copied from the Alexa skill.'
+      empty: No point from the Alexa skill that this bridge understands. Expose points in "Expose to Alexa" to copy them here.
+      hint: Exposes on the bridge what the Alexa skill already shows, with its spoken name. Critical points stay out (tick and confirm them on the row).
+      left: 'Left out: %{list}.'
+      left_critical:
+        one: '1 critical (%{names}: tick and confirm it on the row)'
+        other: '%{count} critical (%{names}: tick and confirm them on the row)'
+      left_duplicate:
+        one: '1 with a name already on the bridge (%{names})'
+        other: '%{count} with a name already on the bridge (%{names})'
     count_html: '%{n} of %{total} exposed. Everything starts off.'
     critical: Critical
     empty: No points this bridge understands in this place (on/off, brightness, color, cover, target temperature, sensors and lock).
@@ -169,6 +189,8 @@ en:
       key_generated: 'Key generated. Copy it now: it won''t be shown again.'
       saved: Exposure saved. The bridge service updates within seconds.
     generate: Generate key
+    in_alexa: Already on Alexa (skill)
+    in_alexa_note: If you tick it, with the skill linked it shows up twice on Alexa.
     key: Service key
     key_hint: The bridge service reads the exposed points and sends commands with this key (this place only, read and control).
     key_once: MA_API_KEY (shown only now)
@@ -185,6 +207,14 @@ en:
     search_hint: Point or device name
     service_down: Service offline
     start_html: Start the service on the home server (<code>docker compose --profile matter-bridge up -d matter-bridge</code>) with the key generated here in <code>MATTER_BRIDGE_KEY</code> in the <code>.env</code>. The QR shows up here within seconds.
+    suggest:
+      button: Tick suggested
+      hint: Ticks what is worth exposing (real devices, no critical risk and not in the Alexa skill) and fills in the spoken name. Nothing is saved until you click Save.
+      marked:
+        one: 1 suggestion ticked. Review it and click Save.
+        other: '%{count} suggestions ticked. Review them and click Save.'
+      none: Nothing new to suggest. What is worth exposing is already ticked.
+      title: Suggest what to expose
     title: '%{name} bridge'
     waiting: Waiting for pairing
   ha_migration:

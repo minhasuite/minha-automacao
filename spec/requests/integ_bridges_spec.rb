@@ -64,4 +64,91 @@ RSpec.describe "Ponte Matter (integ)" do
     get "/api/v1/bridges/nada", headers: headers
     expect(response).to have_http_status(:not_found)
   end
+
+  describe "sugestões e cópia da skill da Alexa (issues#118)" do
+    def page = Nokogiri::HTML(response.body)
+    def checked?(point) = page.at_css("#br-#{point.id}").key?("checked")
+    def name_field(point) = page.at_css("#brn-#{point.id}")["value"]
+    def point(name, **attrs) = within(tenant) { create(:point, device: light.device, site: site, name: name, capability: "onoff", **attrs) }
+
+    it "?sugerir=1 marca os sugeridos sem gravar; o da skill leva selo e aviso e não é marcado" do
+      skill = point("Abajur", alexa_exposed: true, alexa_name: "Luz de leitura")
+      auto = within(tenant) { create(:point, device: AutomationPoints.device(site), site: site, name: "Luz ao anoitecer", capability: "onoff") }
+      sign_in
+      get "/locais/#{site.id}/pontes/matter"
+      expect(checked?(light)).to be(false)
+      expect(response.body).to include("Marcar sugeridos", "Já na Alexa (skill)", "aparece duas vezes na Alexa", "1 ponto será exposto na ponte")
+      expect(name_field(skill)).to eq("Luz de leitura")
+      expect(name_field(light)).to eq("Luz da sala")
+
+      get "/locais/#{site.id}/pontes/matter", params: { sugerir: "1" }
+      expect(checked?(light)).to be(true)
+      expect([ checked?(gate), checked?(skill), checked?(auto) ]).to eq([ false, false, false ])
+      expect(response.body).to include("1 sugerido marcado")
+      expect(exposures).to be_empty
+    end
+
+    it "copia da skill com o nome falado, atualiza o que já estava, deixa crítico e repetido de fora e registra" do
+      within(tenant) { light.update!(alexa_exposed: true, alexa_name: "Luz principal") }
+      abajur = point("Abajur", alexa_exposed: true)
+      within(tenant) { gate.update!(alexa_exposed: true, alexa_risk_confirmed: "1") }
+      teto = point("Ventilador", alexa_exposed: true, alexa_name: "Teto")
+      lampada = point("Lâmpada")
+      within(tenant) do
+        BridgeExposure.create!(site: site, point: abajur, bridge: "matter", name: "Velho")
+        BridgeExposure.create!(site: site, point: lampada, bridge: "matter", name: "teto")
+      end
+      sign_in
+      get "/locais/#{site.id}/pontes/matter"
+      expect(response.body).to include("2 pontos serão expostos na ponte")
+
+      post "/locais/#{site.id}/pontes/matter/copiar-da-alexa"
+      expect(response).to redirect_to("/locais/#{site.id}/pontes/matter")
+      expect(flash[:notice]).to include("2 pontos copiados", "1 crítico (Portão", "1 com nome repetido na ponte (Teto)")
+      expect(exposures.to_h { |e| [ e.point_id, e.name ] }).to eq(light.id => "Luz principal", abajur.id => "Abajur", lampada.id => "teto")
+      expect(exposures.map(&:point_id)).not_to include(gate.id, teto.id)
+      expect(light.reload).to have_attributes(alexa_exposed: true, alexa_name: "Luz principal")
+      audit = within(tenant) { AuditEvent.find_by(action: "bridge.copy_from_alexa") }
+      expect(audit.details).to include("bridge" => "matter", "copied" => 2, "critical" => 1, "duplicate" => 1)
+    end
+
+    it "nome repetido ao salvar aparece no alerta" do
+      sign_in
+      abajur = point("Abajur")
+      patch "/locais/#{site.id}/pontes/matter", params: { items: { light.id => { exposed: "1", name: "Sala" }, abajur.id => { exposed: "1", name: "SALA" } } }
+      expect(flash[:alert]).to include("SALA")
+      expect(exposures.size).to eq(1)
+    end
+
+    it "sem ponto da skill: copiar desabilitado com o porquê; sem pontos: nada dos botões" do
+      sign_in
+      get "/locais/#{site.id}/pontes/matter"
+      btn = page.css("button").find { |b| b.text.include?("Copiar da skill da Alexa") }
+      expect(btn).to be_present
+      expect(btn.key?("disabled")).to be(true)
+      expect(response.body).to include("Nenhum ponto da skill da Alexa que esta ponte entenda")
+
+      within(tenant) { Point.where(site: site).update_all(disabled: true) }
+      get "/locais/#{site.id}/pontes/matter"
+      expect(response.body).to include("Nenhum ponto que a ponte entende")
+      expect(response.body).not_to include("Marcar sugeridos", "Copiar da skill")
+    end
+
+    it "quem não é dono do local não vê os botões e é recusado como no salvar" do
+      within(tenant) { light.update!(alexa_exposed: true) }
+      resident = create(:user, tenant: tenant, role: "member")
+      within(tenant) { create(:site_membership, site: site, user: resident, role: "resident") }
+      post "/entrar", params: { email: resident.email, password: "12345678" }
+      get "/locais/#{site.id}/pontes/matter"
+      expect(response.body).to include("Luz da sala")
+      expect(response.body).not_to include("Marcar sugeridos", "Copiar da skill")
+
+      patch "/locais/#{site.id}/pontes/matter", params: { items: { light.id => { exposed: "1" } } }
+      update_status = response.status
+      post "/locais/#{site.id}/pontes/matter/copiar-da-alexa"
+      expect(response.status).to eq(update_status)
+      expect(exposures).to be_empty
+      within(tenant) { expect(AuditEvent.where(action: "bridge.copy_from_alexa")).to be_empty }
+    end
+  end
 end

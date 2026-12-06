@@ -5,6 +5,7 @@ pt-BR:
       models:
         bridge_exposure:
           confirm_critical: '%{name} (risco crítico) precisa da confirmação'
+          duplicate_name: 'Já há um ponto chamado "%{name}" nesta ponte: dê outro nome'
         service_api_key:
           attributes:
             scopes:
@@ -160,6 +161,25 @@ pt-BR:
     apps: '%{n} app(s)'
     clear: Limpar busca
     confirm: 'Confirmo expor %{name}: quem tiver acesso à casa no app pareado poderá acionar.'
+    copy:
+      blocked: Os pontos da skill são críticos ou repetiriam um nome da ponte. Marque e confirme na linha.
+      button: Copiar da skill da Alexa
+      confirm:
+        one: 1 ponto será exposto na ponte, com o nome falado da skill.
+        other: '%{count} pontos serão expostos na ponte, com o nome falado da skill.'
+      confirm_button: Copiar
+      done:
+        one: 1 ponto copiado da skill da Alexa.
+        other: '%{count} pontos copiados da skill da Alexa.'
+      empty: Nenhum ponto da skill da Alexa que esta ponte entenda. Exponha pontos em "Expor para a Alexa" para copiar daqui.
+      hint: Expõe na ponte o que a skill da Alexa já mostra, com o nome falado de lá. Pontos críticos ficam de fora (marque e confirme na linha).
+      left: 'Ficaram de fora: %{list}.'
+      left_critical:
+        one: '1 crítico (%{names}: marque e confirme na linha)'
+        other: '%{count} críticos (%{names}: marque e confirme na linha)'
+      left_duplicate:
+        one: '1 com nome repetido na ponte (%{names})'
+        other: '%{count} com nome repetido na ponte (%{names})'
     count_html: '%{n} de %{total} expostos. Tudo começa desligado.'
     critical: Crítico
     empty: Nenhum ponto que a ponte entende neste local (liga/desliga, intensidade, cor, cortina, temperatura alvo, sensores e fechadura).
@@ -169,6 +189,8 @@ pt-BR:
       key_generated: 'Chave gerada. Copie agora: ela não aparece de novo.'
       saved: Exposição salva. O serviço da ponte atualiza em segundos.
     generate: Gerar chave
+    in_alexa: Já na Alexa (skill)
+    in_alexa_note: Se marcar, com a skill vinculada ele aparece duas vezes na Alexa.
     key: Chave do serviço
     key_hint: O serviço da ponte lê os pontos expostos e manda os comandos com esta chave (só este local, ler e comandar).
     key_once: MA_API_KEY (só agora)
@@ -185,6 +207,14 @@ pt-BR:
     search_hint: Nome do ponto ou aparelho
     service_down: Serviço fora do ar
     start_html: Ligue o serviço no servidor da casa (<code>docker compose --profile matter-bridge up -d matter-bridge</code>) com a chave gerada aqui em <code>MATTER_BRIDGE_KEY</code> no <code>.env</code>. O QR aparece aqui em segundos.
+    suggest:
+      button: Marcar sugeridos
+      hint: Marca o que vale expor (aparelhos de verdade, sem risco crítico e fora da skill da Alexa) e preenche o nome falado. Nada é salvo até você clicar em Salvar.
+      marked:
+        one: 1 sugerido marcado. Revise e clique em Salvar.
+        other: '%{count} sugeridos marcados. Revise e clique em Salvar.'
+      none: Nada novo para sugerir. O que vale expor já está marcado.
+      title: Sugerir o que expor
     title: Ponte %{name}
     waiting: Esperando pareamento
   ha_migration:

@@ -62,8 +62,12 @@ class Device < ApplicationRecord
   NEW_FOR = 7.days
   NEW_SQL = "COALESCE(devices.discovered_at > :since AND devices.last_seen_at IS NULL AND devices.cloud_seen_at IS NULL, false)".freeze
 
-  # Fora das listas: os virtuais internos de helpers e scripts (têm aba própria).
-  scope :listed, -> { where("devices.external_id IS NULL OR devices.external_id NOT IN (?)", [ HelperTypes::DEVICE_ID, Scripts::DEVICE_ID, AutomationPoints::DEVICE_ID ]) }
+  # Aparelhos virtuais internos (Helpers, Scripts, Automações): têm aba própria e ficam fora das
+  # listas, da busca (Search::DevicesSource) e da sugestão da ponte (Bridges::Suggest).
+  INTERNAL_IDS = [ HelperTypes::DEVICE_ID, Scripts::DEVICE_ID, AutomationPoints::DEVICE_ID ].freeze
+  def internal? = INTERNAL_IDS.include?(external_id)
+
+  scope :listed, -> { where("devices.external_id IS NULL OR devices.external_id NOT IN (?)", INTERNAL_IDS) }
 
   scope :in_situation, lambda { |s|
     case s

@@ -689,6 +689,17 @@ desenho sai da capacidade do ponto.
   <https://developer.amazon.com/en-US/docs/alexa/smarthome/matter-support.html>.
   A confirmar no piloto (parte 3): umidade na Alexa e no Google, e a Echo com
   ponte (aggregator) de VID de teste.
+- **Sugestões e cópia da skill (issues#118, `Bridges::Suggest`, toda ponte)**: "Marcar sugeridos"
+  é `?sugerir=1` (o servidor desenha o formulário marcado, nada é gravado; o app usa a mesma tela)
+  e soma às marcadas: ponto de aparelho real (fora `Device::INTERNAL_IDS`: Helpers, Scripts e
+  Automações), sem risco crítico e fora da skill da Alexa (`alexa_exposed`). O nome vem do salvo,
+  senão do `alexa_name`, senão do título do `display_names`, sem repetir ("título contexto").
+  O nome publicado (`label`) não se repete na mesma ponte e local, sem caixa nem acento
+  (`BridgeExposure.name_key`); registro antigo que não mudou não é revalidado. Ponto da skill
+  leva o selo "Já na Alexa (skill)" e o aviso de duplicado. "Copiar da skill da Alexa"
+  (`POST .../copiar-da-alexa`, dono do local) expõe os pontos da skill com o `alexa_label`;
+  crítico e nome repetido ficam de fora e aparecem no aviso; grava `bridge.copy_from_alexa`.
+  Não tira nada da skill.
 - **Saúde**: `Health::Checks::Bridges` (chave `bridges`, também no relatório do
   integrador) dá um item por ponte ligada pela tela ou com algo exposto: fora
   do ar (sem situação em `STATUS_TTL`, erro), aguardando pareamento (atenção)
