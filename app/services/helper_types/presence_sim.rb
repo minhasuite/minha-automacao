@@ -233,12 +233,14 @@ module HelperTypes
         st["zone_was"] = n
       end
 
+      # O plano vai para o banco antes do report!: o aviso ao vivo da lista já lê a próxima ação.
       def start!(point, now, why, st)
-        point.report!(true)
         st["manual_off"] = false
         st["lit"] = []
         log!(st, now, nil, "start", "sent", text("why.#{why}"))
         plan!(point, now, st)
+        save_state!(point, st)
+        point.report!(true)
         run!(point, now, st)
       end
 
