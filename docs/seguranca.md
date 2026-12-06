@@ -77,10 +77,10 @@ Para testar o cadastro fechado, o ambiente já tem gente; para o cadastro aberto
 
 ## Ferramentas
 
-| Ferramenta | Comando | Resultado (06/12/2026) |
+| Ferramenta | Comando | Resultado |
 |---|---|---|
-| brakeman | `bundle exec brakeman -q` | 0 alertas; 4 ignorados, todos com motivo no `config/brakeman.ignore` (psql sem shell no restore; TLS sem verificação só para aparelho da rede de casa com certificado próprio) |
-| bundler-audit | `bundle exec bundle-audit check --update` | Antes: alertas críticos e altos em rails 8.1.4, rack, puma, websocket-driver, mqtt, msgpack e addressable. Depois da atualização (D1): **nenhum** |
+| brakeman | `bundle exec brakeman -q` | Parte 1 e parte 2 (06/12/2026): 0 alertas; 4 ignorados, todos com motivo no `config/brakeman.ignore` (psql sem shell no restore; TLS sem verificação só para aparelho da rede de casa com certificado próprio) |
+| bundler-audit | `bundle exec bundle-audit check --update` | Parte 1: antes, alertas críticos e altos em rails 8.1.4, rack, puma, websocket-driver, mqtt, msgpack e addressable; depois da atualização (D1), **nenhum**. Parte 2 (06/12/2026, base de 04/12/2026, 1427 avisos): **nenhum** |
 | importmap audit | `bin/importmap audit` | Nenhum pacote vulnerável |
 
 O bundler-audit está no grupo development/test; ainda não roda na CI (decisão separada: um aviso novo
@@ -92,7 +92,8 @@ Base: OWASP ASVS 4 nível 2 (V2 autenticação, V3 sessão, V4 acesso, V13 API, 
 API Security Top 10 (2023), adaptados às superfícies do MA. Resultado: **ok**, **corrigido** (era
 achado e foi corrigido nesta parte), **aceito** (com motivo na tabela de achados), **n/a** ou
 **pendente parte N**. Evidência: spec (`spec/requests/seguranca_login_spec.rb` = `SL`, item `Lx`) ou
-comando.
+comando. Parte 2: `spec/requests/seguranca_papeis_spec.rb` = `SP` (itens `P1`…`P7`) e
+`spec/channels/seguranca_cable_spec.rb` = `SC` (itens `C1`…`C8`).
 
 ### Parte 1: login e sessão
 
@@ -118,7 +119,7 @@ comando.
 | 1.18 | Redefinir pelo e-mail | Revoga os tokens; o link vale uma vez e 30 min | request spec | ok | SL L7 |
 | 1.19 | Sair | A sessão de cookie deixa de valer no servidor | leitura do código | pendente parte 4 | registro privado |
 | 1.20 | Convite `/convite/:token` | Uso único; vence em 7 dias; guarda só o digest | request spec | ok | SL L8 |
-| 1.21 | Convite | Aceite simultâneo do mesmo link | leitura do código | pendente parte 2 | registro privado |
+| 1.21 | Convite | Aceite simultâneo do mesmo link | spec | corrigido na parte 2 (S7) | SP P7 |
 | 1.22 | Cookies | `ma_remember` HttpOnly + SameSite=Lax; Secure (e sessão Secure) quando o pedido é https; por http na LAN continua entrando | request spec | corrigido (S3) | SL L9 |
 | 1.23 | Telas de Segurança | CSRF: ligar/desligar 2FA, códigos, passkey e Google exigem o token do formulário | request spec | ok | SL L10 |
 | 1.24 | Sessão web | Fixação: a sessão é refeita ao entrar (`reset_session`) | leitura do código | ok | `ApplicationController#sign_in!` |
@@ -127,17 +128,36 @@ comando.
 | 1.27 | Dependências | Gems e pacotes JS sem falha conhecida | bundler-audit, importmap audit | corrigido (D1) | seção Ferramentas |
 | 1.28 | Código | Análise estática | brakeman | ok | seção Ferramentas |
 
-### Partes 2 a 4
+### Parte 2: papéis por local, API, /cable e chaves de serviço
+
+| # | Superfície | O que testar | Como | Resultado | Evidência |
+|---|---|---|---|---|---|
+| 2.1 | Papéis por local (`SiteAuthorization`) | Sem papel = 404; ver viewer+; cadastro technician+; local e membros owner; leitor só nos controllers de painel; dono e administrador da empresa = owner em todos os locais | request spec com o ambiente, papel por papel | ok. Na API, papel baixo = 403; na web, papel baixo volta com o aviso de acesso negado e nada é feito (o padrão das telas), sem papel = 404 nas duas | SP P1 |
+| 2.2 | Risco do ponto | normal guest+, sensitive operator+, critical resident+ em todo caminho de comando em nome de pessoa: web, API, `/cable` (`WsApi`), cena, script (inclusive ponto escolhido nos campos), lote do painel e voz (crítico nunca), automação (quem publica) | request spec e spec de canal | ok. Automação: publicar exige cadastro (technician+, acima do crítico) e o papel do risco, com confirmação no crítico. Alexa, Google e MCP: parte 3 | SP P2, SC C7, `experiencia_spec` (lote) |
+| 2.3 | Papel vencido | `expires_at` vencido = sem acesso na web, na API e no `/cable` (nova assinatura e a já aberta) | request spec com `travel_to`, spec de canal | corrigido (S5: a assinatura já aberta seguia recebendo) | SP P3, SC C5, C6, C8 |
+| 2.4 | API `/api/v1` | BOLA (id de outro local/instalação), BFLA (membro em rota de dono), mass assignment, paginação | request spec por padrão (tabela de rotas) e por achado; leitura de todos os controllers (lista abaixo) | corrigido (S6, S8); o resto ok | SP P4 |
+| 2.5 | `/cable` | Conexão só com sessão ou access token válido (vencido, revogado, Alexa e chave de serviço recusados; pessoa desativada recusada); assinatura de stream de local sem papel | spec de canal | corrigido (S4, S5) | SC C1…C8 |
+| 2.6 | `ServiceApiKey` | Fora de `site_ids` = 404; ação fora de `key_actions`/`scopes` = 403; vencida, revogada ou de pessoa desativada = 401; `command` com o papel do dono da chave × risco; `write` só em ponto virtual; chave não abre o `/cable` | request spec com as 3 chaves do ambiente | ok | SP P6, SC C2 |
+| 2.7 | Pessoas e convites | Admin não promove a dono nem desativa; membro não muda papel; dono não é desativado por outro nem por si; convite nunca é de dono; aceite simultâneo | request spec (web e API) | corrigido (S7); o resto ok | SP P7 |
+
+Controllers percorridos no item 2.4 (`app/controllers/api/v1/`, lidos um a um): alert_rules, alerts,
+api_keys, areas, asks, assist, assist_custom_intents, assist_custom_responses, auth, automation (base
+das primitivas), automation_hooks (parte 3), automation_runs, automations, base, bluetooth, bridges,
+cameras, commands, companies, custom_health_checks, dashboards, detections, device_replacements,
+devices, device_tokens, dev_tools, dhcp, health, history, integrator_reports, logbook, maps, me,
+message_previews, mobile_devices, notifications, notify_rules, packages, people, point_links, points,
+scenes, schedules, screens (repassa ao controller da web), scripts, search, since_last_visit,
+site_helpers, site_memberships, sites, system_queue, talks e tuya_announces. Padrões conferidos: todo
+`find` por id roda dentro da instalação (`acts_as_tenant`) e passa por `authorize_site!` (ou é da
+própria pessoa, como notificações e sessões); rotas de dono e administrador com `require_owner!`/
+`require_admin!`; `create`/`update` com `permit` explícito, sem `role`, `tenant_id`, `site_id`,
+`user_id` nem `disabled_at`, e referência a ponto, cena ou área de outro local recusada na validação
+do modelo; `per_page` com teto de 100 (`Pagy::DEFAULT[:limit_max]`).
+
+### Partes 3 e 4
 
 | # | Superfície | O que testar | Como | Resultado |
 |---|---|---|---|---|
-| 2.1 | Papéis por local (`SiteAuthorization`) | Sem papel = 404; ver qualquer; cadastro technician+; local e membros owner | request spec com o ambiente | pendente parte 2 |
-| 2.2 | Risco do ponto | normal guest+, sensitive operator+, critical resident+ (web, API, cena, automação, Alexa, MCP) | request spec | pendente parte 2 |
-| 2.3 | Papel vencido | `expires_at` vencido = sem acesso | request spec | pendente parte 2 |
-| 2.4 | API `/api/v1` | BOLA (id de outro local/instalação), BFLA (membro em rota de dono), mass assignment, paginação | request spec | pendente parte 2 |
-| 2.5 | `/cable` | Conexão só com sessão ou access token válido; assinatura de stream de local sem papel | spec de canal | pendente parte 2 |
-| 2.6 | `ServiceApiKey` | Fora de `site_ids` = 404; ação fora de `key_actions`/`scopes` = 403; vencida/revogada = 401; `write` só em ponto virtual | request spec com as 3 chaves do ambiente | pendente parte 2 |
-| 2.7 | Pessoas e convites | Admin não convida dono; membro não muda papel; desativar o dono | request spec | pendente parte 2 |
 | 3.1 | OAuth Alexa | `redirect_uri` exato, código de uso único (5 min), segredo do cliente, troca por refresh | request spec | pendente parte 3 |
 | 3.2 | `/alexa/smart_home` | Token só da Alexa, só o local do vínculo, só pontos expostos, risco | request spec | pendente parte 3 |
 | 3.3 | Google Smart Home | Mesmo que 3.1 e 3.2 em `/google/smart_home` | request spec | pendente parte 3 |
@@ -166,6 +186,12 @@ comando.
 | A2 | 2FA × passkey | baixa | aceito | Passkey entra sem o código: ela já é posse + biometria/PIN (mesma decisão dos grandes provedores) | — |
 | A3 | Senha | baixa | aceito | Sem consulta a lista de senhas vazadas: a instalação não depende de serviço de fora para entrar; mínimo 8 | — |
 | A4 | Cadastro e convite | baixa | aceito | Convite e cadastro (demo) avisam quando o e-mail já existe: sem isso a pessoa não sabe por que não entra; o caminho tem limite por IP | — |
+| S4 | `/cable` pela sessão web | alta | corrigido (parte 2) | A conexão pela sessão web não conferia se a pessoa estava desativada, e pela conexão dava para comandar ponto (`WsApi`). Agora pessoa desativada é recusada, como no token do app | SC C3 |
+| S5 | `/cable` já conectado | alta | corrigido (parte 2) | A conexão aberta antes de desativar a pessoa, ou de o papel vencer ou sair, seguia recebendo o tempo real e, no `ApiChannel`, comandando. Agora desativar derruba as conexões da pessoa, cada comando do `ApiChannel` relê a pessoa, e as assinaturas são conferidas de novo a cada minuto (o stream do local sem papel para) | SC C4, C6, C8 |
+| S6 | Anúncios Bluetooth e DHCP | média | corrigido (parte 2) | `POST /bluetooth/advertisements` e `/dhcp/leases` são do serviço (chave `write`), mas aceitavam o token do app de qualquer papel, e um anúncio forjado vira leitura de sensor ou sugestão de aparelho. Agora: Bluetooth com a chave ou técnico+ no local; DHCP com a chave ou administrador | SP P4 |
+| S7 | Convite | baixa | corrigido (parte 2) | Dois aceites do mesmo link ao mesmo tempo podiam criar duas contas. Agora o convite fica travado na transação e o segundo aceite vê o link usado | SP P7 |
+| S8 | Dispositivo | baixa | corrigido (parte 2) | `battery_point_id` aceitava ponto de outro local (o resumo da bateria lia esse ponto). Agora precisa ser do mesmo local | SP P4 |
+| A5 | `/cable` | baixa | aceito | A assinatura aberta é conferida de novo a cada minuto: quem perde o papel (vencido ou tirado) ainda pode receber até um minuto de avisos de mudança de estado. Comando e pessoa desativada valem na hora | SC C6, C8 |
 
 ## Efeitos das correções da parte 1
 
@@ -176,3 +202,14 @@ comando.
 - **Servidor da casa por http na LAN:** cookies sem Secure, o login continua (spec SL L9).
 - **Instalação de cliente:** a tela de entrar não mostra mais "Criar conta" depois do primeiro dono;
   gente nova entra pelo convite (Configurações → Pessoas).
+
+## Efeitos das correções da parte 2
+
+- **App logado nos celulares e a demonstração do revisor:** nada muda para quem tem papel. O `/cable`
+  só fecha para pessoa desativada; respostas novas só aparecem em acesso indevido.
+- **Pessoa desativada:** além do login, cai na hora do tempo real (web e app) e não comanda pela
+  conexão que estava aberta.
+- **Visitante com validade:** quando o papel vence, a tela aberta para de receber o tempo real em até
+  um minuto (A5).
+- **`ble-scanner` e `dhcp-watch`:** seguem com a chave de integração `write`, como antes. Quem mandava
+  anúncio com o login de uma pessoa comum passa a receber 403.

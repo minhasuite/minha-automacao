@@ -18,6 +18,8 @@ module Web
     rescue ActiveRecord::RecordInvalid => e
       flash.now[:alert] = e.record.errors.full_messages.to_sentence
       render :show, status: :unprocessable_content
+    rescue Invite::AlreadyUsed
+      render :invalid, status: :not_found
     end
 
     def destroy

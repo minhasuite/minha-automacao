@@ -48,7 +48,13 @@ class User < ApplicationRecord
     end
 
     name = payload["name"].presence || email.split("@").first
-    return invite.accept!(name: name, email: email, google_uid: sub) if invite
+    if invite
+      begin
+        return invite.accept!(name: name, email: email, google_uid: sub)
+      rescue Invite::AlreadyUsed
+        raise GoogleLogin::Error, I18n.t("invites.invalid_hint")
+      end
+    end
 
     Signup.ensure_open!
     transaction do
@@ -81,11 +87,13 @@ class User < ApplicationRecord
   # Desativada: não entra (web, API, chave de integração) até ser reativada.
   def disabled? = disabled_at.present?
 
+  # Também derruba as conexões abertas do /cable (o app e a web reconectam e são recusados).
   def disable!
     transaction do
       update!(disabled_at: Time.current)
       api_tokens.active.update_all(revoked_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
     end
+    ActionCable.server.remote_connections.where(current_user: self).disconnect(reconnect: false)
   end
 
   def owner? = role == "owner"

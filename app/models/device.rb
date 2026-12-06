@@ -27,6 +27,8 @@ class Device < ApplicationRecord
   validates :driver, inclusion: { in: ->(_) { DRIVERS.keys | Drivers::REGISTRY.keys | Integrations.drivers } }
   validates :status, inclusion: { in: STATUSES }
   validate :area_in_same_site
+  # O ponto de bateria precisa ser do mesmo local (senão o resumo e o diagnóstico leriam ponto de outro local).
+  validate :battery_point_in_same_site, if: -> { battery_point_id.present? && will_save_change_to_battery_point_id? }
 
   normalizes :name, with: ->(v) { v.to_s.squish }
 
@@ -115,5 +117,9 @@ class Device < ApplicationRecord
 
   def area_in_same_site
     errors.add(:area, :other_site) if area && area.site_id != site_id
+  end
+
+  def battery_point_in_same_site
+    errors.add(:battery_point_id, :other_site) unless Point.exists?(id: battery_point_id, site_id: site_id)
   end
 end

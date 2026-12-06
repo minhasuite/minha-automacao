@@ -2,7 +2,8 @@ module ApplicationCable
   # WebSocket da web: mesma sessão em cookie do ApplicationController (id +
   # pedaço do digest da senha). O app (F7) entra com o access token da API em
   # `?access_token=` (o mesmo Bearer; vence em 30 min, o app reconecta com o
-  # novo). Sem login, a conexão é recusada.
+  # novo). Sem login, ou com a pessoa desativada, a conexão é recusada. Chave
+  # de integração (X-Api-Key) e token da Alexa/Google/MCP não abrem o /cable.
   class Connection < ActionCable::Connection::Base
     identified_by :current_user
 
@@ -14,7 +15,7 @@ module ApplicationCable
 
     def web_user
       user = User.find_by(id: request.session[:user_id])
-      user if user && request.session[:pwd] == user.password_digest.to_s.last(10)
+      user if user && !user.disabled? && request.session[:pwd] == user.password_digest.to_s.last(10)
     end
 
     def app_user

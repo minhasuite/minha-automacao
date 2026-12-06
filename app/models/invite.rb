@@ -34,11 +34,18 @@ class Invite < ApplicationRecord
     ActsAsTenant.without_tenant { pending.find_by(code_digest: digest(token)) }
   end
 
+  class AlreadyUsed < StandardError; end
+
   # Cria a conta na instalação do convite (e o papel no local) e queima o link.
-  # Com Google (`google_uid`), a conta nasce sem senha.
+  # Com Google (`google_uid`), a conta nasce sem senha. A linha do convite fica
+  # travada até o fim: dois aceites ao mesmo tempo criam uma conta só (o
+  # segundo vê `accepted_at` e recebe AlreadyUsed).
   def accept!(name:, email:, password: nil, google_uid: nil)
     ActsAsTenant.with_tenant(tenant) do
       transaction do
+        lock!
+        raise AlreadyUsed if accepted_at || expires_at <= Time.current
+
         user = User.create!(tenant: tenant, role: role, name: name, email: email, password: password&.to_s, google_uid: google_uid)
         SiteMembership.create!(site: site, user: user, role: site_role) if site && site_role
         update!(accepted_at: Time.current, accepted_by: user)
