@@ -126,21 +126,64 @@ verificação `Health::Checks::Performance` mostra as 5 telas e os 5 widgets mai
 lentos (média e pior); média acima de 1 s (tela) ou 300 ms (widget) = atenção, sem
 aviso.
 
-## Threads e conexões (4 núcleos, 6 GB, com aplicativos ao lado)
+## Perfis: threads, conexões e Postgres (`MA_PERFIL`)
 
-| Serviço | Variável | Valor | Por quê |
-|---|---|---|---|
-| web | `WEB_CONCURRENCY` | 2 | dois processos Puma (~300 MB cada) usam 2 núcleos; o resto fica para worker, Postgres e apps |
-| web | `RAILS_MAX_THREADS` | 3 | mais threads disputam o GVL e pioram a latência |
-| web | `DB_POOL` (`DB_POOL_WEB`) | 10 | 3 do Puma + 4 do Action Cable + Solid Cable + 2 do quadro em segundo plano; com 3 (o padrão antigo) o tempo real esperava conexão até 5 s |
-| worker | `JOB_CONCURRENCY` | 1 | os ouvintes exigem um processo só |
-| worker | `JOB_THREADS` | 6 | comandos + tarefas curtas |
-| worker | `JOB_SLOW_THREADS` | 2 | tarefas lentas ao mesmo tempo |
-| worker | `DB_POOL` | 24 | threads + Solid Queue + ouvintes e leitura periódica |
-| db | `shared_buffers` | 256 MB | já no compose |
+O instalador escolhe o perfil (`docs/instalacao.md`, "Perfil"): `padrao` para 4 núcleos e
+6 GB com aplicativos ao lado; `leve` para máquina com até 4,5 GB **ou que esquenta**. O
+padrão não grava nada no `.env` (vale o `${CHAVE:-padrão}` do `docker-compose.local.yml`);
+o leve grava as chaves da coluna "leve". Valores em `install.sh` (`perfil_valor`).
 
-Total de conexões: 2 × 10 + 24 ≈ 44 (o Postgres aceita 100). As conexões só abrem
-quando usadas.
+| Serviço | Variável | Padrão | Leve | Por quê (leve) |
+|---|---|---|---|---|
+| web | `WEB_CONCURRENCY` | 2 | 1 | cada Puma é um processo Ruby com o app inteiro carregado; um a menos é o maior corte de memória do perfil (tabela abaixo). Uma tela lenta segura as outras: conferir o p95 em Saúde → Desempenho |
+| web | `RAILS_MAX_THREADS` | 3 | 3 | igual: com um processo só, menos threads seguraria o tempo real e o quadro de câmera; mais disputaria o GVL |
+| web | `DB_POOL` (`DB_POOL_WEB`) | 10 | 8 | 3 do Puma + 4 do Action Cable + Solid Cable; o quadro em segundo plano espera a vez em vez de abrir mais |
+| worker | `JOB_CONCURRENCY` | 1 | 1 | os ouvintes exigem um processo só |
+| worker | `JOB_THREADS` | 6 | 3 | comandos + tarefas curtas; casa pequena tem pouco comando ao mesmo tempo, e os comandos têm prioridade na fila (`commands`, -10) |
+| worker | `JOB_SLOW_THREADS` | 2 | 1 | uma tarefa lenta por vez (rollup, backup, varredura): o pico de CPU que esquenta a máquina |
+| worker | `DB_POOL` | 24 | 18 | nunca abaixo de threads + Solid Queue + ouvintes: 3 threads + 2 do Solid Queue (busca da fila e batimento) + 12 ouvintes e leitura periódica + 1 de folga (no padrão, 6 + 2 + 12 + 4). Abaixo disso o worker trava esperando conexão |
+| db | `shared_buffers` (`PG_SHARED_BUFFERS`) | 256 MB | 128 MB | o banco de uma casa pequena cabe; o resto fica no cache do sistema |
+| db | `max_connections` (`PG_MAX_CONNECTIONS`) | 100 | 40 | o leve abre no máximo 1 × 8 + 18 = 26 (mais o backup e o `psql` de manutenção); cada vaga reserva memória compartilhada |
+| db | `work_mem` (`PG_WORK_MEM`) | 4 MB | 2 MB | teto por ordenação/agrupamento; as consultas do painel e do rollup cabem, e o pico de memória cai |
+| worker | `CAMERA_PRELOAD` | off | off | a pré-carga (um RTSP aberto por câmera o tempo todo, `docs/cameras.md`) já vem desligada; o leve grava `off` para deixar explícito |
+
+Total de conexões: padrão 2 × 10 + 24 ≈ 44; leve 1 × 8 + 18 = 26. As conexões só abrem
+quando usadas. Ficam ligados nos dois perfis: ouvintes Tuya, MQTT, ONVIF e DVR, a leitura
+periódica (sem eles a casa para de responder) e a gravação contínua.
+
+**O próximo a desligar em máquina pequena é a gravação contínua.** Ela só roda em câmera
+com "Gravação contínua" (modo `continuous`, `Recordings::Recorder`), e cada uma segura um RTSP aberto no
+go2rtc e grava no disco o tempo todo: o custo vai para o go2rtc (CPU e memória por stream)
+e para o disco, não para o web. O leve não a desliga (decisão de 06/12/2026: é função que a
+pessoa ligou); para cortar, troque a câmera para "Grava quando há movimento" ou ponha
+`RECORDINGS=off` no `.env`.
+
+### Memória e CPU por serviço (medido)
+
+Medido em 06/12/2026 na máquina de desenvolvimento (`hd-fedora`, 32 núcleos, podman) com
+`script/perf/perfis.sh <perfil> ghcr.io/minhasuite/minha-automacao:44b6cd4 3`: stack local
+(`docker-compose.local.yml`: db, web, worker, mosquitto, go2rtc, supervisor) com o `.env`
+gravado pelo próprio `install.sh`, instalação **vazia** (sem aparelho, câmera nem ouvinte
+ativo), tela de entrada aberta 20 vezes, 3 min parado e média de 6 amostras de `stats` a
+cada 20 s. Rode de novo com a imagem e a casa do cliente para ter o número de lá.
+
+| Serviço | Padrão: MiB | Padrão: CPU % | Leve: MiB | Leve: CPU % |
+|---|---|---|---|---|
+| web | 355 | 1,2 | 251 | 1,1 |
+| worker | 436 | 1,9 | 439 | 1,9 |
+| db | 101 | 0,7 | 88 | 0,7 |
+| go2rtc | 15 | 0,0 | 3 | 0,0 |
+| supervisor | 27 | 0,1 | 25 | 0,1 |
+| mosquitto | 1 | 0,0 | 1 | 0,0 |
+| **total** | **936** | **3,9** | **806** | **3,8** |
+
+Leitura: parado, o ganho está no web (um Puma a menos, ~100 MiB) e no Postgres
+(`shared_buffers` menor; cresce com o uso, até 256 MB no padrão e 128 MB no leve). O worker
+fica igual porque thread parada quase não custa: o ganho dele (metade das threads, uma tarefa
+lenta por vez) aparece na **carga**, nos picos de CPU de rollup, backup e varredura, que é o
+que esquenta a máquina. CPU % é de um núcleo; numa máquina de 4 núcleos o mesmo trabalho pesa
+proporcionalmente mais. Com câmeras, o go2rtc passa a ser o maior consumidor depois do worker
+(um stream por câmera em gravação contínua ou ao vivo).
 
 ## Números (dev, painel de teste com 500 pontos e 254 widgets)
 

@@ -8,8 +8,11 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/minhasuite/minha-automacao/master/install.sh | sudo bash
 #
-# Variáveis (opcionais): MA_DIR (/opt/minha-automacao), MA_TAG (latest-stable =
-# última versão numerada; ex.: v0.9.0), MA_PORT (80), MA_IMAGE (repositório da imagem).
+# Variáveis (opcionais): MA_DIR (/opt/minha-automacao), MA_TAG (sem ela: o IMAGE= do .env ou latest-stable =
+# última versão numerada; ex.: v0.9.0), MA_PORT (80), MA_IMAGE (repositório da imagem),
+# MA_PERFIL (leve|padrao; sem ela: o que já está no .env, `padrao` em instalação
+# antiga sem perfil e, em instalação nova, `leve` com até 4,5 GB de memória).
+#   curl -fsSL .../install.sh | sudo MA_PERFIL=leve bash
 # Imagem já carregada na máquina (`docker load`, sem internet) também serve.
 set -euo pipefail
 
@@ -20,6 +23,101 @@ IMAGE="${MA_IMAGE:-ghcr.io/minhasuite/minha-automacao}:$TAG"
 
 say() { printf '\n\033[1;35m==>\033[0m %s\n' "$*"; }
 die() { printf '\n\033[1;31mErro:\033[0m %s\n' "$*" >&2; exit 1; }
+
+# --- Perfil (docs/instalacao.md, docs/desempenho.md) -------------------------
+# `padrao` = 4 núcleos e 6 GB: não grava nenhuma chave, o compose usa os padrões dele.
+# `leve` = máquina pequena ou quente: grava no .env os valores abaixo. O valor do
+# padrão de cada chave é o `${CHAVE:-padrão}` do docker-compose.local.yml (o spec
+# confere). Chave com outro valor é da pessoa: o instalador não mexe e avisa.
+# DB_POOL do worker (leve 18) = JOB_THREADS 3 + Solid Queue 2 (busca da fila e
+# batimento) + 12 ouvintes e leitura periódica + 1 de folga; no padrão, 6 + 2 + 12 + 4 = 24.
+PERFIL_CHAVES="WEB_CONCURRENCY RAILS_MAX_THREADS DB_POOL_WEB JOB_THREADS JOB_SLOW_THREADS DB_POOL PG_SHARED_BUFFERS PG_MAX_CONNECTIONS PG_WORK_MEM CAMERA_PRELOAD"
+PERFIL_LIMITE_KIB=$((4608 * 1024)) # MemTotal até 4,5 GiB (máquina de 4 GB reporta ~3,8) = leve
+
+perfil_valor() { # perfil chave → valor
+  case "$1:$2" in
+    leve:WEB_CONCURRENCY) echo 1 ;;      padrao:WEB_CONCURRENCY) echo 2 ;;
+    leve:RAILS_MAX_THREADS) echo 3 ;;    padrao:RAILS_MAX_THREADS) echo 3 ;;
+    leve:DB_POOL_WEB) echo 8 ;;          padrao:DB_POOL_WEB) echo 10 ;;
+    leve:JOB_THREADS) echo 3 ;;          padrao:JOB_THREADS) echo 6 ;;
+    leve:JOB_SLOW_THREADS) echo 1 ;;     padrao:JOB_SLOW_THREADS) echo 2 ;;
+    leve:DB_POOL) echo 18 ;;             padrao:DB_POOL) echo 24 ;;
+    leve:PG_SHARED_BUFFERS) echo 128MB ;; padrao:PG_SHARED_BUFFERS) echo 256MB ;;
+    leve:PG_MAX_CONNECTIONS) echo 40 ;;  padrao:PG_MAX_CONNECTIONS) echo 100 ;;
+    leve:PG_WORK_MEM) echo 2MB ;;        padrao:PG_WORK_MEM) echo 4MB ;;
+    leve:CAMERA_PRELOAD) echo off ;;     padrao:CAMERA_PRELOAD) echo off ;;
+  esac
+}
+
+env_valor() { grep "^$2=" "$1" 2>/dev/null | tail -1 | cut -d= -f2- || true; } # .env chave
+
+# Escolhe o perfil em PERFIL (e o porquê em PERFIL_MOTIVO). $1 = .env; $2 = 1 se o
+# .env já existia antes desta execução. Memória lida de MA_MEMINFO (/proc/meminfo).
+perfil_escolher() {
+  local atual mem
+  case "${MA_PERFIL:-}" in
+    leve|padrao) PERFIL=$MA_PERFIL; PERFIL_MOTIVO="pedido na chamada (MA_PERFIL)"; return 0 ;;
+    "") ;;
+    *) die "MA_PERFIL=$MA_PERFIL não existe; use MA_PERFIL=leve ou MA_PERFIL=padrao." ;;
+  esac
+  atual=$(env_valor "$1" MA_PERFIL)
+  case "$atual" in leve|padrao) PERFIL=$atual; PERFIL_MOTIVO="o que já estava no .env"; return 0 ;; esac
+  if [ "$2" = 1 ]; then
+    PERFIL=padrao; PERFIL_MOTIVO="instalação anterior ao perfil: fica como estava"; return 0
+  fi
+  mem=$(awk '/^MemTotal:/ {print $2}' "${MA_MEMINFO:-/proc/meminfo}" 2>/dev/null || true)
+  if [ -n "$mem" ] && [ "$mem" -le "$PERFIL_LIMITE_KIB" ]; then
+    PERFIL=leve; PERFIL_MOTIVO="memória de $((mem / 1024)) MiB (até 4608 MiB = leve)"
+  elif [ -n "$mem" ]; then
+    PERFIL=padrao; PERFIL_MOTIVO="memória de $((mem / 1024)) MiB (acima de 4608 MiB = padrão)"
+  else
+    PERFIL=padrao; PERFIL_MOTIVO="memória não lida"
+  fi
+}
+
+# Grava MA_PERFIL e as chaves do perfil $1 no .env $2. Só escreve ou remove a chave
+# ausente ou com exatamente o valor de um dos perfis; o resto é da pessoa (avisa).
+# No padrão só remove se o perfil anterior era o leve (instalação antiga com, por
+# exemplo, CAMERA_PRELOAD=off escrito à mão fica igual). Não duplica linha nem toca
+# em segredo ou IMAGE=.
+perfil_aplicar() {
+  local perfil="$1" env="$2" antes k leve padrao alvo atual
+  antes=$(env_valor "$env" MA_PERFIL)
+  for k in $PERFIL_CHAVES; do
+    leve=$(perfil_valor leve "$k"); padrao=$(perfil_valor padrao "$k")
+    alvo=""; [ "$perfil" = leve ] && alvo=$leve
+    if grep -q "^$k=" "$env"; then
+      atual=$(env_valor "$env" "$k")
+      if [ "$atual" != "$leve" ] && [ "$atual" != "$padrao" ]; then
+        echo "Aviso: $k=$atual ficou como está (valor à mão); o perfil $perfil usaria ${alvo:-$padrao}."
+        continue
+      fi
+      [ "$perfil" = padrao ] && [ "$antes" != leve ] && continue
+      [ -n "$alvo" ] && [ "$atual" = "$alvo" ] && [ "$(grep -c "^$k=" "$env")" = 1 ] && continue
+    fi
+    sed -i "/^$k=/d" "$env"
+    [ -z "$alvo" ] || echo "$k=$alvo" >> "$env"
+  done
+  [ "$antes" = "$perfil" ] && [ "$(grep -c '^MA_PERFIL=' "$env")" = 1 ] && return 0
+  sed -i '/^MA_PERFIL=/d' "$env" && echo "MA_PERFIL=$perfil" >> "$env"
+}
+
+# Imagem a usar: rodar de novo sem MA_TAG nem MA_IMAGE (por exemplo, só para trocar o
+# perfil) mantém o IMAGE= do .env $1, que pode ser uma versão fixada pelo bin/ma-update.
+imagem_escolher() {
+  local atual
+  [ -z "${MA_TAG:-}" ] && [ -z "${MA_IMAGE:-}" ] && [ -f "$1" ] || return 0
+  atual=$(sed -n 's/^IMAGE=//p' "$1" | tail -n1)
+  [ -n "$atual" ] && IMAGE=$atual
+  return 0
+}
+
+# `source install.sh` (spec/services/perfil_leve_spec.rb) só carrega as funções acima.
+if (return 0 2>/dev/null); then return 0; fi
+
+imagem_escolher "$DIR/.env"
+
+case "${MA_PERFIL:-}" in ""|leve|padrao) ;; *) die "MA_PERFIL=$MA_PERFIL não existe; use MA_PERFIL=leve ou MA_PERFIL=padrao." ;; esac
 
 [ "$(id -u)" -eq 0 ] || die "rode como root (curl ... | sudo bash)."
 [ -r /etc/os-release ] && . /etc/os-release
@@ -49,6 +147,7 @@ docker run --rm --entrypoint cat "$IMAGE" /app/docker-compose.local.yml > docker
 mv docker-compose.yml.new docker-compose.yml
 
 say "Segredos (só nesta máquina)"
+env_existia=0; [ -e .env ] && env_existia=1
 touch .env && chmod 600 .env
 gen() { grep -q "^$1=" .env || echo "$1=$(openssl rand -hex "${2:-32}")" >> .env; }
 gen SECRET_KEY_BASE 64
@@ -71,6 +170,10 @@ grep -q '^APP_HOST=' .env || echo "APP_HOST=${IP:-127.0.0.1}" >> .env
 grep -q '^WEB_PORT=' .env || echo "WEB_PORT=$PORT" >> .env
 sed -i '/^IMAGE=/d' .env && echo "IMAGE=$IMAGE" >> .env
 
+perfil_escolher .env "$env_existia"
+say "Perfil $PERFIL ($PERFIL_MOTIVO)"
+perfil_aplicar "$PERFIL" .env
+
 say "Subindo"
 profiles=()
 grep -q '^CF_TUNNEL_TOKEN=.' .env && profiles+=(--profile tunnel)
@@ -83,6 +186,9 @@ for _ in $(seq 1 60); do
     url="http://${IP:-127.0.0.1}$([ "$PORT" = 80 ] || echo ":$PORT")/"
     printf '\n\033[1;32mPronto!\033[0m Abra %s no navegador para a primeira configuração.\n' "$url"
     printf 'Atualizações: Configurações → Sistema. Pasta: %s (segredos em .env).\n' "$DIR"
+    outro=$([ "$PERFIL" = leve ] && echo padrao || echo leve)
+    printf 'Perfil: %s (%s). Para trocar, rode o instalador de novo com MA_PERFIL=%s:\n' "$PERFIL" "$PERFIL_MOTIVO" "$outro"
+    printf '  curl -fsSL https://raw.githubusercontent.com/minhasuite/minha-automacao/master/install.sh | sudo MA_PERFIL=%s bash\n' "$outro"
     exit 0
   fi
   sleep 5

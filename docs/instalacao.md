@@ -20,13 +20,17 @@ O `install.sh` (na raiz do repo, versionado):
 4. gera os segredos **na própria máquina** (`.env`, `chmod 600`): `SECRET_KEY_BASE`,
    senhas do banco e do MQTT, chaves do Active Record Encryption, `SUPERVISOR_TOKEN`,
    par VAPID do Web Push; grava `APP_HOST` (IP da máquina), `WEB_PORT` e `IMAGE`;
-5. baixa as imagens, sobe o compose e espera o `/up`;
-6. mostra o endereço: abrir no navegador leva à **primeira configuração**
-   (conta do dono → casa → descoberta → áreas → painel → família e app).
+5. escolhe o **perfil** (`leve` ou `padrao`, abaixo) e grava `MA_PERFIL` e, no leve,
+   os valores enxutos no `.env`;
+6. baixa as imagens, sobe o compose e espera o `/up`;
+7. mostra o endereço: abrir no navegador leva à **primeira configuração**
+   (conta do dono → casa → descoberta → áreas → painel → família e app), o perfil
+   usado e como trocar.
 
 Rodar de novo é seguro (não troca segredo nem apaga dado). Variáveis opcionais:
-`MA_DIR`, `MA_TAG` (padrão `latest-stable`; ex.: `v0.9.0`), `MA_PORT` (padrão 80),
-`MA_IMAGE` (repositório da imagem). Imagem já carregada na máquina (`docker load`,
+`MA_DIR`, `MA_TAG` (sem ela, rodando de novo, fica o `IMAGE=` do `.env`; na primeira vez, `latest-stable`; ex.: `v0.9.0`), `MA_PORT` (padrão 80),
+`MA_IMAGE` (repositório da imagem), `MA_PERFIL` (`leve` ou `padrao`; seção seguinte).
+A variável vai depois do `sudo` (`... | sudo MA_PERFIL=leve bash`). Imagem já carregada na máquina (`docker load`,
 sem internet, como no roteiro da imagem pronta) também serve: o instalador, o
 supervisor e o `bin/ma-update` usam a local quando o registro não responde.
 
@@ -51,6 +55,54 @@ no lugar de VMs): Debian 13 e Ubuntu 24.04 — Docker instalado pelo script,
 `/up` 200, raiz → `/primeira-configuracao` ("Crie a conta do dono"); atualização
 pela rota do supervisor de uma versão para a seguinte (`done`) e para uma versão
 que não sobe (`rolled_back`, `/up` 200 na anterior).
+
+### Perfil: leve ou padrão (`MA_PERFIL`)
+
+O `padrao` é pensado para 4 núcleos e 6 GB com aplicativos ao lado (2 processos
+Puma, 6 threads no worker). O `leve` é para máquina pequena **ou quente**: 1 Puma,
+3 threads no worker, 1 tarefa lenta por vez, Postgres com menos memória e a
+pré-carga de câmera desligada (`CAMERA_PRELOAD=off`). Os ouvintes de aparelho
+(Tuya, MQTT, ONVIF, DVR), a leitura periódica e a gravação contínua continuam
+ligados nos dois; os serviços opcionais do compose (voz, Matter, Thread, HomeKit,
+Bluetooth, DHCP, gravador de firmware) continuam desligados nos dois. Os valores
+de cada perfil e o motivo estão em `docs/desempenho.md` ("Perfis").
+
+**Escolha** (sem pergunta: o script roda por `curl | sudo bash`, sem teclado):
+
+1. `MA_PERFIL` na chamada manda sempre (valor fora de `leve`/`padrao` = erro e nada muda);
+2. senão, o `MA_PERFIL` que já está no `.env` continua;
+3. senão, se o `.env` já existia (instalação anterior ao perfil), fica `padrao`:
+   rodar o instalador de novo não troca sozinho o perfil de quem já está instalado;
+4. senão (instalação nova), pela memória: `MemTotal` do `/proc/meminfo` até
+   **4608 MiB** = `leve` (cobre a máquina de 4 GB, que mostra ~3,8 GB), acima = `padrao`.
+
+**Máquina que esquenta deve usar o leve mesmo com memória sobrando** (o HP da
+casa, que desliga perto de 114 °C, é o caso). A Saúde → Servidor mostra
+"Perfil: leve" ou "Perfil: padrão" e, com a temperatura em atenção no padrão,
+sugere o leve.
+
+**Trocar depois**: rodar o instalador de novo com a variável. Não mexe em
+segredo, em `IMAGE=` nem em dado; só reescreve as chaves do perfil e sobe de novo.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/minhasuite/minha-automacao/master/install.sh | sudo MA_PERFIL=leve bash
+```
+
+**Valor à mão**: o instalador só escreve ou remove uma chave do perfil
+(`WEB_CONCURRENCY`, `RAILS_MAX_THREADS`, `DB_POOL_WEB`, `JOB_THREADS`,
+`JOB_SLOW_THREADS`, `DB_POOL`, `PG_SHARED_BUFFERS`, `PG_MAX_CONNECTIONS`,
+`PG_WORK_MEM`, `CAMERA_PRELOAD`) se ela falta ou tem exatamente o valor de um dos
+dois perfis. Outro valor é seu: fica, e a saída avisa ("Aviso: JOB_THREADS=4 ficou
+como está"). O padrão não grava nenhuma chave (o compose usa os padrões dele);
+trocar de leve para padrão remove as que estão no valor do leve. Em instalação
+anterior ao perfil, o padrão não remove nada (um `CAMERA_PRELOAD=off` escrito à
+mão fica). A lógica fica no próprio `install.sh` (`perfil_escolher`,
+`perfil_aplicar`) e é testada em `spec/services/perfil_leve_spec.rb`.
+
+**Atualização**: o `bin/ma-update` (tela ou linha de comando) só troca `IMAGE=`
+no `.env`, então o perfil e os valores ficam; o compose novo vem da imagem e lê as
+mesmas variáveis com os mesmos padrões (o spec confere). Compose antigo com o
+`.env` do leve sobe do mesmo jeito: variável que ele não usa sobra sem efeito.
 
 ### Depois da instalação: Alexa, Google Home e Apple Casa (ponte Matter)
 

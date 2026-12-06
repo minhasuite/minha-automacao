@@ -38,6 +38,8 @@ services:
     # commit, e esperar o fsync de cada um travava a fila e os comandos.
     # synchronous_commit=off arrisca só os últimos ~0,6 s numa queda de
     # energia (o banco não corrompe); checkpoints mais espaçados escrevem menos.
+    # PG_* vêm do perfil do instalador (MA_PERFIL=leve grava no .env; o padrão
+    # é o valor depois do `:-`, igual ao `perfil_valor padrao` do install.sh).
     command:
       - postgres
       - -c
@@ -46,6 +48,10 @@ services:
       - wal_writer_delay=200ms
       - -c
       - shared_buffers=${PG_SHARED_BUFFERS:-256MB}
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-100}
+      - -c
+      - work_mem=${PG_WORK_MEM:-4MB}
       - -c
       - checkpoint_timeout=15min
       - -c
