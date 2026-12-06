@@ -29,7 +29,8 @@ RSpec.describe "Web (sessão em cookie)" do
     expect(response).to redirect_to(%r{/entrar})
   end
 
-  it "cria conta" do
+  it "cria conta (instalação nova ou demonstração com OPEN_SIGNUP)" do
+    open_signup!
     get "/criar-conta"
     expect(response).to have_http_status(:ok)
     post "/criar-conta", params: { name: "Lia", email: "lia@ex.com", password: "12345678" }

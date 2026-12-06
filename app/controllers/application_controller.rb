@@ -17,6 +17,9 @@ class ApplicationController < ActionController::Base
   # appweb: pedido interno do app (AppScreen.dispatch, nunca vem de fora:
   # chave do env, não cabeçalho) entra com o usuário do token, sem CSRF.
   skip_forgery_protection if: -> { request.env.key?(AppScreen::ENV_KEY) }
+  # Cookie da sessão com Secure quando o pedido chega por https (túnel, demo). Por http na rede da casa
+  # (FORCE_SSL=false) segue sem, senão o navegador não guarda e o login quebra (docs/seguranca.md, S3).
+  before_action { request.session_options[:secure] = true if request.ssl? }
   before_action :require_login!
   before_action :set_tenant
   before_action { Current.theme_key = cookies[:ma_theme].presence || current_user&.dashboard_prefs&.dig("theme") }
@@ -54,7 +57,7 @@ class ApplicationController < ActionController::Base
   # Lembrar o aparelho (pwa-ios, docs/pwa.md): o app da Tela de Início do iPhone tem cookies próprios e o
   # iOS fecha o processo a toda hora, o que apagava a sessão (cookie de sessão) e pedia a senha a cada
   # abertura. Ao entrar grava um cookie cifrado de REMEMBER_DAYS (pessoa + pedaço do digest da senha: trocar
-  # a senha derruba), httponly e SameSite=Lax; sem sessão, ele refaz a sessão. Escrito só ao entrar, ao
+  # a senha derruba), httponly, SameSite=Lax e Secure quando o pedido é https; sem sessão, ele refaz a sessão. Escrito só ao entrar, ao
   # refazer e ao sair (não a cada pedido, para um pedido em voo não desfazer o "Sair").
   REMEMBER = :ma_remember
   REMEMBER_DAYS = 30
@@ -73,7 +76,7 @@ class ApplicationController < ActionController::Base
   end
 
   def remember!(user)
-    cookies.encrypted[REMEMBER] = { value: { "u" => user.id, "p" => user.password_digest.to_s.last(10) }, expires: REMEMBER_DAYS.days, httponly: true, same_site: :lax }
+    cookies.encrypted[REMEMBER] = { value: { "u" => user.id, "p" => user.password_digest.to_s.last(10) }, expires: REMEMBER_DAYS.days, httponly: true, same_site: :lax, secure: request.ssl? }
   end
 
   def forget!

@@ -23,6 +23,9 @@ x-app-env: &app-env
   GOOGLE_CLIENT_ID: ${MINHA_AUTOMACAO_GOOGLE_CLIENT_ID:-}
   GOOGLE_LOGIN_AUDIENCES: ${MINHA_AUTOMACAO_GOOGLE_LOGIN_AUDIENCES:-}
   GOOGLE_CLIENT_SECRET: ${MINHA_AUTOMACAO_GOOGLE_CLIENT_SECRET:-}
+  # Demonstração: qualquer um cria a própria casa de teste (sem supervisor aqui). Nas instalações de
+  # cliente fica vazio: conta nova só por convite (docs/seguranca.md, S1).
+  OPEN_SIGNUP: ${MINHA_AUTOMACAO_OPEN_SIGNUP:-true}
   # meulog (telemetria). Vazio = desligado. A CONTA vai no caminho da URL.
   MEULOG_URL: ${MINHA_AUTOMACAO_MEULOG_URL:-}
   MEULOG_TOKEN: ${MINHA_AUTOMACAO_MEULOG_TOKEN:-}

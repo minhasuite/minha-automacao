@@ -57,6 +57,8 @@ group :development, :test do
   gem "rubocop-rspec", require: false
   gem "rubocop-rails-omakase", require: false
   gem "brakeman", require: false
+  # Revisão de segurança (docs/seguranca.md): gems com falha conhecida. Fora da CI por ora.
+  gem "bundler-audit", require: false
 end
 
 group :test do
@@ -68,7 +70,7 @@ end
 gem "dentaku", "~> 4.1"
 
 # Driver mqtt (F8): Mosquitto local e zigbee2mqtt.
-gem "mqtt", "0.6.0"
+gem "mqtt", "0.7.0"
 gem "liquid", "~> 5.14"
 
 # Integrações (F8c): QR code do login da Tuya (SVG no servidor).

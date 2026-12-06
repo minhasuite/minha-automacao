@@ -4,6 +4,7 @@ pt-BR:
     owner_only: Só o dono pode fazer isso.
     locale_saved: Idioma alterado.
     too_many: Muitas tentativas. Espere um minuto.
+    signup_closed: Esta instalação só aceita conta nova por convite. Peça um link a quem administra.
     bad_login: E-mail ou senha inválidos.
     welcome: Bem-vindo ao Minha Automação!
     bye: Até logo!

@@ -59,6 +59,7 @@ module Api
           attrs[:password] = params[:password]
         end
         current_user.update!(attrs)
+        current_user.revoke_app_tokens!(except: @current_api_token) if attrs[:password]
         render_data(UserSerializer.new(current_user).to_h)
       end
 

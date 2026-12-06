@@ -68,7 +68,10 @@ module Web
         attrs[:password] = params.dig(:account, :password)
       end
       current_user.update!(attrs)
-      sign_in!(current_user) if attrs[:password]
+      if attrs[:password]
+        current_user.revoke_app_tokens!
+        sign_in!(current_user)
+      end
       redirect_to settings_account_path, notice: t("flash.account_saved")
     end
 
