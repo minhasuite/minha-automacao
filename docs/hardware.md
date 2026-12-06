@@ -76,7 +76,7 @@ Máquina: notebook HP, 4 núcleos (processador de 2010, sem AVX), 7,6 GB, SSD 12
 |---|---|---|
 | RAM do MA + Postgres + go2rtc + Zigbee2MQTT | ~2,5 a 3 GB | 13/11/2026, [assistente.md](assistente.md) |
 | RAM do web | 2 processos Puma, ~300 MB cada | 11/2026, [desempenho.md](desempenho.md) |
-| RAM da ponte Matter (`matter-bridge`, opcional) | ~87 MB parada, ~97 MB com 20 pontos; teto de 192 MB | 11/2026, [integracoes.md](integracoes.md) |
+| RAM da ponte Matter (`matter-bridge`, opcional) | ~87 MB parada, ~97 MB com 20 pontos; teto de 192 MB | 05/12/2026, na máquina de desenvolvimento (não no piloto), [integracoes.md](integracoes.md) |
 | RAM por serviço (db, worker, mosquitto, go2rtc, supervisor, cada `ma-app-*`) | **pendente** | — |
 | CPU | carga média perto de 1 (de 4) | 18/11/2026, antes do corte de trabalho de fundo em [desempenho.md](desempenho.md) |
 | Disco usado | banco abaixo de 1 GB; uso total do SSD **pendente** | 18/11/2026, [desempenho.md](desempenho.md) |
