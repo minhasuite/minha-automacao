@@ -94,13 +94,13 @@ module Integrator
     raise Error, register_error(0)
   end
 
-  # Apaga só o que o registro gravou (a ligação pelo .env fica: é do servidor), inclusive o freio de versão que
-  # aquela central mandou.
+  # Apaga só o que o registro gravou (a ligação pelo .env fica: é do servidor), inclusive o freio de versão
+  # e o destino dos avisos técnicos que aquela central mandou.
   def unlink!(user: nil)
     return false if env? || state["token_enc"].blank?
 
     old = state
-    File.write(state_path, JSON.generate(old.except(*LINK_KEYS, "sent_at", "error", "error_at", "max_version")))
+    File.write(state_path, JSON.generate(old.except(*LINK_KEYS, "sent_at", "error", "error_at", "max_version", "technical_alerts")))
     audit!(user, "integrator.unlink", "url" => old["url"], "name" => old["name"])
     true
   end
