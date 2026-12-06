@@ -10,6 +10,10 @@
         <ul class="mt-2 grid gap-1.5">
           <% part["lines"].each do |line| %><li class="text-sm"><%= line %></li><% end %>
         </ul>
+        <%# Parte com link (Section url:, ex. "Avalie os alertas de ontem" → central em "A avaliar"). %>
+        <% if part["url"] %>
+          <%= link_to part["url"], class: "ss-btn ss-btn-outline mt-3" do %><%= t("notifications.digest.feedback_open") %><%= icon("chevron-right", "size-4") %><% end %>
+        <% end %>
       </section>
     <% end %>
   </div>

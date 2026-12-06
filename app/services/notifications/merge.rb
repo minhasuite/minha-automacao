@@ -6,7 +6,7 @@ module Notifications
   # mesma pessoa dentro da janela (contada do último) atualiza o existente:
   # título = assunto, corpo = "aberto às 19:15 e fechado às 19:17", volta a
   # não lido e o push sai com a mesma tag (substitui no aparelho, sem tocar de
-  # novo). Crítico, aviso com botões ou progresso nunca se junta.
+  # novo). Crítico, aviso com botões, com avaliação pedida ou progresso nunca se junta.
   module Merge
     MAX_ENTRIES = 20
     CLOCK = /\b([01]?\d|2[0-3])[:h][0-5]\d\b/
@@ -17,7 +17,7 @@ module Notifications
     def window(data) = data["merge_s"].to_i
 
     def mergeable?(data)
-      key(data) && window(data).positive? && data["priority"] != "critical" && data["actions"].blank? && data["progress"].nil? && data["clear"].blank?
+      key(data) && window(data).positive? && data["priority"] != "critical" && data["actions"].blank? && data["evaluate"].blank? && data["progress"].nil? && data["clear"].blank?
     end
 
     # Prepara o primeiro aviso do grupo (registro das entradas + tag própria).

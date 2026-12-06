@@ -3,18 +3,20 @@ module Notifications
   # pessoa escolheu (`prefs["digest"]`, fuso do primeiro local), um push só
   # com o que aconteceu nas últimas 24 h e a tela `/notificacoes/resumo`.
   # Cada parte é um plugin em `SECTIONS` (`describe key:, label:, icon:` +
-  # `lines(user, sites, range)` → textos); parte nova = classe + nome aqui,
-  # nada muda na tela, no push nem no app.
+  # `lines(user, sites, range)` → textos; `url:` opcional = a parte leva a
+  # uma tela); parte nova = classe + nome aqui, nada muda na tela, no push
+  # nem no app. "Avalie os alertas" vem primeiro: é a que pede ação e
+  # precisa caber no texto do push.
   module Digest
-    SECTIONS = %w[Openings Alerts Failures Battery Unstable Notices].freeze
+    SECTIONS = %w[Feedback Openings Alerts Failures Battery Unstable Notices].freeze
     PERIOD = 24.hours
 
     # Base dos plugins de parte.
     class Section
       class << self
-        attr_reader :key, :icon
+        attr_reader :key, :icon, :url
 
-        def describe(key:, icon:) = (@key, @icon = key, icon)
+        def describe(key:, icon:, url: nil) = (@key, @icon, @url = key, icon, url)
         def label = I18n.t("notifications.digest.sections.#{key}")
       end
     end
@@ -26,13 +28,13 @@ module Notifications
     # Locais que a pessoa vê.
     def sites_for(user) = Site.order(:name).select { |s| s.role_for(user) }
 
-    # [{key, label, icon, lines}] das partes com algo a dizer.
+    # [{key, label, icon, lines, url?}] das partes com algo a dizer.
     def build(user, now = Time.current)
       range = (now - PERIOD)..now
       sites = sites_for(user)
       sections.filter_map do |s|
         lines = Array(s.lines(user, sites, range)).compact_blank
-        { "key" => s.key, "label" => s.label, "icon" => s.icon, "lines" => lines } if lines.any?
+        { "key" => s.key, "label" => s.label, "icon" => s.icon, "lines" => lines, "url" => s.url }.compact if lines.any?
       end
     end
 

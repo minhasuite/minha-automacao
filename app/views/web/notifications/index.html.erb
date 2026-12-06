@@ -7,6 +7,10 @@
     <%= f.ss_select :area_id, @choices[:areas].map(&:reverse), selected: @filters[:area_id], include_blank: t("notifications.filters.all"), label: t("notifications.filters.area") %>
   <% end %>
   <%= f.ss_select :level, @choices[:levels].map(&:reverse), selected: @filters[:level], include_blank: t("notifications.filters.all"), label: t("notifications.level.label") %>
+  <%# "A avaliar" (docs/push.md, "Avaliar alertas"): só quando algum aviso pede avaliação. %>
+  <% if @choices[:evaluations].any? %>
+    <%= f.ss_select :evaluation, @choices[:evaluations].map(&:reverse), selected: @filters[:evaluation], include_blank: t("notifications.filters.all"), label: t("notifications.filters.evaluation") %>
+  <% end %>
   <%= f.ss_check_box :unread, label: t("notifications.filters.unread"), unchecked_value: nil, checked: @filters[:unread].present? %>
   <noscript><%= f.ss_submit t("notifications.filters.apply"), variant: :outline, name: nil %></noscript>
 <% end %>
@@ -32,6 +36,8 @@
         archived: @archived, archive_undo: true, archived_url: notifications_path(arquivadas: 1), inbox_url: notifications_path,
         items: @notifications.map { |n| notification_center_item(n, @alerts) }) %>
   <%= render "web/shared/pagination", pagy: @pagy %>
+<% elsif @filters[:evaluation] == "pending" && @filters.size == 1 %>
+  <%= render Ss::EmptyStateComponent.new(title: t("notifications.filters.evaluation_empty"), text: t("notifications.filters.evaluation_empty_hint"), css: "ss-card") do %><%= link_to notifications_path, class: "ss-btn ss-btn-ghost" do %><%= icon("filter", "size-4") %><%= t("notifications.filters.clear") %><% end %><% end %>
 <% elsif @filters.any? %>
   <%= render Ss::EmptyStateComponent.new(title: t("notifications.filters.empty"), text: t("notifications.filters.empty_hint"), css: "ss-card") do %><%= link_to notifications_path, class: "ss-btn ss-btn-ghost" do %><%= icon("filter", "size-4") %><%= t("notifications.filters.clear") %><% end %><% end %>
 <% else %>

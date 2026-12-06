@@ -1,0 +1,68 @@
+# Avaliar alertas (issues#128; docs/push.md, "Avaliar alertas"): botões do sistema Correto / Falso alarme,
+# o conjunto "IA retornos", o filtro "A avaliar" e a parte do resumo diário.
+pt-BR:
+  notifications:
+    evaluation:
+      buttons:
+        ok: "Correto"
+        falso: "Falso alarme"
+      dataset: "IA retornos"
+      done: "Avaliado: %{result}, por %{user}"
+      saved: "Avaliação registrada: %{result}."
+      already: "Este aviso já foi avaliado."
+    filters:
+      evaluation: "Avaliação"
+      evaluation_pending: "A avaliar"
+      evaluation_empty: "Nada para avaliar"
+      evaluation_empty_hint: "Os alertas que pedem avaliação aparecem aqui até alguém tocar em Correto ou Falso alarme."
+    digest:
+      sections:
+        feedback: "Avalie os alertas de ontem"
+      feedback:
+        one: "%{count} alerta sem avaliação"
+        other: "%{count} alertas sem avaliação"
+      feedback_open: "Avaliar agora"
+en:
+  notifications:
+    evaluation:
+      buttons:
+        ok: "Correct"
+        falso: "False alarm"
+      dataset: "AI feedback"
+      done: "Rated: %{result}, by %{user}"
+      saved: "Feedback saved: %{result}."
+      already: "This notification was already rated."
+    filters:
+      evaluation: "Feedback"
+      evaluation_pending: "To rate"
+      evaluation_empty: "Nothing to rate"
+      evaluation_empty_hint: "Alerts that ask for feedback show up here until someone taps Correct or False alarm."
+    digest:
+      sections:
+        feedback: "Rate yesterday's alerts"
+      feedback:
+        one: "%{count} alert without feedback"
+        other: "%{count} alerts without feedback"
+      feedback_open: "Rate now"
+es:
+  notifications:
+    evaluation:
+      buttons:
+        ok: "Correcto"
+        falso: "Falsa alarma"
+      dataset: "Retornos de IA"
+      done: "Evaluado: %{result}, por %{user}"
+      saved: "Evaluación registrada: %{result}."
+      already: "Este aviso ya fue evaluado."
+    filters:
+      evaluation: "Evaluación"
+      evaluation_pending: "Por evaluar"
+      evaluation_empty: "Nada para evaluar"
+      evaluation_empty_hint: "Las alertas que piden evaluación aparecen aquí hasta que alguien toque Correcto o Falsa alarma."
+    digest:
+      sections:
+        feedback: "Evalúa las alertas de ayer"
+      feedback:
+        one: "%{count} alerta sin evaluación"
+        other: "%{count} alertas sin evaluación"
+      feedback_open: "Evaluar ahora"

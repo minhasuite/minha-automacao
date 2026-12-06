@@ -122,6 +122,39 @@ fechado, sem sessão) e, na lista de avisos, `POST
 /api/v1/notifications/:id/respond {action_id}`. Na web, `PATCH
 /notificacoes/:id/responder`.
 
+## Avaliar alertas: Correto / Falso alarme (issues#128)
+
+A ação "Avisar" com **Pedir avaliação** (`evaluate: true`) grava
+`data["evaluate"] = true` no aviso e ganha os botões do sistema
+`ma-ia-ok` (Correto) e `ma-ia-falso` (Falso alarme), `Notification::EVAL_OK`/
+`EVAL_FALSE`, com títulos no idioma da pessoa. Id de botão próprio não pode
+começar com `ma-` (reservado: `ma-mute`, `ma-ia-*`).
+
+- **Vagas**: o total não passa de `Notification::MAX_ACTIONS` (3), então
+  "Pedir avaliação" aceita no máximo 1 botão próprio (a validação recusa 2+).
+  No push, Correto e Falso alarme vêm **primeiro** (o Chrome mostra só 2: o
+  botão próprio aparece no Android e na central). O "Silenciar" (`ma-mute`)
+  só entra se sobrar vaga contando os da avaliação, ou seja, nunca junto da
+  avaliação. Aviso com avaliação não se junta a outros (`Notifications::Merge`).
+- **Independente da resposta**: a avaliação fica em `data["evaluation"] =
+  {result: ok|falso, user_id, user, at}`, gravada de forma atômica (só se ainda
+  não houver) e vale uma vez (409 no push e na API, "já avaliado" na web). Não
+  preenche `responded_at`/`response`: responder a um botão próprio não apaga
+  Correto/Falso alarme, e avaliar não apaga os botões próprios.
+- **Mesmo caminho**: `Notification#respond!` desvia os ids `ma-ia-*` para
+  `evaluate!`, então `POST /push/resposta` (service worker e app fechado, com o
+  token de 7 dias), `PATCH /notificacoes/:id/responder` (central e sino) e `POST
+  /api/v1/notifications/:id/respond` gravam igual, mesmo sem automação
+  esperando. Quem pode avaliar é quem pode responder (`from_action_token`/
+  `for_user`). Avaliar marca como lido, dispara `notification_action` com
+  `action` = `ma-ia-ok`/`ma-ia-falso` e grava uma linha no conjunto
+  **IA retornos** do local (`Notifications::Evaluation`, `docs/dados.md`).
+- **Telas**: a central e o sino mostram Correto/Falso alarme enquanto pendente
+  e, depois, "Avaliado: Falso alarme, por Fulano". O filtro **A avaliar**
+  (`evaluation=pending`, web e API) só aparece quando algum aviso pede
+  avaliação. O resumo diário abre com "Avalie os alertas de ontem" (parte
+  `Notifications::Digest::Feedback`, com link para a central filtrada).
+
 ## Imagem
 
 `camera` captura o quadro do go2rtc no momento do aviso

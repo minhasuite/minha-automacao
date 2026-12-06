@@ -33,6 +33,17 @@ class Notification < ApplicationRecord
   # Botão do sistema no push (docs/push.md, "Menos ruído"): silencia a
   # automação/ponto deste aviso para quem tocou, sem responder ao aviso.
   MUTE_ACTION = "ma-mute".freeze
+  # Botões do sistema da avaliação (docs/push.md, "Avaliar alertas"): a ação
+  # "Avisar" com "Pedir avaliação" põe `data["evaluate"] = true`; a avaliação
+  # fica em `data["evaluation"]`, vale uma vez e não depende da resposta dos
+  # botões próprios (`responded_at`). Id próprio não começa com `ma-`.
+  EVAL_OK = "ma-ia-ok".freeze
+  EVAL_FALSE = "ma-ia-falso".freeze
+  EVALUATIONS = { EVAL_OK => "ok", EVAL_FALSE => "falso" }.freeze
+  RESERVED_PREFIX = "ma-".freeze
+  # Avisos com avaliação pedida e ainda sem avaliação (filtro "A avaliar" e o resumo).
+  scope :evaluation_pending, -> { where("notifications.data->>'evaluate' = 'true' AND notifications.data->'evaluation' IS NULL") }
+  scope :evaluation_requested, -> { where("notifications.data->>'evaluate' = 'true'") }
 
   def archive! = archived_at.present? || update!(archived_at: Time.current)
 
@@ -68,6 +79,20 @@ class Notification < ApplicationRecord
 
   def actions = Array(data["actions"]).select { |a| a.is_a?(Hash) && a["id"].present? }.first(MAX_ACTIONS)
   def actionable? = actions.any? && responded_at.nil?
+  def evaluate? = data["evaluate"] == true
+  def evaluation = (data["evaluation"] if data["evaluation"].is_a?(Hash))
+  def evaluation_pending? = evaluate? && evaluation.nil?
+
+  # Correto e Falso alarme enquanto a avaliação estiver pendente (títulos no idioma atual).
+  def evaluation_actions = evaluation_pending? ? evaluation_buttons : []
+  def evaluation_buttons = EVALUATIONS.map { |id, result| { "id" => id, "title" => I18n.t("notifications.evaluation.buttons.#{result}") } }
+
+  # "Falso alarme" / "Correto" da avaliação feita.
+  def evaluation_label = evaluation && I18n.t("notifications.evaluation.buttons.#{evaluation['result']}", default: evaluation["result"].to_s)
+
+  # O que ainda dá para tocar: a avaliação pendente (primeiro: o Chrome mostra só 2) e os botões próprios não respondidos.
+  def pending_actions = evaluation_actions + (actionable? ? actions : [])
+
   def response_title = response && actions.find { |a| a["id"] == response["action"] }&.dig("title") || response&.dig("action")
 
   # Só caminho interno ("/paineis/...") ou http(s).
@@ -104,6 +129,8 @@ class Notification < ApplicationRecord
 
   # Grava a resposta (uma vez só) e avisa as automações. => true | false (já respondida).
   def respond!(action_id, user)
+    return evaluate!(action_id, user) if EVALUATIONS.key?(action_id.to_s)
+
     action = actions.find { |a| a["id"] == action_id.to_s } or raise ArgumentError, I18n.t("automations.notifications.unknown_action")
     now = Time.current
     resp = { "action" => action["id"], "user_id" => user.id, "user" => user.name, "at" => now.iso8601 }
@@ -114,6 +141,28 @@ class Notification < ApplicationRecord
     run_command(action, user)
     run_integration(action, user)
     site_id = data["site_id"]
+    Automations::Triggers.event(site_id, "notification_action", event_payload(action, user)) if site_id
+    true
+  end
+
+  # Avaliação (Correto/Falso alarme): grava em `data["evaluation"]` uma vez só
+  # (atômico no jsonb), marca como lido, vira um registro no conjunto "IA
+  # retornos" do local e o evento `notification_action`. Não mexe em
+  # `responded_at`: os botões próprios seguem valendo. => true | false (já avaliado).
+  def evaluate!(action_id, user)
+    result = EVALUATIONS[action_id.to_s]
+    raise ArgumentError, I18n.t("automations.notifications.unknown_action") unless result && evaluate?
+
+    now = Time.current
+    value = { "result" => result, "user_id" => user.id, "user" => user.name, "at" => now.iso8601 }
+    taken = self.class.where(id: id).where("notifications.data->'evaluation' IS NULL")
+                .update_all([ "data = jsonb_set(data, '{evaluation}', ?::jsonb), read_at = COALESCE(read_at, ?), updated_at = ?", value.to_json, now, now ]) # rubocop:disable Rails/SkipsModelValidations
+    return false unless taken == 1
+
+    reload
+    Notifications::Evaluation.record(self)
+    site_id = data["site_id"]
+    action = evaluation_buttons.find { |a| a["id"] == action_id.to_s }
     Automations::Triggers.event(site_id, "notification_action", event_payload(action, user)) if site_id
     true
   end

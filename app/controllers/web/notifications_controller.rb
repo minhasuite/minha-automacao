@@ -42,11 +42,15 @@ module Web
       redirect_to(url&.start_with?("/") ? url : notifications_path(anchor: helpers.notification_anchor(n)))
     end
 
-    # Botão do aviso (Lote 1): a primeira resposta vale e vira o evento das automações.
+    # Botão do aviso (Lote 1): a primeira resposta vale e vira o evento das automações. Correto/Falso alarme
+    # (`ma-ia-*`) é a avaliação, independente da resposta; pelo sino, volta para a tela em que a pessoa estava.
     def respond
       n = Notification.for_user(current_user).find(params[:id])
       ok = n.respond!(params[:action_id], current_user)
-      redirect_to notifications_path, **(ok ? { notice: t("automations.flash.replied", title: n.response_title) } : { alert: t("automations.flash.already_replied") })
+      msg = respond_flash(n, ok)
+      return redirect_back_or_to(notifications_path, **msg) if params[:back].present?
+
+      redirect_to notifications_path(Notifications::Filter.active(filter_params)), **msg
     rescue ArgumentError
       redirect_to notifications_path, alert: t("automations.flash.bad_button")
     end
@@ -92,7 +96,15 @@ module Web
 
     private
 
-    def filter_params = params.permit(:kind, :area_id, :level, :unread)
+    def respond_flash(n, ok)
+      if Notification::EVALUATIONS.key?(params[:action_id].to_s)
+        ok ? { notice: t("notifications.evaluation.saved", result: n.evaluation_label) } : { alert: t("notifications.evaluation.already") }
+      else
+        ok ? { notice: t("automations.flash.replied", title: n.response_title) } : { alert: t("automations.flash.already_replied") }
+      end
+    end
+
+    def filter_params = params.permit(:kind, :area_id, :level, :unread, :evaluation)
     def zone = Notifications.zone(current_user.tenant)
   end
 end

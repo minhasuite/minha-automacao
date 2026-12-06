@@ -1,7 +1,7 @@
 module Api
   module V1
     class NotificationsController < BaseController
-      # GET /notifications?unread=true&kind=&area_id=&level=&archived= — meta traz as
+      # GET /notifications?unread=true&kind=&area_id=&level=&evaluation=pending&archived= — meta traz as
       # opções dos filtros (rótulos já no idioma) e o que está silenciado. Sem as
       # arquivadas; ?archived=true lista só elas.
       def index
@@ -16,7 +16,7 @@ module Api
                                      mutes: Notifications::Settings.show(current_user)["mutes"], mute_hours: Notifications::MUTE_HOURS))
       end
 
-      # PATCH /notifications/read { ids?: [...], kind?, area_id?, level? } — sem ids, marca as do filtro (todas sem filtro).
+      # PATCH /notifications/read { ids?: [...], kind?, area_id?, level?, evaluation? } — sem ids, marca as do filtro (todas sem filtro).
       def read_all
         scope = Notifications::Filter.apply(Notification.for_user(current_user), filter_params.except(:unread)).unread
         scope = scope.where(id: Array(params[:ids])) if params[:ids].present?
@@ -26,7 +26,8 @@ module Api
 
       # POST /notifications/:id/respond { action_id } — botão do aviso (Lote 1)
       # pelo app. A primeira resposta vale (409 already_responded depois) e
-      # vira o evento `notification_action` das automações.
+      # vira o evento `notification_action` das automações. `ma-ia-ok`/`ma-ia-falso`
+      # é a avaliação (uma vez, 409 depois), independente da resposta.
       def respond
         notification = Notification.for_user(current_user).find(params[:id])
         unless notification.respond!(params.require(:action_id), current_user)
@@ -88,7 +89,7 @@ module Api
 
       private
 
-      def filter_params = params.permit(:kind, :area_id, :level, :unread).to_h.symbolize_keys
+      def filter_params = params.permit(:kind, :area_id, :level, :unread, :evaluation).to_h.symbolize_keys
     end
   end
 end
