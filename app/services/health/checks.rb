@@ -219,6 +219,7 @@ module Health
         return [] if points.empty?
 
         list = ::Cameras::Load.streams(points)
+        ::Cameras::Load.forget_idle(points, list)
         stale = list.select { |st| ::Cameras::Load.idle_too_long?(st, now: now) }.map(&:name)
         total = item(key: "total", status: stale.any? ? "warn" : "ok", title: text(:total),
                      detail: list.empty? ? text(:none) : text(:total_detail, active: list.size, idle: list.count(&:idle?)))

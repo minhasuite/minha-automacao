@@ -212,6 +212,17 @@ RSpec.describe "Câmeras sob demanda" do
       travel(7.minutes) { expect(Health::Checks::CameraLoad.items(tenant).map(&:status)).to eq(%w[ok ok]) }
     end
 
+    it "produtor que fechou e reabriu sem consumidor recomeça a contagem de ocioso" do
+      go2rtc_streams(stream("Garagem").id => { "producers" => [ producer(true) ], "consumers" => [] })
+      expect(Health::Checks::CameraLoad.items(tenant).map(&:status)).to eq(%w[ok ok])
+
+      go2rtc_streams(stream("Garagem").id => { "producers" => [ producer(false) ], "consumers" => nil })
+      travel(3.minutes) { Health::Checks::CameraLoad.items(tenant) }
+
+      go2rtc_streams(stream("Garagem").id => { "producers" => [ producer(true) ], "consumers" => [] })
+      travel(6.minutes) { expect(Health::Checks::CameraLoad.items(tenant).map(&:status)).to eq(%w[ok ok]) }
+    end
+
     it "sem nada aberto diz que não há conexão; sem GO2RTC_URL não traz item; go2rtc fora do ar é erro curto" do
       go2rtc_streams(stream("Garagem").id => { "producers" => [ producer(false) ], "consumers" => nil })
       expect(Health::Checks::CameraLoad.items(tenant).map(&:detail)).to eq([ "Nenhuma conexão aberta com câmera ou DVR" ])

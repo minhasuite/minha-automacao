@@ -69,6 +69,13 @@ module Cameras
       since
     end
 
+    # Apaga a marca dos pontos que não estão com produtor ativo nesta leitura: o produtor fechou, e ocioso de novo
+    # depois recomeça a contagem (senão uma reabertura sem consumidor herdaria a marca antiga e daria atenção falsa).
+    def forget_idle(points, list)
+      open = list.map(&:name).to_set
+      points.each { |p| Rails.cache.delete("cameras:ocioso:#{p.id}") unless open.include?(p.id) }
+    end
+
     def idle_too_long?(stream, now: Time.current)
       (since = idle_since(stream, now: now)) && now - since >= IDLE_WARN
     end
