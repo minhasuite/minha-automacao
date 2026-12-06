@@ -96,7 +96,8 @@ RSpec.describe "Log do DVR na página do aparelho" do
     { "auth" => "Senha recusada", "offline" => "Sem resposta", "invalid" => "Resposta fora do formato" }.each do |result, text|
       configure!({ "last" => { "at" => Time.current.iso8601, "result" => result, "found" => 0 }, "paused_until" => (1.hour.from_now.iso8601 if result == "auth") }.compact)
       get "/dispositivos/#{dvr.id}"
-      expect(response.body).to include(text)
+      expect(response.body).to include(text, "Última leitura:")
+      expect(response.body).not_to include("nenhum reinício novo")
       expect(response.body).to include("A leitura volta depois das") if result == "auth"
     end
   end

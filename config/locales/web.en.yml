@@ -1207,6 +1207,7 @@ en:
       one: 'Last read: %{at} · 1 restart found'
       other: 'Last read: %{at} · %{count} restarts found'
     last_read_none: 'Last read: %{at} · no new restarts'
+    last_read_failed: 'Last read: %{at}'
     never: The log has not been read yet.
     never_hint: The log has not been read yet. Click Read now to see the last 7 days.
     read_now: Read now

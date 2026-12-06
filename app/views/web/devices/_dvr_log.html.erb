@@ -12,7 +12,7 @@
       <h2 id="dvr-log" class="flex items-center gap-2"><%= icon("document-text", "size-5") %><%= t("dvr_log.title") %></h2>
       <p class="text-sm text-muted mt-1">
         <% if !configured %><%= t("dvr_log.subtitle_off") %>
-        <% elsif last %><% at = l(Time.zone.parse(last["at"]).in_time_zone(DvrLogs.zone(device)), format: :short) %><%= last["found"].to_i.zero? ? t("dvr_log.last_read_none", at: at) : t("dvr_log.last_read", at: at, count: last["found"].to_i) %>
+        <% elsif last %><% at = l(Time.zone.parse(last["at"]).in_time_zone(DvrLogs.zone(device)), format: :short) %><% key = if last["result"] != "ok" then "last_read_failed" elsif last["found"].to_i.zero? then "last_read_none" else "last_read" end %><%= t("dvr_log.#{key}", at: at, count: last["found"].to_i) %>
         <% else %><%= t("dvr_log.never") %><% end %>
       </p>
     </div>

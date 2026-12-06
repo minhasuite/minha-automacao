@@ -1207,6 +1207,7 @@ es:
       one: 'Última lectura: %{at} · 1 reinicio encontrado'
       other: 'Última lectura: %{at} · %{count} reinicios encontrados'
     last_read_none: 'Última lectura: %{at} · ningún reinicio nuevo'
+    last_read_failed: 'Última lectura: %{at}'
     never: Todavía no se leyó el log.
     never_hint: Todavía no se leyó el log. Haz clic en Leer ahora para ver los últimos 7 días.
     read_now: Leer ahora

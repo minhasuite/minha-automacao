@@ -1207,6 +1207,7 @@ pt-BR:
       one: 'Última leitura: %{at} · 1 reinício encontrado'
       other: 'Última leitura: %{at} · %{count} reinícios encontrados'
     last_read_none: 'Última leitura: %{at} · nenhum reinício novo'
+    last_read_failed: 'Última leitura: %{at}'
     never: Ainda não houve leitura do log.
     never_hint: Ainda não houve leitura do log. Clique em Ler agora para ver os últimos 7 dias.
     read_now: Ler agora
