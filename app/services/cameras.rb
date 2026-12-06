@@ -2,6 +2,8 @@
 # proxy (`Web::CamerasController#load_camera`) e da API (`Api::V1::CamerasController`).
 module Cameras
   class Error < StandardError; end
+  # Senha errada no HTTP do DVR (401 depois do desafio, `Cameras::Http`): quem chama não insiste (issues#140).
+  class AuthError < Error; end
 
   module_function
 

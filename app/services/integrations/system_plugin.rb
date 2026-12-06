@@ -59,6 +59,12 @@ module Integrations
       "runs_24h" => { name: "Execuções em 24 h", capability: "measure", read: ->(site) { SystemPlugin.runs(site).count } },
       "failed_24h" => { name: "Falhas em 24 h", capability: "measure", read: ->(site) { SystemPlugin.runs(site).where(status: "failed").count } },
       "running" => { name: "Execuções em andamento", capability: "measure", read: ->(site) { AutomationRun.active.where(site_id: site.id).count } },
+      # issues#140: conexões que o go2rtc mantém abertas com as câmeras/DVR do local (produtor RTSP ativo) e as
+      # sem consumidor; o histórico cruza com os reinícios do DVR. Sem GO2RTC_URL ou go2rtc fora do ar: sem ponto.
+      "camera_producers" => { name: "Conexões abertas com câmeras", capability: "measure",
+                              read: ->(site) { SystemPlugin.camera_load(site)&.dig(:active) } },
+      "camera_producers_idle" => { name: "Conexões com câmeras sem consumidor", capability: "measure",
+                                   read: ->(site) { SystemPlugin.camera_load(site)&.dig(:idle) } },
       "points_unavailable" => { name: "Pontos sem sinal", capability: "measure",
                                 read: ->(site) { site.points.where(quality: "unavailable", disabled: false, hidden: false).count } },
       # resto (uptime do HA): desde quando o servidor e o Minha Automação estão no ar.
@@ -105,6 +111,9 @@ module Integrations
         d.manufacturer = "Minha Automação"
       end
     end
+
+    # {active:, idle:} dos streams dos pontos do local (`Cameras::Load.totals`), ou nil.
+    def self.camera_load(site) = Cameras::Load.totals(site.points.where(capability: "stream", disabled: false).to_a)
 
     def self.runs(site) = AutomationRun.real.where(site_id: site.id, created_at: 24.hours.ago..)
 

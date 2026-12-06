@@ -23,6 +23,10 @@ import { Controller } from "@hotwired/stimulus"
 // página: os excedentes ficam na foto e entram quando abrir uma vaga. Tocar no
 // botão para desligar deixa o card na foto até tocar de novo.
 //
+// Sob demanda (issues#140): todo card observa a tela e a aba, com ou sem autoplay. Card fora da tela
+// (ou aba escondida) não pede quadro (cada quadro abre o RTSP do canal no DVR), e o ao vivo aberto à mão
+// fecha e reabre sozinho na volta. Nada de vídeo nem quadro sem alguém olhando.
+//
 // visao-entrega (card do painel): `sound` = o ao vivo começa com som; se o navegador
 // recusar o som sem um toque (autoplay), fica mudo e o botão de som pisca. O botão
 // de som aparece sempre que o vídeo toca. "Falar" do card (`talkUrl`): com o ao vivo
@@ -80,14 +84,16 @@ export default class extends Controller {
     this.refresh()
     this.timer = setInterval(() => this.refresh(), this.intervalValue * 1000)
     this.soundOn = this.soundValue
-    if (this.autoplayValue) this.watch()
+    this.watch()
   }
 
-  // Autoplay: na tela (>= 25%) e aba visível = ao vivo; senão, foto.
+  // Na tela (>= 25%) e aba visível: autoplay = ao vivo; senão, foto. Fora: nem quadro nem vídeo.
+  // `inView` fica indefinido até a primeira leitura do observador (o primeiro quadro sai na hora).
   watch() {
-    this.inView = false
     this.observer = new IntersectionObserver((entries) => {
+      const was = this.inView
       this.inView = entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.25)
+      if (this.inView && was === false) this.refresh()
       this.sync()
     }, { threshold: [0, 0.25] })
     this.observer.observe(this.element)
@@ -99,6 +105,15 @@ export default class extends Controller {
 
   sync() {
     if (!this.element.isConnected) return
+    const visible = this.inView !== false && !document.hidden
+    // Ao vivo aberto à mão: fecha fora da tela ou com a aba escondida e reabre na volta.
+    if (!visible && this.active && !this.auto) { this.resumeManual = true; this.stopLive(); return }
+    if (visible && this.resumeManual) {
+      this.resumeManual = false
+      if (!this.active && !this.userOff) this.startLive()
+      return
+    }
+    if (!this.autoplayValue) return
     const want = this.autoplayValue && this.inView && !document.hidden && !this.userOff
     if (!want) {
       waiting.delete(this)
@@ -126,7 +141,7 @@ export default class extends Controller {
   }
 
   refresh() {
-    if (document.hidden || this.playing) return
+    if (document.hidden || this.playing || this.inView === false) return
     // Quadro na largura da tela (celular baixa bem menos); o servidor arredonda para poucas larguras.
     const w = Math.round((this.element.clientWidth || 0) * (window.devicePixelRatio || 1))
     this.imgTarget.src = `${this.snapshotValue}?t=${Date.now()}${w > 0 && w < 1280 ? `&w=${w}` : ""}`
@@ -135,6 +150,7 @@ export default class extends Controller {
   toggle() {
     // Com autoplay, desligar à mão segura o card na foto até ligar de novo.
     this.userOff = this.active
+    this.resumeManual = false
     clearTimeout(this.retryTimer)
     this.retryTimer = null
     this.active ? this.stopLive() : this.startLive()

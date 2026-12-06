@@ -9,7 +9,12 @@ module Cameras
   #
   # Fica de fora: câmera de nuvem (`on_demand`: o link é assinado e cobrado por sessão), MQTT e a que está
   # na espera de falha do go2rtc. A lista é refeita a cada SCAN_EVERY; câmera que caiu tenta de novo com
-  # espera crescente (até MAX_BACKOFF). CAMERA_PRELOAD=off desliga (config/initializers/tuya_listener.rb).
+  # espera crescente (até MAX_BACKOFF).
+  #
+  # Opcional (issues#140, 06/12/2026): vem desligada e só sobe com CAMERA_PRELOAD=on (`enabled?`, chamado em
+  # config/initializers/tuya_listener.rb). Ligada, cada câmera é um RTSP aberto no DVR o tempo todo, mesmo sem
+  # ninguém olhando (na casa, o DVR reiniciava pelo watchdog). O go2rtc vê o consumidor como "MA-Warmer"
+  # (User-Agent), e a Saúde o separa de quem está assistindo (`Cameras::Load`).
   class Warmer
     SCAN_EVERY = 60
     MAX_BACKOFF = 120
@@ -17,7 +22,11 @@ module Cameras
 
     @threads = Concurrent::Map.new
 
+    AGENT = "MA-Warmer"
+
     class << self
+      def enabled? = ENV["CAMERA_PRELOAD"].to_s.strip.casecmp?("on")
+
       def start
         return unless Drivers::Go2rtc.url
         return if @supervisor&.alive?
@@ -60,7 +69,7 @@ module Cameras
         uri.query = URI.encode_www_form(src: id)
         got = 0
         Net::HTTP.start(uri.host, uri.port, open_timeout: 5, read_timeout: READ_TIMEOUT) do |http|
-          http.request(Net::HTTP::Get.new(uri)) do |res|
+          http.request(Net::HTTP::Get.new(uri, "User-Agent" => AGENT)) do |res|
             return false unless res.is_a?(Net::HTTPSuccess)
 
             res.read_body do |chunk|

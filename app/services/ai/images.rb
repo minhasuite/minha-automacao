@@ -1,5 +1,6 @@
 module Ai
-  # Imagens da ação "Pedir à IA": quadro das câmeras agora (go2rtc), imagem
+  # Imagens da ação "Pedir à IA": quadro das câmeras agora (`Cameras::Still`: o
+  # snapshot do DVR quando há perfil, senão o go2rtc), imagem
   # por URL (https pelo SafeHttp) ou anexo já guardado no sistema (caminho
   # /rails/active_storage/..., como o quadro de um aviso). Uma que falha não
   # derruba as outras: vira nota no trace.
@@ -16,8 +17,8 @@ module Ai
       notes = []
       Array(camera_ids).each do |id|
         point = ctx.point(id) or next notes << "câmera removida"
-        images << encode("image/jpeg", Drivers::Go2rtc.snapshot(point))
-      rescue Drivers::Go2rtc::Error => e
+        images << encode("image/jpeg", Cameras::Still.fetch(point))
+      rescue Drivers::Go2rtc::Error, Integrations::Error => e
         notes << "#{point.name}: #{e.message}"
       end
       urls_text.to_s.lines.map(&:strip).compact_blank.each do |url|

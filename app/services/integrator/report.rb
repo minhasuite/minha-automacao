@@ -47,8 +47,15 @@ module Integrator
           "commands_24h" => Command.where(tenant_id: ids).where(created_at: since..).count,
           "commands_failed_24h" => Command.where(tenant_id: ids, status: "failed").where(created_at: since..).count,
           "runs_failed_24h" => AutomationRun.where(tenant_id: ids, status: "failed", dry_run: false).where(created_at: since..).count,
-          "ai_errors_24h" => AiCall.where(tenant_id: ids, status: "error").where(created_at: since..).count }
+          "ai_errors_24h" => AiCall.where(tenant_id: ids, status: "error").where(created_at: since..).count }.merge(cameras(ids))
       end
+    end
+
+    # issues#140: conexões abertas com câmeras/DVR no servidor (produtor RTSP ativo no go2rtc) e as sem consumidor.
+    # Só os dois números (nada de IP, URL ou nome de câmera); nil sem GO2RTC_URL ou com o go2rtc fora do ar.
+    def cameras(tenant_ids)
+      load = Cameras::Load.totals(Point.where(tenant_id: tenant_ids, capability: "stream", disabled: false).to_a)
+      { "camera_producers" => load&.dig(:active), "camera_producers_idle" => load&.dig(:idle) }
     end
 
     # Comandos esperando a fila há mais de 1 minuto (worker parado ou atolado).

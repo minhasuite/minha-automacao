@@ -20,7 +20,8 @@ Rails.application.config.after_initialize do
   # Movimento do DVR/NVR em tempo real (DvrEvents: Intelbras/Dahua); só com aparelho de `address.events`.
   SolidQueue.on_worker_start { DvrEvents::Listener.start } if defined?(SolidQueue) && ENV["DVR_EVENTS"] != "off"
   # mobile-ajustes: câmeras da rede de casa pré-carregadas no go2rtc (quadro e ao vivo sem esperar o RTSP).
-  SolidQueue.on_worker_start { Cameras::Warmer.start } if defined?(SolidQueue) && ENV["CAMERA_PRELOAD"] != "off"
+  # Opcional (issues#140): só com CAMERA_PRELOAD=on, porque segura um RTSP por câmera aberto no DVR o tempo todo.
+  SolidQueue.on_worker_start { Cameras::Warmer.start } if defined?(SolidQueue) && Cameras::Warmer.enabled?
   # Leitura periódica (F8: Tuya, Xiaomi, lista de Echo); POLLING=off desliga.
   SolidQueue.on_worker_start { Polling.start } if defined?(SolidQueue) && ENV["POLLING"] != "off"
   # Helpers sem "restaurar depois de reiniciar" voltam ao valor inicial (F8e).
