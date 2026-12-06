@@ -2,7 +2,8 @@
 # manifesto versionado (JSON ou YAML) num repositório git ou numa URL, com
 # itens que entram nos registros que já existem: mapas de dados de aparelho,
 # blueprints, modelos de painel, helpers e, nos kits (Packages::Kit, papéis
-# com de-para), automações, cenas e regras de alerta. **Nunca código** (Ruby, JS,
+# com de-para), automações, scripts, cenas e regras de alerta, ligados entre si
+# por `{{ items.<tipo>.<key> }}` (Packages::Refs). **Nunca código** (Ruby, JS,
 # shell): só há os tipos de item de `ITEMS`, cada um vira registro validado
 # pelo próprio registro, e nada do pacote é executado.
 #
@@ -22,7 +23,7 @@ module Packages
   VERSION = /\A\d+(\.\d+){0,3}([-+.][0-9A-Za-z.]+)?\z/
   FILES = %w[minha-automacao.json minha-automacao.yml minha-automacao.yaml].freeze
   SOURCES = %w[GithubRepo GitlabRepo ManifestUrl].freeze
-  ITEMS = %w[DeviceMapItem BlueprintItem DashboardItem HelperItem CardItem PanelItem CardTemplateItem PresetItem AutomationItem SceneItem AlertRuleItem].freeze
+  ITEMS = %w[DeviceMapItem BlueprintItem DashboardItem HelperItem CardItem PanelItem CardTemplateItem PresetItem AutomationItem ScriptItem SceneItem AlertRuleItem].freeze
 
   module_function
 
@@ -63,7 +64,9 @@ module Packages
 
   # Erros do manifesto (vazio = válido). Cada item é validado pelo tipo dele,
   # já com os valores do de-para; item que espera papel obrigatório vazio só é
-  # validado com os valores de exemplo (quando o tipo aceita, `sample?`).
+  # validado com os valores de exemplo (quando o tipo aceita, `sample?`). Item
+  # com marcador `items` aqui só tem a estrutura conferida (Refs.errors): o
+  # tipo dele valida na instalação, com os ids reais (`install!`).
   def errors(manifest, site, kit = nil)
     m = manifest.to_h
     kit ||= Kit.new(site, m)
@@ -76,6 +79,7 @@ module Packages
     return list << I18n.t("packages.errors.items", max: MAX_ITEMS) unless items.is_a?(Array) && items.size.between?(1, MAX_ITEMS)
 
     list.concat(Kit.errors(m))
+    list.concat(Refs.errors(m))
     keys = []
     items.each_with_index do |item, i|
       where = "item #{i + 1}"
@@ -87,6 +91,8 @@ module Packages
 
       list << "#{where}: #{I18n.t('packages.errors.repeated', key: item['key'])}" if keys.include?([ type.key, item["key"] ])
       keys << [ type.key, item["key"] ]
+      next if Refs.any?(item)
+
       filled = if kit.blocked?(item)
         type.sample? ? resolve(type, item, m, kit, values: kit.sample) : nil
       else
@@ -98,42 +104,48 @@ module Packages
   end
 
   # O item pronto para o tipo: marcadores trocados pelos valores e o vínculo
-  # com o resto do manifesto (`link`). nil = fica de fora (papel opcional vazio).
-  def resolve(type, item, manifest, kit, refs: nil, values: nil)
+  # com o resto do manifesto (`link`). nil = fica de fora (papel opcional
+  # vazio ou aponta para item que ficou de fora, `gone`). `refs`: o que já
+  # entrou nesta instalação (nil = sem instalação: o `items` vira o id de exemplo).
+  def resolve(type, item, manifest, kit, refs: nil, values: nil, gone: {})
     if kit.names(item).any?
       item, vals = kit.expand(item, values || kit.values)
       item = type.fill(item, vals) or return nil
     end
+    if Refs.any?(item)
+      item = type.cut(item, gone) or return nil
+      item = Refs.fill(item) { |t, k, suffix| refs ? Refs.id(refs, t, k, suffix) : Refs::SAMPLE }
+    end
     type.link(item, manifest, refs)
   end
 
-  # O que entra, muda, sai ou fica de fora se instalar/atualizar este manifesto.
+  # O que entra, muda, sai ou fica de fora se instalar/atualizar este
+  # manifesto, na ordem do manifesto. `reason`: por que ficou de fora quando
+  # aponta (`items`) para um item que ficou de fora (poda em cascata).
   def preview(site, manifest, package = nil, kit = nil)
     kit ||= Kit.new(site, manifest, stored: package&.field_values)
     items = Array(manifest["items"]).select { |i| i.is_a?(Hash) && item_type(i["type"]) }
-    plan = items.map do |item|
+    gone = {}
+    rows = Refs.order(manifest["items"]).to_h do |item, n|
       type = item_type(item["type"])
       exists = package&.ref(type.key, item["key"])
-      out = !kit.blocked?(item) && resolve(type, item, manifest, kit).nil?
+      out = !kit.blocked?(item) && resolve(type, item, manifest, kit, gone: gone).nil?
+      reason = (Refs.reason(item, gone) if out)
+      gone[[ type.key, item["key"] ]] = item if out
       action = if out then exists ? "remove" : "skip"
       else exists ? "update" : "add"
       end
       note = type.note(site, exists) if exists && action == "update"
-      { "type" => type.key, "type_label" => type.label, "key" => item["key"], "label" => type.title(item), "action" => action, "note" => note }.compact
+      [ n, { "type" => type.key, "type_label" => type.label, "key" => item["key"], "label" => type.title(item), "action" => action, "note" => note, "reason" => reason }.compact ]
     end
-    gone = Array(package&.installed).reject { |r| items.any? { |i| i["type"] == r["type"] && i["key"] == r["key"] } }
-    plan + gone.map { |r| { "type" => r["type"], "type_label" => item_type(r["type"])&.label, "key" => r["key"], "label" => r["key"], "action" => "remove" } }
+    plan = rows.sort.map(&:last)
+    left = Array(package&.installed).reject { |r| items.any? { |i| i["type"] == r["type"] && i["key"] == r["key"] } }
+    plan + left.map { |r| { "type" => r["type"], "type_label" => item_type(r["type"])&.label, "key" => r["key"], "label" => r["key"], "action" => "remove" } }
   end
 
-  # Automações do pacote que a pessoa editou depois de instalar (saem junto ao remover).
-  def edited(package)
-    Array(package.installed).filter_map do |r|
-      type = item_type(r["type"])
-      next unless type&.edited?(package.site, r)
-
-      type.title(package.items.find { |i| i["type"] == r["type"] && i["key"] == r["key"] } || { "key" => r["key"] })
-    end
-  end
+  # Automações e scripts do pacote que a pessoa editou depois de instalar (saem junto ao remover).
+  def edited(package, refs = edited_refs(package)) = refs.map { |r| item_type(r["type"]).title(package.items.find { |i| i["type"] == r["type"] && i["key"] == r["key"] } || { "key" => r["key"] }) }
+  def edited_refs(package) = Array(package.installed).select { |r| item_type(r["type"])&.edited?(package.site, r) }
 
   # P2.3: o manifesto veio de um arquivo (exportado de outro painel), não de uma fonte.
   def local?(url) = !url.to_s.start_with?("https://")
@@ -141,7 +153,9 @@ module Packages
   # Instala ou atualiza (mesma key no local). Tudo ou nada. `fields`: os
   # valores do de-para (papel → ponto, lista de pontos ou área); sem eles,
   # valem os guardados no pacote e as sugestões. Os itens que criam registro a
-  # partir de outro (automação de blueprint) entram depois (`position`).
+  # partir de outro (automação de blueprint) entram depois (`position`), e o
+  # apontado por `items` antes de quem aponta (Refs.order). Cada registro é
+  # reaproveitado por tipo + key, então os ids e as ligações não mudam.
   def install!(site, manifest, url, fields: nil)
     package = site.packages.find_or_initialize_by(key: manifest["key"])
     kit = Kit.new(site, manifest, given: fields, stored: package.field_values)
@@ -150,10 +164,18 @@ module Packages
 
     ActiveRecord::Base.transaction do
       refs = []
-      package.edited_refs = Array(package.installed).select { |r| item_type(r["type"])&.edited?(site, r) }
-      manifest["items"].each_with_index.sort_by { |item, i| [ item_type(item["type"]).position, i ] }.each do |item, _i|
+      gone = {}
+      package.edited_refs = edited_refs(package)
+      Refs.order(manifest["items"]).each do |item, n|
         type = item_type(item["type"])
-        ready = resolve(type, item, manifest, kit, refs: refs) or next
+        ready = resolve(type, item, manifest, kit, refs: refs, gone: gone)
+        next gone[[ type.key, item["key"] ]] = item unless ready
+
+        # Com `items`, a validação do tipo só agora, com os ids desta instalação; o erro desfaz tudo.
+        if Refs.any?(item) && (errs = type.errors(site, ready)).any?
+          raise Error, errs.first(3).map { |e| "item #{n + 1} (#{item['key']}): #{e}" }.join(" ")
+        end
+
         old = package.ref(type.key, item["key"])
         out = type.install!(site, ready, package, old&.dig("id"))
         refs << { "type" => type.key, "key" => item["key"] }.merge(out.is_a?(Hash) ? out : { "id" => out })
@@ -244,6 +266,9 @@ module Packages
 
         # Liga o item ao resto do manifesto (`refs` = o que já entrou nesta instalação).
         def link(item, _manifest, _refs) = item
+        # Marcador `items` que aponta para item que ficou de fora (`gone`): o
+        # item sai junto (nil). Cena e painel podam só o passo ou o widget.
+        def cut(item, gone) = Refs.targets(item).any? { |t| gone.key?(t) } ? nil : item
         # Valida com os valores de exemplo enquanto o papel obrigatório está vazio?
         def sample? = true
         # Ordem de instalação (maior = depois).
@@ -325,6 +350,28 @@ module Packages
       def self.fill(item, values)
         rest = Dashboards::Placeholders.fill(item.except("definition"), "fields") { |path| values[path.split(".").first] }
         rest.merge("definition" => Dashboards::Presets::DataPreset.fill(item["definition"].to_h, values))
+      end
+
+      # issues#150: widget que aponta para um item que ficou de fora sai (a
+      # mesma poda do papel vazio; o id dele não existe, então não dá para
+      # deixar o widget pela metade); seção sem widget sai.
+      def self.cut(item, gone)
+        pruned = ->(w) { Refs.targets(w.is_a?(Hash) ? w.except("widgets") : w).any? { |x| gone.key?(x) } }
+        prune = lambda do |widgets|
+          Array(widgets).filter_map do |w|
+            next nil if pruned.(w)
+
+            w.is_a?(Hash) && w.key?("widgets") ? w.merge("widgets" => prune.(w["widgets"])) : w
+          end
+        end
+        views = Array(item.dig("definition", "views")).map do |v|
+          next v unless v.is_a?(Hash)
+
+          v = v.merge("badges" => prune.(v["badges"])) if v.key?("badges")
+          v.merge("sections" => Array(v["sections"]).filter_map { |s| s.is_a?(Hash) && (w = prune.(s["widgets"])).any? ? s.merge("widgets" => w) : nil })
+        end
+        item = item.merge("definition" => item["definition"].merge("views" => views)) if item["definition"].is_a?(Hash)
+        super
       end
 
       def self.install!(site, item, _package, old_id)
@@ -472,6 +519,10 @@ module Packages
 
       def self.sample? = false
       def self.position = 1
+      # O que o item grava (o ScriptItem troca por script).
+      def self.kind = "automation"
+      def self.records(site) = site.automations
+      def self.fields_of(_item) = nil
 
       # O blueprint vai junto no item (só dado): o do manifesto ou o embutido; na instalação, o id dele.
       def self.link(item, manifest, refs)
@@ -489,7 +540,7 @@ module Packages
       def self.definition(site, item, record: nil)
         return [ item["definition"], nil, nil, [] ] if item["blueprint"].blank?
         return [ nil, nil, nil, [ text(:blueprint, key: item["blueprint"]) ] ] unless item["_blueprint"].is_a?(Hash)
-        return [ nil, nil, nil, [ text(:domain, key: item["blueprint"]) ] ] if item["_blueprint"]["domain"].to_s == "script"
+        return [ nil, nil, nil, [ text(:domain, key: item["blueprint"]) ] ] if (item["_blueprint"]["domain"].presence || "automation") != kind
 
         bp = record || BlueprintItem.build(site, item["_blueprint"])
         definition, clean, errs = bp.instantiate(item["inputs"].to_h)
@@ -505,8 +556,13 @@ module Packages
         return errs if errs.any?
 
         mode = item["mode"] || item.dig("_blueprint", "mode") || "single"
-        (Automation::MODES.key?(mode) ? [] : [ I18n.t("packages.kit.errors.mode", mode: mode) ]) + Automations::Dsl.errors(Automations::Dsl.normalize(definition.deep_dup, site), site)
+        (Automation::MODES.key?(mode) ? [] : [ I18n.t("packages.kit.errors.mode", mode: mode) ]) + record_errors(site, item) +
+          Automations::Dsl.errors(Automations::Dsl.normalize(definition.deep_dup, site), site, fields: fields_of(item))
       end
+
+      def self.record_errors(_site, _item) = []
+      # Atributos próprios do tipo na gravação (o script tem campos e ícone).
+      def self.extra(_item) = {}
 
       def self.install!(site, item, package, old_id)
         bp_record = (site.blueprints.find_by(id: item["_blueprint_id"]) if item["_blueprint_id"])
@@ -519,12 +575,14 @@ module Packages
 
         publish = Automations::Dsl.max_risk(Automations::Dsl.normalize(definition.deep_dup, site), site) != "critical"
         attrs = { name: item["name"].to_s.squish.first(120), description: item["description"].presence || bp&.description, mode: item["mode"] || bp&.mode || "single",
-                  blueprint: bp, blueprint_inputs: clean }.compact
-        record = (old_id && site.automations.find_by(id: old_id))
+                  blueprint: bp, blueprint_inputs: clean }.compact.merge(extra(item))
+        record = (old_id && records(site).find_by(id: old_id))
         if record.nil?
-          record = bp ? bp.create_automation!(name: attrs[:name], values: item["inputs"].to_h, publish: publish) : site.automations.create!(attrs.merge(draft: definition))
-          record.update!(attrs.slice(:description, :mode)) if bp
-          record.publish!(record.draft) if !bp && publish && record.errors_in(record.draft).empty?
+          record = if bp
+            bp.create_automation!(name: attrs[:name], values: item["inputs"].to_h, publish: false).tap { |r| r.update!(attrs.except(:name, :blueprint, :blueprint_inputs)) }
+          else records(site).create!(attrs.merge(draft: definition))
+          end
+          record.publish!(record.draft) if publish && record.errors_in(record.draft).empty?
         elsif package.edited?(key, item["key"])
           record.update!(draft: definition)
           package.warnings << text(:warn, name: record.name)
@@ -533,8 +591,10 @@ module Packages
           record.publish!(record.draft) if publish && record.errors_in(record.draft).empty?
         end
         record.reload
-        { "id" => record.id, "digest" => digest(record.draft.presence || record.definition) }
+        ref(record).merge("digest" => digest(record.draft.presence || record.definition))
       end
+
+      def self.ref(record) = { "id" => record.id }
 
       def self.digest(definition) = Digest::SHA256.hexdigest(JSON.generate(definition.to_h))
 
@@ -542,13 +602,40 @@ module Packages
       def self.edited?(site, ref)
         return false unless ref && ref["digest"]
 
-        a = site.automations.find_by(id: ref["id"]) or return false
+        a = records(site).find_by(id: ref["id"]) or return false
         [ a.definition.presence, a.draft.presence ].compact.any? { |d| digest(d) != ref["digest"] }
       end
 
       def self.note(site, ref) = (text(:edited) if edited?(site, ref))
-      def self.uninstall!(site, ref) = site.automations.find_by(id: ref["id"])&.destroy!
+      def self.uninstall!(site, ref) = records(site).find_by(id: ref["id"])&.destroy!
       def self.path(ref) = routes.edit_automation_path(ref["id"])
+    end
+
+    # issues#150: script pronto (só ações; `fields` = os campos tipados dele),
+    # pela DSL (`definition`) ou por um blueprint de domínio script. Mesmas
+    # regras da automação: **instalar nunca executa** (nenhum run_script!,
+    # nenhum Command), com ponto crítico fica só no rascunho, e o ref guarda o
+    # digest para o aviso de "você mudou". O ponto de capacidade script nasce
+    # pelo after_save (Scripts.sync!) e vai no ref (`point_id`), para o
+    # `{{ items.script.<key>.point }}` do painel.
+    class ScriptItem < AutomationItem
+      describe key: "script", label: "Script"
+      texts "pt-BR" => { domain: "o blueprint \"%{key}\" é de automação; aqui só script.", edited: "Você mudou este script: a versão nova vai para o rascunho dele.",
+                         warn: "%{name}: você tinha mudado este script, então a versão nova ficou no rascunho." },
+            en: { label: "Script", domain: "blueprint \"%{key}\" is an automation one; only scripts here.", edited: "You changed this script: the new version goes to its draft.",
+                  warn: "%{name}: you had changed this script, so the new version is in its draft." },
+            es: { label: "Script", domain: "el blueprint \"%{key}\" es de automatización; aquí solo script.", edited: "Cambiaste este script: la versión nueva va a su borrador.",
+                  warn: "%{name}: habías cambiado este script, así que la versión nueva quedó en su borrador." }
+
+      def self.kind = "script"
+      def self.records(site) = site.scripts
+      def self.fields_of(item) = item["fields"].is_a?(Array) ? item["fields"] : []
+      def self.extra(item) = { fields: fields_of(item), icon: item["icon"].presence_in(HelperTypes::ICONS) }.compact
+
+      # Campos tipados pelo próprio Automation#fields_valid.
+      def self.record_errors(site, item) = records(site).new(name: item["name"], fields: item.fetch("fields", [])).tap(&:valid?).errors.full_messages_for(:fields)
+
+      def self.ref(record) = { "id" => record.id, "point_id" => Scripts.point_for(record)&.id }.compact
     end
 
     # Kits: cena só gravada (nunca acionada ao instalar). `items`: [{point,
@@ -564,6 +651,12 @@ module Packages
       def self.fill(item, values)
         steps = Array(item["items"]).select { |s| Dashboards::Placeholders.names(s, "fields").none? { |k| Dashboards::Placeholders.empty?(values[k]) } }
         steps.empty? ? nil : super(item.merge("items" => steps), values)
+      end
+
+      # issues#150: passo que aponta para item que ficou de fora sai; sem passos, a cena sai.
+      def self.cut(item, gone)
+        steps = Array(item["items"]).reject { |s| Refs.targets(s).any? { |t| gone.key?(t) } }
+        steps.empty? ? nil : super(item.merge("items" => steps), gone)
       end
 
       def self.steps(site, item)

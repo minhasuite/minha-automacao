@@ -58,6 +58,26 @@ RSpec.describe "Pacotes: kits (web e API)" do
       expect(within(tenant) { [ site.automations.count, site.scenes.count, site.alert_rules.count ] }).to eq([ 0, 0, 0 ])
     end
 
+    it "o plano mostra os scripts e o motivo de quem saiu em cascata; a página do pacote abre o script" do
+      noite_url = "https://exemplo.com/modo-noite.json"
+      stub_request(:get, noite_url).to_return(body: file_fixture("kit_modo_noite.json").read)
+      post "/locais/#{site.id}/pacotes/previa", params: { url: noite_url, fields_sent: "1", fields: { luz: "" } }
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Boa noite", "Script", "Depende de script Apagar a sala, que ficou de fora.", "os scripts não são executados")
+
+      post "/locais/#{site.id}/pacotes/previa", params: { url: noite_url, fields_sent: "1", fields: { luz: lamp.id }, install: "1" }
+      package = within(tenant) { site.packages.find_by!(key: "modo-noite") }
+      boa = package.ref("script", "boa-noite")["id"]
+      get "/pacotes/#{package.id}"
+      expect(response.body).to include("Boa noite", "/automacoes/#{boa}/editar")
+      within(tenant) do
+        s = site.scripts.find(boa)
+        s.publish!(s.definition.deep_dup.tap { |d| d["actions"].last["title"] = "Minha casa" })
+      end
+      get "/pacotes/#{package.id}"
+      expect(response.body).to include("Saem também as automações e os scripts que você mudou depois de instalar: Boa noite.")
+    end
+
     it "no app pela tela do servidor (AppScreen): papéis como campos, refazer o plano e instalar" do
       app = ->(fields) { post("/api/v1/screen", params: { path: "/locais/#{site.id}/pacotes/previa", method: "post", fields: fields }, headers: auth_headers(user), as: :json) }
       app.([ [ "url", url ] ])
@@ -103,6 +123,42 @@ RSpec.describe "Pacotes: kits (web e API)" do
       patch "/api/v1/packages/#{id}", params: { fields: { bomba: pump.id } }, headers: headers, as: :json
       expect(data["field_values"]).to eq("portao" => gate.id, "bomba" => pump.id)
       expect(within(tenant) { Command.count }).to eq(0)
+    end
+
+    it "kit com script e itens ligados (issues#150): plano com os scripts e o motivo da poda, instalação com os ids certos" do
+      noite = JSON.parse(file_fixture("kit_modo_noite.json").read)
+      noite_url = "https://exemplo.com/modo-noite.json"
+      stub_request(:get, noite_url).to_return(body: noite.to_json)
+
+      post "/api/v1/sites/#{site.id}/packages/preview", params: { url: noite_url, fields: { luz: "" } }, headers: headers, as: :json
+      expect(data["errors"]).to eq([])
+      by = data["plan"].index_by { |i| i["key"] }
+      expect(by["apagar"]).to include("type" => "script", "type_label" => "Script", "action" => "skip")
+      expect(by["boa-noite"]).to include("type" => "script", "action" => "skip", "reason" => "depende de script Apagar a sala, que ficou de fora")
+      expect(by["virou-noite"]).to include("action" => "skip", "reason" => "depende de script Boa noite, que ficou de fora")
+      expect(by["noite"]).to include("action" => "add").and(satisfy { |i| !i.key?("reason") })
+
+      post "/api/v1/sites/#{site.id}/packages/preview", params: { url: noite_url, fields: { luz: lamp.id } }, headers: headers, as: :json
+      expect(data["plan"].pluck("action").uniq).to eq(%w[add])
+
+      post "/api/v1/sites/#{site.id}/packages", params: { url: noite_url, fields: { luz: lamp.id } }, headers: headers, as: :json
+      expect(response).to have_http_status(:created)
+      refs = data["installed"].index_by { |r| "#{r['type']}:#{r['key']}" }
+      expect(data["installed"].pluck("type")).to eq(%w[helper script script dashboard scene automation alert_rule])
+      within(tenant) do
+        boa = site.scripts.find(refs["script:boa-noite"]["id"])
+        expect(refs["script:boa-noite"]["point_id"]).to eq(Scripts.point_for(boa).id)
+        expect(boa.definition["actions"].first["script"]).to eq(refs["script:apagar"]["id"])
+        auto = site.automations.find(refs["automation:virou-noite"]["id"])
+        expect(auto.definition["triggers"].first["point"]).to eq(refs["helper:modo"]["id"])
+        expect(auto.definition["actions"].pluck("scene", "script")).to eq([ [ refs["scene:noite"]["id"], nil ], [ nil, boa.id ] ])
+        board = site.dashboards.find(refs["dashboard:painel-noite"]["id"])
+        expect(board.definition["views"].first["sections"].first["widgets"].pluck("bind")).to eq([ refs["script:boa-noite"]["point_id"], refs["helper:modo"]["id"] ])
+        expect([ Command.count, AutomationRun.count ]).to eq([ 0, 0 ])
+      end
+
+      delete "/api/v1/packages/#{data['id']}", headers: headers, as: :json
+      expect(within(tenant) { [ site.scripts.count, Point.where(capability: "script").count ] }).to eq([ 0, 0 ])
     end
 
     it "permissão como hoje: sem papel no local = 404; leitor não instala" do

@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "key": "modo-noite",
+  "name": "Modo noite",
+  "version": "1.0.0",
+  "description": "Helper Modo da casa, scripts que se chamam, cena, automação, alerta e painel ligados entre si por {{ items }}.",
+  "fields": [
+    { "key": "luz", "label": "Luz da sala", "kind": "point", "filter": { "capability": "onoff" }, "suggest": ["sala"] }
+  ],
+  "items": [
+    {
+      "type": "automation",
+      "key": "virou-noite",
+      "name": "Virou noite",
+      "definition": {
+        "triggers": [ { "type": "state", "point": "{{ items.helper.modo }}", "to": "Noite" } ],
+        "actions": [
+          { "type": "scene", "scene": "{{ items.scene.noite }}" },
+          { "type": "script", "script": "{{ items.script.boa-noite }}", "fields": { "aviso": "Boa noite" } }
+        ]
+      }
+    },
+    {
+      "type": "dashboard",
+      "key": "painel-noite",
+      "name": "Noite",
+      "icon": "moon",
+      "definition": {
+        "schema_version": 1,
+        "views": [ { "id": "casa", "title": "Casa", "icon": "home", "sections": [
+          { "id": "noite", "title": "Noite", "widgets": [
+            { "id": "boa-noite", "type": "tile", "bind": "{{ items.script.boa-noite.point }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } },
+            { "id": "modo", "type": "tile", "bind": "{{ items.helper.modo }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } }
+          ] }
+        ] } ]
+      }
+    },
+    {
+      "type": "script",
+      "key": "boa-noite",
+      "name": "Boa noite",
+      "icon": "moon",
+      "mode": "single",
+      "fields": [ { "name": "aviso", "label": "Aviso", "type": "text", "default": "Boa noite" } ],
+      "definition": {
+        "actions": [
+          { "type": "script", "script": "{{ items.script.apagar }}", "wait": true },
+          { "type": "notify", "title": "Casa", "message": "{{ aviso }}" }
+        ]
+      }
+    },
+    {
+      "type": "script",
+      "key": "apagar",
+      "name": "Apagar a sala",
+      "definition": { "actions": [ { "type": "command", "point": "{{ fields.luz }}", "command": "off" } ] }
+    },
+    {
+      "type": "scene",
+      "key": "noite",
+      "name": "Noite",
+      "items": [ { "point": "{{ fields.luz }}", "value": false }, { "point": "{{ items.helper.modo }}", "command": "select", "value": "Noite" } ]
+    },
+    {
+      "type": "alert_rule",
+      "key": "fora",
+      "name": "Casa em modo Fora",
+      "point": "{{ items.helper.modo }}",
+      "operator": "eq",
+      "value": "Fora",
+      "severity": "info"
+    },
+    { "type": "helper", "key": "modo", "name": "Modo da casa", "helper": "select", "form": { "options_text": "Casa, Fora, Noite" } }
+  ]
+}

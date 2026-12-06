@@ -76,6 +76,7 @@ Tudo pelo `SafeHttp` (IP interno bloqueado), até 512 KB, YAML só com
 | `dashboard` | Painel do local (formato da F5) | `Dashboards::Schema` |
 | `device_map` | Soma ao mapa `tuya` ou `miot` (`DeviceMaps`) | só seções de `DeviceMaps::MERGEABLE` (códigos, categorias, propriedades…), só dados; regex (`patterns`, `skip`) fica no arquivo |
 | `automation` | Automação do local, **desligada** (ver "Kits") | `Blueprint#instantiate` + `Automations::Dsl.errors` |
+| `script` | Script do local (`kind: "script"`) e o ponto dele, nunca executado (ver "Kits") | `Automation#fields_valid` + `Automations::Dsl.errors(..., fields:)` |
 | `scene` | Cena do local, só gravada | o model `Scene` |
 | `alert_rule` | Regra de alerta do local, ligada | o model `AlertRule`; canais só os padrão |
 
@@ -190,6 +191,10 @@ comportamento de antes (guardado + sugestão). Papel obrigatório faltando = 422
 { "type": "scene", "key": "saindo", "name": "Saindo de casa", "items": [ { "point": "{{ fields.bomba }}", "value": false } ] }
 { "type": "alert_rule", "key": "portao", "name": "Portão aberto há 30 minutos", "point": "{{ fields.portao }}",
   "operator": "eq", "value": "open", "for_s": 1800, "severity": "warning", "auto_resolve": true }
+{ "type": "script", "key": "boa-noite", "name": "Boa noite", "icon": "moon", "mode": "single",
+  "fields": [ { "name": "aviso", "label": "Aviso", "type": "text", "default": "Boa noite" } ],
+  "definition": { "actions": [ { "type": "script", "script": "{{ items.script.apagar }}", "wait": true },
+                               { "type": "notify", "title": "Casa", "message": "{{ aviso }}" } ] } }
 ```
 
 - `automation`: `blueprint` = `key` de um item `blueprint` do mesmo manifesto
@@ -204,12 +209,62 @@ comportamento de antes (guardado + sugestão). Papel obrigatório faltando = 422
   `auto_resolve`, `repeat_s` e `channels` só entre `Notifier.default_channels`
   (`alexa:<ponto>` e `messenger:<integração>` são recusados: dependem do
   local, a pessoa acrescenta depois).
+- `script` (issues#150): `name`, `description`, `mode`, `icon`, `fields` (os
+  campos tipados do script: `name`, `label`, `type` text/number/boolean/point/
+  select, `default`, `required`, `options`) e **um dos dois**: `definition`
+  (só `actions`; ponto de campo como `"$nome"`) ou `blueprint` de domínio
+  script (`key` de item `blueprint` do manifesto ou `builtin:<chave>`, com
+  `inputs`). Blueprint de automação aqui é recusado. Cria o script e, pelo
+  `after_save`, o ponto de capacidade `script` dele (`Scripts.sync!`); o ref
+  guarda `id`, `point_id` e `digest`.
+
+### Ligar um item a outro (`{{ items.<tipo>.<key> }}`, issues#150)
+
+Automação que aciona cena ou script, ou que usa um helper, guarda o id do
+registro. No kit, o item aponta para outro do mesmo manifesto pelo marcador
+`items`, trocado na instalação pelo id que aquele item gravou
+(`Packages::Refs`). Vale em qualquer texto de `automation`, `script`,
+`scene`, `alert_rule` e `dashboard`, e convive com o `{{ fields.<papel> }}`
+no mesmo item.
+
+| Marcador | Vira | Onde se usa |
+| --- | --- | --- |
+| `{{ items.scene.<key> }}` | id da cena | campo `scene` da ação "Acionar cena" |
+| `{{ items.script.<key> }}` | id do script | campo `script` da ação "Executar script" |
+| `{{ items.script.<key>.point }}` | id do ponto do script | widget do painel (botão "Executar"), comando por ponto |
+| `{{ items.helper.<key> }}` | id do ponto do helper | gatilho, condição, comando, passo de cena, `point` do alerta, widget |
+
+Só esses tipos dão para apontar (automação não é chamada por id; blueprint
+já é ligado por `key`). Outro tipo, `key` fora do manifesto, sufixo
+desconhecido ou marcador em item de outro tipo é erro de validação com o
+item e a key.
+
+- **Ordem**: quem é apontado instala antes de quem aponta (ordem
+  topológica); entre os livres, vale a de antes (`position` do tipo e a ordem
+  no manifesto), então kit sem `items` instala igual. Script que chama script
+  instala na ordem das chamadas. **Ciclo** (A → B → A, ou um item apontando
+  para si) é erro que cita as keys, e nada é gravado.
+- **Validação na instalação**: o validador da DSL e o do alerta procuram o
+  ponto, a cena e o script no local, que ainda não existem antes de instalar.
+  Por isso, antes de gravar, só a estrutura do marcador é conferida (tipo,
+  key, sufixo, ciclo); o item com `items` é validado pelo tipo dentro da
+  transação, logo depois de trocar os marcadores pelos ids reais. Erro sobe
+  como "item N (key): mensagem" e desfaz tudo. Na prévia (sem instalação), o
+  marcador vira um id de exemplo e não dá erro de ponto inexistente.
+- **Poda em cascata**: se o item apontado ficou de fora (papel opcional
+  vazio, ou ele mesmo podado em cascata), quem aponta também sai, na
+  instalação e no plano, com o motivo no campo `reason` ("depende de script
+  Boa noite, que ficou de fora"). Exceções, com a mesma poda do papel vazio:
+  passo de cena e widget de painel que apontam para item podado saem
+  sozinhos (a cena sem passos sai; a seção do painel sem widget sai).
 
 ### Instalar não aciona nada
 
 - Automação com ponto **crítico** (`Automations::Dsl.max_risk`) fica só no
   rascunho, como no "Usar" do blueprint; as outras são publicadas, mas
   nascem **desligadas**. Ligar é com a pessoa.
+- Script nunca é executado ao instalar (nenhum `run_script!`, nenhum
+  `Command`); com ponto crítico fica só no rascunho, como a automação.
 - Cena só é gravada (nunca `activate!`). Regra de alerta entra ligada: avisar
   que o portão já está aberto é o comportamento certo, e aviso não comanda
   aparelho.
@@ -219,12 +274,16 @@ comportamento de antes (guardado + sugestão). Papel obrigatório faltando = 422
 
 ### Atualizar e remover
 
-- Reinstalar refaz cada item no mesmo registro (`type` + `key`). O ref da
-  automação em `installed` guarda o `digest` do que o kit gravou: se a pessoa
-  mudou a publicada ou o rascunho, a atualização **não sobrescreve**: a versão
-  nova vai para o rascunho dela, com aviso no plano e depois de instalar.
-- **Remover** apaga as automações, cenas, alertas, painéis e helpers que o kit
-  pôs, e nada além; a confirmação lista as automações editadas que vão sair
+- Reinstalar refaz cada item no mesmo registro (`type` + `key`), então os
+  ids não mudam e os marcadores `items` resolvem para os mesmos registros. O
+  ref da automação e do script em `installed` guarda o `digest` do que o kit
+  gravou: se a pessoa mudou a publicada ou o rascunho, a atualização **não
+  sobrescreve**: a versão nova vai para o rascunho, com aviso no plano e
+  depois de instalar. Item que saiu do manifesto, ou que saiu em cascata, é
+  desinstalado.
+- **Remover** apaga as automações, scripts (e o ponto deles, pelo
+  `after_destroy`), cenas, alertas, painéis e helpers que o kit pôs, e nada
+  além; a confirmação lista as automações e os scripts editados que vão sair
   junto.
 
 ### Exemplo de kit
@@ -242,3 +301,33 @@ comportamento de antes (guardado + sugestão). Papel obrigatório faltando = 422
 
 (O `builtin:aviso_aberto` aceita só contato; para portão também, traga o
 blueprint no manifesto, como o kit oficial.)
+
+Kit com as peças ligadas (`items`): o helper "Modo da casa" dispara a
+automação, que aciona a cena e o script; o script chama outro script, o
+alerta olha o helper e o painel tem o botão do script (cópia completa em
+`spec/fixtures/files/kit_modo_noite.json`).
+
+```json
+{ "format": 1, "key": "modo-noite", "name": "Modo noite", "version": "1.0.0",
+  "fields": [ { "key": "luz", "label": "Luz da sala", "kind": "point", "filter": { "capability": "onoff" } } ],
+  "items": [
+    { "type": "helper", "key": "modo", "name": "Modo da casa", "helper": "select", "form": { "options_text": "Casa, Fora, Noite" } },
+    { "type": "script", "key": "apagar", "name": "Apagar a sala",
+      "definition": { "actions": [ { "type": "command", "point": "{{ fields.luz }}", "command": "off" } ] } },
+    { "type": "script", "key": "boa-noite", "name": "Boa noite",
+      "definition": { "actions": [ { "type": "script", "script": "{{ items.script.apagar }}", "wait": true } ] } },
+    { "type": "scene", "key": "noite", "name": "Noite",
+      "items": [ { "point": "{{ fields.luz }}", "value": false }, { "point": "{{ items.helper.modo }}", "command": "select", "value": "Noite" } ] },
+    { "type": "automation", "key": "virou-noite", "name": "Virou noite",
+      "definition": { "triggers": [ { "type": "state", "point": "{{ items.helper.modo }}", "to": "Noite" } ],
+                      "actions": [ { "type": "scene", "scene": "{{ items.scene.noite }}" },
+                                   { "type": "script", "script": "{{ items.script.boa-noite }}" } ] } },
+    { "type": "alert_rule", "key": "fora", "name": "Casa em modo Fora", "point": "{{ items.helper.modo }}", "operator": "eq", "value": "Fora" },
+    { "type": "dashboard", "key": "painel", "name": "Noite", "definition": { "schema_version": 1, "views": [ { "id": "casa", "title": "Casa",
+      "sections": [ { "id": "noite", "title": "Noite", "widgets": [ { "id": "boa", "type": "tile", "bind": "{{ items.script.boa-noite.point }}" } ] } ] } ] } } ] }
+```
+
+Sem a luz (papel opcional vazio), o script `apagar` fica de fora; com ele
+saem, em cascata, o `boa-noite` e a automação (o plano diz por quê), o passo
+da luz na cena e o botão do painel. Instala na ordem helper → apagar →
+boa-noite → painel → cena → automação → alerta.

@@ -15,7 +15,8 @@ module Api
       def show = render_data(payload(load_package(:view), full: true))
 
       # POST /sites/:site_id/packages/preview { url, fields? } → manifesto, erros,
-      # papéis do kit (de-para com sugestão e opções) e plano (`skip` = fica de fora).
+      # papéis do kit (de-para com sugestão e opções) e plano (`skip` = fica de fora;
+      # `reason` = por quê, quando aponta por `items` para um item que ficou de fora).
       def preview
         site = Site.find(params[:site_id])
         authorize_site!(site, :manage)
