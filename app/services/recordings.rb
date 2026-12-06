@@ -18,6 +18,8 @@ module Recordings
   SEGMENT_S = 60
   DEFAULTS = { "mode" => "off", "retention_days" => 7, "event_s" => 30 }.freeze
   MAX_RETENTION = 365
+  # Como o go2rtc vê o consumidor da gravação (issues#140: a Saúde separa gravação de pessoa assistindo).
+  AGENT = "MA-Recorder"
 
   module_function
 
@@ -55,7 +57,7 @@ module Recordings
     uri = URI.join(Drivers::Go2rtc.url, "/api/stream.mp4")
     uri.query = URI.encode_www_form(src: point.id, duration: seconds)
     Net::HTTP.start(uri.host, uri.port, open_timeout: 5, read_timeout: seconds + 20) do |http|
-      http.request(Net::HTTP::Get.new(uri)) do |res|
+      http.request(Net::HTTP::Get.new(uri, "User-Agent" => AGENT)) do |res|
         raise Error, "go2rtc respondeu #{res.code}." unless res.is_a?(Net::HTTPSuccess)
 
         File.open(file, "wb") { |f| res.read_body { |chunk| f.write(chunk) } }

@@ -17,7 +17,10 @@
 #   source_suffix sufixo da fonte no go2rtc (ex.: sem áudio de volta na reprodução)
 #   window_s      duração pedida a partir do início (o DVR para no fim)
 #   finder        quem lista as gravações do dia (Cameras::Timeline::FINDERS)
-#   http_port     porta HTTP da lista (o aparelho pode trocar com `address.http_port`)
+#   http_port     porta HTTP da lista e do quadro (o aparelho pode trocar com `address.http_port`)
+#   snapshot      caminho HTTP do quadro (JPEG) do canal; {channel}. Usado no quadro da IA e do aviso
+#                 (`Cameras::Still`) no lugar do go2rtc, sem abrir RTSP; `address.snapshot: "off"` no
+#                 aparelho força o go2rtc
 #   events        nome do evento no DVR → tipo na linha do tempo (motion, person, vehicle,
 #                 line, region, alarm; o que não estiver aqui vira "event")
 dahua:
@@ -31,6 +34,7 @@ dahua:
   window_s: 7200
   finder: dahua_cgi
   http_port: 80
+  snapshot: '/cgi-bin/snapshot.cgi?channel={channel}'
   events:
     VideoMotion: motion
     SmartMotionHuman: person
@@ -51,6 +55,7 @@ hikvision:
   window_s: 7200
   finder: isapi
   http_port: 80
+  snapshot: '/ISAPI/Streaming/channels/{channel}01/picture'
   events:
     MOTION: motion
     VMD: motion

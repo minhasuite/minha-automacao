@@ -60,8 +60,23 @@ confirmação de risco. Nunca acione sirene de teste.
 
 ## Snapshot no aviso e na IA
 
-A ação "Avisar" (`camera`) e "Pedir à IA" (`cameras`) usam o quadro do
-go2rtc de qualquer ponto `stream`, de qualquer plugin.
+A ação "Avisar" (`camera`) e "Pedir à IA" (`cameras`) tiram o quadro por um ponto só,
+`Cameras::Still.fetch(point)` (issues#140), nesta ordem:
+
+1. o plugin da integração (`Integrations.snapshot`: Frigate, Reolink, UniFi Protect…);
+2. o **snapshot HTTP do DVR/NVR**, quando o perfil do fabricante em `config/device_maps/dvr.yml` tem
+   `snapshot` (Dahua/Intelbras: `/cgi-bin/snapshot.cgi?channel={channel}`; Hikvision:
+   `/ISAPI/Streaming/channels/{channel}01/picture`). O perfil e o canal saem do `Cameras::Playback`
+   (`address.playback: "off"` também desliga o snapshot), a porta do `http_port` do perfil ou do
+   `address.http_port`, e o pedido vai pelo `Cameras::Http` (Digest). É um JPEG por pedido, **sem abrir RTSP**.
+   Grava em `tmp/snapshots/<id>.jpg` e respeita o `SNAPSHOT_TTL` (3 s), como o go2rtc;
+3. o go2rtc (`/api/frame.jpeg`, que abre o RTSP do canal), como antes.
+
+`address.snapshot: "off"` no aparelho força o go2rtc. Qualquer falha (fora do ar, resposta que não é JPEG,
+mais de 8 s) cai no go2rtc. **Senha errada (401)** põe o aparelho 15 min numa espera no cache, sem novo pedido
+ao DVR (o DVR bloqueia o usuário com senha errada), e o quadro vem do go2rtc. A senha só vai no Digest: nunca
+no log, na mensagem de erro nem numa URL. Câmera avulsa RTSP/ONVIF sem perfil segue pelo go2rtc.
+A tela (quadro e ao vivo) não passa por aqui: segue no `Drivers::Go2rtc.frame`.
 
 ## PTZ, gravação e falar (ondaC2)
 
@@ -293,7 +308,10 @@ linha do tempo.
 
 ## Câmeras pré-carregadas e quadro na hora (mobile-ajustes, 15/11/2026)
 
-- **`Cameras::Warmer`** (worker, `CAMERA_PRELOAD=off` desliga): uma thread por câmera da rede de casa
+- **`Cameras::Warmer`** (worker) é **opcional** desde 06/12/2026 (issues#140): vem desligada e só sobe com
+  `CAMERA_PRELOAD=on` (`Cameras::Warmer.enabled?`; sem a variável ou com `off`, desligada). Ganho: o primeiro
+  quadro das câmeras lentas cai de ~4 s para ~1 s. Custo: **um RTSP aberto por câmera no DVR o tempo todo**,
+  mesmo sem ninguém olhando (na casa, o DVR reiniciava pelo watchdog e o servidor esquentava). Ligada, uma thread por câmera da rede de casa
   (sem `on_demand`, sem MQTT, com fonte) segura um consumidor no go2rtc (`/api/stream.mp4`, lido e
   descartado), e o RTSP com o DVR fica aberto. Medido na casa: o primeiro quadro das câmeras lentas
   (canais 17 a 19) caiu de ~4,2 s para ~1 s; custo ~100 kbps por câmera dentro do compose. A lista é
@@ -305,6 +323,38 @@ linha do tempo.
 - O esqueleto de carregando já é do `Ss::CameraTileComponent`/`SsCameraTile` (estado `loading`) e só
   aparece até o primeiro quadro.
 
+
+## Sob demanda: quem abre RTSP no DVR (issues#140, 06/12/2026)
+
+Regra: o go2rtc só abre o RTSP de um canal quando há consumidor, e o MA só põe consumidor quando há pessoa
+olhando, automação pedindo ou gravação configurada. Cada caminho que toca o go2rtc:
+
+| Caminho | Abre RTSP quando | User-Agent no go2rtc |
+|---|---|---|
+| `Cameras::Warmer` (worker) | só com `CAMERA_PRELOAD=on`: um por câmera da rede de casa, o tempo todo | `MA-Warmer` |
+| `Recordings::Recorder` (worker) | só ponto com gravação `continuous` | `MA-Recorder` |
+| `CameraRecordJob` (gravação por evento ou comando `record`) | movimento em câmera com gravação `events`, ou comando pedido | `MA-Recorder` |
+| Quadro da tela (`Drivers::Go2rtc.frame`/`fetch_later`) | alguém com a tela aberta: o card pede quadro só na tela e com a aba visível | `MA-Frame` |
+| Quadro da IA e do aviso (`Cameras::Still`) | automação rodando; pelo snapshot HTTP do DVR quando há perfil (sem RTSP), senão go2rtc | `MA-Frame` |
+| Ao vivo WebRTC, MSE e HLS | pessoa assistindo; a web fecha fora da tela e com a aba escondida | `MA-Live` |
+| Reprodução `pb_…` | pessoa assistindo; o dono fica no cache por 120 s e o `sync!` tira o stream sem dono | `MA-Live` |
+| `play_audio` (comando `play_media`) | o comando, enquanto toca | `MA` |
+| `Go2rtcSyncJob` (`sync!`, a cada minuto) | nunca: só cadastra e tira streams (`PUT`/`DELETE /api/streams`), sem consumir | `MA` |
+
+Fora do go2rtc e sem RTSP: `DvrEvents::Listener` (uma conexão HTTP de eventos por DVR com `address.events`) e
+`Onvif::Listener` (assinatura de eventos ONVIF). A spec `spec/services/cameras_sob_demanda_spec.rb` confere que,
+com câmeras cadastradas, sem gravação contínua e sem `CAMERA_PRELOAD`, nada sai para `/api/stream.mp4` nem
+`/api/frame.jpeg`.
+
+**Medir a carga** (`Cameras::Load`, lê `GET /api/streams`): no go2rtc 1.9.9 o produtor parado é só `{"url"}`, e
+com a conexão aberta vira a conexão inteira (`id`, `format_name`, `remote_addr`…); o consumidor traz o
+`user_agent` da tabela acima (o que não é do MA conta como pessoa).
+- **Saúde → Câmeras e DVR** (só administradores): conexões abertas agora, por aparelho, e quem consome (pessoa ao
+  vivo, gravação, pré-carga, quadro). Stream com produtor e sem consumidor em leituras com 5 min ou mais de
+  distância fica em atenção. go2rtc fora do ar vira item de erro; sem `GO2RTC_URL` ou sem câmera, nada.
+- **Sistema** (pontos com histórico, por local): "Conexões abertas com câmeras" (`camera_producers`) e "Conexões
+  com câmeras sem consumidor" (`camera_producers_idle`), para cruzar com os reinícios do DVR. Sem go2rtc, sem ponto.
+- **Resumo do integrador**: os mesmos dois totais do servidor no bloco `house` (só números).
 
 ## Movimento do DVR/NVR em tempo real (`DvrEvents`, 23/11/2026)
 

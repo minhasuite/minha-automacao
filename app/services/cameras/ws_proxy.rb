@@ -49,10 +49,12 @@ module Cameras
 
     private
 
-    # Sem Origin (o go2rtc aceita sem) e sem extensões (nada de compressão no meio).
+    # Sem Origin (o go2rtc aceita sem) e sem extensões (nada de compressão no meio). User-Agent "MA-Live":
+    # na Saúde, é pessoa assistindo (issues#140).
     def handshake
       "GET #{@target.request_uri} HTTP/1.1\r\nHost: #{@target.host}:#{@target.port}\r\nUpgrade: websocket\r\n" \
-        "Connection: Upgrade\r\nSec-WebSocket-Key: #{@ws_key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
+        "Connection: Upgrade\r\nSec-WebSocket-Key: #{@ws_key}\r\nSec-WebSocket-Version: 13\r\n" \
+        "User-Agent: #{Drivers::Go2rtc::LIVE_AGENT}\r\n\r\n"
     end
 
     # Cabeçalho da resposta do go2rtc, byte a byte até a linha em branco (nada de vídeo

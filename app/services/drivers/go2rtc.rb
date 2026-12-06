@@ -48,6 +48,11 @@ module Drivers
     PLAYBACK = /\Apb_\h{16}\z/
     PLAYBACK_TTL = 120
     # Arquivos do HLS do go2rtc que o proxy repassa (`/api/hls/<arquivo>?id=&n=`).
+    # User-Agent de cada pedido ao go2rtc (issues#140): o consumidor aparece com ele em `/api/streams`, e a
+    # Saúde (`Cameras::Load`) separa quadro, ao vivo, gravação ("MA-Recorder") e pré-carga ("MA-Warmer").
+    AGENT = "MA"
+    FRAME_AGENT = "MA-Frame"
+    LIVE_AGENT = "MA-Live"
     HLS_FILES = { "playlist.m3u8" => "application/vnd.apple.mpegurl", "init.mp4" => "video/mp4",
                   "segment.m4s" => "video/iso.segment", "segment.ts" => "video/mp2t" }.freeze
 
@@ -116,7 +121,7 @@ module Drivers
 
       held!(point)
       prepare(point)
-      jpeg = request(Net::HTTP::Get, "/api/frame.jpeg", { src: point.id }).body
+      jpeg = request(Net::HTTP::Get, "/api/frame.jpeg", { src: point.id }, agent: FRAME_AGENT).body
       FileUtils.mkdir_p(SNAPSHOT_DIR)
       file.binwrite(jpeg)
       recovered!(point)
@@ -226,11 +231,11 @@ module Drivers
     # WebRTC: a oferta SDP do navegador vai ao go2rtc e a resposta volta.
     # `src`: outro stream do ponto (reprodução `pb_…`, já posto pelo `playback!`).
     def webrtc(point, offer, src: nil)
-      return request(Net::HTTP::Post, "/api/webrtc", { src: src }, body: offer).body if src && src != point.id
+      return request(Net::HTTP::Post, "/api/webrtc", { src: src }, body: offer, agent: LIVE_AGENT).body if src && src != point.id
 
       held!(point)
       prepare(point)
-      request(Net::HTTP::Post, "/api/webrtc", { src: point.id }, body: offer).body
+      request(Net::HTTP::Post, "/api/webrtc", { src: point.id }, body: offer, agent: LIVE_AGENT).body
     rescue Error => e
       hold!(point, e) unless e.is_a?(Held) || (src && src != point.id)
       raise
@@ -256,7 +261,7 @@ module Drivers
 
     # HLS fMP4 só de vídeo (`mp4` vazio): índice principal. Devolve [corpo, id da sessão].
     def hls_master(src)
-      body = request(Net::HTTP::Get, "/api/stream.m3u8", { src: src, mp4: "" }).body.to_s
+      body = request(Net::HTTP::Get, "/api/stream.m3u8", { src: src, mp4: "" }, agent: LIVE_AGENT).body.to_s
       [ body, body[/[?&]id=(\w+)/, 1] ]
     end
 
@@ -264,7 +269,7 @@ module Drivers
     def hls_file(file, id, n = nil)
       raise Error, "Arquivo inválido." unless HLS_FILES.key?(file)
 
-      request(Net::HTTP::Get, "/api/hls/#{file}", { id: id, n: n }.compact).body.to_s
+      request(Net::HTTP::Get, "/api/hls/#{file}", { id: id, n: n }.compact, agent: LIVE_AGENT).body.to_s
     end
 
     # cameras2: reprodução do DVR a partir de `from` (perfil do fabricante em
@@ -333,10 +338,10 @@ module Drivers
       src
     end
 
-    def request(klass, path, params = {}, body: nil, ok: [])
+    def request(klass, path, params = {}, body: nil, ok: [], agent: AGENT)
       uri = URI.join(url, path)
       uri.query = URI.encode_www_form(params) if params.any?
-      req = klass.new(uri)
+      req = klass.new(uri, "User-Agent" => agent)
       req.body = body if body
       res = Net::HTTP.start(uri.host, uri.port, open_timeout: 3, read_timeout: 12) { |h| h.request(req) }
       raise Error, "go2rtc respondeu #{res.code}." unless res.is_a?(Net::HTTPSuccess) || ok.include?(res.code.to_i)

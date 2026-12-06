@@ -67,9 +67,10 @@ export default class extends Controller {
   }
 
   // Câmeras: quadro novo a cada volta; fotos: a próxima da lista.
+  // Aba escondida não pede quadro (issues#140: cada quadro abre o RTSP do canal no DVR).
   slide() {
     const list = this.slidesValue
-    if (!list.length) return
+    if (!list.length || (document.hidden && this.saverValue === "cameras")) return
     const url = list[this.slideIndex++ % list.length]
     const src = this.saverValue === "cameras" ? `${url}?t=${Date.now()}` : url
     const img = new Image()
