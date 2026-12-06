@@ -200,7 +200,7 @@ RSpec.describe "Câmeras sob demanda" do
       travel(6.minutes) do
         items = Health::Checks::CameraLoad.items(tenant)
         expect(items.map(&:status)).to eq(%w[warn warn])
-        expect(items.last.detail).to eq("1 aberta(s): 1 sem consumidor, sem consumidor há 5 min")
+        expect(items.last.detail).to eq("1 aberta(s): 1 sem consumidor há 5 min ou mais")
       end
 
       # Ganhou consumidor: a marca some e a contagem recomeça.

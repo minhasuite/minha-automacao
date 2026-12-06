@@ -198,17 +198,17 @@ module Health
       KINDS = %w[person recording preload frame].freeze
       texts "pt-BR" => { total: "Conexões abertas agora", total_detail: "%{active} com câmera ou DVR · %{idle} sem consumidor",
                          none: "Nenhuma conexão aberta com câmera ou DVR", device_detail: "%{active} aberta(s): %{who}",
-                         idle: "%{n} sem consumidor", idle_long: "sem consumidor há %{min} min",
+                         idle: "%{n} sem consumidor", idle_long: "%{n} sem consumidor há %{min} min ou mais",
                          person: "%{n} pessoa(s) ao vivo", recording: "%{n} gravação(ões)", preload: "%{n} pré-carga(s)", frame: "%{n} quadro(s)",
                          offline_title: "go2rtc", offline: "Fora do ar: sem leitura das conexões" },
             en: { label: "Cameras and DVR", total: "Open connections now", total_detail: "%{active} with a camera or DVR · %{idle} with no viewer",
                   none: "No open connection with a camera or DVR", device_detail: "%{active} open: %{who}",
-                  idle: "%{n} with no viewer", idle_long: "no viewer for %{min} min",
+                  idle: "%{n} with no viewer", idle_long: "%{n} with no viewer for %{min}+ min",
                   person: "%{n} person(s) live", recording: "%{n} recording(s)", preload: "%{n} preload(s)", frame: "%{n} snapshot(s)",
                   offline_title: "go2rtc", offline: "Down: connections can't be read" },
             es: { label: "Cámaras y DVR", total: "Conexiones abiertas ahora", total_detail: "%{active} con cámara o DVR · %{idle} sin consumidor",
                   none: "Ninguna conexión abierta con cámara o DVR", device_detail: "%{active} abierta(s): %{who}",
-                  idle: "%{n} sin consumidor", idle_long: "sin consumidor hace %{min} min",
+                  idle: "%{n} sin consumidor", idle_long: "%{n} sin consumidor hace %{min} min o más",
                   person: "%{n} persona(s) en vivo", recording: "%{n} grabación(es)", preload: "%{n} precarga(s)", frame: "%{n} imagen(es)",
                   offline_title: "go2rtc", offline: "Caído: sin lectura de las conexiones" }
 
@@ -230,10 +230,10 @@ module Health
       def self.device_item(device, streams, stale)
         tally = streams.flat_map(&:consumers).tally
         who = KINDS.filter_map { |k| text(k.to_sym, n: tally[k]) if tally[k].to_i.positive? }
-        idle = streams.count(&:idle?)
-        who << text(:idle, n: idle) if idle.positive?
         long = streams.count { |st| stale.include?(st.name) }
-        who << text(:idle_long, min: (::Cameras::Load::IDLE_WARN / 60).to_i) if long.positive?
+        idle = streams.count(&:idle?) - long
+        who << text(:idle, n: idle) if idle.positive?
+        who << text(:idle_long, n: long, min: (::Cameras::Load::IDLE_WARN / 60).to_i) if long.positive?
         item(key: "device:#{device.id}", status: long.positive? ? "warn" : "ok", title: device.name,
              detail: text(:device_detail, active: streams.size, who: who.join(", ")))
       end
