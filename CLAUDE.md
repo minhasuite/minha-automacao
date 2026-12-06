@@ -746,6 +746,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   atributos do "Presença" do celular, apagada pelo `MobileAppPlugin.tick`
   (`location_keep_h`). Voz e Ferramentas comandam por `Shadow.for_site` e a
   voz nunca comanda ponto/cena crítica. Pacote nunca executa nada.
+  **Kits** (issues#129): manifesto com papéis (`fields`, `Packages::Kit`) e
+  itens `automation`/`scene`/`alert_rule`; o de-para (sugestão por nome, sem
+  IA) fica em `packages.field_values` e volta na atualização; instalar não
+  aciona nada (automação desligada, crítica só no rascunho, cena só gravada).
   Ferramentas: só `user.admin?`. Tela `/pessoas` (morador+): fontes com confiança
   (`describe confidence:` no rastreador), tolerância para sair (`away_delay_s`, `Person.tick`),
   cômodo (`attrs.room`), dia pelas leituras e o assistente do celular (`People::Setup`);

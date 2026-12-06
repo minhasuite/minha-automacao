@@ -49,7 +49,7 @@ module Dashboards
           next unless f.is_a?(Hash) && KINDS.include?(f["kind"])
 
           Field.new(key: f["key"], label: CardTemplates.loc(f["label"]).presence || f["key"], kind: f["kind"].to_sym,
-                    hint: CardTemplates.loc(f["hint"]).presence || (I18n.t("dashboards.presets.optional") unless f["required"]), filter: filter(f["filter"]))
+                    hint: CardTemplates.loc(f["hint"]).presence || (I18n.t("dashboards.presets.optional") unless f["required"]), filter: self.class.filter(f["filter"]))
         end
       end
 
@@ -111,6 +111,18 @@ module Dashboards
         end
       end
 
+      # Filtro do campo como dado → o lambda que a tela usa para listar os pontos
+      # (também o dos papéis do kit, Packages::Kit).
+      def self.filter(spec)
+        return nil unless spec.is_a?(Hash) && spec.any?
+
+        caps = spec["capability"].to_s.split(",").map(&:strip).compact_blank
+        lambda do |p|
+          (caps.empty? || caps.include?(p.capability)) && (spec["device_class"].blank? || p.device_class.to_s == spec["device_class"]) &&
+            (spec["unit"].blank? || p.unit.to_s == spec["unit"]) && (spec["numeric"] != true || p.numeric?)
+        end
+      end
+
       # Validação do item (Packages::Items::PresetItem): campos, marcadores e o Schema com valores de exemplo.
       def self.errors(item)
         e = []
@@ -134,17 +146,6 @@ module Dashboards
       private
 
       def present?(v) = !Placeholders.empty?(v)
-
-      # Filtro do campo como dado → o lambda que a tela usa para listar os pontos.
-      def filter(spec)
-        return nil unless spec.is_a?(Hash) && spec.any?
-
-        caps = spec["capability"].to_s.split(",").map(&:strip).compact_blank
-        lambda do |p|
-          (caps.empty? || caps.include?(p.capability)) && (spec["device_class"].blank? || p.device_class.to_s == spec["device_class"]) &&
-            (spec["unit"].blank? || p.unit.to_s == spec["unit"]) && (spec["numeric"] != true || p.numeric?)
-        end
-      end
     end
   end
 end

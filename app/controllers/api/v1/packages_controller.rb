@@ -14,15 +14,17 @@ module Api
 
       def show = render_data(payload(load_package(:view), full: true))
 
-      # POST /sites/:site_id/packages/preview { url } → manifesto, erros e plano.
+      # POST /sites/:site_id/packages/preview { url, fields? } → manifesto, erros,
+      # papéis do kit (de-para com sugestão e opções) e plano (`skip` = fica de fora).
       def preview
         site = Site.find(params[:site_id])
         authorize_site!(site, :manage)
         manifest, source = Packages.fetch(params.require(:url))
         existing = site.packages.find_by(key: manifest["key"])
+        kit = Packages.kit(site, manifest, existing, given_fields)
         render_data({ "source_url" => source, "manifest" => manifest.slice("key", "name", "version", "description", "author"),
-                      "installed_version" => existing&.version, "errors" => Packages.errors(manifest, site),
-                      "plan" => Packages.preview(site, manifest, existing) })
+                      "installed_version" => existing&.version, "errors" => Packages.errors(manifest, site, kit),
+                      "fields" => kit.payload, "plan" => Packages.preview(site, manifest, existing, kit) })
       rescue Packages::Error => e
         render_error(:invalid_package, e.message, status: :unprocessable_content)
       end
@@ -31,17 +33,18 @@ module Api
         site = Site.find(params[:site_id])
         authorize_site!(site, :manage)
         manifest, source = Packages.fetch(params.require(:url))
-        render_data(payload(Packages.install!(site, manifest, source), full: true), status: :created)
-      rescue Packages::Error => e
+        render_data(payload(Packages.install!(site, manifest, source, fields: given_fields), full: true), status: :created)
+      rescue Packages::Error, ActiveRecord::RecordInvalid => e
         render_error(:invalid_package, e.message, status: :unprocessable_content)
       end
 
-      # PATCH /packages/:id → busca a fonte de novo e instala a versão de lá.
+      # PATCH /packages/:id { fields? } → busca a fonte de novo e instala a versão
+      # de lá, com o de-para guardado (e os papéis novos que vierem em `fields`).
       def update
         package = load_package(:manage)
         manifest, source = Packages.fetch(package.source_url)
-        render_data(payload(Packages.install!(package.site, manifest, source), full: true))
-      rescue Packages::Error => e
+        render_data(payload(Packages.install!(package.site, manifest, source, fields: given_fields), full: true))
+      rescue Packages::Error, ActiveRecord::RecordInvalid => e
         render_error(:invalid_package, e.message, status: :unprocessable_content)
       end
 
@@ -52,6 +55,12 @@ module Api
 
       private
 
+      # `fields` {papel → id do ponto, lista de ids ou id da área}; sem ele, o comportamento de antes.
+      def given_fields
+        raw = params[:fields]
+        raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : nil
+      end
+
       def load_package(action)
         package = Package.find(params[:id])
         authorize_site!(package.site, action)
@@ -61,7 +70,7 @@ module Api
       def payload(p, full: false)
         h = { "id" => p.id, "site_id" => p.site_id, "key" => p.key, "name" => p.name, "version" => p.version, "source_url" => p.source_url,
               "description" => p.manifest["description"], "items" => p.installed.size, "updated_at" => p.updated_at.iso8601 }
-        full ? h.merge("installed" => p.installed, "manifest" => p.manifest) : h
+        full ? h.merge("installed" => p.installed, "manifest" => p.manifest, "field_values" => p.field_values, "warnings" => p.warnings) : h
       end
     end
   end

@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "key": "casa-portao-piscina-cameras",
+  "name": "Casa com portão, piscina e câmeras",
+  "version": "1.0.0",
+  "description": "Kit de casa: aviso e alerta de portão aberto, horário do filtro da piscina, cena Saindo de casa e um painel com portão, bomba e câmeras. Você escolhe quais aparelhos fazem cada papel; nada é acionado ao instalar.",
+  "author": "MinhaSuite",
+  "fields": [
+    { "key": "portao", "label": "Portão", "hint": "sensor de abertura ou o próprio portão", "kind": "point", "required": true,
+      "filter": { "capability": "contact,gate" }, "suggest": ["portão", "portao", "gate", "garagem"] },
+    { "key": "bomba", "label": "Bomba da piscina", "hint": "o interruptor que liga o filtro", "kind": "point", "required": true,
+      "filter": { "capability": "onoff" }, "suggest": ["bomba", "piscina", "filtro", "pump", "pool"] },
+    { "key": "cameras", "label": "Câmeras", "hint": "até três aparecem no painel", "kind": "points",
+      "filter": { "capability": "stream" }, "suggest": ["câmera", "camera", "cam"] }
+  ],
+  "items": [
+    {
+      "type": "blueprint",
+      "key": "aviso-aberto",
+      "name": "Aviso de aberto por muito tempo",
+      "description": "Avisa quando um portão, porta ou janela fica aberto mais tempo que o combinado.",
+      "domain": "automation",
+      "mode": "restart",
+      "inputs": [
+        { "key": "sensor", "label": "Sensor de abertura ou portão", "type": "point", "filter": { "capability": ["contact", "gate"] } },
+        { "key": "tempo", "label": "Avisar depois de aberto por", "type": "duration", "default": "10m" },
+        { "key": "titulo", "label": "Título do aviso", "type": "text", "default": "Ficou aberto" }
+      ],
+      "definition": {
+        "triggers": [ { "type": "state", "point": { "!input": "sensor" }, "to": "open", "for": { "!input": "tempo" } } ],
+        "actions": [ { "type": "notify", "title": { "!input": "titulo" }, "message": "{{ trigger.point }} continua aberto." } ]
+      }
+    },
+    {
+      "type": "automation",
+      "key": "portao-aberto",
+      "name": "Portão aberto por muito tempo",
+      "blueprint": "aviso-aberto",
+      "inputs": { "sensor": "{{ fields.portao }}", "tempo": "10m", "titulo": "Portão aberto" }
+    },
+    {
+      "type": "automation",
+      "key": "horario-filtro",
+      "name": "Horário do filtro",
+      "description": "Liga a bomba da piscina às 8h e desliga às 16h.",
+      "mode": "single",
+      "definition": {
+        "triggers": [ { "type": "time", "at": "08:00", "id": "liga" }, { "type": "time", "at": "16:00", "id": "desliga" } ],
+        "conditions": [],
+        "actions": [
+          { "type": "if", "conditions": [ { "type": "expr", "expr": "trigger.id = 'liga'" } ],
+            "then": [ { "type": "command", "point": "{{ fields.bomba }}", "command": "on" } ],
+            "else": [ { "type": "command", "point": "{{ fields.bomba }}", "command": "off" } ] }
+        ]
+      }
+    },
+    {
+      "type": "alert_rule",
+      "key": "alerta-portao",
+      "name": "Portão aberto há 30 minutos",
+      "point": "{{ fields.portao }}",
+      "operator": "eq",
+      "value": "open",
+      "for_s": 1800,
+      "severity": "warning",
+      "auto_resolve": true
+    },
+    {
+      "type": "scene",
+      "key": "saindo-de-casa",
+      "name": "Saindo de casa",
+      "items": [ { "point": "{{ fields.bomba }}", "value": false } ]
+    },
+    {
+      "type": "dashboard",
+      "key": "painel",
+      "name": "Portão, piscina e câmeras",
+      "icon": "home",
+      "definition": {
+        "schema_version": 1,
+        "views": [
+          {
+            "id": "casa",
+            "title": "Casa",
+            "icon": "home",
+            "sections": [
+              { "id": "agora", "title": "Agora", "widgets": [
+                { "id": "portao", "type": "tile", "bind": "{{ fields.portao }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } },
+                { "id": "bomba", "type": "tile", "bind": "{{ fields.bomba }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } },
+                { "id": "alertas", "type": "alerts", "span": { "mobile": 12, "tablet": 12, "desktop": 4 } }
+              ] },
+              { "id": "cameras", "title": "Câmeras", "widgets": [
+                { "id": "camera1", "type": "camera", "bind": "{{ fields.cameras.1 }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } },
+                { "id": "camera2", "type": "camera", "bind": "{{ fields.cameras.2 }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } },
+                { "id": "camera3", "type": "camera", "bind": "{{ fields.cameras.3 }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } }
+              ] }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

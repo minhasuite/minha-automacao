@@ -75,6 +75,9 @@ Tudo pelo `SafeHttp` (IP interno bloqueado), até 512 KB, YAML só com
 | `helper` | Helper (`helper` = tipo de `HelperTypes`, `form` = campos do formulário) | o plugin do tipo |
 | `dashboard` | Painel do local (formato da F5) | `Dashboards::Schema` |
 | `device_map` | Soma ao mapa `tuya` ou `miot` (`DeviceMaps`) | só seções de `DeviceMaps::MERGEABLE` (códigos, categorias, propriedades…), só dados; regex (`patterns`, `skip`) fica no arquivo |
+| `automation` | Automação do local, **desligada** (ver "Kits") | `Blueprint#instantiate` + `Automations::Dsl.errors` |
+| `scene` | Cena do local, só gravada | o model `Scene` |
+| `alert_rule` | Regra de alerta do local, ligada | o model `AlertRule`; canais só os padrão |
 
 `key` do pacote e dos itens: minúsculas, números, `-` e `_` (2 a 60).
 Instalar de novo a mesma `key` = atualizar: item com a mesma `type`+`key` é
@@ -123,3 +126,119 @@ Card de terceiros em JavaScript (como os "custom cards" do HACS):
   registro: aparece em Painéis prontos, onde a pessoa escolhe os pontos.
 - "Exportar como pacote" (painel ou modelo) gera esse manifesto; "Importar"
   instala o arquivo (fonte `arquivo:<nome>`) pelo mesmo `Packages.install!`.
+
+## Kits de instalação (`fields`, issues#129)
+
+Um **kit** é um pacote com papéis: em vez de cada pessoa ligar os aparelhos um
+por um, o manifesto declara os papéis (portão, bomba, câmeras…) e os itens
+usam `{{ fields.<papel> }}`. Na prévia, a tela de **de-para** pergunta qual
+aparelho adotado faz cada papel e o kit instala tudo de uma vez
+(`Packages::Kit`). O kit oficial é o
+[Casa com portão, piscina e câmeras](https://github.com/minhasuite/minha-automacao-marketplace/tree/main/packages/casa-portao-piscina-cameras).
+
+### Papéis (`fields`)
+
+O formato do `fields` do painel pronto (`DataPreset`): `key`, `label`, `hint`,
+`kind` (`point`, `points` ou `area`), `filter` (`capability` com vírgula,
+`device_class`, `unit`, `numeric`), `required`, `default`, e `suggest`, uma
+lista de palavras para a sugestão. Manifesto sem `fields` segue como antes.
+
+- Marcador de papel não declarado é erro na prévia (o `preset` tem os próprios
+  `fields` e fica de fora dessa conta).
+- `{{ fields.cameras.2 }}` = o 2º ponto de um papel `points`, para um widget
+  que pede um ponto só (a câmera do painel).
+- Painel (`dashboard`) usa as regras de poda do painel pronto: widget com
+  papéis vazios sai, seção vazia sai; com papel obrigatório vazio, é validado
+  com os valores de exemplo (`DataPreset::SAMPLE`). Automação, cena e alerta
+  são validados com os aparelhos escolhidos (precisam de ponto real).
+
+### O de-para
+
+- **Sugestão** (sem IA): entre os pontos que passam no filtro, ganha o que
+  tem mais palavras de `suggest`, do `label` e da `key` no nome do ponto, do
+  aparelho ou da área. `point`/`area`: o melhor com nota > 0, senão vazio;
+  `points`: todos com nota > 0 (até 8).
+- Valor de cada papel: o que veio no pedido (chave presente, mesmo vazia =
+  deixar em branco) → o guardado no pacote, se ainda serve → a sugestão → o
+  `default`.
+- Papel **obrigatório** vazio bloqueia a instalação ("Escolha quem faz:
+  Portão."). Papel **opcional** vazio tira do plano o item que depende dele
+  (ação `skip`, "Fica de fora"); numa cena sai só o passo daquele ponto (e a
+  cena some sem passos); num painel valem as regras de poda.
+- Trocar um papel e **Refazer o plano** não grava nada. O botão Instalar
+  envia o mesmo formulário (`install=1`), então funciona igual no app pela tela
+  do servidor.
+- Os valores ficam em `packages.field_values` ({papel → id do ponto, lista de
+  ids ou id da área}). Procurar versão nova usa os guardados e marca só os
+  papéis novos ou os que deixaram de servir (ponto apagado).
+
+API: `POST /api/v1/sites/:id/packages/preview`, `POST .../packages` e
+`PATCH /api/v1/packages/:id` aceitam `fields`; a prévia devolve também
+`fields` [{key, label, hint, kind, required, suggestion, value, attention,
+options: [{id, name}]}] e o plano com `skip`. Quem não manda `fields` vê o
+comportamento de antes (guardado + sugestão). Papel obrigatório faltando = 422
+`invalid_package` com o papel na mensagem.
+
+### Itens do kit
+
+```json
+{ "type": "automation", "key": "portao-aberto", "name": "Portão aberto por muito tempo",
+  "blueprint": "aviso-aberto", "inputs": { "sensor": "{{ fields.portao }}", "tempo": "10m" } }
+{ "type": "automation", "key": "filtro", "name": "Horário do filtro", "mode": "single",
+  "definition": { "triggers": [ { "type": "time", "at": "08:00" } ],
+                  "actions": [ { "type": "command", "point": "{{ fields.bomba }}", "command": "on" } ] } }
+{ "type": "scene", "key": "saindo", "name": "Saindo de casa", "items": [ { "point": "{{ fields.bomba }}", "value": false } ] }
+{ "type": "alert_rule", "key": "portao", "name": "Portão aberto há 30 minutos", "point": "{{ fields.portao }}",
+  "operator": "eq", "value": "open", "for_s": 1800, "severity": "warning", "auto_resolve": true }
+```
+
+- `automation`: `blueprint` = `key` de um item `blueprint` do mesmo manifesto
+  ou `builtin:<chave>` de config/blueprints (criada pelo
+  `Blueprint#create_automation!`), com `inputs`; **ou** `definition` na DSL
+  (validada por `errors_in` antes de publicar). Só automação (blueprint de
+  script é recusado).
+- `scene`: `items` [{`point`, `value`}] (true/false viram ligar/desligar;
+  outro valor, `set`; ou `command` explícito).
+- `alert_rule`: `point`, `operator`, `value` (texto vira o tipo do ponto:
+  `"open"` serve a contato e portão), `for_s`, `severity`, `message`,
+  `auto_resolve`, `repeat_s` e `channels` só entre `Notifier.default_channels`
+  (`alexa:<ponto>` e `messenger:<integração>` são recusados: dependem do
+  local, a pessoa acrescenta depois).
+
+### Instalar não aciona nada
+
+- Automação com ponto **crítico** (`Automations::Dsl.max_risk`) fica só no
+  rascunho, como no "Usar" do blueprint; as outras são publicadas, mas
+  nascem **desligadas**. Ligar é com a pessoa.
+- Cena só é gravada (nunca `activate!`). Regra de alerta entra ligada: avisar
+  que o portão já está aberto é o comportamento certo, e aviso não comanda
+  aparelho.
+- Em local na sombra, tudo herda a sombra (`Shadow`). Tudo ou nada, na
+  transação da instalação. O spec confere que instalar o kit oficial não cria
+  nenhum `Command` (spec/services/packages_kit_spec.rb).
+
+### Atualizar e remover
+
+- Reinstalar refaz cada item no mesmo registro (`type` + `key`). O ref da
+  automação em `installed` guarda o `digest` do que o kit gravou: se a pessoa
+  mudou a publicada ou o rascunho, a atualização **não sobrescreve**: a versão
+  nova vai para o rascunho dela, com aviso no plano e depois de instalar.
+- **Remover** apaga as automações, cenas, alertas, painéis e helpers que o kit
+  pôs, e nada além; a confirmação lista as automações editadas que vão sair
+  junto.
+
+### Exemplo de kit
+
+```json
+{ "format": 1, "key": "garagem", "name": "Garagem", "version": "1.0.0",
+  "fields": [ { "key": "portao", "label": "Portão", "kind": "point", "required": true,
+                "filter": { "capability": "contact,gate" }, "suggest": ["portão", "portao", "gate"] } ],
+  "items": [
+    { "type": "automation", "key": "aberto", "name": "Portão aberto", "blueprint": "builtin:aviso_aberto",
+      "inputs": { "sensor": "{{ fields.portao }}", "tempo": "15m" } },
+    { "type": "alert_rule", "key": "alerta", "name": "Portão aberto há 1 hora", "point": "{{ fields.portao }}",
+      "operator": "eq", "value": "open", "for_s": 3600 } ] }
+```
+
+(O `builtin:aviso_aberto` aceita só contato; para portão também, traga o
+blueprint no manifesto, como o kit oficial.)

@@ -7,30 +7,72 @@
   <% if @existing && !@newer.nil? %><p class="<%= @newer ? 'text-success' : 'text-muted' %>"><%= @newer ? t("packages.preview.newer") : t("packages.preview.latest") %></p><% end %>
 </section>
 
-<% if @errors.any? %>
+<% kit_errors = @kit.errors %>
+<% manifest_errors = @errors - kit_errors %>
+<% if manifest_errors.any? %>
   <%= render Ss::CalloutComponent.new(tone: :danger, title: t("packages.preview.problems"), css: "mb-4") do %>
-    <ul><% @errors.first(30).each do |e| %><li><%= e %></li><% end %></ul>
+    <ul><% manifest_errors.first(30).each do |e| %><li><%= e %></li><% end %></ul>
   <% end %>
 <% end %>
 
-<% labels = { "add" => [ t("packages.preview.add"), "text-success" ], "update" => [ t("packages.preview.update"), "text-accent" ], "remove" => [ t("packages.preview.remove"), "text-danger" ] } %>
-<ul class="ss-card ss-rows mb-4" aria-label="<%= t("packages.preview.changes") %>">
-  <% @plan.each do |i| %>
-    <li>
-      <div class="min-w-0 flex-1">
-        <p class="font-bold text-ink truncate"><%= i["label"] %></p>
-        <p class="text-xs text-muted truncate"><%= i["type_label"] || i["type"] %> · <span class="num"><%= i["key"] %></span></p>
+<%= ss_form_with url: preview_site_packages_path(@site), scope: :fields do |f| %>
+  <%= hidden_field_tag :url, @url, id: nil %>
+  <% if @kit.any? %>
+    <%= hidden_field_tag :fields_sent, "1", id: nil %>
+    <section class="ss-card ss-card-pad mb-4 max-w-3xl" aria-labelledby="kit-roles">
+      <h2 id="kit-roles" class="font-bold text-ink"><%= t("packages.kit.title") %></h2>
+      <%= render Ss::NoteComponent.new(text: t(@existing ? "packages.kit.intro_update" : "packages.kit.intro"), icon: "information-circle", css: "mt-1 mb-4") %>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <% @kit.roles.each do |r| %>
+          <% opts = @kit.candidates(r).map { |rec, _n| [ @kit.option_name(rec), rec.id ] } %>
+          <% hint = [ (t("packages.kit.optional") unless r.required), r.hint, (t("packages.kit.new_role") if @existing && @kit.attention?(r) && !@kit.stored_invalid?(r)), (t("packages.kit.invalid_role") if @kit.stored_invalid?(r)) ].compact.join(" · ").presence %>
+          <% label = safe_join([ r.label, (tag.span(" (#{hint})", class: "font-normal") if hint) ].compact) %>
+          <% wide = r.kind == "points" ? "sm:col-span-2" : nil %>
+          <% if opts.empty? %>
+            <div class="<%= wide %>">
+              <p class="text-sm font-bold text-ink"><%= label %></p>
+              <%= render Ss::NoteComponent.new(text: t("packages.kit.no_match", what: @kit.need(r)), icon: "exclamation", tone: (r.required ? :danger : :warn), css: "mt-1") %>
+            </div>
+          <% elsif r.kind == "points" %>
+            <%= f.ss_select r.key, opts, label: label, selected: Array(@kit.values[r.key]), multiple: true, size: [ opts.size, 6 ].min.clamp(3, 6), include_hidden: true, wrapper_class: wide, help: t("packages.kit.points_help") %>
+          <% else %>
+            <%= f.ss_select r.key, opts, label: label, selected: @kit.values[r.key], include_blank: t("packages.kit.blank"),
+                            help: (t("packages.kit.suggested") if @kit.values[r.key].present? && @kit.values[r.key] == @kit.suggestion(r)) %>
+          <% end %>
+        <% end %>
       </div>
-      <% text, css = labels.fetch(i["action"]) %>
-      <span class="text-sm font-bold <%= css %> shrink-0"><%= text %></span>
-    </li>
+      <% if kit_errors.any? %>
+        <%= render Ss::NoteComponent.new(text: kit_errors.first, icon: "exclamation-circle", tone: :danger, css: "mt-4") %>
+      <% end %>
+      <div class="mt-4"><%= render Ss::ButtonComponent.new(label: t("packages.kit.replan"), icon: icon("refresh", "size-4"), type: :submit, variant: :outline) %></div>
+    </section>
   <% end %>
-</ul>
 
-<% if @errors.empty? %>
-  <%= ss_form_with url: install_site_packages_path(@site), class: "flex flex-wrap gap-2" do %>
-    <%= hidden_field_tag :url, @url, id: nil %>
-    <%= render Ss::ButtonComponent.new(label: (@existing ? t("packages.preview.update_to", v: m["version"]) : t("packages.preview.install")), icon: icon("download", "size-4"), type: :submit) %>
-    <%= link_to t("site_helpers.form.cancel"), site_packages_path(@site), class: "ss-btn ss-btn-ghost" %>
+  <% labels = { "add" => [ t("packages.preview.add"), "text-success" ], "update" => [ t("packages.preview.update"), "text-accent" ], "remove" => [ t("packages.preview.remove"), "text-danger" ],
+                "skip" => [ t("packages.kit.skip"), "text-muted" ] } %>
+  <ul class="ss-card ss-rows mb-4" aria-label="<%= t("packages.preview.changes") %>">
+    <% @plan.each do |i| %>
+      <li>
+        <div class="min-w-0 flex-1">
+          <p class="font-bold text-ink truncate"><%= i["label"] %></p>
+          <p class="text-xs text-muted truncate"><%= i["type_label"] || i["type"] %> · <span class="num"><%= i["key"] %></span></p>
+          <% if i["note"] %><%= render Ss::NoteComponent.new(text: i["note"], icon: "exclamation", tone: :warn, css: "mt-1") %><% end %>
+        </div>
+        <% text, css = labels.fetch(i["action"]) %>
+        <span class="text-sm font-bold <%= css %> shrink-0"><%= text %></span>
+      </li>
+    <% end %>
+  </ul>
+
+  <% if @kit.any? && @errors.empty? %>
+    <%= render Ss::NoteComponent.new(text: t("packages.kit.safe"), icon: "shield-check", css: "mb-4") %>
+  <% end %>
+
+  <% if @errors.empty? %>
+    <div class="flex flex-wrap gap-2">
+      <%= render Ss::ButtonComponent.new(label: (@existing ? t("packages.preview.update_to", v: m["version"]) : t("packages.preview.install")), icon: icon("download", "size-4"), type: :submit,
+                                         name: "install", value: "1") %>
+      <%= link_to t("site_helpers.form.cancel"), site_packages_path(@site), class: "ss-btn ss-btn-ghost" %>
+    </div>
   <% end %>
 <% end %>

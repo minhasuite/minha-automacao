@@ -288,7 +288,7 @@ pt-BR:
       install: "Instalar"
     show:
       check: "Procurar versão nova"
-      confirm: "Remover o pacote e tudo o que ele pôs (blueprints, helpers, painéis, mapas)?"
+      confirm: "Remover o pacote e tudo o que ele pôs (automações, cenas, alertas, blueprints, helpers, painéis, mapas)?"
       remove: "Remover"
       installed_at: "Instalado em:"
       updated_at: "atualizado em"
