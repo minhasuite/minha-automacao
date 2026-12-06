@@ -96,8 +96,7 @@ travaria o deploy).
 
 Base: OWASP ASVS 4 nível 2 (V2 autenticação, V3 sessão, V4 acesso, V13 API, V14 configuração) e OWASP
 API Security Top 10 (2023), adaptados às superfícies do MA. Resultado: **ok**, **corrigido** (era
-achado e foi corrigido nesta parte), **aceito** (com motivo na tabela de achados), **n/a** ou
-**n/a**. Evidência: spec (`spec/requests/seguranca_login_spec.rb` = `SL`, item `Lx`) ou
+achado e foi corrigido nesta parte), **aceito** (com motivo na tabela de achados), **n/a**. Evidência: spec (`spec/requests/seguranca_login_spec.rb` = `SL`, item `Lx`) ou
 comando. Parte 2: `spec/requests/seguranca_papeis_spec.rb` = `SP` (itens `P1`…`P7`) e
 `spec/channels/seguranca_cable_spec.rb` = `SC` (itens `C1`…`C8`). Parte 4:
 `spec/requests/seguranca_acesso_remoto_spec.rb` = `SR` (itens `R1`…`R7`).

@@ -32,9 +32,9 @@ class WebSession < ApplicationRecord
   def self.find_active(user, token)
     return if token.blank?
 
-    session = ActsAsTenant.without_tenant { active.find_by(user_id: user.id, token_digest: digest(token)) }
-    session&.touch_seen!
-    session
+    ActsAsTenant.without_tenant do
+      active.find_by(user_id: user.id, token_digest: digest(token)).tap { |s| s&.touch_seen! }
+    end
   end
 
   def self.revoke!(token)

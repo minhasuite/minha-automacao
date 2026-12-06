@@ -55,8 +55,7 @@ module MinhaAutomacao
     # dizer o IP pelo X-Forwarded-For. Padrão: loopback + 172.16.0.0/12 (rede do Docker, por onde chegam o túnel
     # SSH pela porta publicada, o cloudflared e o Caddy da VPS). 10/8 e 192.168/16 (LAN) não são proxy: quem
     # acessa direto pela rede da casa não troca de "IP" no rate_limit nem no Rack::Attack.
-    config.action_dispatch.trusted_proxies =
-      ENV.fetch("TRUSTED_PROXIES", "127.0.0.0/8,::1,172.16.0.0/12").split(/[\s,]+/).compact_blank.map { |cidr| IPAddr.new(cidr) }
+    config.action_dispatch.trusted_proxies = TrustedProxyHeaders.parse(ENV.fetch("TRUSTED_PROXIES", nil))
     # O RemoteIp do Rails aceita o cabeçalho mesmo de quem não é proxy: sem proxy confiável, ele sai antes.
     config.middleware.insert_before ActionDispatch::RemoteIp, TrustedProxyHeaders, config.action_dispatch.trusted_proxies
 

@@ -77,6 +77,17 @@ RSpec.describe "Segurança: túnel, acesso remoto e sessão (parte 4)" do
       get "/entrar", headers: { "X-Forwarded-For" => "203.0.113.9" }, env: { "REMOTE_ADDR" => "172.18.0.5" }
       expect(request.remote_ip).to eq("203.0.113.9")
     end
+
+    it "TRUSTED_PROXIES vazio (como no .env.example) cai no padrão, e uma lista troca o padrão" do
+      [ nil, "", "  " ].each do |value|
+        proxies = TrustedProxyHeaders.parse(value)
+        expect(proxies.any? { |p| p.include?("172.18.0.5") }).to be(true)
+        expect(proxies.any? { |p| p.include?("127.0.0.1") }).to be(true)
+      end
+      proxies = TrustedProxyHeaders.parse("10.0.0.0/8, 192.168.0.0/16")
+      expect(proxies.any? { |p| p.include?("10.1.2.3") }).to be(true)
+      expect(proxies.none? { |p| p.include?("172.18.0.5") }).to be(true)
+    end
   end
 
   describe "R2 sessão web no servidor (achados P1-01 e P1-02)" do

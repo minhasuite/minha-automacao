@@ -7,6 +7,12 @@ require "ipaddr"
 # rate_limit nem no Rack::Attack; atrás do túnel, do cloudflared e do Caddy (rede do Docker), o cabeçalho vale.
 class TrustedProxyHeaders
   HEADERS = %w[HTTP_X_FORWARDED_FOR HTTP_CLIENT_IP HTTP_X_REAL_IP HTTP_FORWARDED].freeze
+  DEFAULT = "127.0.0.0/8,::1,172.16.0.0/12".freeze
+
+  # Lista de CIDR de TRUSTED_PROXIES. Vazia ou ausente (o .env.example deixa `TRUSTED_PROXIES=`) = o padrão.
+  def self.parse(value)
+    (value.presence || DEFAULT).split(/[\s,]+/).compact_blank.map { |cidr| IPAddr.new(cidr) }
+  end
 
   def initialize(app, proxies)
     @app = app
