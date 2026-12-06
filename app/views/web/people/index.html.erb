@@ -17,11 +17,13 @@
   <% end %>
   <% tb.column :role, t("people.role"), sortable: true do |u| %><span class="ss-badge"><%= u.role_label %></span><% end %>
   <% tb.column :sites, t("sites.index.title") do |u| %><span class="text-ink-2"><%= u.admin? ? t("logbook.all") : t("people.sites", count: @site_counts[u.id].to_i) %></span><% end %>
+  <%# issues#133: com acesso técnico ativo, a situação é o selo dele (um selo só por linha: cabe no celular). %>
   <% tb.column :status, t("devices.status") do |u| %>
-    <span class="inline-flex flex-wrap gap-1">
+    <% if !u.disabled? && (sa = @support[u.id]) %>
+      <%= render Ss::BadgeComponent.new(label: t("support_access.badge", until: sa.until_label), tone: :warn, icon: icon("lock-open", "")) %>
+    <% else %>
       <span class="ss-badge ss-badge-<%= u.disabled? ? 'danger' : 'success' %>"><%= u.disabled? ? t("people.disabled") : t("people.active") %></span>
-      <% if (sa = @support[u.id]) %><%= render Ss::BadgeComponent.new(label: t("support_access.badge", until: sa.until_label), tone: :warn, icon: icon("lock-open", "")) %><% end %>
-    </span>
+    <% end %>
   <% end %>
 <% end %>
 
