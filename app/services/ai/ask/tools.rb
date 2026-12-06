@@ -66,6 +66,7 @@ module Ai
         return "nenhum registro: o Diário destas fontes não está disponível para quem pergunta" if keys.empty?
 
         from, to, note = window(args)
+        return "janela invertida: from (#{args[:from]}) precisa ser antes de to (#{args[:to]})" if note == :invertida
         return "fora do alcance: o Diário só é consultado nos últimos #{DAYS} dias (desde #{fmt(now - DAYS.days)})" unless from
 
         q = args[:q].to_s.strip.first(80).presence
@@ -102,7 +103,8 @@ module Ai
 
       private
 
-      # [início, fim, nota] no fuso do local, cortado em DAYS dias; nil se a janela toda é mais antiga.
+      # [início, fim, nota] no fuso do local, cortado em DAYS dias; nil se a janela toda é mais antiga
+      # (nota :invertida quando from vem depois de to dentro do alcance).
       def window(args)
         to = [ parse(args[:to]) || now, now ].min
         from = parse(args[:from]) || (to - Logbook::PERIODS.fetch(args[:period].to_s, 24.hours))
@@ -112,6 +114,7 @@ module Ai
           from = limit
           note = " (pedido cortado em #{DAYS} dias: o Diário só é consultado até #{fmt(limit)})"
         end
+        return [ nil, nil, :invertida ] if to <= from && !note
         return [ nil ] if to <= from
 
         [ from, to, note ]

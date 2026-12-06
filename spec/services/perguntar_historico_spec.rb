@@ -95,6 +95,7 @@ RSpec.describe "Perguntar à casa: histórico" do
       out = tools.run("diario", { period: "365d" }.to_json)
       expect(out).to include("1 registros", "pedido cortado em 30 dias", "06/11 10:00")
       expect(tools.run("diario", { from: "2026-09-01T00:00", to: "2026-09-02T00:00" }.to_json)).to start_with("fora do alcance")
+      expect(tools.run("diario", { from: "2026-12-06T09:00", to: "2026-12-06T08:00" }.to_json)).to start_with("janela invertida")
     end
 
     it "área, argumentos inválidos e ferramenta desconhecida não quebram a volta" do
