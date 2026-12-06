@@ -961,7 +961,7 @@ en:
       lights_hint: A critical point shows locked and is never commanded.
       activation: Activation
       auto_hint: "Automatic: turns on when the home becomes empty and off when someone comes back. The leaving tolerance is each person's."
-      no_people: "Automatic unavailable: register at least one person in Settings → People."
+      no_people: "Automatic unavailable: register at least one person in People, in the side menu."
       weeks: History weeks
       weeks_hint: From 1 to 8. Uses the same weekday.
       jitter: Variation (minutes)

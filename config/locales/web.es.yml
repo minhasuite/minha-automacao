@@ -961,7 +961,7 @@ es:
       lights_hint: Un punto crítico aparece bloqueado y nunca se acciona.
       activation: Activación
       auto_hint: "Automático: se enciende cuando la casa queda vacía y se apaga cuando alguien vuelve. La tolerancia de salida es la de cada persona."
-      no_people: "Automático no disponible: registra al menos una persona en Configuración → Personas."
+      no_people: "Automático no disponible: registra al menos una persona en Personas, en el menú lateral."
       weeks: Semanas de historial
       weeks_hint: De 1 a 8. Usa el mismo día de la semana.
       jitter: Variación (minutos)

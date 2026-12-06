@@ -961,7 +961,7 @@ pt-BR:
       lights_hint: Ponto crítico aparece travado e nunca é comandado.
       activation: Ativação
       auto_hint: "Automático: liga quando a casa fica vazia e desliga quando alguém volta. A tolerância de saída é a de cada pessoa."
-      no_people: "Automático indisponível: cadastre ao menos uma pessoa em Configurações → Pessoas."
+      no_people: "Automático indisponível: cadastre ao menos uma pessoa em Pessoas, no menu lateral."
       weeks: Semanas de histórico
       weeks_hint: De 1 a 8. Usa o mesmo dia da semana.
       jitter: Variação (minutos)
