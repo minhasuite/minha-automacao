@@ -22,7 +22,8 @@ RSpec.describe "Segurança: login e sessão" do
     before { owner }
 
     it "web: e-mail inexistente, senha errada e conta desativada respondem igual (e o inexistente também paga o bcrypt)" do
-      bodies = [ [ "ninguem@ex.com", "12345678" ], [ owner.email, "errada123" ] ].map do |email, password|
+      disabled = create(:user, tenant: owner.tenant, role: "member").tap(&:disable!)
+      bodies = [ [ "ninguem@ex.com", "12345678" ], [ owner.email, "errada123" ], [ disabled.email, "12345678" ] ].map do |email, password|
         post "/entrar", params: { email: email, password: password }
         expect(response).to have_http_status(:unprocessable_content)
         response.body.gsub(/value="[^"]*"/, "")
@@ -32,6 +33,17 @@ RSpec.describe "Segurança: login e sessão" do
       allow(BCrypt::Password).to receive(:create).and_call_original
       post "/entrar", params: { email: "ninguem@ex.com", password: "12345678" }
       expect(BCrypt::Password).to have_received(:create).once # achado L1 (baixo): sem isso, o tempo de resposta denunciava a conta
+    end
+
+    it "conta desativada também paga o bcrypt da senha (web e API), sem atalho de tempo" do
+      disabled = create(:user, tenant: owner.tenant, role: "member").tap(&:disable!)
+      checked = []
+      allow_any_instance_of(User).to receive(:authenticate).and_wrap_original { |m, *a| checked << m.receiver.id; m.call(*a) } # rubocop:disable RSpec/AnyInstance
+      post "/entrar", params: { email: disabled.email, password: "12345678" }
+      expect(response).to have_http_status(:unprocessable_content)
+      post "/api/v1/auth/login", params: { email: disabled.email, password: "12345678" }
+      expect(response).to have_http_status(:unauthorized)
+      expect(checked).to eq([ disabled.id, disabled.id ])
     end
 
     it "API: e-mail inexistente, senha errada e conta desativada dão o mesmo 401" do

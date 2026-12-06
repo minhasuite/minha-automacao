@@ -14,7 +14,7 @@ module Web
 
     def create
       user = User.find_by(email: params[:email].to_s.strip.downcase)
-      if user&.password_digest.present? && !user.disabled? && user.authenticate(params[:password].to_s)
+      if user&.password_digest.present? && user.authenticate(params[:password].to_s) && !user.disabled? # bcrypt antes: conta desativada leva o mesmo tempo
         finish_login(user)
       else
         BCrypt::Password.create("timing") unless user&.password_digest.present? # iguala o tempo (não revela a conta)

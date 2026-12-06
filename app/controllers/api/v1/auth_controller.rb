@@ -24,7 +24,7 @@ module Api
       # ligada, sem `otp` responde 401 mfa_required (o app pede o código e repete).
       def login
         user = User.find_by(email: params[:email].to_s.strip.downcase)
-        if user&.password_digest.present? && !user.disabled? && user.authenticate(params[:password].to_s)
+        if user&.password_digest.present? && user.authenticate(params[:password].to_s) && !user.disabled? # bcrypt antes: conta desativada leva o mesmo tempo
           return if mfa_refused?(user)
 
           issue(user, :created)
