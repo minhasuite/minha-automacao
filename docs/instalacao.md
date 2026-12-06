@@ -52,6 +52,18 @@ no lugar de VMs): Debian 13 e Ubuntu 24.04 — Docker instalado pelo script,
 pela rota do supervisor de uma versão para a seguinte (`done`) e para uma versão
 que não sobe (`rolled_back`, `/up` 200 na anterior).
 
+### Depois da instalação: Alexa, Google Home e Apple Casa (ponte Matter)
+
+O `install.sh` não liga a ponte Matter: ao fim dele ainda não existe o Dono
+(criado na primeira configuração), e é ele quem libera a chave. Depois da
+primeira configuração, o Dono abre **Local → Matter**, marca o que expor e
+toca em **Ligar a ponte**. O supervisor sobe `minha-automacao-matter-bridge`
+(imagem `ghcr.io/minhasuite/minha-automacao-matter-bridge` da versão em uso),
+com a chave do serviço emitida sozinha e um passcode próprio da instalação
+(sorteado uma vez, guardado no volume). O QR e o código aparecem na mesma aba,
+com o roteiro para a Echo, o Google Home e o Apple Casa. Detalhes e limites em
+`docs/integracoes.md` ("Ponte Matter (expor)").
+
 ## Atualizar (um clique)
 
 Configurações → Sistema → **Atualização** mostra a versão instalada (a tag da

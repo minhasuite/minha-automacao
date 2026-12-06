@@ -1,0 +1,40 @@
+<%# Roteiro de pareamento (Alexa, Google Home, Apple Casa), o que não passa e quem aceita cada tipo. %>
+<section class="ss-card ss-card-pad" aria-labelledby="guide-t">
+  <h2 id="guide-t" class="font-bold"><%= t("matter_bridge.guide.title") %></h2>
+  <p class="text-sm text-muted mt-1"><%= t("matter_bridge.guide.intro") %></p>
+  <div class="grid gap-2 mt-3">
+    <% %w[alexa google apple multi missing].each do |k| %>
+      <details class="rounded-xl border border-line p-3" <%= "open" if k == "alexa" %>>
+        <summary class="ss-summary font-bold text-ink"><%= t("matter_bridge.guide.#{k}.title") %></summary>
+        <ol class="mt-2 grid gap-1 pl-5 list-decimal text-sm">
+          <% t("matter_bridge.guide.#{k}.steps").each do |step| %><li><%= step %></li><% end %>
+        </ol>
+        <% if k == "google" %>
+          <%= render Ss::NoteComponent.new(text: t("matter_bridge.guide.google.warning"), icon: icon("exclamation-circle", ""), tone: :warn, css: "mt-2") %>
+        <% end %>
+      </details>
+    <% end %>
+  </div>
+</section>
+
+<section class="ss-card ss-card-pad" aria-labelledby="limits-t">
+  <h2 id="limits-t" class="font-bold"><%= t("matter_bridge.limits.title") %></h2>
+  <%= render Ss::NoteComponent.new(text: t("matter_bridge.limits.not_passing"), icon: icon("information-circle", ""), css: "mt-2") %>
+  <%= render Ss::NoteComponent.new(text: t("matter_bridge.limits.gate"), icon: icon("exclamation-circle", ""), tone: :warn, css: "mt-2") %>
+  <details class="mt-3">
+    <summary class="ss-summary font-bold text-ink"><%= t("matter_bridge.limits.by_type") %></summary>
+    <ul class="ss-rows mt-2" aria-label="<%= t("matter_bridge.limits.by_type") %>">
+      <% bridge::TYPES.each_key do |type| %>
+        <li class="flex-wrap">
+          <span class="min-w-0 flex-1 text-sm font-bold"><%= bridge.label(type) %></span>
+          <span class="flex flex-wrap gap-1">
+            <% bridge.ecosystems(type).each do |eco, ok| %>
+              <span class="ss-badge <%= ok ? "ss-badge-success" : "ss-badge-muted" %>"><%= ok ? bridge_ecosystem_name(eco) : t("matter_bridge.ecosystems.badge_unsure", name: bridge_ecosystem_name(eco)) %></span>
+            <% end %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+    <p class="text-xs text-muted mt-2"><%= t("matter_bridge.limits.source") %></p>
+  </details>
+</section>

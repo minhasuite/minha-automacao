@@ -9,9 +9,15 @@
 // em PUT /api/v1/bridges/matter/status. A tradução fica toda no Rails
 // (Bridges::MatterBridge); aqui só o tipo → classe do matter.js.
 //
-// Ambiente: MA_URL (ex.: http://127.0.0.1:80), MA_API_KEY (chave gerada na
-// tela), POLL_S (padrão 3), MATTER_PORT (5540), PASSCODE/DISCRIMINATOR
-// (opcionais), MATTER_STORAGE_PATH (pasta do pareamento; /data no compose).
+// Ambiente: MA_URL (ex.: http://127.0.0.1:80), MA_API_KEY (chave emitida pelo
+// MA ao ligar a ponte na aba Matter, ou gerada no modo avançado), POLL_S
+// (padrão 3), MATTER_PORT (5540), PASSCODE/DISCRIMINATOR (opcionais: sem eles,
+// cada instalação sorteia os seus na primeira vez e guarda em
+// <MATTER_STORAGE_PATH>/pairing.json), MATTER_STORAGE_PATH (pasta do
+// pareamento; /data no container).
+import { randomInt } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { Endpoint, ServerNode, VendorId } from "@matter/main";
 import { BridgedDeviceBasicInformationServer } from "@matter/main/behaviors/bridged-device-basic-information";
 import { ColorControlServer } from "@matter/main/behaviors/color-control";
@@ -138,11 +144,50 @@ export class Bridge {
   }
 }
 
+// Passcode (setup PIN) e discriminator da instalação. A especificação Matter
+// (5.1.7.1) recusa 00000000, 11111111…99999999, 12345678 e 87654321; o
+// 20202021 é o dos exemplos e nunca é sorteado (só vale se vier no ambiente).
+const INVALID_PASSCODES = new Set([0, 11111111, 22222222, 33333333, 44444444, 55555555, 66666666, 77777777, 88888888, 99999999, 12345678, 87654321]);
+export const validPasscode = (n) => Number.isInteger(n) && n >= 1 && n <= 99999998 && !INVALID_PASSCODES.has(n);
+export const validDiscriminator = (n) => Number.isInteger(n) && n >= 0 && n <= 4095;
+
+export function newPairing(rand = randomInt) {
+  let passcode;
+  do passcode = rand(1, 99999999); while (!validPasscode(passcode) || passcode === 20202021);
+  return { passcode, discriminator: rand(0, 4096) };
+}
+
+// Sorteia uma vez e guarda no volume (o mesmo do pareamento): reiniciar ou
+// atualizar a imagem mantém o código. O que já está no volume nunca é trocado
+// nem apagado (os controladores pareados ficam no armazenamento do matter.js,
+// que esta função não toca). PASSCODE/DISCRIMINATOR no ambiente valem por cima
+// (instalação manual).
+export function pairing(dir = process.env.MATTER_STORAGE_PATH || ".", env = process.env, rand = randomInt) {
+  const file = join(dir, "pairing.json");
+  let saved = null;
+  try {
+    saved = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    saved = null;
+  }
+  if (!saved || !validPasscode(saved.passcode) || !validDiscriminator(saved.discriminator)) {
+    saved = newPairing(rand);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, JSON.stringify(saved), { mode: 0o600 });
+  }
+  const out = { ...saved };
+  if (env.PASSCODE) out.passcode = Number(env.PASSCODE);
+  if (env.DISCRIMINATOR) out.discriminator = Number(env.DISCRIMINATOR);
+  if (!validPasscode(out.passcode)) throw new Error("PASSCODE inválido (1 a 99999998, fora dos proibidos pela especificação Matter).");
+  if (!validDiscriminator(out.discriminator)) throw new Error("DISCRIMINATOR inválido (0 a 4095).");
+  return out;
+}
+
 export async function createServer() {
   const server = await ServerNode.create({
     id: "minha-automacao-bridge",
     network: { port: Number(process.env.MATTER_PORT || 5540) },
-    commissioning: { passcode: Number(process.env.PASSCODE || 20202021), discriminator: Number(process.env.DISCRIMINATOR || 3840) },
+    commissioning: pairing(),
     productDescription: { name: "Minha Automação", deviceType: AggregatorEndpoint.deviceType },
     basicInformation: { vendorName: "Minha Automação", vendorId: VendorId(0xfff1), nodeLabel: "Minha Automação", productName: "Ponte Minha Automação",
       productLabel: "Ponte Minha Automação", productId: 0x8000, serialNumber: "ma-bridge", uniqueId: "ma-bridge" },
@@ -159,9 +204,11 @@ export function status(server) {
 }
 
 async function main() {
-  if (!KEY) throw new Error("Falta MA_API_KEY (gere na tela Ponte Matter do local).");
+  if (!KEY) throw new Error("Falta MA_API_KEY (ligue a ponte na aba Matter do local).");
   const { server, aggregator } = await createServer();
   const bridge = new Bridge(server, aggregator, (id, attribute, value) => api("POST", "/commands", { point_id: id, attribute, value }));
+  // Desligar pela tela (ou docker stop) fecha o servidor Matter na hora, em vez de esperar o SIGKILL de 10 s.
+  for (const sig of ["SIGTERM", "SIGINT"]) process.once(sig, () => server.close().finally(() => process.exit(0)));
   await server.start();
   log("ponte Matter no ar");
   for (;;) {

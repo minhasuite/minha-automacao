@@ -691,3 +691,85 @@ pt-BR:
     adopt:
       title: "O que cada botão acende?"
       hint: "Dê um nome a cada canal: é o que o painel, a voz e a Alexa vão usar. Em branco, o canal fica com o nome de fábrica e aparece em Saúde dos aparelhos."
+  # integ: ponte Matter ligada pela aba Matter (supervisor), roteiro de pareamento e o que passa.
+  matter_bridge:
+    title: Ponte no servidor
+    key_name: Ponte Matter (automática)
+    code: Código de pareamento
+    advanced: Modo avançado (instalação manual)
+    no_supervisor: A ponte só liga pela tela no servidor da casa (aqui não há supervisor).
+    owner_only: Só o dono da instalação liga ou desliga a ponte.
+    turn_on: Ligar a ponte
+    turn_off: Desligar a ponte
+    off_confirm: Desligar a ponte? Alexa, Google Home e Apple Casa deixam de ver e comandar estes pontos até você ligar de novo. O pareamento fica guardado.
+    flash:
+      "on": Ponte ligando. O QR aparece aqui em alguns segundos.
+      "off": Ponte desligada e chave do serviço revogada.
+    states:
+      "on": Ligada
+      starting: Ligando
+      manual: Ligada à mão
+      "off": Desligada
+      offline: Supervisor fora do ar
+    hint:
+      "on": A ponte está no ar com uma chave própria, criada sozinha. Os locais novos entram nela.
+      starting: Subindo o serviço da ponte. Esta tela se atualiza sozinha.
+      manual: A ponte foi ligada à mão no servidor (docker compose). Para ligar pela tela, desligue a de lá primeiro.
+      "off": Ligue para Alexa, Google Home e Apple Casa acharem os pontos expostos. Nada de compose ou .env.
+      offline: O supervisor dos aplicativos não respondeu. Confira em Configurações → Saúde.
+      unavailable: Ligar pela tela só funciona no servidor da casa. Aqui, use o modo avançado abaixo.
+    pair_when:
+      "off": Ligue a ponte acima. O QR e o código aparecem aqui em seguida.
+      starting: A ponte está subindo. O QR aparece em alguns segundos.
+      "on": A ponte está ligada, mas ainda não deu sinal. Espere um pouco; se não aparecer, veja a Saúde.
+      other: O QR e o código aparecem aqui assim que a ponte der sinal.
+    ecosystems:
+      alexa: Alexa
+      google: Google
+      apple: Apple
+      unsure: "%{names} a confirmar"
+      badge_unsure: "%{name}: a confirmar"
+    guide:
+      title: Como parear
+      intro: Use o QR ou o código acima. O celular precisa estar na mesma rede Wi-Fi do servidor.
+      alexa:
+        title: Alexa (Echo)
+        steps:
+          - No app Alexa, toque em Dispositivos e depois em +.
+          - Escolha Adicionar dispositivo → Matter.
+          - Quando perguntar se o aparelho tem o logotipo Matter, toque em Sim.
+          - Leia o QR desta tela ou toque em "Tentar outra forma" e digite o código.
+          - Espere a Alexa listar os pontos expostos. Dê nomes curtos para falar.
+      google:
+        title: Google Home
+        steps:
+          - No app Google Home, toque em + e depois em Dispositivo.
+          - Escolha Matter e leia o QR (ou digite o código).
+          - Escolha o cômodo de cada ponto e conclua.
+        warning: 'Aviso honesto: o Google só aceita esta ponte (aparelho de teste, VID 0xFFF1) depois de cadastrar uma integração de teste no Google Home Developer Console com a mesma conta do app. Sem isso, o pareamento para no meio.'
+      apple:
+        title: Apple Casa
+        steps:
+          - No app Casa, toque em + e depois em Adicionar Acessório.
+          - Leia o QR ou toque em "Mais opções" para digitar o código.
+          - O aviso de acessório não certificado é esperado. Toque em Adicionar Mesmo Assim.
+      multi:
+        title: Em mais de um app
+        steps:
+          - No app que já pareou, abra a ponte e toque em "Compartilhar com outros apps" (Alexa) ou "Ativar modo de pareamento" (Google e Apple).
+          - Esse app mostra um código novo, válido por alguns minutos.
+          - No segundo app, pareie como acima usando esse código novo.
+      missing:
+        title: Não achou?
+        steps:
+          - O celular está na mesma rede do servidor, fora da rede de convidados e sem isolamento de Wi-Fi (AP isolation).
+          - O roteador está com IPv6 e mDNS (multicast) ligados.
+          - A Echo é compatível com Matter (Echo de 4ª geração ou mais nova, Echo Dot e Echo Show recentes).
+          - O aviso de "aparelho não certificado" é esperado; siga em frente.
+          - Se ainda não aparecer, desligue e ligue a ponte aqui e tente de novo.
+    limits:
+      title: O que passa pela ponte
+      not_passing: Cenas e scripts não passam pela ponte, e sirene não tem tipo Matter. Use a skill da Alexa ou uma rotina do próprio app para eles.
+      gate: O portão aparece como Fechadura. Como todo ponto crítico, ele nunca vem marcado e só entra com a confirmação de expor.
+      by_type: O que cada assistente aceita
+      source: Fonte da Alexa, a lista oficial de tipos Matter da Amazon (docs/integracoes.md). O que ela não deixa claro fica a confirmar no piloto.

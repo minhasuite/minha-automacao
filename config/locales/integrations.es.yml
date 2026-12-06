@@ -184,7 +184,7 @@ es:
     search: Buscar
     search_hint: Nombre del punto o aparato
     service_down: Servicio fuera de línea
-    start_html: Inicia el servicio en el servidor de casa (<code>docker compose --profile matter-bridge up -d matter-bridge</code>) con la clave de abajo en <code>MA_API_KEY</code>. El QR aparece aquí en segundos.
+    start_html: Inicia el servicio en el servidor de casa (<code>docker compose --profile matter-bridge up -d matter-bridge</code>) con la clave generada aquí en <code>MATTER_BRIDGE_KEY</code> del <code>.env</code>. El QR aparece aquí en segundos.
     title: Puente %{name}
     waiting: Esperando vinculación
   ha_migration:

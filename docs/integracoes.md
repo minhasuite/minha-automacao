@@ -643,14 +643,64 @@ desenho sai da capacidade do ponto.
   luz colorida (hs; liga/desliga pelo ponto irmão), cortina (posição em %,
   invertida para o Matter), termostato (setpoint em °C), fechadura (portão:
   trancar = fechar), abertura, presença, temperatura e umidade.
-- Serviço `matter-bridge/` (Node 22 + matter.js 0.17.9), perfil
-  `matter-bridge` do `docker-compose.local.yml`, desligado:
-  `docker compose --profile matter-bridge up -d --build matter-bridge`, com
-  `MATTER_BRIDGE_KEY` no `.env`. Rede do host, porta 5540, pareamento no
-  volume `matter-bridge-data`. Lê a lista a cada 3 s; QR e código aparecem
-  na aba. Teste: `cd matter-bridge && npm test` (todos os tipos sobem, eco
-  não volta, mudança de fora vira comando); o contrato com o Rails é o
-  `matter-bridge/fixture.json` (conferido também no RSpec).
+- Serviço `matter-bridge/` (Node 22 + matter.js 0.17.9). Imagem publicada pelo
+  CI em `ghcr.io/minhasuite/minha-automacao-matter-bridge` com as mesmas tags
+  da imagem principal. Lê a lista a cada 3 s (`POLL_S`); QR e código aparecem
+  na aba. Teste: `cd matter-bridge && npm test` (todos os tipos sobem, eco não
+  volta, mudança de fora vira comando, passcode da instalação); o contrato com
+  o Rails é o `matter-bridge/fixture.json` (conferido também no RSpec).
+- **Ligar pela tela** (issues#117): o Dono toca em **Ligar a ponte** na aba
+  Matter. O Rails emite uma `ServiceApiKey` (ler e comandar, todos os locais
+  da instalação; local criado depois entra nela) e a manda ao supervisor
+  (`POST /system/matter-bridge`), que sobe `minha-automacao-matter-bridge` fora
+  do compose: rede do host (mDNS e IPv6, porta 5540), volume
+  `<projeto>_matter-bridge-data` (o mesmo do perfil manual: trocar de um para
+  o outro não perde o pareamento), `unless-stopped`, teto de 192 MB e
+  `MA_URL=http://127.0.0.1:<WEB_PORT>`. A chave não aparece na tela, no flash,
+  na auditoria (`matter_bridge.on/off`) nem no log. Desligar apaga o container
+  e revoga a chave. Sem `SUPERVISOR_URL` (VPS de demonstração) não há botão.
+- **Modo avançado (instalação manual)**: perfil `matter-bridge` do
+  `docker-compose.local.yml` (`docker compose --profile matter-bridge up -d
+  matter-bridge`) com a chave gerada na aba em `MATTER_BRIDGE_KEY` no `.env`.
+  De pé, a aba mostra "Ligada à mão" e o supervisor recusa subir outra (409).
+- **Passcode e discriminator próprios**: sorteados na primeira vez e guardados
+  em `/data/pairing.json` (0600, no volume). Passcode de 1 a 99999998, fora dos
+  proibidos pela especificação (00000000, 11111111…99999999, 12345678,
+  87654321) e nunca o 20202021 dos exemplos; discriminator de 0 a 4095.
+  `PASSCODE`/`DISCRIMINATOR` no ambiente valem por cima. Os controladores
+  pareados ficam no armazenamento do matter.js, que isso não toca: uma ponte
+  que já estava pareada com o 20202021 continua pareada, e o código novo só
+  vale para parear outro app.
+- **Pareamento**: a aba traz o roteiro da Alexa (Dispositivos → + → Matter →
+  "Sim" ao logotipo → QR ou código), do Apple Casa (+ → Adicionar Acessório) e
+  do Google Home (+ → Dispositivo → Matter), o multi-admin ("Compartilhar com
+  outros apps" / "Ativar modo de pareamento" no app que já pareou) e o "Não
+  achou?" (mesma rede, sem rede de convidados nem isolamento de Wi-Fi, IPv6 e
+  mDNS no roteador, Echo compatível, aviso de aparelho não certificado é
+  esperado). **Google**: a ponte é aparelho de teste (VID 0xFFF1); o Google
+  Home só aceita depois de cadastrar a integração de teste no Google Home
+  Developer Console com a mesma conta.
+- **O que passa**: cenas e scripts não passam pela ponte; sirene não tem tipo
+  Matter. O portão vira "Fechadura" (`door_lock`) e, como todo ponto crítico,
+  nunca vem marcado e só entra com a confirmação (`BridgeExposure#risk_confirmed`).
+  Quem aceita cada tipo fica em `ecosystems` no `Bridges::MatterBridge::TYPES`
+  (true = aceita, nil = a confirmar no piloto) e aparece na lista da aba.
+  Fonte da Alexa: a lista oficial de tipos Matter da Amazon,
+  <https://developer.amazon.com/en-US/docs/alexa/smarthome/matter-support.html>.
+  A confirmar no piloto (parte 3): umidade na Alexa e no Google, e a Echo com
+  ponte (aggregator) de VID de teste.
+- **Saúde**: `Health::Checks::Bridges` (chave `bridges`, também no relatório do
+  integrador) dá um item por ponte ligada pela tela ou com algo exposto: fora
+  do ar (sem situação em `STATUS_TTL`, erro), aguardando pareamento (atenção)
+  ou pareada com N controladores (ok).
+- **Consumo** (medido em 05/12/2026 na máquina de desenvolvimento, imagem
+  `node:22-bookworm-slim` com `--memory=192m --memory-swap=192m`, rede isolada,
+  serviço do MA falso): em repouso (nenhum ponto) ~87 MB e ~0,1% de um núcleo;
+  com 20 pontos expostos (fixture × 2) ~97 MB e ~0,1% de um núcleo (média de
+  60 s, `POLL_S=3`). Cabe nos ~150 MB sem ajuste de `--max-old-space-size`. O
+  teto de 192 MB vale no container do supervisor e no serviço do compose. A
+  medição no hdx-ma, com a Echo real, é do card de validação no piloto (parte 3),
+  que atualiza este parágrafo.
 
 ### Câmeras com IA (capacidade `detection`)
 

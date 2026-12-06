@@ -691,3 +691,85 @@ es:
     adopt:
       title: "¿Qué enciende cada botón?"
       hint: "Ponle nombre a cada canal: es lo que usarán el panel, la voz y Alexa. En blanco, el canal queda con el nombre de fábrica y aparece en Salud de los dispositivos."
+  # integ: puente Matter encendido desde la pestaña Matter (supervisor), guía de emparejamiento y lo que pasa.
+  matter_bridge:
+    title: Puente en el servidor
+    key_name: Puente Matter (automático)
+    code: Código de emparejamiento
+    advanced: Modo avanzado (instalación manual)
+    no_supervisor: El puente solo se enciende desde la pantalla en el servidor de la casa (aquí no hay supervisor).
+    owner_only: Solo el dueño de la instalación enciende o apaga el puente.
+    turn_on: Encender el puente
+    turn_off: Apagar el puente
+    off_confirm: ¿Apagar el puente? Alexa, Google Home y Apple Casa dejan de ver y controlar estos puntos hasta que lo enciendas de nuevo. El emparejamiento se guarda.
+    flash:
+      "on": Puente encendiéndose. El QR aparece aquí en unos segundos.
+      "off": Puente apagado y clave del servicio revocada.
+    states:
+      "on": Encendido
+      starting: Encendiendo
+      manual: Encendido a mano
+      "off": Apagado
+      offline: Supervisor fuera de línea
+    hint:
+      "on": El puente está en línea con una clave propia, creada sola. Los lugares nuevos entran en ella.
+      starting: Subiendo el servicio del puente. Esta pantalla se actualiza sola.
+      manual: El puente se encendió a mano en el servidor (docker compose). Para encenderlo desde aquí, apaga primero aquel.
+      "off": Enciéndelo para que Alexa, Google Home y Apple Casa encuentren los puntos expuestos. Sin compose ni .env.
+      offline: El supervisor de las aplicaciones no respondió. Revisa Configuración → Salud.
+      unavailable: Encender desde la pantalla solo funciona en el servidor de la casa. Aquí, usa el modo avanzado de abajo.
+    pair_when:
+      "off": Enciende el puente arriba. El QR y el código aparecen aquí enseguida.
+      starting: El puente se está encendiendo. El QR aparece en unos segundos.
+      "on": El puente está encendido pero todavía no dio señal. Espera un poco; si no aparece, mira la Salud.
+      other: El QR y el código aparecen aquí apenas el puente dé señal.
+    ecosystems:
+      alexa: Alexa
+      google: Google
+      apple: Apple
+      unsure: "%{names} por confirmar"
+      badge_unsure: "%{name}: por confirmar"
+    guide:
+      title: Cómo emparejar
+      intro: Usa el QR o el código de arriba. El celular tiene que estar en la misma red Wi-Fi que el servidor.
+      alexa:
+        title: Alexa (Echo)
+        steps:
+          - En la app Alexa, toca Dispositivos y luego +.
+          - Elige Agregar dispositivo → Matter.
+          - Cuando pregunte si el aparato tiene el logotipo Matter, toca Sí.
+          - Lee el QR de esta pantalla o toca "Probar otra forma" y escribe el código.
+          - Espera a que Alexa liste los puntos expuestos. Ponles nombres cortos para decir.
+      google:
+        title: Google Home
+        steps:
+          - En la app Google Home, toca + y luego Dispositivo.
+          - Elige Matter y lee el QR (o escribe el código).
+          - Elige la habitación de cada punto y termina.
+        warning: 'Aviso honesto: Google solo acepta este puente (aparato de prueba, VID 0xFFF1) después de registrar una integración de prueba en la Google Home Developer Console con la misma cuenta de la app. Sin eso, el emparejamiento se detiene a mitad.'
+      apple:
+        title: Apple Casa
+        steps:
+          - En la app Casa, toca + y luego Añadir accesorio.
+          - Lee el QR o toca "Más opciones" para escribir el código.
+          - El aviso de accesorio no certificado es esperado. Toca Añadir de todos modos.
+      multi:
+        title: En más de una app
+        steps:
+          - En la app que ya emparejó, abre el puente y toca "Compartir con otras apps" (Alexa) o "Activar modo de emparejamiento" (Google y Apple).
+          - Esa app muestra un código nuevo, válido por unos minutos.
+          - En la segunda app, empareja como arriba con ese código nuevo.
+      missing:
+        title: ¿No lo encontró?
+        steps:
+          - El celular está en la misma red que el servidor, fuera de la red de invitados y sin aislamiento de Wi-Fi (AP isolation).
+          - El router tiene IPv6 y mDNS (multicast) activados.
+          - El Echo es compatible con Matter (Echo de 4.ª generación o más nuevo, Echo Dot y Echo Show recientes).
+          - El aviso de "aparato no certificado" es esperado; sigue adelante.
+          - Si todavía no aparece, apaga y enciende el puente aquí e intenta de nuevo.
+    limits:
+      title: Lo que pasa por el puente
+      not_passing: Escenas y scripts no pasan por el puente, y la sirena no tiene tipo Matter. Usa la skill de Alexa o una rutina de la propia app para ellos.
+      gate: El portón aparece como Cerradura. Como todo punto crítico, nunca viene marcado y solo entra con la confirmación de exponer.
+      by_type: Lo que acepta cada asistente
+      source: Fuente de Alexa, la lista oficial de tipos Matter de Amazon (docs/integracoes.md). Lo que no queda claro está por confirmar en el piloto.

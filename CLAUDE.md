@@ -540,6 +540,17 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `GET /api/v1/auth/providers` + `POST /api/v1/auth/google`; aud = clients
   configurados, e-mail verificado, convite e duas etapas respeitados;
   vincular em Segurança. Clients e ENVs: `docs/login-google.md`.
+- **Ponte Matter (expor, issues#117)**: ligar/desligar na aba Matter (`Bridges::MatterService`, botão só
+  do Dono, `AuditEvent` `matter_bridge.on/off`) → supervisor `GET/POST/DELETE /system/matter-bridge`
+  (container `minha-automacao-matter-bridge`, label `minha-automacao.matter-bridge`, rede do host, volume
+  `<projeto>_matter-bridge-data` do perfil manual, teto de 192 MB, imagem do GHCR na `RELEASE_TAG` ou a
+  `:local`). A chave (`ServiceApiKey` read+command, todos os locais; local novo entra pelo
+  `Site#after_create_commit`) só vai no Env do container: nunca em tela, flash, auditoria ou log;
+  desligar revoga. O serviço do compose (perfil `matter-bridge`) virou o "modo avançado" e, de pé,
+  aparece como "ligada à mão" (409). Passcode/discriminator sorteados uma vez em `/data/pairing.json`
+  (nunca 20202021). Ponte nova que o MA sobe = `runner` no plugin (`Bridges::Base`). Quem aceita cada
+  tipo = `ecosystems` no `TYPES`. Saúde: `Health::Checks::Bridges` (só ponte ligada ou com exposição).
+  QR para o app = elemento com `data-qr` (bloco `qr` do `AppScreen`). `docs/integracoes.md`.
 - **Alexa Smart Home (F9)**: o vínculo é um `ApiToken` com `client: "alexa"` e
   `site_id`; o código de autorização é o próprio registro antes do primeiro
   uso (5 min; a rotação o consome). `ApiToken.find_by_access` só aceita

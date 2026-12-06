@@ -184,7 +184,7 @@ pt-BR:
     search: Procurar
     search_hint: Nome do ponto ou aparelho
     service_down: Serviço fora do ar
-    start_html: Ligue o serviço no servidor da casa (<code>docker compose --profile matter-bridge up -d matter-bridge</code>) com a chave abaixo em <code>MA_API_KEY</code>. O QR aparece aqui em segundos.
+    start_html: Ligue o serviço no servidor da casa (<code>docker compose --profile matter-bridge up -d matter-bridge</code>) com a chave gerada aqui em <code>MATTER_BRIDGE_KEY</code> no <code>.env</code>. O QR aparece aqui em segundos.
     title: Ponte %{name}
     waiting: Esperando pareamento
   ha_migration:

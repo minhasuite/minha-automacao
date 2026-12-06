@@ -2,7 +2,7 @@
 <%= render "web/sites/tabs", site: @site, current: :"bridge_#{@bridge.key}" %>
 <% admin = can?(:admin) %>
 
-<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start" <%= tag.attributes(data: { controller: "ss-reload", ss_reload_every_value: 5000 }) if @runner_state == "starting" %>>
   <%= ss_form_with url: site_bridge_path(@site, @bridge.key), method: :patch, class: "ss-card block min-w-0", aria: { label: t("bridges.exposed_on", name: @bridge.title) }, data: { controller: "ss-filter" } do |f| %>
     <div class="ss-card-pad flex flex-wrap items-center justify-between gap-2 border-b border-line">
       <div>
@@ -29,7 +29,7 @@
                                wrapper_class: "min-w-0 flex-1 [&>label]:gap-3 [&>label]:cursor-pointer",
                                label: safe_join([ tag.span(icon(point_icon(p)), class: "ss-icon-tile #{e ? 'is-grad' : 'is-accent'}"),
                                                   tag.span(class: "min-w-0") { safe_join([ tag.span(title, class: "block font-bold text-ink truncate"),
-                                                                                           tag.span([ context, @bridge.label(type) ].compact.join(" · "), class: "block text-xs text-muted truncate") ]) } ]) %>
+                                                                                           tag.span([ context, @bridge.label(type), bridge_ecosystems_text(@bridge, type) ].compact_blank.join(" · "), class: "block text-xs text-muted break-words") ]) } ]) %>
             <div class="flex items-center gap-2 w-full sm:w-auto">
               <% if critical %><span class="ss-badge ss-badge-danger shrink-0"><%= t("bridges.critical") %></span><% end %>
               <%= f.ss_text_field "items[#{p.id}][name]", id: "brn-#{p.id}", value: e&.name, label: t("bridges.name_of", name: p.name), hide_label: true, placeholder: t("bridges.name_in_app", name: p.name),
@@ -47,11 +47,15 @@
   <% end %>
 
   <div class="grid gap-4">
+    <% if @bridge.runner %>
+      <%= render "web/bridges/runner", state: @runner_state %>
+    <% end %>
+
     <section class="ss-card ss-card-pad" aria-labelledby="pair-t">
       <div class="flex items-center justify-between gap-2">
         <h2 id="pair-t" class="font-bold"><%= t("bridges.pair") %></h2>
         <% if @status.nil? %>
-          <span class="ss-badge ss-badge-muted"><%= t("bridges.service_down") %></span>
+          <% unless @runner_state == "off" %><span class="ss-badge ss-badge-muted"><%= t("bridges.service_down") %></span><% end %>
         <% elsif ActiveModel::Type::Boolean.new.cast(@status["commissioned"]) %>
           <span class="ss-badge ss-badge-success"><%= t("bridges.paired") %><%= " · #{t("bridges.apps", n: @status['fabrics'])}" if @status["fabrics"].to_i.positive? %></span>
         <% else %>
@@ -59,20 +63,29 @@
         <% end %>
       </div>
       <% if @status && @status["qr"].present? %>
-        <div class="ss-qr-box mt-3 mx-auto w-48" role="img" aria-label="<%= t("bridges.qr") %>">
+        <div class="ss-qr-box mt-3 mx-auto w-48" role="img" aria-label="<%= t("bridges.qr") %>" data-qr="<%= @status["qr"] %>">
           <%= RQRCode::QRCode.new(@status["qr"]).as_svg(module_size: 4, standalone: true, use_path: true, viewbox: true).html_safe %>
         </div>
-        <p class="mt-2 text-center text-sm text-muted"><%= t("bridges.or_code") %></p>
-        <p class="text-center font-mono text-lg font-bold tracking-wider num"><%= @bridge.format_code(@status["manual"]) %></p>
-        <p class="mt-2 text-xs text-muted"><%= @bridge.pair_help %></p>
+        <p class="mt-2 text-sm text-muted"><%= t("bridges.or_code") %></p>
+        <%= render Ss::CodeBlockComponent.new(text: @bridge.format_code(@status["manual"]), label: t("matter_bridge.code"), css: "mt-1") %>
+        <% unless @bridge.key == "matter" %><p class="mt-2 text-xs text-muted"><%= @bridge.pair_help %></p><% end %>
       <% elsif @status.nil? %>
-        <p class="mt-2 text-sm text-muted"><%= sanitize(@bridge.start_html) %></p>
+        <% if @bridge.runner %>
+          <%= render Ss::NoteComponent.new(text: t("matter_bridge.pair_when.#{@runner_state.presence_in(%w[off starting on]) || 'other'}"), icon: icon("information-circle", ""), css: "mt-2") %>
+        <% else %>
+          <p class="mt-2 text-sm text-muted"><%= sanitize(@bridge.start_html) %></p>
+        <% end %>
       <% end %>
     </section>
 
-    <section class="ss-card ss-card-pad" aria-labelledby="key-t">
-      <h2 id="key-t" class="font-bold"><%= t("bridges.key") %></h2>
-      <p class="text-sm text-muted mt-1"><%= t("bridges.key_hint") %></p>
+    <% if @bridge.key == "matter" %>
+      <%= render "web/bridges/matter_guide", bridge: @bridge %>
+    <% end %>
+
+    <details class="ss-card ss-card-pad" <%= "open" if @key %>>
+      <summary class="ss-summary font-bold text-ink"><%= @bridge.runner ? t("matter_bridge.advanced") : t("bridges.key") %></summary>
+      <p class="text-sm text-muted mt-2"><%= t("bridges.key_hint") %></p>
+      <% if @bridge.runner %><p class="text-sm text-muted mt-2"><%= sanitize(@bridge.start_html) %></p><% end %>
       <% if @key %>
         <p class="text-xs text-muted mt-2"><%= t("bridges.key_once") %></p>
         <%= render Ss::CodeBlockComponent.new(text: @key, label: t("bridges.key_once"), css: "mt-1") %>
@@ -81,6 +94,6 @@
         <%= render Ss::ButtonComponent.new(label: t("bridges.generate"), href: service_key_site_bridge_path(@site, @bridge.key), method: :post, variant: :ghost, css: "mt-3", form: { data: { turbo: false } }) %>
         <p class="text-xs text-muted mt-2"><%= t("bridges.old_keys") %></p>
       <% end %>
-    </section>
+    </details>
   </div>
 </div>

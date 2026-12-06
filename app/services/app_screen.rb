@@ -6,7 +6,7 @@
 #
 #   AppScreen.dispatch(user:, verb:, path:, fields:, request:) → { status:, page: | json: | download: | external: }
 #
-# Blocos (chave `t`): heading, para (runs), badge, icon, image, card, row,
+# Blocos (chave `t`): heading, para (runs), badge, icon, image, qr, card, row,
 # list/item, table, details, code, divider, link, form, field, submit,
 # subnav, frame, poll, reload. O app ignora o tipo que não conhece.
 module AppScreen
@@ -199,6 +199,8 @@ module AppScreen
       return poll(n) if data_controllers(n).include?("ss-poll")
       return [ { t: "reload", every: n["data-ss-reload-every-value"].to_i.nonzero? || 5000, c: blocks(n) } ] if data_controllers(n).include?("ss-reload")
       return icon_pick(n) if cls.include?("ss-iconpick")
+      # QR (ex.: pareamento da ponte Matter): o SVG não serve ao app; o conteúdo vem em data-qr e o app desenha.
+      return [ { t: "qr", s: n["data-qr"], label: n["aria-label"].presence }.compact ] if n["data-qr"].present?
 
       case n.name
       when "svg" then (ic = n["data-icon"]) ? [ { t: "icon", n: ic } ] : []

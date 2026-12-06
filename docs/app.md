@@ -177,7 +177,10 @@ tela fixa por tipo no app, e plugin novo aparece no app sem versão nova.
 - `page`: `title`, `subtitle`, `back`, `actions` (botões do cabeçalho),
   `flash` (`[{tone, text}]`), `menu` (o menu lateral) e `blocks`. Blocos (`t`):
   `heading`, `para` (`runs` com negrito/mono/apagado/link/selo), `badge`,
-  `icon`, `image`, `card`, `row`/`col`, `list`/`item`, `table`, `details`,
+  `icon`, `image`, `qr` (`s` = conteúdo, `label` = nome para o leitor de
+  tela: elemento da web com `data-qr`, ex. o QR de pareamento da ponte Matter;
+  o SVG do QR em si é descartado e o app desenha com `SsQrCard` +
+  `QrImageView`), `card`, `row`/`col`, `list`/`item`, `table`, `details`,
   `code`, `divider`, `link` (`kind` de botão, `method`, `confirm`, `ext`,
   `bridge`), `form` (`action`, `method`, `hidden`, `confirm`), `field`
   (`kind` = tipo do input, `name`, `label`, `hint`, `options`, `value`,

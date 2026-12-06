@@ -166,4 +166,45 @@ RSpec.describe "Telas do servidor no app (appweb)" do
       File.write("#{dir}/#{name}.json", JSON.pretty_generate(response.parsed_body)) if dir
     end
   end
+
+  # issues#117: a aba Matter nos estados que o app desenha (bloco qr, código com copiar, ligar/desligar).
+  # APPWEB_DUMP grava cada estado como fixture (ponte_matter_<estado>.json).
+  it "ponte Matter: desligada, aguardando pareamento, pareada e sem supervisor" do
+    allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+    base = "http://supervisor:8099"
+    path = "/locais/#{site.id}/pontes/matter"
+    within(tenant) do
+      d = create(:device, site: site, name: "Teste Sala", driver: "virtual")
+      create(:point, device: d, site: site, name: "Luz da sala", capability: "onoff")
+    end
+    dir = ENV["APPWEB_DUMP"].presence
+    FileUtils.mkdir_p(dir) if dir
+    dump = lambda do |name|
+      screen(path)
+      expect(response.parsed_body.dig("meta", "status")).to eq(200)
+      File.write("#{dir}/ponte_matter_#{name}.json", JSON.pretty_generate(response.parsed_body)) if dir
+      all_blocks
+    end
+    old = ENV.values_at("SUPERVISOR_URL", "SUPERVISOR_TOKEN")
+    ENV["SUPERVISOR_URL"] = base
+    ENV["SUPERVISOR_TOKEN"] = "x" * 40
+    stub_request(:get, "#{base}/system/matter-bridge").to_return(body: { data: { manual: false, state: nil } }.to_json)
+    off = dump.("desligada")
+    expect(off).to include(a_hash_including("t" => "form", "method" => "post"), a_hash_including("t" => "submit", "s" => "Ligar a ponte"))
+    expect(off.none? { |b| b["t"] == "qr" }).to be(true)
+
+    stub_request(:get, "#{base}/system/matter-bridge").to_return(body: { data: { manual: false, state: "running" } }.to_json)
+    Bridges.report_status!(Bridges::MatterBridge, tenant, { qr: "MT:Y.K90AFN00KA0648G00", manual: "34970112332", commissioned: false })
+    waiting = dump.("aguardando")
+    expect(waiting).to include(a_hash_including("t" => "qr", "s" => "MT:Y.K90AFN00KA0648G00"), a_hash_including("t" => "code", "s" => "3497-011-2332"),
+                               a_hash_including("t" => "badge", "s" => "Esperando pareamento"), a_hash_including("t" => "submit", "s" => "Desligar a ponte"))
+
+    Bridges.report_status!(Bridges::MatterBridge, tenant, { qr: "MT:Y.K90AFN00KA0648G00", manual: "34970112332", commissioned: true, fabrics: 2 })
+    expect(dump.("pareada")).to include(a_hash_including("t" => "badge", "s" => "Pareada · 2 app(s)"))
+
+    ENV["SUPERVISOR_URL"] = nil
+    expect(dump.("sem_supervisor").none? { |b| b["t"] == "submit" && b["s"].to_s.start_with?("Ligar") }).to be(true)
+  ensure
+    ENV["SUPERVISOR_URL"], ENV["SUPERVISOR_TOKEN"] = old
+  end
 end

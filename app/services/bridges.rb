@@ -56,6 +56,7 @@ module Bridges
     translates :title, :description
 
     TYPES = {}.freeze
+    ECOSYSTEMS = %w[alexa google apple].freeze
 
     class << self
       attr_reader :key, :icon
@@ -68,6 +69,14 @@ module Bridges
       end
 
       def type_for(point) = self::TYPES.find { |_k, t| t[:applies].call(point) }&.first
+
+      # Quem aceita o tipo: {"alexa" => true | false | nil (a confirmar)}.
+      def ecosystems(type) = ECOSYSTEMS.index_with { |e| self::TYPES.dig(type, :ecosystems)&.fetch(e, nil) }
+
+      # Ponte que o MA sobe sozinho (módulo com enable!/disable!/state) ou nil (só manual).
+      def runner = nil
+      # Ligada pela tela nesta instalação (a Saúde só olha a ponte ligada ou com algo exposto).
+      def enabled?(_tenant) = false
 
       # ondaC1: textos e código de pareamento da tela da ponte, por ponte (padrão: os da Matter).
       def pair_help = text(:pair_help, default: I18n.t("bridges.pair_help"))

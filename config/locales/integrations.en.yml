@@ -184,7 +184,7 @@ en:
     search: Search
     search_hint: Point or device name
     service_down: Service offline
-    start_html: Start the service on the home server (<code>docker compose --profile matter-bridge up -d matter-bridge</code>) with the key below in <code>MA_API_KEY</code>. The QR shows up here within seconds.
+    start_html: Start the service on the home server (<code>docker compose --profile matter-bridge up -d matter-bridge</code>) with the key generated here in <code>MATTER_BRIDGE_KEY</code> in the <code>.env</code>. The QR shows up here within seconds.
     title: '%{name} bridge'
     waiting: Waiting for pairing
   ha_migration:
