@@ -76,3 +76,4 @@
     <%= render "web/shared/usages", usages: @usages, empty: t("devices.no_usages") %>
   </section>
 </div>
+<% if DvrLogs.supported?(@device) %><%= render "web/devices/dvr_log", device: @device %><% end %>

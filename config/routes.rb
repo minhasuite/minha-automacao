@@ -339,6 +339,7 @@ Rails.application.routes.draw do
         post :bulk, on: :collection, path: "lote"
         post :refresh, on: :member, path: "atualizar"
         post :reconnect, on: :member, path: "reconectar"
+        post :read_log, on: :member, path: "ler-log" # "Ler agora" do log do DVR (issues#148, técnico+)
         # "Substituir aparelho" (técnico+): mapeia os pontos para o aparelho novo e desfaz.
         member do
           get "substituir", to: "device_replacements#show", as: :replace

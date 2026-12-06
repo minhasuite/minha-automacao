@@ -734,7 +734,9 @@ CREATE TABLE public.devices (
     cloud_seen_at timestamp(6) without time zone,
     announced_host character varying,
     announced_at timestamp(6) without time zone,
-    secret_rotated_at timestamp(6) without time zone
+    secret_rotated_at timestamp(6) without time zone,
+    log_credential text,
+    log_state jsonb
 );
 
 

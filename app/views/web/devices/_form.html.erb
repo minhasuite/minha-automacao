@@ -15,6 +15,17 @@
   <% if device.driver.in?(%w[tuya_local xiaomi_miot go2rtc]) %>
     <%= f.ss_text_field :host, label: t("devices.form.host"), class: "num", inputmode: "decimal", placeholder: "192.168.0.50" %>
   <% end %>
+  <% if DvrLogs.supported?(device) %>
+    <%# issues#148: conta de administrador do DVR só para ler o log (senha cifrada; em branco mantém a guardada). -%>
+    <div class="md:col-span-2" id="conta-do-log">
+      <p class="ss-section"><%= t("dvr_log.form.title") %></p>
+      <p class="text-sm text-muted mt-1"><%= t("dvr_log.form.help") %></p>
+    </div>
+    <%= f.ss_text_field :log_username, label: t("dvr_log.form.username"), autocomplete: "off", maxlength: 64 %>
+    <% kept = device.log_credential.present? %>
+    <%= f.ss_password_field :log_password, label: t(kept ? "dvr_log.form.password_change" : "dvr_log.form.password"), value: nil, autocomplete: "new-password", maxlength: 128,
+                                           placeholder: (t("dvr_log.form.password_kept") if kept), help: (t("dvr_log.form.password_set") if kept) %>
+  <% end %>
   <% if device.tuya_local? %>
     <%= f.ss_select :protocol_version, Drivers::TuyaLocal::VERSIONS, label: t("devices.form.tuya_version"), include_blank: t("devices.form.tuya_discover") %>
     <div class="md:col-span-2"><%= f.ss_check_box :listen, label: t("devices.form.listen"), help: t("devices.form.listen_hint") %></div>

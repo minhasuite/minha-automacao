@@ -1199,3 +1199,49 @@ pt-BR:
       max_age: Prazo salvo.
       marked: '%{name}: troca marcada.'
       rotated: 'Segredo trocado e testado: %{name}.'
+  # Log do DVR (issues#148): conta de administrador só para ler o log e os últimos reinícios com o motivo.
+  dvr_log:
+    title: Reinícios do DVR
+    subtitle_off: Motivo de cada reinício, lido do log do gravador.
+    last_read:
+      one: 'Última leitura: %{at} · 1 reinício encontrado'
+      other: 'Última leitura: %{at} · %{count} reinícios encontrados'
+    last_read_none: 'Última leitura: %{at} · nenhum reinício novo'
+    never: Ainda não houve leitura do log.
+    never_hint: Ainda não houve leitura do log. Clique em Ler agora para ver os últimos 7 dias.
+    read_now: Ler agora
+    reading_short: Pedindo…
+    reading: Lendo o log do DVR. A lista atualiza quando a leitura terminar.
+    queued: Leitura do log pedida. Volte em instantes para ver os reinícios.
+    limited: O log foi lido há pouco. Tente de novo depois das %{time}.
+    paused: A senha da conta do log foi recusada. Nova tentativa depois das %{time} ou ao trocar a conta.
+    paused_until: A leitura volta depois das %{time} ou quando alguém trocar a conta.
+    'off': Leitura do log desligada.
+    setup_hint: Informe uma conta de administrador do DVR para ver por que ele reiniciou.
+    setup: Configurar a conta do log
+    list: Últimos reinícios
+    none: Nenhum reinício no log no período lido.
+    raw: código no log
+    errors:
+      auth: Senha recusada
+      auth_hint: O DVR não aceitou o usuário ou a senha da conta do log. Confira a conta em Editar.
+      offline: Sem resposta
+      offline_hint: O DVR não respondeu. Confira se ele está ligado e na rede.
+      invalid: Resposta fora do formato
+      invalid_hint: O DVR respondeu, mas não no formato esperado do log. Confira o modelo e o firmware.
+    reasons:
+      power: Queda de energia
+      power_probable: Provável queda de energia
+      scheduled: Reinício agendado
+      user: Pelo usuário
+      crash: Travamento
+      upgrade: Atualização
+      unknown: Desconhecido
+    form:
+      title: Conta do log (opcional)
+      help: Conta de administrador do DVR usada só para ler o log e mostrar o motivo dos reinícios. Usuário ou senha em branco deixa a leitura desligada.
+      username: Usuário administrador
+      password: Senha do administrador
+      password_change: Trocar a senha
+      password_kept: Deixe em branco para manter
+      password_set: Senha definida.

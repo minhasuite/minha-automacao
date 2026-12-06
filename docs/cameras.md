@@ -384,3 +384,49 @@ e sem custo. No Intelbras/Dahua com a "detecção inteligente" (SMD) ligada, o D
 - Protocolo novo (Hikvision ISAPI, ...) = módulo com `path`, `parse(texto)` → [[tipo, canal, ligado]] (tipo
   "motion", "person" ou "vehicle") e
   `channel(ponto)` + chave em `PROTOCOLS`.
+
+## Log do DVR: por que ele reiniciou (`DvrLogs`, issues#148, 06/12/2026)
+
+A Saúde dos aparelhos (issues#123) avisa que o DVR caiu, voltou ou reiniciou várias vezes; o **motivo**
+(queda de energia, reinício agendado, pelo usuário, travamento, atualização) fica no log do gravador, que só a
+conta de administrador lê. O MA continua usando a conta limitada no vídeo e nos eventos.
+
+- **Conta só para o log**: no aparelho `go2rtc` com `address.events` em `DvrEvents::PROTOCOLS` (hoje `dahua`),
+  Editar → "Conta do log (opcional)". Usuário em `address.log_username` (em `Sensitive::KEYS`: oculto para quem
+  não é técnico nem dono), senha em `devices.log_credential` (`encrypts`, coluna própria; **não** a
+  `credential`, que segue sendo a conta limitada). Usuário ou senha vazios = leitura desligada. A senha nunca vai
+  para o HTML (o campo mostra "Senha definida." e "Trocar a senha"; em branco mantém), o `DeviceSerializer`, o
+  `Accounts::ExportData`, o log nem o trace. Só técnico+ edita (como o resto do aparelho).
+- **Leitor por fabricante (aberto/fechado)**: `DvrLogs::READERS = { "dahua" => DvrLogs::Dahua }`, escolhido pela
+  mesma chave de `address.events`. Fabricante novo = módulo com `read(http, de, até)` → `[{"at", "type"}]` +
+  chave no registro, sem `case`. O Dahua/Intelbras: `/cgi-bin/log.cgi?action=startFind` (StartTime/EndTime na
+  hora local do DVR = fuso do local) → `doSeekFind` em páginas (`PAGE` 100, `MAX_PAGES` 20) → `stopFind`
+  sempre no `ensure`. Digest pelo `Isapi.digest` (`DvrLogs::Http`, um pedido com senha, sem insistir), 10 s de
+  conexão e de leitura por pedido. Só leitura: nada de apagar log nem mudar configuração.
+- **De-para em dado**: bloco `log_reasons` do perfil em `config/device_maps/dvr.yml` (`boot`, `reasons`,
+  `unknown`, `pair_s`; `DvrLogs::Reasons`). O tipo em `reasons` vira o motivo (`power`, `scheduled`, `user`,
+  `crash`, `upgrade`) e o boot que vem até `pair_s` depois é o mesmo reinício; boot sem desligamento registrado
+  antes = "Provável queda de energia"; tipo que casa com `unknown` e não está no mapa = "Desconhecido", com o
+  código bruto à vista do técnico/dono na página para ajustar o YAML. Os nomes vêm do protocolo HTTP da Dahua e
+  **ainda não foram conferidos no MHDX 3216 da casa**: o ajuste é só no YAML.
+- **Guardado no aparelho** (`devices.log_state`, jsonb): os 20 últimos reinícios (sem repetir hora + código), o
+  estado da última leitura (`last`: hora, `ok`/`auth`/`offline`/`invalid`, quantos achou), `read_at`,
+  `queued_at` e `paused_until`. A página lê só daqui, nunca do DVR.
+- **Limite**: uma leitura por aparelho a cada 5 min (`EVERY`), contando o "Ler agora", o pedido na fila e o
+  gatilho da Saúde. Depois de um 401, pausa de 1 h (`PAUSE`) ou até alguém trocar o usuário ou a senha do log
+  (o DVR bloqueia a conta depois de algumas senhas erradas). 401, tempo esgotado, recusa de conexão, DVR fora e
+  resposta fora do formato viram o estado da leitura: sem exceção solta e sem nova tentativa automática.
+- **Quem lê**: o `DvrLogReadJob` (fila normal), posto pelo "Ler agora" (técnico+, janela de 7 dias) e pela volta
+  do DVR (`DvrEvents.restore`, janela do último sinal bom até agora, no máximo 24 h); e o aviso da Saúde
+  (`DvrLogs.await`, abaixo). Nunca no request da página.
+- **Aviso e achado da Saúde**: `Diagnostics.notify!`, só para o aviso que ainda não saiu na semana, chama
+  `Rebooted.notice_detail` (vale para "Reiniciou" e "Cai e volta"): lê a janela (no máximo 24 h) numa thread e
+  espera no máximo 15 s (`WAIT`). Terminou bem: o texto ganha "· última: queda de energia às 03:12". Sem conta,
+  falha, limite sem leitura boa ou demora: o aviso sai igual ao da parte 1 (a leitura que demorou termina
+  sozinha). O achado da Saúde mostra o último motivo guardado ("último reinício no log do DVR: ... em ...").
+- **Página do aparelho** (`/dispositivos/:id`, seção "Reinícios do DVR", `web/devices/_dvr_log`; o app vê pelo
+  AppScreen): sem conta (convite com link para Editar só para técnico+; os outros veem "Leitura do log
+  desligada."), lendo, nunca lido, nada encontrado, lista (data, hora e motivo) e erro com a causa ("Senha
+  recusada", "Sem resposta", "Resposta fora do formato"); botão "Ler agora" (técnico+).
+- Specs: `spec/services/dvr_logs_spec.rb` (leitor, de-para, limites, falhas, aviso) e
+  `spec/requests/dvr_logs_spec.rb` (página nos papéis, senha que não vaza, AppScreen com `APPWEB_DUMP`).

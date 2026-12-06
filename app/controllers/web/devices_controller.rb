@@ -93,6 +93,17 @@ module Web
       redirect_to(@device.area || @site, notice: t("notices.device_deleted"))
     end
 
+    # "Ler agora" do log do DVR (issues#148): põe a leitura na fila, com o limite de 5 min e a pausa depois do 401.
+    def read_log
+      load_for(:manage)
+      result = DvrLogs.request!(@device)
+      return redirect_to(@device, notice: t("dvr_log.queued")) if result == :queued
+      return redirect_to(@device, alert: t("dvr_log.off")) if result == :disabled
+
+      at = l(DvrLogs.wait_until(@device) || Time.current, format: "%H:%M")
+      redirect_to @device, alert: t(result == :paused ? "dvr_log.paused" : "dvr_log.limited", time: at)
+    end
+
     # "Atualizar agora": uma leitura fora da vez, pela fila (só leitura).
     # Operador para cima (quem pode mandar comando sensível).
     def refresh
@@ -111,6 +122,9 @@ module Web
       authorize_site!(@site, action, **)
     end
 
-    def device_params = params.require(:device).permit(:name, :area_id, :driver, :manufacturer, :model, :serial, :disabled, :listen, :poll_min, :host, :protocol_version, :label_list)
+    # Conta do log do DVR (issues#148): só no aparelho que lê o log; senha em branco mantém a guardada.
+    def log_params = @device && DvrLogs.supported?(@device) ? %i[log_username log_password] : []
+
+    def device_params = params.require(:device).permit(:name, :area_id, :driver, :manufacturer, :model, :serial, :disabled, :listen, :poll_min, :host, :protocol_version, :label_list, *log_params)
   end
 end

@@ -1199,3 +1199,49 @@ en:
       max_age: Limit saved.
       marked: '%{name}: change marked.'
       rotated: 'Secret changed and tested: %{name}.'
+  # DVR log (issues#148): administrator account only to read the log, and the latest restarts with the reason.
+  dvr_log:
+    title: DVR restarts
+    subtitle_off: Reason for each restart, read from the recorder's log.
+    last_read:
+      one: 'Last read: %{at} · 1 restart found'
+      other: 'Last read: %{at} · %{count} restarts found'
+    last_read_none: 'Last read: %{at} · no new restarts'
+    never: The log has not been read yet.
+    never_hint: The log has not been read yet. Click Read now to see the last 7 days.
+    read_now: Read now
+    reading_short: Requesting…
+    reading: Reading the DVR log. The list updates when the reading finishes.
+    queued: Log reading requested. Come back in a moment to see the restarts.
+    limited: The log was read a moment ago. Try again after %{time}.
+    paused: The log account password was rejected. Next try after %{time} or when the account changes.
+    paused_until: Reading resumes after %{time} or when someone changes the account.
+    'off': Log reading is off.
+    setup_hint: Enter a DVR administrator account to see why it restarted.
+    setup: Set up the log account
+    list: Latest restarts
+    none: No restarts in the log for the period read.
+    raw: code in the log
+    errors:
+      auth: Password rejected
+      auth_hint: The DVR did not accept the log account's user or password. Check the account in Edit.
+      offline: No answer
+      offline_hint: The DVR did not answer. Check that it is on and on the network.
+      invalid: Unexpected answer
+      invalid_hint: The DVR answered, but not in the expected log format. Check the model and firmware.
+    reasons:
+      power: Power loss
+      power_probable: Probable power loss
+      scheduled: Scheduled restart
+      user: By the user
+      crash: Crash
+      upgrade: Update
+      unknown: Unknown
+    form:
+      title: Log account (optional)
+      help: DVR administrator account used only to read the log and show why it restarted. Blank user or password keeps reading off.
+      username: Administrator user
+      password: Administrator password
+      password_change: Change the password
+      password_kept: Leave blank to keep it
+      password_set: Password set.
