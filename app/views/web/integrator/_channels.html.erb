@@ -19,7 +19,7 @@
     <% when "sem_piloto" %>
       <%= render Ss::EmptyStateComponent.new(title: t("integrator.channels_block.no_pilot"), text: t("integrator.channels_block.no_pilot_hint"), compact: true) %>
     <% when "sem_beta" %>
-      <%= render Ss::CalloutComponent.new(tone: :info, title: t("integrator.channels_block.no_beta")) do %><%= t("integrator.channels_block.no_beta_hint", n: pr.pilots) %><% end %>
+      <%= render Ss::CalloutComponent.new(tone: :info, title: t("integrator.channels_block.no_beta")) do %><%= t("integrator.channels_block.no_beta_hint", count: pr.pilots) %><% end %>
     <% else %>
       <% if pr.beta %>
         <%= render Ss::CalloutComponent.new(tone: :success, title: t("integrator.channels_block.apt", beta: pr.beta)) do %><%= t("integrator.channels_block.apt_hint") %><% end %>

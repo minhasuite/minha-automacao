@@ -54,6 +54,8 @@ RSpec.describe "Integrador: canais beta e estável" do
       expect(response).to have_http_status(:unauthorized)
       promotion("errado")
       expect(response).to have_http_status(:unauthorized)
+      get "/api/v1/integrador/promocao", headers: { "Authorization" => "tok-promocao" }
+      expect(response).to have_http_status(:unauthorized)
       ENV["INTEGRATOR_PROMOTION_TOKEN"] = ""
       promotion("")
       expect(response).to have_http_status(:unauthorized)
@@ -128,7 +130,7 @@ RSpec.describe "Integrador: canais beta e estável" do
       inst, token = install("Piloto", wave: "pilot")
       report(token)
       get "/integrador"
-      expect(response.body).to include("Nenhuma beta em teste")
+      expect(response.body).to include("Nenhuma beta em teste", "O piloto não roda uma beta agora")
 
       beta = payload.deep_merge("version" => { "tag" => "v0.9.4-beta.2", "channel" => "beta" })
       report(token, beta)

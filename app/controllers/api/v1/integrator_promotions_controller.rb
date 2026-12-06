@@ -18,7 +18,7 @@ module Api
 
       def authorized?
         want = ENV["INTEGRATOR_PROMOTION_TOKEN"].to_s
-        got = request.authorization.to_s.delete_prefix("Bearer ").strip
+        got = request.authorization.to_s[/\ABearer\s+(\S+)\z/i, 1].to_s
         want.present? && got.present? && ActiveSupport::SecurityUtils.secure_compare(got, want)
       end
     end

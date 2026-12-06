@@ -66,7 +66,9 @@ pt-BR:
       no_pilot: Nenhum piloto marcado
       no_pilot_hint: 'Abra uma ou duas instalações de confiança e mude o grupo para Piloto: elas recebem o beta antes dos clientes e liberam a estável.'
       no_beta: Nenhuma beta em teste
-      no_beta_hint: 'Nenhum dos %{n} pilotos roda uma beta agora. A contagem começa quando um piloto atualizar para uma beta.'
+      no_beta_hint:
+        one: 'O piloto não roda uma beta agora. A contagem começa quando ele atualizar para uma beta.'
+        other: 'Nenhum dos %{count} pilotos roda uma beta agora. A contagem começa quando um piloto atualizar para uma beta.'
       apt: '%{beta} está apta à estável'
       apt_hint: 'Passou os dias exigidos sem falha nos pilotos. A promoção de segunda às 10h cria a estável a partir dela.'
       failed: '%{beta} falhou nos pilotos'
@@ -276,7 +278,9 @@ en:
       no_pilot: No pilot marked
       no_pilot_hint: 'Open one or two trusted installations and change the group to Pilot: they get beta before the clients and clear the stable release.'
       no_beta: No beta being tested
-      no_beta_hint: 'None of the %{n} pilots runs a beta now. The count starts when a pilot updates to a beta.'
+      no_beta_hint:
+        one: 'The pilot does not run a beta now. The count starts when it updates to a beta.'
+        other: 'None of the %{count} pilots runs a beta now. The count starts when a pilot updates to a beta.'
       apt: '%{beta} is ready for stable'
       apt_hint: 'It went the required days without failures on the pilots. The Monday 10 a.m. promotion creates the stable release from it.'
       failed: '%{beta} failed on the pilots'
@@ -486,7 +490,9 @@ es:
       no_pilot: Ningún piloto marcado
       no_pilot_hint: 'Abra una o dos instalaciones de confianza y cambie el grupo a Piloto: reciben la beta antes que los clientes y liberan la estable.'
       no_beta: Ninguna beta en prueba
-      no_beta_hint: 'Ninguno de los %{n} pilotos usa una beta ahora. La cuenta empieza cuando un piloto actualice a una beta.'
+      no_beta_hint:
+        one: 'El piloto no usa una beta ahora. La cuenta empieza cuando actualice a una beta.'
+        other: 'Ninguno de los %{count} pilotos usa una beta ahora. La cuenta empieza cuando un piloto actualice a una beta.'
       apt: '%{beta} está apta para estable'
       apt_hint: 'Pasó los días exigidos sin fallas en los pilotos. La promoción del lunes a las 10 h crea la estable a partir de ella.'
       failed: '%{beta} falló en los pilotos'
