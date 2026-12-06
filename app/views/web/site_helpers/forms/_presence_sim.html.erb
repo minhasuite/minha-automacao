@@ -1,0 +1,40 @@
+<%# locals: (f:, point:) -%>
+<%# Presença simulada (issues#131): luzes, ativação, histórico, variação e janela. Crítico aparece travado. -%>
+<% plugin = HelperTypes::PresenceSim %>
+<% a = point.address %>
+<% chosen = Array(a["lights"]).map(&:to_s) %>
+<% lights = plugin.candidates(point.site) %>
+<% people = plugin.people?(point.site) %>
+<% after, before = a["after"].present? ? [ a["after"], a["before"] ] : plugin.default_window(point.site) %>
+<fieldset class="sm:col-span-2 min-w-0">
+  <legend class="ss-label"><%= t("helper_forms.presence_sim.lights") %></legend>
+  <%= hidden_field_tag "helper[lights][]", "", id: nil %>
+  <% if lights.empty? %>
+    <%= render(Ss::NoteComponent.new(icon: icon("information-circle", ""))) do %>
+      <%= t("helper_forms.presence_sim.no_lights") %>
+      <%= link_to t("helper_forms.presence_sim.no_lights_link"), site_devices_path(point.site) %>
+    <% end %>
+  <% else %>
+    <div class="max-h-72 overflow-y-auto rounded-xl p-3 grid gap-1 sm:grid-cols-2 ring-1 ring-inset ring-line">
+      <% lights.each do |p| %>
+        <% crit = plugin.critical?(p) %>
+        <% where = p.area&.name || p.device.name %>
+        <% label = tag.span(class: "truncate font-normal") { safe_join([ p.name, " ", tag.span("· #{where}", class: "text-muted") ]) } %>
+        <% label = safe_join([ label, " ", tag.span(t("helper_forms.presence_sim.critical"), class: "ss-badge ss-badge-danger shrink-0") ]) if crit %>
+        <%= f.ss_check_box :lights, label: label, multiple: true, checked: chosen.include?(p.id.to_s) && !crit, checked_value: p.id, unchecked_value: nil,
+                                    id: "l_#{p.id}", disabled: crit, wrapper_class: "min-w-0" %>
+      <% end %>
+    </div>
+    <p class="text-xs text-muted mt-1"><%= t("helper_forms.presence_sim.lights_hint") %></p>
+  <% end %>
+</fieldset>
+<%= f.ss_radio_buttons :activation, [ [ plugin.text("activation.manual"), "manual" ], [ plugin.text("activation.auto"), "auto", { disabled: !people } ] ],
+                       label: t("helper_forms.presence_sim.activation"), checked: a["activation"] || "manual", inline: false, wrapper_class: "sm:col-span-2",
+                       help: people ? t("helper_forms.presence_sim.auto_hint") : t("helper_forms.presence_sim.no_people") %>
+<%= f.ss_number_field :weeks, label: t("helper_forms.presence_sim.weeks"), value: a["weeks"] || plugin::DEFAULTS["weeks"], in: 1..8, step: 1, class: "num",
+                              help: t("helper_forms.presence_sim.weeks_hint") %>
+<%= f.ss_number_field :jitter_min, label: t("helper_forms.presence_sim.jitter"), value: a["jitter_min"] || plugin::DEFAULTS["jitter_min"], in: 0..30, step: 1, class: "num",
+                                   help: t("helper_forms.presence_sim.jitter_hint") %>
+<%= f.ss_text_field :after, label: t("helper_forms.presence_sim.after"), value: after, placeholder: "sunset", maxlength: 20 %>
+<%= f.ss_text_field :before, label: t("helper_forms.presence_sim.before"), value: before, placeholder: "sunrise", maxlength: 20 %>
+<p class="sm:col-span-2 text-xs text-muted"><%= t("helper_forms.presence_sim.window_hint") %></p>

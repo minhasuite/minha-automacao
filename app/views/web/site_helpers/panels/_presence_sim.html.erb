@@ -1,0 +1,55 @@
+<%# locals: (point:) -%>
+<%# Presença simulada (issues#131): o plano do dia (ou por que cada luz ficou de fora) e as últimas ações. -%>
+<% plugin = HelperTypes::PresenceSim %>
+<% ids = Array(point.address["lights"]).map(&:to_s) %>
+<% plan = plugin.plan(point) %>
+<% skipped = plugin.skipped(point) %>
+<% log = plugin.log(point) %>
+<% names = point.site.points.where(id: ids).index_by { |p| p.id.to_s } %>
+<% tz = plugin.zone(point) %>
+<% hm = ->(iso) { iso ? l(Time.zone.parse(iso).in_time_zone(tz), format: "%H:%M") : "24:00" } %>
+<% day = plugin.state(point)["day"]&.then { |d| Date.parse(d) } %>
+<% short = skipped.values.count { |s| s["reason"] == "no_history" } %>
+<section class="ss-card ss-card-pad" aria-labelledby="ps-plano">
+  <h2 id="ps-plano" class="flex items-center gap-2"><%= icon("calendar", "size-5") %><%= day ? t("helper_forms.presence_sim.plan_of", day: l(day, format: "%A, %d/%m")) : t("helper_forms.presence_sim.plan") %></h2>
+  <p class="mt-1 text-sm text-muted"><%= t("helper_forms.presence_sim.plan_hint", weeks: point.address["weeks"].to_i, jitter: point.address["jitter_min"].to_i, window: plugin.window_label(point)) %></p>
+  <% if short.positive? %>
+    <div class="mt-3"><%= render Ss::NoteComponent.new(text: t("helper_forms.presence_sim.short_history", count: short), icon: icon("exclamation-circle", ""), tone: :warn) %></div>
+  <% end %>
+  <ul class="mt-3 divide-y divide-line text-sm">
+    <% ids.each do |id| %>
+      <li class="py-2 grid gap-1">
+        <span class="font-semibold"><%= names[id]&.name || t("helper_forms.presence_sim.removed") %></span>
+        <% if (items = plan[id]).present? %>
+          <span class="num text-muted"><%= items.map { |it| "#{hm.(it['on'])}–#{hm.(it['off'])}" }.join(" · ") %></span>
+        <% elsif (info = skipped[id]) %>
+          <span class="<%= info['reason'] == 'no_history' ? 'text-warn' : 'text-muted' %>"><%= plugin.reason_text(info) %></span>
+        <% else %>
+          <span class="text-muted"><%= t("helper_forms.presence_sim.not_planned") %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
+<section class="ss-card ss-card-pad" aria-labelledby="ps-acoes">
+  <h2 id="ps-acoes" class="flex items-center gap-2"><%= icon("clipboard-list", "size-5") %><%= t("helper_forms.presence_sim.log") %></h2>
+  <% if log.empty? %>
+    <p class="mt-3 text-sm text-muted"><%= t("helper_forms.presence_sim.log_empty") %></p>
+  <% else %>
+    <ul class="mt-3 divide-y divide-line text-sm">
+      <% log.each do |e| %>
+        <% tone = { "sent" => "ss-badge-success", "shadow" => "ss-badge-accent", "failed" => "ss-badge-danger", "skipped" => "ss-badge-warn" }[e["status"]] %>
+        <li class="py-2 grid gap-1">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="num text-muted shrink-0"><%= l(Time.zone.parse(e["at"]).in_time_zone(tz), format: "%d/%m %H:%M") %></span>
+            <span class="font-semibold truncate"><%= [ plugin.text("log.#{e['action']}"), e["name"] ].compact.join(" · ") %></span>
+          </span>
+          <span class="flex flex-wrap items-center gap-2">
+            <% if e["point_id"] %><span class="ss-badge <%= tone %>"><%= plugin.text("status.#{e['status']}") %></span><% end %>
+            <% if e["detail"].present? %><span class="text-xs text-muted"><%= e["detail"] %></span><% end %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

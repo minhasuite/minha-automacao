@@ -952,6 +952,33 @@ en:
       other: "Notifications: %{count} unread"
     notices_list: Notification list
     value_with_unit: "%{label} (%{unit})"
+  helper_forms:
+    presence_sim:
+      lights: Lights
+      no_lights: No light that accepts commands at this site.
+      no_lights_link: See devices
+      critical: Critical
+      lights_hint: A critical point shows locked and is never commanded.
+      activation: Activation
+      auto_hint: "Automatic: turns on when the home becomes empty and off when someone comes back. The leaving tolerance is each person's."
+      no_people: "Automatic unavailable: register at least one person in Settings → People."
+      weeks: History weeks
+      weeks_hint: From 1 to 8. Uses the same weekday.
+      jitter: Variation (minutes)
+      jitter_hint: From 0 to 30, drawn for each interval.
+      after: Window starts
+      before: Window ends
+      window_hint: "HH:MM, sunset or sunrise, with an optional offset (sunset-30m). Nothing is triggered outside the window."
+      plan: Day plan
+      plan_of: Plan for %{day}
+      plan_hint: "Learned from the last %{weeks} weeks, ±%{jitter} min, window %{window}."
+      short_history:
+        one: 1 light was left out for lack of history.
+        other: "%{count} lights were left out for lack of history."
+      removed: "(removed)"
+      not_planned: The plan is made when the mode turns on.
+      log: Latest actions
+      log_empty: Nothing done yet. Each light the mode turns on or off shows up here.
   # Resumo diário: a parte "Diagnóstico" (issues#137), as leituras que a IA guardou de madrugada
   notifications:
     digest:

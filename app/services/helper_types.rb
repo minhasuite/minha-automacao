@@ -12,7 +12,7 @@
 module HelperTypes
   # Ordem = ordem do catálogo. Tipo novo: classe + uma linha aqui + partial (ou `form_spec`).
   PLUGINS = %w[Toggle Number Select Text Datetime Button Counter Timer Group Template Statistics DatasetQuery
-                UtilityMeter Integral Derivative Threshold Trend Zone Person AlarmPanel Tariff
+                UtilityMeter Integral Derivative Threshold Trend Zone Person PresenceSim AlarmPanel Tariff
                 HistoryStats TimesOfDay RandomValue Filter SwitchAsX GenericThermostat GenericHygrostat MoldIndicator Bayesian Compensation
                 TodoList LocalCalendar Proximity].freeze
   # `external_id` do dispositivo virtual que guarda os helpers do local.

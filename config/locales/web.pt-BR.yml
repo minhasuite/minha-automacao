@@ -952,6 +952,33 @@ pt-BR:
       other: "Avisos: %{count} não lidos"
     notices_list: Lista de avisos
     value_with_unit: "%{label} (%{unit})"
+  helper_forms:
+    presence_sim:
+      lights: Luzes
+      no_lights: Nenhuma luz que receba comando neste local.
+      no_lights_link: Ver dispositivos
+      critical: Crítico
+      lights_hint: Ponto crítico aparece travado e nunca é comandado.
+      activation: Ativação
+      auto_hint: "Automático: liga quando a casa fica vazia e desliga quando alguém volta. A tolerância de saída é a de cada pessoa."
+      no_people: "Automático indisponível: cadastre ao menos uma pessoa em Configurações → Pessoas."
+      weeks: Semanas de histórico
+      weeks_hint: De 1 a 8. Usa o mesmo dia da semana.
+      jitter: Variação (minutos)
+      jitter_hint: De 0 a 30, sorteada a cada intervalo.
+      after: Janela começa
+      before: Janela termina
+      window_hint: "HH:MM, sunset (pôr do sol) ou sunrise (nascer do sol), com deslocamento opcional (sunset-30m). Fora da janela nada é acionado."
+      plan: Plano do dia
+      plan_of: Plano de %{day}
+      plan_hint: "Aprendido das últimas %{weeks} semanas, ±%{jitter} min, janela %{window}."
+      short_history:
+        one: 1 luz ficou de fora por falta de histórico.
+        other: "%{count} luzes ficaram de fora por falta de histórico."
+      removed: "(removida)"
+      not_planned: O plano sai quando o modo é ligado.
+      log: Últimas ações
+      log_empty: Nada feito ainda. Cada luz acesa ou apagada pelo modo aparece aqui.
   # Resumo diário: a parte "Diagnóstico" (issues#137), as leituras que a IA guardou de madrugada
   notifications:
     digest:
