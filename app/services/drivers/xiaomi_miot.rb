@@ -8,6 +8,17 @@ module Drivers
   class XiaomiMiot
     class Error < StandardError; end
 
+    # Cofre de segredos (issues#146): troca guiada do token. Teste só de leitura com o token novo, sem gravar:
+    # um `miIO.info`, sem nova tentativa (retries: 0), nenhum comando.
+    def self.secret_required?(_device) = true
+    def self.secret_hint = I18n.t("secrets.hints.xiaomi_miot")
+
+    def self.secret_test(device, value)
+      raise Error, I18n.t("secrets.errors.no_address") if device.address["host"].blank?
+
+      Miio::Client.new(host: device.address["host"], token: value, port: (device.address["port"] || Miio::Client::PORT).to_i, retries: 0).call("miIO.info")
+    end
+
     def self.client_for(device)
       raise Error, "Dispositivo sem host ou token." if device.address["host"].blank? || device.credential.blank?
 

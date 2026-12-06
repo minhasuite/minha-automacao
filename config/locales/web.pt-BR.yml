@@ -1094,3 +1094,104 @@ pt-BR:
       sections:
         diagnosis: "Diagnóstico"
       diagnosis_site: '%{site}: %{text}'
+  # Cofre de segredos (issues#146; docs/segredos.md).
+  secrets:
+    nav: Segredos
+    title: Segredos
+    subtitle: Todos os segredos desta instalação, com idade e situação
+    never_shown: 'Nenhum valor aparece aqui: no máximo os 4 últimos caracteres, para você reconhecer qual é.'
+    tail_hint: Final do valor
+    api_forbidden: Só o dono do servidor pode ver os segredos.
+    stored:
+      title: Aparelhos, contas e automações
+      empty: Nenhum segredo de aparelho, conta ou IA
+      empty_hint: Eles aparecem aqui quando você cadastrar um aparelho com senha, uma integração de conta ou uma chave de IA.
+    cols:
+      secret: Segredo
+      source: Origem
+      age: Idade
+      status: Situação
+      action: Ação
+      variable: Variável
+      changed_on: Trocado em
+      mark: Marcar troca
+    sources:
+      server: Servidor (.env)
+      device: Aparelho
+      integration: Integração
+      ai: IA
+      http: Ação HTTP
+      webhook: Webhook de automação
+    statuses:
+      ok: Ok
+      expiring: Vencendo
+      expired: Vencido
+      empty: Vazio
+      undated: Sem data
+      unused: Não usado
+      factory: Padrão de fábrica
+    names:
+      device: Senha do aparelho
+      tuya_local: Chave local (Tuya)
+      xiaomi_miot: Token miIO (Xiaomi)
+      go2rtc: Senha da câmera/DVR
+      integration: Credencial da conta
+      ai: Chave de API
+      http: Segredo da ação HTTP %{n}
+      webhook: Token do webhook
+    actions:
+      rotate: Trocar
+      device: Abrir aparelho
+      reconfigure: Reconfigurar
+      automation: Abrir automação
+      none: Sem ação aqui
+    server:
+      owner: Servidor
+      title: Servidor (.env)
+      text: Estes ficam no .env da instalação e não são trocados por aqui. Troque pelo roteiro abaixo e marque a data em que trocou.
+      no_expiry: Sem prazo
+      dont_touch: Não trocar à mão
+      changed_on: Trocado em
+      mark: Troquei
+      howto_title: Como trocar um segredo do servidor
+      howto:
+        step1: No servidor, faça um backup antes (Configurações → Backups).
+        step2: Gere o valor novo sem mostrar na tela e grave no .env (o roteiro de cada variável diz onde mais ele precisa mudar).
+        step3: Suba de novo com docker compose up -d e confira com bin/ma-env, que mostra só se está definida e o tamanho.
+        step4: Volte aqui e marque "Troquei" na variável.
+        docs: O roteiro de cada variável está em docs/segredos.md do repositório do produto.
+        never: 'Nunca use env, printenv ou docker inspect para conferir: eles mostram os valores. SECRET_KEY_BASE e AR_ENCRYPTION_* não se trocam à mão: derrubam as sessões e deixam ilegível tudo o que está cifrado.'
+    max_age:
+      title: Prazo de troca
+      text: Segredo mais velho que o prazo fica vencido; faltando %{days} dias ou menos, vencendo. Vale para todos, menos os sem prazo.
+      days: Prazo em dias
+      save: Salvar prazo
+    rotation:
+      title: Trocar segredo
+      step1: Troque do lado do aparelho ou do serviço
+      step2: Informe o valor novo
+      step3: Teste antes de gravar
+      step3_text: 'Fazemos uma leitura só, com o valor novo e sem comandar nada. Se der certo, gravamos; se falhar, o valor antigo continua e nada muda. Não tentamos de novo sozinhos: senha errada repetida pode bloquear o aparelho.'
+      value: Valor novo
+      submit: Testar e gravar
+      cancel: Cancelar
+      failed: O teste com o valor novo falhou
+      kept: O valor antigo continua gravado. Confira o valor e tente de novo quando quiser.
+    hints:
+      default: Troque a senha no próprio aparelho e informe a nova aqui.
+      tuya_local: A chave local muda quando o aparelho é pareado de novo no app Smart Life/Tuya. Pareie de novo e pegue a chave nova (varredura da integração Tuya ou a ferramenta que você usa).
+      xiaomi_miot: O token muda quando o aparelho é pareado de novo no app Mi Home/Xiaomi Home. Pareie de novo e pegue o token novo (integração Xiaomi ou a ferramenta de extração de token).
+      go2rtc: Troque a senha do usuário no DVR ou na câmera (menu Usuários, pelo navegador ou pelo próprio aparelho). Use uma senha longa, sem a de fábrica.
+      ai: Crie uma chave nova no painel do %{name} e cole aqui. Depois de gravar, apague a antiga lá.
+    errors:
+      blank: Informe o valor novo.
+      same: O valor novo é igual ao atual.
+      no_address: O aparelho não tem endereço na rede para o teste.
+      no_test: Este aparelho não tem leitura de teste.
+      unknown: Variável desconhecida.
+      date: Informe uma data até hoje.
+      max_age: O prazo vai de %{min} a %{max} dias.
+    flash:
+      max_age: Prazo salvo.
+      marked: '%{name}: troca marcada.'
+      rotated: 'Segredo trocado e testado: %{name}.'

@@ -9,6 +9,35 @@ module Drivers
   class Camera
     class Error < StandardError; end
 
+    # Cofre de segredos (issues#146): troca guiada da senha da câmera/DVR. Teste só de leitura com a senha nova, sem
+    # gravar: um GET autenticado no `info` (ou no `snapshot`) do perfil do fabricante (config/device_maps/dvr.yml),
+    # uma tentativa só (senha errada repetida bloqueia o usuário no DVR). Sem perfil com caminho, sem troca guiada.
+    def self.secret_required?(device) = device.address["username"].present?
+    def self.secret_hint = I18n.t("secrets.hints.go2rtc")
+    def self.secret_testable?(device) = device.address["username"].present? && secret_probe(device).present?
+
+    def self.secret_test(device, value)
+      path, port = secret_probe(device) || raise(Error, I18n.t("secrets.errors.no_test"))
+      Cameras::Http.new(host: device.address["host"], port: port, username: device.address["username"], password: value, read_timeout: 8).get(path)
+    end
+
+    # [caminho, porta] da leitura de teste: `info` do perfil, senão o `snapshot` do primeiro canal.
+    def self.secret_probe(device)
+      return if device.address["host"].blank?
+
+      device.points.where(capability: "stream").order(:created_at).each do |point|
+        _, profile = Cameras::Playback.profile(point)
+        next unless profile
+
+        port = (device.address["http_port"].presence || profile["http_port"] || 80).to_i
+        return [ profile["info"], port ] if profile["info"].present?
+
+        ch = profile["snapshot"].present? && Cameras::Playback.channel(point)
+        return [ profile["snapshot"].gsub("{channel}", ch.to_s), port ] if ch
+      end
+      nil
+    end
+
     SPEED = 0.5
     MOVES = { "left" => [ -SPEED, 0, 0 ], "right" => [ SPEED, 0, 0 ], "up" => [ 0, SPEED, 0 ], "down" => [ 0, -SPEED, 0 ],
               "zoom_in" => [ 0, 0, SPEED ], "zoom_out" => [ 0, 0, -SPEED ] }.freeze

@@ -15,6 +15,8 @@ class Integration < ApplicationRecord
   has_many :devices, dependent: nil # o banco solta (on_delete nullify)
 
   encrypts :credentials
+  include SecretRotation
+  secret_attribute :credentials
   encrypts :inventory
 
   validates :name, presence: true

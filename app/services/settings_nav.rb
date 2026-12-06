@@ -17,6 +17,7 @@ module SettingsNav
     [ :backups, "backup_restore.nav", :settings_backups_path, "download", ->(u) { Backups::Restore.allowed?(u) } ],
     [ :logs, "logs.nav", :settings_logs_path, "document-text", ->(u) { SystemLog.visible_to?(u) } ],
     [ :queue, "queue.nav", :settings_queue_path, "clock", ->(u) { QueueMonitor.visible_to?(u) } ],
+    [ :secrets, "secrets.nav", :settings_secrets_path, "lock-closed", ->(u) { Secrets.visible_to?(u) } ],
     [ :labels, "settings.nav.labels", :tags_path, "tag", ->(u) { u.admin? } ],
     [ :integrator, "integrator.nav", :integrator_path, "desktop-computer", ->(u) { u.owner? && Integrator.hub? } ],
     [ :system, "settings.nav.system", :settings_system_path, "cog", ->(u) { !u.client_mode? } ],

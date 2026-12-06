@@ -1094,3 +1094,104 @@ en:
       sections:
         diagnosis: "Diagnosis"
       diagnosis_site: '%{site}: %{text}'
+  # Cofre de segredos (issues#146; docs/segredos.md).
+  secrets:
+    nav: Secrets
+    title: Secrets
+    subtitle: Every secret of this installation, with age and status
+    never_shown: 'No value is shown here: at most the last 4 characters, so you can tell which one it is.'
+    tail_hint: End of the value
+    api_forbidden: Only the server owner can see the secrets.
+    stored:
+      title: Devices, accounts and automations
+      empty: No device, account or AI secrets
+      empty_hint: They show up here once you add a device with a password, an account integration or an AI key.
+    cols:
+      secret: Secret
+      source: Source
+      age: Age
+      status: Status
+      action: Action
+      variable: Variable
+      changed_on: Changed on
+      mark: Mark change
+    sources:
+      server: Server (.env)
+      device: Device
+      integration: Integration
+      ai: AI
+      http: HTTP action
+      webhook: Automation webhook
+    statuses:
+      ok: Ok
+      expiring: Expiring
+      expired: Expired
+      empty: Empty
+      undated: No date
+      unused: Not used
+      factory: Factory default
+    names:
+      device: Device password
+      tuya_local: Local key (Tuya)
+      xiaomi_miot: miIO token (Xiaomi)
+      go2rtc: Camera/DVR password
+      integration: Account credential
+      ai: API key
+      http: HTTP action secret %{n}
+      webhook: Webhook token
+    actions:
+      rotate: Change
+      device: Open device
+      reconfigure: Reconfigure
+      automation: Open automation
+      none: No action here
+    server:
+      owner: Server
+      title: Server (.env)
+      text: These live in the installation's .env and are not changed here. Change them with the steps below and mark the date you did it.
+      no_expiry: No time limit
+      dont_touch: Don't change by hand
+      changed_on: Changed on
+      mark: I changed it
+      howto_title: How to change a server secret
+      howto:
+        step1: On the server, make a backup first (Settings → Backups).
+        step2: Generate the new value without printing it and save it in .env (each variable's guide says where else it must change).
+        step3: Bring it up again with docker compose up -d and check with bin/ma-env, which shows only whether it is set and its length.
+        step4: Come back here and mark "I changed it" on the variable.
+        docs: The guide for each variable is in docs/segredos.md in the product repository.
+        never: 'Never use env, printenv or docker inspect to check: they print the values. SECRET_KEY_BASE and AR_ENCRYPTION_* are not changed by hand: it logs everyone out and makes everything encrypted unreadable.'
+    max_age:
+      title: Change interval
+      text: A secret older than the limit is expired; with %{days} days or fewer left, expiring. Applies to all except the ones with no time limit.
+      days: Limit in days
+      save: Save limit
+    rotation:
+      title: Change secret
+      step1: Change it on the device or service
+      step2: Enter the new value
+      step3: Test before saving
+      step3_text: 'We do a single read with the new value, without commanding anything. If it works, we save it; if it fails, the old value stays and nothing changes. We don''t retry on our own: a repeated wrong password can lock the device.'
+      value: New value
+      submit: Test and save
+      cancel: Cancel
+      failed: The test with the new value failed
+      kept: The old value is still saved. Check the value and try again whenever you want.
+    hints:
+      default: Change the password on the device itself and enter the new one here.
+      tuya_local: The local key changes when the device is paired again in the Smart Life/Tuya app. Pair it again and get the new key (Tuya integration scan or the tool you use).
+      xiaomi_miot: The token changes when the device is paired again in the Mi Home/Xiaomi Home app. Pair it again and get the new token (Xiaomi integration or the token extractor).
+      go2rtc: Change the user's password on the DVR or camera (Users menu, through the browser or the device itself). Use a long password, not the factory one.
+      ai: Create a new key in the %{name} dashboard and paste it here. After saving, delete the old one there.
+    errors:
+      blank: Enter the new value.
+      same: The new value is the same as the current one.
+      no_address: The device has no network address for the test.
+      no_test: This device has no test read.
+      unknown: Unknown variable.
+      date: Enter a date up to today.
+      max_age: The limit goes from %{min} to %{max} days.
+    flash:
+      max_age: Limit saved.
+      marked: '%{name}: change marked.'
+      rotated: 'Secret changed and tested: %{name}.'

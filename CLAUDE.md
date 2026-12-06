@@ -318,6 +318,13 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   Consulta pela `address.sources` (= id do conjunto). Campo de select com
   opções vindas de registro: `options: -> { ... }` e `fd.choices`.
 - **Credencial vazia = feature desligada:** Google, FCM, R2, meulog, SMTP.
+- **Cofre de segredos** (issues#146, `docs/segredos.md`): Configurações → Segredos e `GET /api/v1/system/secrets`
+  (só o dono, regra da Fila) listam os segredos sem valor; origem nova = classe em `Secrets::SOURCES`; variável
+  nova do `.env` = linha em `config/secrets/server_env.list` (a mesma do `bin/ma-env`); segredo novo no banco =
+  `include SecretRotation` + `secret_attribute` e a coluna `secret_rotated_at`. Troca guiada só com teste de
+  leitura de uma tentativa (`secret_test` no driver), nunca comando; erro passa pelo `Secrets.sanitize`.
+  **Diagnóstico usa `bin/ma-env`** (na casa, `./ma-env` na pasta da instalação), **nunca** `env`/`printenv`/
+  `docker inspect`/`cat .env` mostrando valores, nem em sessão de suporte.
 - `encrypts` exige `AR_ENCRYPTION_*` em produção (dev/teste derivam do
   `secret_key_base`).
 - **Comandos (F2)**: `Points::Command.call(point, cmd, value, source:)` valida

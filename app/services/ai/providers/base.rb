@@ -89,9 +89,12 @@ module Ai
         raise Ai::Client::Error.new("A IA respondeu num formato inesperado. Tente de novo.", detail: "JSON inválido (#{text.to_s.size} caracteres)", usage: usage)
       end
 
+      # Texto de erro para o log sem a chave (cofre de segredos, issues#146: o provedor ecoa a chave recusada).
+      def scrub(text, limit) = Secrets.sanitize(text, @api_key, limit: limit)
+
       # Resposta HTTP de erro: corpo só no log, mensagem genérica para fora.
       def http_error!(code, body)
-        Rails.logger.warn("[ai] #{self.class.key} HTTP #{code}: #{body.to_s.first(500)}")
+        Rails.logger.warn("[ai] #{self.class.key} HTTP #{code}: #{scrub(body, 500)}")
         klass = code.to_i == 429 || code.to_i >= 500 ? Ai::Client::TransientError : Ai::Client::Error
         raise klass.new(code.to_i.in?([ 401, 403 ]) ? "A chave do provedor foi recusada (#{code})." : "A IA não conseguiu responder agora (#{code}). Tente de novo.",
                         detail: "HTTP #{code}", retry_after: @retry_after)
@@ -110,7 +113,7 @@ module Ai
       rescue Net::OpenTimeout, Net::ReadTimeout
         raise Ai::Client::TransientError.new("A IA demorou demais para responder (mais de #{timeout}s).", detail: "tempo esgotado (#{timeout}s)")
       rescue SocketError, SystemCallError, OpenSSL::SSL::SSLError, JSON::ParserError => e
-        Rails.logger.warn("[ai] #{self.class.key} rede: #{e.class}: #{e.message.truncate(200)}")
+        Rails.logger.warn("[ai] #{self.class.key} rede: #{e.class}: #{scrub(e.message, 200)}")
         raise Ai::Client::TransientError.new("Falha de rede ao chamar a IA. Tente de novo.", detail: "rede (#{e.class.name.demodulize})")
       end
 

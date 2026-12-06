@@ -1094,3 +1094,104 @@ es:
       sections:
         diagnosis: "Diagnóstico"
       diagnosis_site: '%{site}: %{text}'
+  # Cofre de segredos (issues#146; docs/segredos.md).
+  secrets:
+    nav: Secretos
+    title: Secretos
+    subtitle: Todos los secretos de esta instalación, con antigüedad y estado
+    never_shown: 'Aquí no aparece ningún valor: como máximo los 4 últimos caracteres, para que reconozcas cuál es.'
+    tail_hint: Final del valor
+    api_forbidden: Solo el dueño del servidor puede ver los secretos.
+    stored:
+      title: Dispositivos, cuentas y automatizaciones
+      empty: Ningún secreto de dispositivo, cuenta o IA
+      empty_hint: Aparecen aquí cuando registres un dispositivo con contraseña, una integración de cuenta o una clave de IA.
+    cols:
+      secret: Secreto
+      source: Origen
+      age: Antigüedad
+      status: Estado
+      action: Acción
+      variable: Variable
+      changed_on: Cambiado el
+      mark: Marcar cambio
+    sources:
+      server: Servidor (.env)
+      device: Dispositivo
+      integration: Integración
+      ai: IA
+      http: Acción HTTP
+      webhook: Webhook de automatización
+    statuses:
+      ok: Ok
+      expiring: Por vencer
+      expired: Vencido
+      empty: Vacío
+      undated: Sin fecha
+      unused: No usado
+      factory: De fábrica
+    names:
+      device: Contraseña del dispositivo
+      tuya_local: Clave local (Tuya)
+      xiaomi_miot: Token miIO (Xiaomi)
+      go2rtc: Contraseña de la cámara/DVR
+      integration: Credencial de la cuenta
+      ai: Clave de API
+      http: Secreto de la acción HTTP %{n}
+      webhook: Token del webhook
+    actions:
+      rotate: Cambiar
+      device: Abrir dispositivo
+      reconfigure: Reconfigurar
+      automation: Abrir automatización
+      none: Sin acción aquí
+    server:
+      owner: Servidor
+      title: Servidor (.env)
+      text: Estos están en el .env de la instalación y no se cambian aquí. Cámbialos con los pasos de abajo y marca la fecha en que lo hiciste.
+      no_expiry: Sin plazo
+      dont_touch: No cambiar a mano
+      changed_on: Cambiado el
+      mark: Lo cambié
+      howto_title: Cómo cambiar un secreto del servidor
+      howto:
+        step1: En el servidor, haz una copia de seguridad antes (Configuración → Copias).
+        step2: Genera el valor nuevo sin mostrarlo y guárdalo en el .env (la guía de cada variable dice dónde más debe cambiar).
+        step3: Vuelve a levantarlo con docker compose up -d y revisa con bin/ma-env, que muestra solo si está definida y su longitud.
+        step4: Vuelve aquí y marca "Lo cambié" en la variable.
+        docs: La guía de cada variable está en docs/segredos.md del repositorio del producto.
+        never: 'Nunca uses env, printenv o docker inspect para revisar: muestran los valores. SECRET_KEY_BASE y AR_ENCRYPTION_* no se cambian a mano: cierran las sesiones y dejan ilegible todo lo cifrado.'
+    max_age:
+      title: Plazo de cambio
+      text: Un secreto más antiguo que el plazo queda vencido; con %{days} días o menos, por vencer. Vale para todos menos los sin plazo.
+      days: Plazo en días
+      save: Guardar plazo
+    rotation:
+      title: Cambiar secreto
+      step1: Cámbialo en el dispositivo o servicio
+      step2: Ingresa el valor nuevo
+      step3: Prueba antes de guardar
+      step3_text: 'Hacemos una sola lectura con el valor nuevo, sin comandar nada. Si funciona, lo guardamos; si falla, el valor anterior sigue y nada cambia. No reintentamos solos: una contraseña errónea repetida puede bloquear el dispositivo.'
+      value: Valor nuevo
+      submit: Probar y guardar
+      cancel: Cancelar
+      failed: La prueba con el valor nuevo falló
+      kept: El valor anterior sigue guardado. Revisa el valor y prueba otra vez cuando quieras.
+    hints:
+      default: Cambia la contraseña en el propio dispositivo e ingresa la nueva aquí.
+      tuya_local: La clave local cambia cuando el dispositivo se vuelve a emparejar en la app Smart Life/Tuya. Empareja de nuevo y obtén la clave nueva (escaneo de la integración Tuya o la herramienta que uses).
+      xiaomi_miot: El token cambia cuando el dispositivo se vuelve a emparejar en la app Mi Home/Xiaomi Home. Empareja de nuevo y obtén el token nuevo (integración Xiaomi o el extractor de token).
+      go2rtc: Cambia la contraseña del usuario en el DVR o la cámara (menú Usuarios, por el navegador o el propio dispositivo). Usa una contraseña larga, no la de fábrica.
+      ai: Crea una clave nueva en el panel de %{name} y pégala aquí. Después de guardar, borra la anterior allí.
+    errors:
+      blank: Ingresa el valor nuevo.
+      same: El valor nuevo es igual al actual.
+      no_address: El dispositivo no tiene dirección de red para la prueba.
+      no_test: Este dispositivo no tiene lectura de prueba.
+      unknown: Variable desconocida.
+      date: Ingresa una fecha hasta hoy.
+      max_age: El plazo va de %{min} a %{max} días.
+    flash:
+      max_age: Plazo guardado.
+      marked: '%{name}: cambio marcado.'
+      rotated: 'Secreto cambiado y probado: %{name}.'

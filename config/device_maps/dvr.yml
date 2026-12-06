@@ -21,6 +21,8 @@
 #   snapshot      caminho HTTP do quadro (JPEG) do canal; {channel}. Usado no quadro da IA e do aviso
 #                 (`Cameras::Still`) no lugar do go2rtc, sem abrir RTSP; `address.snapshot: "off"` no
 #                 aparelho força o go2rtc
+#   info          caminho HTTP só de leitura (informação do aparelho) usado no teste da troca guiada da senha
+#                 (Secrets::Rotation, issues#146); sem ele o teste usa o `snapshot`
 #   events        nome do evento no DVR → tipo na linha do tempo (motion, person, vehicle,
 #                 line, region, alarm; o que não estiver aqui vira "event")
 dahua:
@@ -35,6 +37,7 @@ dahua:
   finder: dahua_cgi
   http_port: 80
   snapshot: '/cgi-bin/snapshot.cgi?channel={channel}'
+  info: '/cgi-bin/magicBox.cgi?action=getSystemInfo'
   events:
     VideoMotion: motion
     SmartMotionHuman: person
@@ -56,6 +59,7 @@ hikvision:
   finder: isapi
   http_port: 80
   snapshot: '/ISAPI/Streaming/channels/{channel}01/picture'
+  info: '/ISAPI/System/deviceInfo'
   events:
     MOTION: motion
     VMD: motion
