@@ -77,9 +77,9 @@
 
   <% if @errors.empty? %>
     <div class="flex flex-wrap gap-2">
+      <%= link_to t("site_helpers.form.cancel"), site_packages_path(@site), class: "ss-btn ss-btn-ghost" %>
       <%= render Ss::ButtonComponent.new(label: (@existing ? t("packages.preview.update_to", v: m["version"]) : t("packages.preview.install")), icon: icon("download", "size-4"), type: :submit,
                                          name: "install", value: "1") %>
-      <%= link_to t("site_helpers.form.cancel"), site_packages_path(@site), class: "ss-btn ss-btn-ghost" %>
     </div>
   <% end %>
 <% end %>
