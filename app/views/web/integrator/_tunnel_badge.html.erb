@@ -1,0 +1,2 @@
+<%# locals: (key:) -%>
+<%= render Ss::BadgeComponent.new(label: t("integrator.tunnel.state.#{key}"), tone: Integrator::Tunnel::TONES.fetch(key, :muted), dot: key != "none") %>

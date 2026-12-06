@@ -860,7 +860,14 @@ CREATE TABLE public.installations (
     technical_alerts_to_integrator boolean DEFAULT true NOT NULL,
     beta_runs jsonb DEFAULT '{}'::jsonb NOT NULL,
     code_digest character varying,
-    code_expires_at timestamp(6) without time zone
+    code_expires_at timestamp(6) without time zone,
+    tunnel_id character varying,
+    tunnel_hostname character varying,
+    tunnel_dns_record_id character varying,
+    tunnel_token text,
+    tunnel_state character varying,
+    tunnel_error character varying,
+    tunnel_checked_at timestamp(6) without time zone
 );
 
 
@@ -3669,6 +3676,13 @@ CREATE UNIQUE INDEX index_installations_on_tenant_id_and_name ON public.installa
 --
 
 CREATE UNIQUE INDEX index_installations_on_token_digest ON public.installations USING btree (token_digest);
+
+
+--
+-- Name: index_installations_on_tunnel_hostname; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_installations_on_tunnel_hostname ON public.installations USING btree (tunnel_hostname) WHERE (tunnel_hostname IS NOT NULL);
 
 
 --

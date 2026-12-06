@@ -29,6 +29,7 @@
       <% tb.column :status, t("integrator.state"), mobile: :badge do |i| %><%= render "web/integrator/status", installation: i %><% end %>
       <% tb.column :group, t("integrator.group"), mobile: :meta do |i| %><%= t("integrator.groups.#{i.wave}") %><% end %>
       <% tb.column :channel, t("integrator.channel"), mobile: :meta do |i| %><% c = i.reported_channel %><% if c && c != i.channel %><%= render Ss::BadgeComponent.new(label: t("integrator.channels.#{c}", default: c), tone: :warn, title: t("integrator.channel_expected", channel: t("integrator.channels.#{i.channel}"))) %><% else %><%= c ? t("integrator.channels.#{c}", default: c) : "—" %><% end %><% end %>
+      <% tb.column :remote, t("integrator.tunnel.column"), mobile: :meta do |i| %><%= render "web/integrator/tunnel_badge", key: i.tunnel_situation %><% end %>
       <% tb.column :seen, t("integrator.seen"), mobile: :meta do |i| %><%= i.last_seen_at ? ago_text(i.last_seen_at) : t("integrator.never") %><% end %>
       <% tb.column :offsite, t("integrator.backup_offsite"), mobile: :meta do |i| %><%= render "web/integrator/offsite", installation: i %><% end %>
       <% tb.column :temp, t("integrator.temp"), mobile: :meta do |i| %><span class="num"><%= i.server["temp"] ? "#{i.server['temp']} °C" : "—" %></span><% end %>

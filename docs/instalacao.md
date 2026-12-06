@@ -37,7 +37,8 @@ O `install.sh` (na raiz do repo, versionado):
 
 Rodar de novo é seguro (não troca segredo nem apaga dado). Variáveis opcionais:
 `MA_DIR`, `MA_TAG` (sem ela, rodando de novo, fica o `IMAGE=` do `.env`; na primeira vez, `latest-stable`; ex.: `v0.9.0`), `MA_PORT` (padrão 80),
-`MA_IMAGE` (repositório da imagem), `MA_PERFIL` (`leve` ou `padrao`; seção seguinte), `MA_CODIGO` e `MA_CENTRAL` (abaixo).
+`MA_IMAGE` (repositório da imagem), `MA_PERFIL` (`leve` ou `padrao`; seção seguinte), `MA_CODIGO`, `MA_CENTRAL` (abaixo),
+`MA_INTEGRATOR_URL` e `MA_INTEGRATOR_TOKEN` (central do integrador; seção "Cliente do integrador").
 A variável vai depois do `sudo` (`... | sudo MA_PERFIL=leve bash`). Imagem já carregada na máquina (`docker load`,
 sem internet, como no roteiro da imagem pronta) também serve: o instalador, o
 supervisor e o `bin/ma-update` usam a local quando o registro não responde.
@@ -82,6 +83,21 @@ no lugar de VMs): Debian 13 e Ubuntu 24.04 — Docker instalado pelo script,
 `/up` 200, raiz → `/primeira-configuracao` ("Crie a conta do dono"); atualização
 pela rota do supervisor de uma versão para a seguinte (`done`) e para uma versão
 que não sobe (`rolled_back`, `/up` 200 na anterior).
+
+### Cliente do integrador (`MA_INTEGRATOR_URL`, `MA_INTEGRATOR_TOKEN`)
+
+Na central (`/integrador`), crie a instalação e copie o token (aparece uma vez). Na máquina do cliente:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/minhasuite/minha-automacao/master/install.sh \
+  | sudo MA_INTEGRATOR_URL=https://central-automacao.minhasuite.com MA_INTEGRATOR_TOKEN=ma_inst_... bash
+```
+
+O instalador grava `INTEGRATOR_URL` e `INTEGRATOR_TOKEN` no `.env` só se a chave ainda não existir (não
+sobrescreve; para trocar, edite o `.env`), e o `web` recebe pelo `env_file`. A instalação passa a mandar o resumo a
+cada 5 min e, quando a central cria o acesso remoto (`ma-<nome>.minhasuite.com`, `docs/remote-access.md`), recebe
+o túnel na resposta e o supervisor liga sozinho, sem passo manual. Valor fora do formato (endereço sem `http(s)://`,
+token com espaço) para o instalador antes de mexer em qualquer coisa do `.env`.
 
 ### Perfil: leve ou padrão (`MA_PERFIL`)
 

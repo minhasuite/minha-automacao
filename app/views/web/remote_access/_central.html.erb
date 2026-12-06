@@ -1,0 +1,23 @@
+<%# locals: (status:, live:, central_on:) -%>
+<%# Túnel criado pela central do integrador (issues#143): só leitura; quem cria, troca e remove é a central. -%>
+<% c = status["central"] || {} %>
+<% key = if live["manual"] then "manual"
+         elsif status["offline"] || c["state"] == "offline" then "offline"
+         elsif status["enabled"] && !central_on then "other"
+         elsif c["state"] == "error" then "error"
+         elsif central_on && live["state"] == "running" then "connected"
+         else "waiting" end %>
+<% tones = { "manual" => :info, "offline" => :warn, "other" => :info, "error" => :danger, "connected" => :success, "waiting" => :warn } %>
+<section class="ss-card ss-card-pad mt-4" aria-label="<%= t("remote.central.label") %>">
+  <%= render(Ss::CardHeaderComponent.new(title: t("remote.central.label"), subtitle: t("remote.central.description"), heading: :h2)) do |h| %>
+    <% h.with_action { render Ss::BadgeComponent.new(label: t("remote.central.state.#{key}"), tone: tones.fetch(key), dot: true) } %>
+  <% end %>
+  <% if central_on && status["url"] && key != "manual" %>
+    <p class="mt-3 text-sm"><%= t("remote.address") %> <%= link_to status["url"], status["url"], class: "font-semibold text-accent break-all", target: "_blank", rel: "noopener" %></p>
+  <% end %>
+  <% note = { "waiting" => [ t("remote.central.hint.waiting"), "clock", :muted ], "manual" => [ t("remote.central.hint.manual"), "information-circle", :muted ],
+              "other" => [ t("remote.central.hint.other"), "information-circle", :muted ],
+              "offline" => [ c["error"].presence || t("remote.central.hint.offline"), "exclamation-circle", :warn ],
+              "error" => [ c["error"].presence || t("remote.central.hint.error"), "x-circle", :danger ] }[key] %>
+  <% if note %><%= render Ss::NoteComponent.new(text: note[0], icon: note[1], tone: note[2], css: "mt-3") %><% end %>
+</section>

@@ -457,6 +457,74 @@ en:
       fields:
         token: Tunnel token
         url: Public address (optional)
+    central:
+      label: Through the installer's central
+      description: The address and tunnel come from the central of whoever installed the server. Read-only here; the central creates, rotates and removes it.
+      managed: This access belongs to the installer's central; it turns it on and off.
+      bad_payload: The central sent remote access in an invalid format.
+      replace_note: Turning it on here replaces the installer's central access while this one is on.
+      state:
+        waiting: Waiting for the central
+        connected: Connected
+        error: Error
+        offline: Supervisor offline
+        manual: Set up on the server
+        other: Replaced by your tunnel
+      hint:
+        waiting: The address arrives with the reply to the next report (up to 5 minutes after the central creates the access).
+        manual: This server already has a tunnel set up by hand (.env file); it takes precedence over the central's.
+        other: You turned on a tunnel with a pasted token (below); it takes precedence over the central's. Turn it off to go back to the central's.
+        offline: The supervisor did not answer; the central's tunnel starts on the next report that gets through.
+        error: The central sent an access that could not be turned on.
+  integrator:
+    tunnel:
+      title: Remote access
+      subtitle: A ma-<name> address to see the home from outside, with no Cloudflare account for the customer.
+      column: Remote access
+      intro: The central creates the Cloudflare tunnel, the ingress rule and the address. The installation gets the token on the next report and turns it on by itself.
+      name: Name in the address
+      name_hint: Lowercase letters, numbers and hyphen, 3 to 30. It cannot be a reserved name or an address that already exists.
+      create: Create remote access
+      creating: Creating…
+      address: Address
+      situation: Status
+      stale: Last reported by the installation; Cloudflare did not answer just now.
+      rotate: Rotate token
+      rotate_confirm: Rotate the tunnel token? The installation gets the new one on the next report and stays up to 5 minutes without outside access.
+      remove: Remove access
+      remove_confirm: Remove remote access %{host}? The tunnel and the address are deleted at Cloudflare and the app stops working away from home.
+      not_configured: To create remote access from the central, set CF_API_TOKEN, CF_ACCOUNT_ID, CF_ZONE_ID and CF_ZONE_NAME on the central server (docs/remote-access.md).
+      state:
+        none: No access
+        waiting: Waiting for the installation
+        connected: Connected
+        manual: Set up on the server
+        other: Another tunnel on
+        error: Error
+      hint:
+        none: No remote access through the central.
+        waiting: Tunnel created; the installation turns it on at the next report.
+        connected: The installation is connected to the tunnel.
+        manual: The installation has a tunnel set up by hand (.env), which takes precedence over the central's.
+        other: The installation owner turned on a tunnel with a pasted token, which takes precedence over the central's.
+        error: The installation could not turn the tunnel on (supervisor offline or token refused).
+      flash:
+        created: Remote access created at %{host}. The installation turns it on at the next report.
+        rotated: Token rotated. The installation gets the new one on the next report.
+        removed: Remote access removed.
+        destroy_failed: 'The installation was not removed because the remote access could not be deleted at Cloudflare: %{error}'
+      errors:
+        format: 'The name must have 3 to 30 characters: lowercase letters, numbers and hyphen (no hyphen at the start, at the end or two in a row).'
+        reserved: The name %{name} is reserved. Pick another.
+        taken: The address %{host} already belongs to another installation.
+        dns_exists: A %{host} record already exists in the zone. Pick another name; the central never overwrites a record.
+        not_configured: The central does not have the Cloudflare variables (CF_*).
+        exists: This installation already has remote access.
+        none: This installation has no remote access.
+        no_token: Cloudflare did not return the tunnel token.
+        unexpected: Cloudflare answered in an unexpected format.
+        unreachable: Cloudflare did not answer. Try again in a moment.
+        refused: 'Cloudflare refused (%{code}): %{detail}'
   agenda:
     show:
       title: "Calendar"

@@ -441,6 +441,10 @@ Rails.application.routes.draw do
     patch "integrador/:id", to: "integrator#update"
     delete "integrador/:id", to: "integrator#destroy"
     post "integrador/:id/codigo", to: "integrator#code", as: :integrator_installation_code
+    # Acesso remoto da instalação criado pela central (issues#143, Integrator::Tunnel).
+    post "integrador/:id/acesso-remoto", to: "integrator#tunnel_create", as: :integrator_tunnel
+    patch "integrador/:id/acesso-remoto", to: "integrator#tunnel_rotate"
+    delete "integrador/:id/acesso-remoto", to: "integrator#tunnel_destroy"
     get "configuracoes/aparencia", to: "appearance#show", as: :settings_appearance
     patch "configuracoes/aparencia", to: "appearance#update"
     delete "configuracoes/logs", to: "logs#destroy"

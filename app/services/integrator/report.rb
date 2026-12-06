@@ -31,7 +31,10 @@ module Integrator
         },
         "health" => health(tenants),
         "house" => house(tenants, now),
-        "update" => update
+        "update" => update,
+        # issues#143: situação do acesso remoto (off, starting, running, manual, other, offline) e a url do túnel da
+        # central; nada de token, IP ou nome.
+        "remote" => RemoteAccess.report(tenants.min_by { |t| [ t.created_at, t.id ] })
       }
     end
 
