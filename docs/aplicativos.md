@@ -53,6 +53,19 @@ navegador → Rails (Web::AppsController, papel Dono, AuditEvent "app.*")
   volumes do app.
 - Na **VPS** não há supervisor (`SUPERVISOR_URL` vazio): a tela mostra só o
   catálogo com o aviso "Disponível no servidor local".
+- **Consumo por serviço** (`GET /system/services`, issues#154, só leitura, mesmo
+  token): `{host: {memory_mb, memory_free_mb}, services: [{name, kind, state,
+  memory_mb, cpu_pct}]}`. Entram os containers do projeto do compose, os apps
+  (`minha-automacao.app`, `kind: app`), o túnel da tela (`minha-automacao.remote`,
+  nome `remote`) e a ponte Matter da tela (`matter-bridge`); ficam de fora a sonda
+  (`minha-automacao.probe`) e o atualizador/restauração (`minha-automacao.updater`).
+  `name` = serviço do compose ou chave do app. Memória = usage − inactive_file
+  (como `Docker#memory_mb`); CPU = (Δcpu / Δsistema) × núcleos × 100, com 1 casa,
+  de `/stats?stream=0` **sem** `one-shot` (o Docker espera ~1 s e preenche o
+  `precpu_stats`), até 4 leituras em paralelo (~2 s no total). Parado vem só com
+  nome e estado; erro ao ler um container só o deixa sem números. `host` vem do
+  `/proc/meminfo` do próprio supervisor (MemTotal/MemAvailable), sem a sonda do
+  `/system/host`. Quem usa: Saúde → Serviços (`docs/desempenho.md`).
 
 ## Adicionar um app ao catálogo
 

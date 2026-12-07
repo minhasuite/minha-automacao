@@ -140,6 +140,50 @@ RSpec.describe Supervisor::App do
     expect(docker.calls.map { |c| c[1] }).to eq([ "/containers/#{sick}/restart" ])
   end
 
+  describe "GET /system/services (issues#154)" do
+    let(:meminfo) do
+      Rails.root.join("tmp/meminfo-#{SecureRandom.hex(4)}").tap { |f| File.write(f, "MemTotal:        8048640 kB\nMemFree:  100 kB\nMemAvailable:    2048000 kB\n") }
+    end
+    let(:app) { described_class.new(docker: docker, token: token, network: "ma-apps", project: "minha-automacao", env: {}, meminfo: meminfo.to_s) }
+
+    after { FileUtils.rm_f(meminfo) }
+
+    it "lista compose, apps e túnel com memória e CPU; parado sem números; sonda e atualizador fora; erro só tira os números" do
+      compose = ->(svc, **o) { docker.add(labels: { "com.docker.compose.project" => "minha-automacao", "com.docker.compose.service" => svc }, **o) }
+      web = compose.("web")
+      worker = compose.("worker")
+      compose.("go2rtc", state: "exited")
+      docker.add(labels: { "com.docker.compose.project" => "outro", "com.docker.compose.service" => "db" })
+      kuma = docker.add(labels: { AppCatalog::LABEL => "uptime_kuma" })
+      docker.add(labels: { described_class::REMOTE_LABEL => "cloudflare" })
+      docker.add(labels: { described_class::PROBE_LABEL => "1" })
+      docker.add(labels: { described_class::UPDATER_LABEL => "1" })
+      gone = compose.("sumiu")
+      allow(docker).to receive(:inspect).and_call_original
+      allow(docker).to receive(:inspect).with(gone).and_return("message" => "No such container") # removido entre a lista e o inspect (404)
+      docker.usage_by_id = { web => { memory_mb: 412.3, cpu_pct: 3.2 }, kuma => { memory_mb: 80.0, cpu_pct: 0.4 },
+                             worker => Supervisor::Error.new("sumiu") }
+
+      status, body = req("GET", "/system/services")
+      expect(status).to eq(200)
+      expect(body.dig("data", "host")).to eq("memory_mb" => 7860, "memory_free_mb" => 2000)
+      rows = body.dig("data", "services").index_by { |r| r["name"] }
+      expect(rows.keys).to contain_exactly("web", "worker", "go2rtc", "uptime_kuma", "remote")
+      expect(rows["web"]).to eq("name" => "web", "kind" => "system", "state" => "running", "memory_mb" => 412.3, "cpu_pct" => 3.2)
+      expect(rows["uptime_kuma"]).to include("kind" => "app", "memory_mb" => 80.0)
+      expect(rows["go2rtc"]).to eq("name" => "go2rtc", "kind" => "system", "state" => "exited")
+      expect(rows["worker"]).to eq("name" => "worker", "kind" => "system", "state" => "running")
+      expect(rows["remote"]).to include("kind" => "system", "memory_mb" => 42.5)
+      expect(docker.calls).to be_empty # só leitura
+    end
+
+    it "exige o token e não quebra sem /proc/meminfo" do
+      expect(req("GET", "/system/services", auth: "errado").first).to eq(401)
+      FileUtils.rm_f(meminfo)
+      expect(req("GET", "/system/services").last["data"]).to eq("host" => {}, "services" => [])
+    end
+  end
+
   # Revisão de segurança, parte 3 (docs/seguranca.md, item 3.9): só o Rails fala com o supervisor e ele
   # só mexe nos containers dos aplicativos.
   describe "segurança (parte 3)" do
@@ -289,5 +333,22 @@ RSpec.describe Supervisor::Docker do
       expect(d.call(:get, "/containers/z/json").first).to eq(404)
       expect { d.inspect("e") }.to raise_error(Supervisor::Error, "boom")
     end
+  end
+
+  it "lê memória e CPU sem one-shot (com o precpu do Docker)" do
+    stats = { memory_stats: { usage: 524_288_000, stats: { inactive_file: 104_857_600 } },
+              cpu_stats: { cpu_usage: { total_usage: 3_000_000 }, system_cpu_usage: 200_000_000, online_cpus: 4 },
+              precpu_stats: { cpu_usage: { total_usage: 1_000_000 }, system_cpu_usage: 100_000_000 } }.to_json
+    serve("/containers/a/stats?stream=0 " => [ 200, stats ]) do |d|
+      expect(d.usage("a")).to eq(memory_mb: 400.0, cpu_pct: 8.0) # 2M/100M × 4 × 100
+    end
+  end
+
+  it "conta a CPU como o docker stats" do
+    base = { "cpu_stats" => { "cpu_usage" => { "total_usage" => 50, "percpu_usage" => [ 1, 2 ] }, "system_cpu_usage" => 1100 },
+             "precpu_stats" => { "cpu_usage" => { "total_usage" => 0 }, "system_cpu_usage" => 100 } }
+    expect(described_class.cpu_of(base)).to eq(10.0) # 50/1000 × 2 cpus × 100
+    expect(described_class.cpu_of(base.merge("precpu_stats" => {}))).to be_nil # one-shot: sem leitura anterior
+    expect(described_class.cpu_of(base.deep_merge("cpu_stats" => { "system_cpu_usage" => 100 }))).to eq(0.0)
   end
 end

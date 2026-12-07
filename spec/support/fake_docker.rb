@@ -30,6 +30,15 @@ class FakeDocker
 
   def logs(_id, lines, timestamps: true) = @probe_out && !timestamps ? @probe_out : "linha 1\nlinha 2 (#{lines})"
   def memory_mb(_id) = 42.5
+  attr_writer :usage_by_id
+
+  # {id → {memory_mb:, cpu_pct:}} ou uma exceção (leitura que falhou).
+  def usage(id)
+    u = (@usage_by_id || {})[id] || { memory_mb: 42.5, cpu_pct: 1.5 }
+    raise u if u.is_a?(Exception)
+
+    u
+  end
 
   def call(method, path, body: nil, query: {}, timeout: 30) # rubocop:disable Lint/UnusedMethodArgument
     @calls << [ method, path, body, query ]

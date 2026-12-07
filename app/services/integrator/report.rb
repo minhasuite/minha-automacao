@@ -46,8 +46,10 @@ module Integrator
     end
 
     # Situação de cada verificação da Saúde (a pior entre as empresas) e quantos itens com problema; sem os textos.
+    # Sem "Serviços" (issues#154): ela lê stats de todos os containers e só roda quando a tela ou a API pedem.
     def health(tenants)
-      tenants.flat_map { |t| Health.run(t) }.group_by { |r| r.check.key }.to_h do |key, results|
+      keys = Health.checks.map(&:key) - [ Health::Checks::Services.key ]
+      tenants.flat_map { |t| Health.run(t, only: keys) }.group_by { |r| r.check.key }.to_h do |key, results|
         items = results.flat_map(&:items).reject(&:ignored)
         [ key, { "status" => Health.worst(items.map(&:status)), "problems" => items.count(&:problem?) } ]
       end

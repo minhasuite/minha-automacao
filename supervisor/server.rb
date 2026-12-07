@@ -72,7 +72,35 @@ module Supervisor
       m = s.is_a?(Hash) ? s["memory_stats"].to_h : {}
       return nil unless m["usage"]
 
+      self.class.memory_of(s)
+    end
+
+    # Memória e CPU de uma leitura só (GET /system/services). Sem `one-shot`: o Docker espera
+    # um ciclo (~1 s) e preenche o `precpu_stats`, senão a CPU sai zero.
+    def usage(id)
+      s = call(:get, "/containers/#{id}/stats", query: { stream: 0 }, timeout: 10).last
+      s.is_a?(Hash) ? { memory_mb: self.class.memory_of(s), cpu_pct: self.class.cpu_of(s) } : {}
+    end
+
+    # usage − inactive_file (o que o `docker stats` mostra), em MB.
+    def self.memory_of(stats)
+      m = stats["memory_stats"].to_h
+      return nil unless m["usage"]
+
       ((m["usage"] - m.dig("stats", "inactive_file").to_i) / 1_048_576.0).round(1)
+    end
+
+    # (cpu_delta / system_delta) × online_cpus × 100, como o `docker stats`; nil sem a leitura anterior.
+    def self.cpu_of(stats)
+      cpu, pre = stats["cpu_stats"].to_h, stats["precpu_stats"].to_h
+      return nil unless cpu["system_cpu_usage"] && pre["system_cpu_usage"]
+
+      sys = cpu["system_cpu_usage"].to_f - pre["system_cpu_usage"].to_f
+      used = cpu.dig("cpu_usage", "total_usage").to_f - pre.dig("cpu_usage", "total_usage").to_f
+      return 0.0 unless sys.positive? && used.positive?
+
+      cpus = cpu["online_cpus"].to_i.nonzero? || Array(cpu.dig("cpu_usage", "percpu_usage")).size.nonzero? || 1
+      (used / sys * cpus * 100).round(1)
     end
 
     private
@@ -101,7 +129,8 @@ module Supervisor
     SYSTEM_ACTIONS = %w[restart].freeze
     PATH = %r{\A/apps(?:/([a-z0-9_]+)(?:/([a-z]+))?)?\z}
 
-    def initialize(docker:, token:, network:, project:, env: ENV)
+    def initialize(docker:, token:, network:, project:, env: ENV, meminfo: "/proc/meminfo")
+      @meminfo = meminfo
       @web_port = env["WEB_PORT"].to_s.match?(/\A\d{1,5}\z/) ? env["WEB_PORT"].to_s : "80"
       @release_tag = env["RELEASE_TAG"].to_s
       @docker = docker
@@ -160,6 +189,7 @@ module Supervisor
       when "POST /system/matter-bridge" then matter_on(body["key"].to_s)
       when "DELETE /system/matter-bridge" then matter_off
       when "GET /system/host" then json(200, data: host_probe)
+      when "GET /system/services" then json(200, data: services_usage)
       when "POST /system/host/reboot" then host_power("reboot")
       when "POST /system/host/shutdown" then host_power("poweroff")
       when "POST /system/host/network" then host_network(body)
@@ -294,6 +324,63 @@ module Supervisor
         info = @docker.inspect(c["Id"])
         info.dig("State", "Running") && Array(info.dig("HostConfig", "Devices")).any? { |d| d["PathOnHost"] == dev }
       end
+    end
+
+    # ---- issues#154: memória e CPU por serviço (Configurações → Saúde → Serviços) ----
+    # Só leitura. Containers do compose, apps (`minha-automacao.app`), túnel e ponte Matter da tela;
+    # nunca a sonda, o atualizador nem a restauração. Stats em paralelo (no máximo 4 de uma vez):
+    # cada leitura leva ~1 s pelo precpu, a chamada inteira fica em ~2 s.
+    SERVICE_SKIP = [ PROBE_LABEL, UPDATER_LABEL ].freeze
+    STATS_THREADS = 4
+
+    def services_usage
+      seen = {}
+      [ [ "com.docker.compose.project=#{@project}" ], [ AppCatalog::LABEL ], [ REMOTE_LABEL ], [ MATTER_LABEL ] ].each do |f|
+        @docker.containers(f).each { |c| seen[c["Id"]] ||= @docker.inspect(c["Id"]) }
+      end
+      list = seen.values.filter_map { |info| service_row(info) }
+      stats_in_parallel(list.select { |r| r[:state] == "running" })
+      { host: host_memory, services: list.map { |r| r.except(:id) } }
+    end
+
+    # Container removido entre a listagem e o inspect: o Docker devolve o 404 sem State; fica de fora.
+    def service_row(info)
+      return nil unless info.is_a?(Hash) && info["State"]
+
+      labels = info.dig("Config", "Labels") || {}
+      return nil if SERVICE_SKIP.any? { |l| labels.key?(l) }
+
+      name = labels[AppCatalog::LABEL] || labels["com.docker.compose.service"] ||
+             (labels.key?(REMOTE_LABEL) && "remote") || (labels.key?(MATTER_LABEL) && "matter-bridge") ||
+             info["Name"].to_s.delete_prefix("/")
+      { id: info["Id"], name: name, kind: labels.key?(AppCatalog::LABEL) ? "app" : "system", state: info.dig("State", "Status") }
+    end
+
+    # Erro num container só deixa ele sem números.
+    def stats_in_parallel(rows)
+      queue = Queue.new
+      rows.each { |r| queue << r }
+      Array.new([ STATS_THREADS, rows.size ].min) do
+        Thread.new do
+          while (r = (queue.pop(true) rescue nil))
+            begin
+              r.merge!(@docker.usage(r[:id]).slice(:memory_mb, :cpu_pct))
+            rescue StandardError => e
+              Supervisor.log("stats #{r[:name]}: #{e.message}")
+            end
+          end
+        end
+      end.each(&:join)
+    end
+
+    # MemTotal/MemAvailable do /proc/meminfo deste container (é o do host), em MB.
+    def host_memory
+      kb = File.read(@meminfo).scan(/^(MemTotal|MemAvailable):\s+(\d+)/).to_h
+      return {} unless kb["MemTotal"]
+
+      { memory_mb: kb["MemTotal"].to_i / 1024, memory_free_mb: (kb["MemAvailable"].to_i / 1024 if kb["MemAvailable"]) }.compact
+    rescue SystemCallError
+      {}
     end
 
     def service_logs(service, lines)

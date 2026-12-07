@@ -9,7 +9,7 @@
 # clique (`repair(tenant, item_key)` → mensagem). Problema ignorado fica em
 # `tenants.settings["health_ignored"]`: não conta no status nem avisa.
 module Health
-  CHECKS = %w[Integrations Devices DeviceHealth Reliability Queues Backup Disk Server CameraLoad Runtime Performance Shadow Bridges SunLights Secrets Custom Cutover].freeze
+  CHECKS = %w[Integrations Devices DeviceHealth Reliability Queues Backup Disk Server Services CameraLoad Runtime Performance Shadow Bridges SunLights Secrets Custom Cutover].freeze
   STATUSES = %w[ok warn error].freeze
   LABELS = { "ok" => "Ok", "warn" => "Atenção", "error" => "Com erro" }.freeze
   TONES = { "ok" => "success", "warn" => "warn", "error" => "danger" }.freeze
