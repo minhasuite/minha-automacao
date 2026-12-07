@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+# Código do integrador no primeiro boot da imagem pronta (issues#156; registro por código da issues#142).
+#
+#   minha-automacao-codigo console    pergunta o código em tty1 por 120 s (unit minha-automacao-codigo-console),
+#                                     só se não houver arquivo na partição EFI; guarda em $ESTADO/codigo.txt
+#   minha-automacao-codigo registrar  espera o /up e registra (unit minha-automacao-registro)
+#
+# Fontes do código, nesta ordem: minha-automacao-codigo.txt na raiz da partição EFI (FAT; o integrador escreve
+# depois de gravar) e o digitado no console. Arquivo: primeira linha útil = o código (o mesmo formato da tela,
+# ex.: ABCD-2345); uma linha com http(s)://... = a central (sem ela, a central padrão do MA). Linha com # é
+# comentário. O registro é a rake integrador:registrar dentro do container web, com o código pelo ambiente
+# (nunca na linha de comando nem no log). Saída da rake: 0 = ligada (ou já estava), 1 = recusa de vez (código
+# inválido, usado, vencido ou fora do formato; endereço que não é central), 75 = tentar de novo (sem rede, central
+# fora do ar). Recusa e aceite apagam o código (arquivo e cópia do console) e encerram; o resto sai com erro e o
+# systemd tenta de novo a cada minuto (Restart=on-failure), também depois de religar.
+set -euo pipefail
+
+ESTADO=/var/lib/minha-automacao
+DIR=${MA_DIR:-/opt/minha-automacao}
+ARQUIVO=minha-automacao-codigo.txt
+ESP_TIPO=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+TEMPO_CONSOLE=${MA_TEMPO_CONSOLE:-120}
+ESPERA_UP=${MA_ESPERA_UP:-900}
+
+umask 077
+mkdir -p "$ESTADO"
+
+say() { printf 'minha-automacao: %s\n' "$*"; }
+# Console: a tela (stdout = tty1) e o journal (stderr). /dev/stderr não abre quando é o socket do journal.
+avisa() { say "$@"; say "$@" >&2; }
+
+# Partição EFI do disco da raiz: montada onde estiver (/efi, /boot) ou em /run/minha-automacao/efi (leitura e
+# escrita, para apagar o arquivo). → caminho da montagem, ou nada.
+esp_montar() {
+  local raiz disco dev alvo
+  raiz=$(findmnt -nvo SOURCE /)
+  disco=$(lsblk -npo PKNAME "$raiz" | head -n1)
+  dev=$(lsblk -nrpo NAME,PARTTYPE "${disco:-/dev/null}" 2>/dev/null | awk -v t="$ESP_TIPO" 'tolower($2) == t {print $1; exit}')
+  [ -n "$dev" ] || return 0
+  alvo=$(findmnt -nfo TARGET --source "$dev" 2>/dev/null | head -n1 || true)
+  if [ -n "$alvo" ]; then
+    mount -o remount,rw "$alvo" 2>/dev/null || true
+    echo "$alvo"; return 0
+  fi
+  alvo=/run/minha-automacao/efi
+  mkdir -p "$alvo"
+  mount -t vfat -o rw,fmask=0077,dmask=0077 "$dev" "$alvo" >/dev/null 2>&1 && echo "$alvo"
+}
+
+# Arquivo do código na partição EFI (o Windows com as extensões escondidas costuma salvar ".txt.txt"). → caminho.
+esp_arquivo() {
+  local esp="$1" f
+  [ -n "$esp" ] || return 0
+  for f in "$esp/$ARQUIVO" "$esp/$ARQUIVO.txt"; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  # FAT não diferencia maiúscula; o nome pode ter vindo em caixa alta.
+  find "$esp" -maxdepth 1 -type f -iname "$ARQUIVO*" -print -quit 2>/dev/null || true
+}
+
+# Lê CODIGO e CENTRAL do arquivo $1 (BOM e CR do Bloco de Notas fora).
+ler_arquivo() {
+  local linha
+  CODIGO=""; CENTRAL=""
+  while IFS= read -r linha || [ -n "$linha" ]; do
+    linha=${linha//$'\r'/}; linha=${linha#$'\xef\xbb\xbf'}
+    linha=$(printf '%s' "$linha" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+    case "$linha" in
+      ""|\#*) ;;
+      http://*|https://*) [ -n "$CENTRAL" ] || CENTRAL=$linha ;;
+      central=*) [ -n "$CENTRAL" ] || CENTRAL=${linha#central=} ;;
+      codigo=*|código=*) [ -n "$CODIGO" ] || CODIGO=${linha#*=} ;;
+      *) [ -n "$CODIGO" ] || CODIGO=$linha ;;
+    esac
+  done < "$1"
+}
+
+apagar_codigo() {
+  local esp f
+  esp=$(esp_montar || true)
+  f=$(esp_arquivo "$esp")
+  if [ -n "$f" ]; then rm -f "$f" && say "apaguei $(basename "$f") da partição EFI."; fi
+  rm -f "$ESTADO/codigo.txt"
+  sync
+}
+
+encerrar() { touch "$ESTADO/registro-encerrado"; }
+
+console() {
+  local esp f fim resto linha limpo
+  touch "$ESTADO/console-perguntado"
+  esp=$(esp_montar || true)
+  f=$(esp_arquivo "$esp")
+  if [ -n "$f" ]; then
+    say "código do integrador: vou usar o $ARQUIVO da partição EFI."
+    return 0
+  fi
+  printf '\n\033[1mMinha Automação\033[0m: a instalação já está acontecendo.\n'
+  printf 'Para ligar à central do integrador, digite o código da "Nova instalação" (ex.: ABCD-2345) e Enter.\n'
+  printf 'Enter vazio pula. Em %s s sem resposta a pergunta some (dá para ligar depois pela tela).\n\n' "$TEMPO_CONSOLE"
+  fim=$(( $(date +%s) + TEMPO_CONSOLE ))
+  while :; do
+    resto=$(( fim - $(date +%s) ))
+    if [ "$resto" -le 0 ]; then
+      avisa "nenhum código digitado no console em $TEMPO_CONSOLE s; sem central por enquanto (ligue pela primeira configuração ou em Configurações → Sistema)."
+      return 0
+    fi
+    printf 'Código: '
+    if ! IFS= read -r -t "$resto" linha; then
+      printf '\n'; continue
+    fi
+    linha=$(printf '%s' "$linha" | tr -d '[:space:]')
+    if [ -z "$linha" ]; then
+      avisa "código pulado no console; sem central por enquanto (ligue pela primeira configuração ou em Configurações → Sistema)."
+      return 0
+    fi
+    limpo=$(printf '%s' "$linha" | tr -cd '0-9A-Za-z')
+    if [ "${#limpo}" != 8 ]; then
+      printf 'Não parece um código (são 8 letras e números, ex.: ABCD-2345). Tente de novo.\n'
+      continue
+    fi
+    printf '%s\n' "$linha" > "$ESTADO/codigo.txt"
+    avisa "código anotado; o registro na central acontece quando a instalação terminar."
+    return 0
+  done
+}
+
+web_porta() { local p; p=$(sed -n 's/^WEB_PORT=//p' "$DIR/.env" 2>/dev/null | tail -n1); echo "${p:-80}"; }
+
+esperar_up() {
+  local fim porta
+  fim=$(( $(date +%s) + ESPERA_UP ))
+  while [ "$(date +%s)" -lt "$fim" ]; do
+    if [ -s "$DIR/.env" ] && [ -s "$DIR/docker-compose.yml" ]; then
+      porta=$(web_porta)
+      curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1:$porta/up" 2>/dev/null && return 0
+    fi
+    sleep 10
+  done
+  return 1
+}
+
+registrar() {
+  local esp f origem out rc=0
+  CODIGO=""; CENTRAL=""
+  esp=$(esp_montar || true)
+  f=$(esp_arquivo "$esp")
+  if [ -n "$f" ]; then
+    ler_arquivo "$f"; origem="$ARQUIVO da partição EFI"
+  elif [ -s "$ESTADO/codigo.txt" ]; then
+    ler_arquivo "$ESTADO/codigo.txt"; origem="código digitado no console"
+  fi
+  if [ -z "$CODIGO" ]; then
+    if [ -n "$f" ]; then
+      say "o $ARQUIVO da partição EFI não tem código (primeira linha, ex.: ABCD-2345); apaguei. Ligue pela primeira configuração ou em Configurações → Sistema."
+      apagar_codigo
+    else
+      say "sem código do integrador (nem $ARQUIVO na partição EFI nem no console): a instalação segue sem central; ligue pela primeira configuração ou em Configurações → Sistema."
+    fi
+    encerrar; return 0
+  fi
+
+  say "código do integrador: $origem${CENTRAL:+ (central $CENTRAL)}. Esperando o servidor responder."
+  esperar_up || { say "o servidor ainda não respondeu no /up; tento de novo em 1 minuto."; return 1; }
+
+  export MA_CODIGO="$CODIGO" MA_CENTRAL="$CENTRAL"
+  out=$(cd "$DIR" && docker compose exec -T -e MA_CODIGO -e MA_CENTRAL web bin/rails integrador:registrar 2>&1) || rc=$?
+  unset MA_CODIGO
+  out=$(printf '%s\n' "$out" | grep -v -i -F -- "$CODIGO" | tail -n 3 || true) # o código nunca vai para o log
+  case "$rc" in
+    0)
+      say "${out:-registrada na central.}"
+      apagar_codigo; encerrar ;;
+    1)
+      if printf '%s' "$out" | grep -q "Não deu para registrar na central\|Defina MA_CODIGO"; then
+        say "$out"
+        say "a central recusou o código: a instalação segue sem central; ligue pela primeira configuração ou em Configurações → Sistema com um código novo."
+        apagar_codigo; encerrar
+      else
+        say "não deu para rodar o registro ($out); tento de novo em 1 minuto."
+        return 1
+      fi ;;
+    75)
+      say "$out"
+      say "a central não respondeu; tento de novo em 1 minuto (o código fica guardado)."
+      return 1 ;;
+    *)
+      say "o registro saiu com $rc ($out); tento de novo em 1 minuto."
+      return 1 ;;
+  esac
+}
+
+case "${1:-}" in
+  console) console ;;
+  registrar) registrar ;;
+  *) echo "uso: $0 console|registrar" >&2; exit 2 ;;
+esac

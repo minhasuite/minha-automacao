@@ -1,0 +1,12 @@
+# Rede cabeada por DHCP (docs/hardware.md: rede cabeada). O mDNS é do avahi-daemon (minha-automacao.local).
+[Match]
+Type=ether
+Kind=!*
+
+[Network]
+DHCP=yes
+MulticastDNS=no
+LLMNR=no
+
+[DHCPv4]
+UseDomains=yes

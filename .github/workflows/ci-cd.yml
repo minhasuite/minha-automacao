@@ -190,6 +190,20 @@ jobs:
             | curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
                 "https://api.github.com/repos/${{ github.repository }}/releases" -d @- | jq -r .html_url
 
+  # Imagem pronta do mini PC (.img.xz + .sha256 na release; image/, issues#156) em toda estável vX.Y.Z: push da
+  # tag ou o workflow_dispatch na tag que o promover-estavel.yml faz. Nunca em master, develop, beta nem PR, e à
+  # parte do build (não atrasa nada). À mão: o próprio imagem-sistema.yml, com a tag.
+  imagem-sistema:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    permissions:
+      contents: write
+      packages: read
+    uses: ./.github/workflows/imagem-sistema.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
+
   # Instância de DEMONSTRAÇÃO na VPS (https://minhaautomacao.minhasuite.com), para a revisão da
   # Play: o revisor do Google entra nela pelo app. Sobe a imagem latest deste build com o
   # docker-compose.demo.yml (saúde no /up e volta para a anterior se quebrar). A casa de verdade

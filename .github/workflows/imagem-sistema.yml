@@ -1,0 +1,91 @@
+name: Imagem do sistema (mini PC)
+
+# Imagem pronta do Minha Automação para mini PC (x86_64, UEFI; image/, docs/instalacao.md "Imagem pronta",
+# issues#156): gera minha-automacao-<tag>-x86_64.img.xz com image/build.sh e anexa o .img.xz e o .sha256 à
+# release da tag. Só para estável vX.Y.Z que já tem release.
+#
+# - Sozinho: o ci-cd.yml chama este workflow (job imagem-sistema, needs: build) quando o ref é uma tag estável,
+#   seja no push da tag, seja no workflow_dispatch na tag que o promover-estavel.yml faz. O master, o develop, as
+#   betas e os PRs nunca chegam aqui.
+# - À mão: Actions → Imagem do sistema (mini PC) → Run, com a tag estável (ex.: v0.9.3). Gerar de novo troca os
+#   anexos da release.
+#
+# Pesado (mkosi + docker save das imagens): um por vez (concurrency), container com teto de 10 GB e, no runner
+# da suíte, pela fila do bin/pesado (caminho em vars.PESADO_BIN). Os containers do build saem com --rm.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag estável (vX.Y.Z)"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag estável já publicada (ex.: v0.9.3)"
+        required: true
+        type: string
+
+jobs:
+  imagem:
+    runs-on: ${{ vars.RUNNER_LABEL || 'self-hosted' }}
+    timeout-minutes: 180
+    concurrency:
+      group: imagem-sistema
+      cancel-in-progress: false
+    permissions:
+      contents: write # anexos da release
+      packages: read # imagem do app no GHCR (privado)
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Conferir a tag
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$TAG' não é uma estável vX.Y.Z: a imagem do sistema só sai para estável (nunca master, develop, beta ou PR)."; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - name: Release da tag
+        id: rel
+        run: |
+          set -euo pipefail
+          id=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                 "https://api.github.com/repos/$REPO/releases/tags/$TAG" | jq -r .id) \
+            || { echo "::error::A release $TAG não existe (a imagem sai depois da release; publique a estável primeiro)."; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Gerar a imagem
+        run: |
+          set -euo pipefail
+          C=$(command -v podman >/dev/null 2>&1 && echo podman || echo docker)
+          printf '%s\n' "$GH_TOKEN" | "$C" login ghcr.io -u "${{ github.actor }}" --password-stdin
+          fila=()
+          if [ -n "${{ vars.PESADO_BIN }}" ] && [ -x "${{ vars.PESADO_BIN }}" ]; then fila=("${{ vars.PESADO_BIN }}" --); fi
+          CONTAINER="$C" MA_SAIDA="$RUNNER_TEMP/imagem" MA_MEMORIA=10g "${fila[@]}" image/build.sh "$TAG"
+      - name: Tamanho (limite de anexo do GitHub)
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/imagem/minha-automacao-$TAG-x86_64.img.xz"
+          tam=$(stat -c %s "$f")
+          echo "$(basename "$f"): $((tam / 1048576)) MiB"
+          [ "$tam" -le 2147483648 ] || { echo "::error::$(basename "$f") tem $((tam / 1048576)) MiB e passa de 2 GiB, o limite de anexo de release do GitHub. Diminua as imagens guardadas (image/build.sh) antes de publicar."; exit 1; }
+      - name: Anexar à release
+        env:
+          ID: ${{ steps.rel.outputs.id }}
+        run: |
+          set -euo pipefail
+          api() { curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
+          cd "$RUNNER_TEMP/imagem"
+          for f in "minha-automacao-$TAG-x86_64.img.xz" "minha-automacao-$TAG-x86_64.img.xz.sha256"; do
+            # Gerar de novo troca o anexo de mesmo nome.
+            old=$(api "https://api.github.com/repos/$REPO/releases/$ID/assets?per_page=100" | jq -r --arg n "$f" '.[] | select(.name == $n) | .id')
+            [ -z "$old" ] || api -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$old"
+            api -X POST -H "Content-Type: application/octet-stream" -T "$f" \
+              "https://uploads.github.com/repos/$REPO/releases/$ID/assets?name=$f" | jq -r .browser_download_url
+          done
+          cat "minha-automacao-$TAG-conferencia-seguranca.txt" 2>/dev/null || true
+      - name: Limpar
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/imagem"

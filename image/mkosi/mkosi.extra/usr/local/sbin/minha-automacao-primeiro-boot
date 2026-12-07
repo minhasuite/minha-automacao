@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Primeiro boot da imagem pronta do Minha Automação (unit minha-automacao-primeiro-boot.service, issues#156).
+# 1. cresce a partição raiz e o ext4 até o fim do SSD (a imagem sai do tamanho do conteúdo);
+# 2. carrega as imagens Docker guardadas no build (sobe sem internet e sem login no GHCR);
+# 3. roda o instalador (install.sh, em /usr/local/sbin/minha-automacao-install) com MA_TAG = versão da imagem.
+# Os segredos nascem aqui, no .env que o instalador gera. O código do integrador é de outra unit
+# (minha-automacao-registro), que espera o /up.
+set -euo pipefail
+
+LIB=/usr/lib/minha-automacao
+IMAGENS=/var/lib/minha-automacao/imagens
+
+say() { printf 'minha-automacao: %s\n' "$*"; }
+
+crescer_raiz() {
+  local part disco num
+  part=$(findmnt -nvo SOURCE /)
+  disco=$(lsblk -npo PKNAME "$part" | head -n1)
+  num=$(cat "/sys/class/block/$(basename "$part")/partition" 2>/dev/null || true)
+  if [ -z "$disco" ] || [ -z "$num" ]; then
+    say "não achei o disco da raiz ($part); a partição fica do tamanho da imagem."
+    return 0
+  fi
+  # growpart: 0 = cresceu, 1 = já ocupa o disco (NOCHANGE); outro código = erro.
+  local rc=0 out
+  out=$(growpart "$disco" "$num" 2>&1) || rc=$?
+  case "$rc" in
+    0) say "partição raiz ($part) cresceu até o fim de $disco." ;;
+    1) say "partição raiz ($part) já ocupa $disco." ;;
+    *) say "growpart falhou ($rc): $out"; return 1 ;;
+  esac
+  resize2fs "$part" >/dev/null 2>&1 || { say "resize2fs $part falhou"; return 1; }
+  say "espaço na raiz: $(df -h --output=size / | tail -n1 | tr -d ' ')"
+}
+
+carregar_imagens() {
+  local f
+  shopt -s nullglob
+  local tars=("$IMAGENS"/*.tar)
+  if [ "${#tars[@]}" = 0 ]; then
+    say "nenhuma imagem guardada em $IMAGENS (já carregadas antes)."
+    return 0
+  fi
+  for f in "${tars[@]}"; do
+    say "carregando $(basename "$f")"
+    docker load -q -i "$f"
+  done
+}
+
+[ -s "$LIB/versao" ] || { say "falta $LIB/versao (imagem gerada sem versão)"; exit 1; }
+TAG=$(cat "$LIB/versao")
+
+say "primeiro boot da imagem $TAG"
+crescer_raiz
+carregar_imagens
+
+say "instalando o Minha Automação $TAG"
+MA_TAG="$TAG" /usr/local/sbin/minha-automacao-install
+
+# Só depois de instalar: falha antes disso tenta de novo e precisa das imagens.
+rm -rf "$IMAGENS"
+say "instalação pronta. Abra http://minha-automacao.local no navegador de um computador da mesma rede."

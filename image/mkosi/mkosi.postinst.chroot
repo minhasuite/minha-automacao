@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Dentro da imagem, depois dos pacotes: liga os serviços do sistema e do primeiro boot.
+set -euo pipefail
+systemctl enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service \
+  docker.service avahi-daemon.service unattended-upgrades.service apt-daily.timer apt-daily-upgrade.timer \
+  minha-automacao-primeiro-boot.service minha-automacao-codigo-console.service minha-automacao-registro.service
+systemctl enable systemd-networkd-wait-online.service 2>/dev/null || true
+# Sem pergunta de idioma/fuso/senha na tela no primeiro boot: a máquina liga sem teclado.
+systemctl mask systemd-firstboot.service
+# Sem SSH e sem login: root bloqueado (senha "*" na shadow), nenhum usuário com senha.
+usermod -p '*' root
+passwd -l root >/dev/null
+# Espera a rede de uma interface qualquer (mini PC com duas placas, uma sem cabo).
+mkdir -p /etc/systemd/system/systemd-networkd-wait-online.service.d
+cat > /etc/systemd/system/systemd-networkd-wait-online.service.d/minha-automacao.conf <<'CONF'
+[Service]
+ExecStart=
+ExecStart=/usr/lib/systemd/systemd-networkd-wait-online --any --timeout=120
+CONF
+# resolv.conf pelo systemd-resolved (DNS do DHCP).
+ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+# nss-mdns: o próprio sistema resolve nomes .local.
+grep -q mdns4_minimal /etc/nsswitch.conf || sed -i 's/^hosts:.*/hosts:          files mdns4_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] dns myhostname/' /etc/nsswitch.conf

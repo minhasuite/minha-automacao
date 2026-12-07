@@ -1,0 +1,23 @@
+# Primeiro boot da imagem pronta (issues#156): cresce a raiz até o fim do SSD, carrega as imagens Docker guardadas
+# na imagem e roda o instalador na versão da imagem. Com o .env criado (segredos gerados na máquina) não roda mais:
+# religar não troca segredo, não apaga dado e não reinstala. Log: journalctl -u minha-automacao-primeiro-boot
+[Unit]
+Description=Minha Automação: instalação no primeiro boot
+ConditionPathExists=!/opt/minha-automacao/.env
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/minha-automacao-primeiro-boot
+# Falhou antes de criar o .env (disco, docker load): tenta de novo; depois do .env o ConditionPathExists segura.
+Restart=on-failure
+RestartSec=60
+TimeoutStartSec=45min
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+# Ferramentas do build da imagem pronta (image/build.sh): mkosi e o que ele chama (systemd-repart, ukify,
+# systemd-boot, mkfs). Roda em container para não depender do sistema de quem gera (Fedora, runner da CI).
+FROM docker.io/library/debian:trixie
+RUN apt-get update -qq \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      mkosi systemd systemd-repart systemd-ukify systemd-boot-efi bubblewrap apt debian-archive-keyring \
+      dosfstools e2fsprogs mtools xz-utils zstd cpio kmod util-linux fdisk ca-certificates python3 grep findutils \
+ && rm -rf /var/lib/apt/lists/*

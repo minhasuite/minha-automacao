@@ -41,7 +41,7 @@ Rodar de novo é seguro (não troca segredo nem apaga dado). Variáveis opcionai
 `MA_IMAGE` (repositório da imagem), `MA_PERFIL` (`leve` ou `padrao`; seção seguinte), `MA_CODIGO`, `MA_CENTRAL` (abaixo),
 `MA_INTEGRATOR_URL` e `MA_INTEGRATOR_TOKEN` (central do integrador; seção "Cliente do integrador").
 A variável vai depois do `sudo` (`... | sudo MA_PERFIL=leve bash`). Imagem já carregada na máquina (`docker load`,
-sem internet, como no roteiro da imagem pronta) também serve: o instalador, o
+sem internet, como no primeiro boot da imagem pronta) também serve: o instalador, o
 supervisor e o `bin/ma-update` usam a local quando o registro não responde.
 
 **Central do integrador por código (issues#142)**: em vez de copiar
@@ -235,26 +235,116 @@ sudo ./ma-env --container    # o ambiente do container web
 **Nunca** `env`, `printenv`, `cat .env` ou `docker inspect` num diagnóstico: eles imprimem as senhas. Como trocar
 cada segredo: `docs/segredos.md`.
 
-## Imagem pronta para Raspberry Pi / mini PC (roteiro)
+## Imagem pronta para mini PC (gravar e ligar)
 
-Objetivo: gravar o cartão/SSD, ligar e abrir `http://minha-automacao.local`.
-Ainda não há imagem publicada; o caminho é este:
+Para o integrador: gravar o SSD, escrever o código da central num arquivo, ligar e ver a casa entrar na central,
+sem teclado, sem monitor e sem rodar nada à mão (issues#156). Serve para **mini PC x86_64 com UEFI** (o hardware de
+[hardware.md](hardware.md)). **O Raspberry Pi ainda não tem imagem**: nele, use o `install.sh` acima (a imagem
+arm64 depende da CI gerar a imagem Docker arm64; card próprio).
 
-1. **Base**: Raspberry Pi OS Lite 64 bits (Pi 4/5) ou Debian 12 netinst (mini PC).
-2. **Construção** com `pi-gen` (Pi) ou `debootstrap`/Packer (x86): um estágio
-   extra que instala o Docker, copia o `install.sh` para
-   `/usr/local/sbin/minha-automacao-install` e um serviço systemd de primeiro
-   boot (`ConditionPathExists=!/opt/minha-automacao/.env`) que roda o instalador
-   com `MA_TAG=<versão da imagem>` e se desliga (parte 2 da issues#142: pedir o
-   código da central no primeiro boot e passar como `MA_CODIGO`). Segredos nascem no primeiro
-   boot, nunca na imagem.
-3. **Imagens do Docker já dentro**: `docker save` das imagens do compose no
-   estágio de build e `docker load` no primeiro boot (liga sem internet; a
-   atualização depois é pela tela).
-4. **Rede e nome**: hostname `minha-automacao`; o serviço `mdns` do compose já
-   anuncia `_minhaautomacao._tcp` para o app achar o servidor, e o
-   `avahi-daemon` do sistema responde `minha-automacao.local`.
-5. **Publicação**: `.img.xz` por versão nas releases do GitHub, com SHA-256;
-   gravação pelo Raspberry Pi Imager (JSON de repositório próprio) ou balenaEtcher.
-6. **Teste de aceite**: gravar, ligar sem teclado, abrir pelo `.local`, passar a
-   primeira configuração, atualizar pela tela para a próxima versão.
+### Baixar e conferir
+
+Cada estável `vX.Y.Z` tem, na release do GitHub (Releases → a versão → Assets):
+
+- `minha-automacao-vX.Y.Z-x86_64.img.xz` (o disco inteiro, comprimido);
+- `minha-automacao-vX.Y.Z-x86_64.img.xz.sha256`.
+
+Confira antes de gravar (o resultado tem que ser igual ao do `.sha256`):
+
+```bash
+sha256sum -c minha-automacao-vX.Y.Z-x86_64.img.xz.sha256         # Linux
+shasum -a 256 minha-automacao-vX.Y.Z-x86_64.img.xz                # macOS
+certutil -hashfile minha-automacao-vX.Y.Z-x86_64.img.xz SHA256    # Windows (compare com o .sha256)
+```
+
+### Gravar
+
+- **balenaEtcher** (Windows, macOS, Linux): "Flash from file" → o `.img.xz` (não precisa descomprimir) → o SSD
+  (num adaptador USB-SATA/NVMe) → "Flash".
+- **dd** (Linux): `xz -dc minha-automacao-vX.Y.Z-x86_64.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress`
+  (confira o `/dev/sdX` com `lsblk`: o `dd` apaga o disco inteiro).
+
+A imagem tem ~4 GB; no primeiro boot a partição do sistema cresce até o fim do SSD (o histórico e os backups usam o
+disco todo).
+
+### O código da central (`minha-automacao-codigo.txt`)
+
+Na central, "Nova instalação" mostra um código como `ABCD-2345` (uso único, 7 dias). Depois de gravar, ainda com o
+SSD no seu computador, crie na **partição EFI** do SSD (FAT, rótulo `MA-EFI`, ~512 MB; tem um
+`LEIA-ME-MINHA-AUTOMACAO.txt` nela) o arquivo `minha-automacao-codigo.txt`:
+
+```text
+ABCD-2345
+```
+
+Primeira linha = o código, no mesmo formato da tela. Central que não é a padrão
+(`https://central-automacao.minhasuite.com`): uma segunda linha com o endereço (`https://central.exemplo.com`).
+Linha começada por `#` é comentário. O Bloco de Notas serve (BOM e fim de linha do Windows são aceitos, e
+`minha-automacao-codigo.txt.txt`, de quem esconde as extensões, também).
+
+Como abrir a partição EFI:
+
+- **Linux**: o gerenciador de arquivos mostra `MA-EFI` ao religar o adaptador (ou `sudo mount /dev/sdX1 /mnt`).
+- **macOS**: aparece como `MA-EFI` no Finder.
+- **Windows**: o Windows não dá letra para partição EFI sozinho. No Prompt de Comando como administrador:
+  `diskpart` → `list disk` → `select disk N` (o SSD, pelo tamanho) → `list partition` → `select partition 1` →
+  `assign letter=M` → `exit`. Escreva o arquivo em `M:\` e, no fim, `diskpart` → `select volume M` →
+  `remove letter=M`.
+
+Sem o arquivo, o mini PC pergunta o código **na tela (tty1) por 120 s**, se houver monitor e teclado; sem resposta,
+segue sem central. Em nenhum caso a pergunta segura a instalação.
+
+### Ligar
+
+Cabo de rede, energia, nada mais. No primeiro boot (5 a 10 min, conforme o SSD):
+
+1. a unit `minha-automacao-primeiro-boot` cresce a partição do sistema até o fim do SSD, carrega as imagens Docker
+   que vêm dentro da imagem (`docker load`: sobe **sem internet** e sem login no GHCR) e roda o instalador
+   (`/usr/local/sbin/minha-automacao-install`, o mesmo `install.sh`) com `MA_TAG` = a versão da imagem. Os
+   segredos nascem aqui, na máquina, no `/opt/minha-automacao/.env`. Com o `.env` criado ela não roda mais:
+   religar não troca segredo, não apaga dado e não reinstala;
+2. a unit `minha-automacao-registro` espera o `/up` e registra na central com o código, pela mesma rake
+   `integrador:registrar` do `MA_CODIGO` (código pelo ambiente, nunca no log). Aceito ou recusado de vez: o
+   arquivo some da partição EFI e a unit não roda mais. Sem rede ou central fora do ar: tenta de novo a cada
+   minuto, também depois de religar, e o arquivo fica;
+3. abra **`http://minha-automacao.local`** (ou o IP que o roteador deu) num computador ou celular da mesma rede:
+   cai na primeira configuração (conta do dono). A atualização do MA continua pela tela (Configurações → Sistema);
+   a do Debian é sozinha (`unattended-upgrades`, só segurança, sem reiniciar).
+
+O que vem na imagem: Debian 13 mínimo, kernel e firmware de rede Realtek, Docker com o plugin Compose,
+`avahi-daemon` (responde `minha-automacao.local`; o hostname é `minha-automacao`), `unattended-upgrades` e as
+imagens dos serviços do compose sem `profiles` (app, Postgres, Mosquitto, go2rtc). **Não vem**: `.env`, token,
+chave ou senha; root fica bloqueado, não há senha padrão nem usuário de login e o SSH não está instalado. A
+manutenção é pela tela e pelo acesso remoto do MA (`docs/remote-access.md`).
+
+### Se não registrou
+
+- Na central, a instalação não aparece em `/integrador`: ligue um monitor no mini PC (as mensagens do primeiro
+  boot e do registro saem na tela) ou leia o journal pelo diagnóstico do suporte:
+  `journalctl -u minha-automacao-registro` (e `-u minha-automacao-primeiro-boot`). O motivo aparece lá:
+  "sem código", "a central recusou o código" (inválido, usado ou vencido: gere outro), "a central não respondeu;
+  tento de novo" (rede).
+- Recusado ou sem código: a instalação funciona normal; ligue à central pela **primeira configuração** (passo
+  "Central do integrador") ou depois em **Configurações → Sistema → Central do integrador**, com um código novo.
+
+### Gerar a imagem localmente
+
+```bash
+image/build.sh v1.2.3                # → image/out/minha-automacao-v1.2.3-x86_64.img.xz e .sha256
+```
+
+Precisa de podman (ou docker) e internet (pacotes do Debian). A imagem do app `ghcr.io/minhasuite/minha-automacao:<tag>`
+é usada se já estiver na máquina; senão vem do GHCR (privado: `docker login ghcr.io` antes). O mkosi
+(`image/mkosi/`: `mkosi.conf`, partições em `mkosi.repart/`, units e scripts em `mkosi.extra/`) roda num container
+(`image/Containerfile`) com teto de 10 GB; no Fedora da suíte, pela fila: `minha-infra/bin/pesado -- image/build.sh v1.2.3`.
+O build confere o rootfs gerado (`mkosi.finalize`: sem `.env`, `SECRET_KEY_BASE=…`, `INTEGRATOR_TOKEN=…`,
+`ma_inst_…`, `ghp_…`, chave privada, conta com senha nem `sshd`) e falha se achar; o relatório sai ao lado do
+`.img.xz` (`…-conferencia-seguranca.txt`). Passou de 2 GiB (limite de anexo de release do GitHub) = erro.
+
+**Na CI**: o job `imagem-sistema` do `ci-cd.yml` (`needs: build`) chama o `imagem-sistema.yml` só quando o ref é uma
+tag estável `vX.Y.Z` (push da tag ou o dispatch do `promover-estavel.yml` na tag) e anexa o `.img.xz` e o `.sha256` à
+release. À mão: Actions → "Imagem do sistema (mini PC)" → Run com uma estável já publicada (gerar de novo troca os
+anexos). Um por vez (`concurrency`), container com 10 GB de teto e, no runner da suíte, pelo `bin/pesado`
+(`vars.PESADO_BIN`).
+
+**Teste de aceite em VM** (qemu + OVMF, sem teclado): `image/testar-vm.sh <imagem.img.xz>` (ver o cabeçalho do script).

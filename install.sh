@@ -161,8 +161,11 @@ case "${ID:-}${ID_LIKE:-}" in *debian*|*ubuntu*|*raspbian*) ;; *) die "sistema n
 case "$(uname -m)" in x86_64|aarch64|arm64) ;; *) die "processador $(uname -m) não suportado; use 64 bits (x86_64 ou arm64)." ;; esac
 
 say "Pacotes básicos"
-apt-get update -qq
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates openssl >/dev/null
+# Já presentes (imagem pronta, image/: primeiro boot pode ser sem internet) = nada de apt.
+if ! command -v curl >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || [ ! -s /etc/ssl/certs/ca-certificates.crt ]; then
+  apt-get update -qq
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates openssl >/dev/null
+fi
 
 if ! command -v docker >/dev/null 2>&1; then
   say "Instalando o Docker (get.docker.com)"

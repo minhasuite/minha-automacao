@@ -11,7 +11,7 @@ desenvolvedor.
 | Release | Tag `vX.Y.Z` à mão → imagem `:vX.Y.Z` + `:latest-stable` + release. Só existia a `v0.9.0` |
 | Atualizar | Botão em Configurações → Sistema (backup, troca, volta sozinho). Testado |
 | MA Docker | `install.sh` de um comando (Debian, Ubuntu, Raspberry Pi OS) |
-| MAOS / ISO | Só o roteiro em `docs/instalacao.md` |
+| MAOS / ISO | Só o roteiro em `docs/instalacao.md` (06/12/2026: o `.img.xz` do mini PC saiu, etapa 3) |
 
 ## Bloqueios (valem para todas as formas)
 
@@ -75,6 +75,14 @@ auxiliares no GHCR.
   primeiro boot que gera os segredos (nunca na imagem).
 - Saídas por release: `.img.xz` (mini PC, gravar no SSD), `.qcow2` (Proxmox)
   e `.ova` (VirtualBox/VMware), com SHA-256.
+  - **Feito (issues#156, 06/12/2026)**: o `.img.xz` do mini PC (x86_64, UEFI)
+    com o `.sha256`, gerado por `image/build.sh <tag>` (mkosi, Debian 13) e
+    anexado pela CI a toda release estável `vX.Y.Z` (job `imagem-sistema`).
+    Primeiro boot instala sozinho, cresce a raiz até o fim do SSD e registra na
+    central do integrador pelo `minha-automacao-codigo.txt` da partição EFI
+    (ou pelo console, 120 s). Roteiro de uso em `docs/instalacao.md`
+    ("Imagem pronta para mini PC").
+  - **Pendentes**: `.qcow2`, `.ova` e a ISO com preseed (abaixo).
 - ISO: Debian que se instala sozinho (preseed) e sai igual à imagem.
 - Atualização do sistema: `unattended-upgrades` do Debian; a do MA, pela tela.
 

@@ -1,0 +1,22 @@
+# Registra a instalação na central do integrador com o código do minha-automacao-codigo.txt (partição EFI) ou do
+# console, pela rake integrador:registrar (issues#142), depois que o /up responde. Sem rede ou central fora do ar:
+# sai com erro e o systemd tenta de novo a cada minuto, inclusive depois de religar. Aceito ou recusado de vez:
+# apaga o código e não roda mais. Log: journalctl -u minha-automacao-registro (o código nunca aparece).
+[Unit]
+Description=Minha Automação: registro na central do integrador
+ConditionPathExists=!/var/lib/minha-automacao/registro-encerrado
+Wants=network-online.target
+After=network-online.target docker.service minha-automacao-primeiro-boot.service minha-automacao-codigo-console.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/minha-automacao-codigo registrar
+Restart=on-failure
+RestartSec=60
+TimeoutStartSec=20min
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target
