@@ -11,9 +11,10 @@ module Ai
   # `historico`). A IA vê só as fontes do Diário do papel de quem pergunta, e
   # nunca as Entradas. Sem saída estruturada (ou JSON inválido), cai no
   # caminho só texto, sem histórico. Só leitura: não executa comando nem
-  # grava nada. Usado pelo card "Perguntar à casa" do painel (web e app) e
-  # pelo assistente de voz (Assist) quando nenhuma intenção local reconhece
-  # a frase.
+  # grava nada. Usado pelo card "Perguntar à casa" do painel (web e app),
+  # pela caixa "Perguntar sobre este período" do Diário (web e app, com o
+  # período e os filtros abertos como padrão; issues#153) e pelo assistente
+  # de voz (Assist) quando nenhuma intenção local reconhece a frase.
   module Ask
     SYSTEM = "Você é o assistente de uma instalação de automação (casa, loja ou fábrica). Responda em português do Brasil, " \
              "curto e direto, usando só o estado dos pontos informado abaixo. Se a informação não estiver lá, diga que não sabe. " \
