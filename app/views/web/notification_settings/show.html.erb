@@ -79,7 +79,7 @@
   <div><%= f.ss_submit t("notifications.settings.save") %></div>
 <% end %>
 <%# Form à parte do "Enviar agora" (o botão fica na seção do e-mail, dentro do form das preferências, com form="enviar-relatorio"). %>
-<%= form_with url: send_report_notifications_path, method: :post, id: "enviar-relatorio", class: "hidden" do %><% end if @house %>
+<%= ss_form_with url: send_report_notifications_path, method: :post, id: "enviar-relatorio", class: "hidden" do %><% end if @house %>
 
 <section class="ss-card ss-card-pad mt-4" aria-labelledby="silenciados-t">
   <h2 id="silenciados-t"><%= t("notifications.mute.active") %></h2>

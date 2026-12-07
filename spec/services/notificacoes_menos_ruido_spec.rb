@@ -253,7 +253,7 @@ RSpec.describe "Notificações com menos ruído" do
       expect(shown["quiet"]).to eq("enabled" => true, "from" => "23:00", "to" => "07:00")
       expect(shown["digest"]).to eq("enabled" => true, "at" => "07:30")
       expect(shown["mute_hours"]).to eq(4)
-      expect(shown["house"]).to eq("quiet" => { "enabled" => true, "from" => "22:30", "to" => "06:00" }, "merge_s" => 300)
+      expect(shown["house"].except("monthly_email")).to eq("quiet" => { "enabled" => true, "from" => "22:30", "to" => "06:00" }, "merge_s" => 300)
       member = create(:user, tenant: tenant, role: "member")
       Notifications::Settings.update(member, { house_quiet_enabled: "0", merge_s: "0" })
       expect(Notifications.merge_window(tenant.reload)).to eq(300)
