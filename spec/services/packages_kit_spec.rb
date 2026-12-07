@@ -148,7 +148,7 @@ RSpec.describe "Pacotes: kits com de-para" do
       m["fields"] << { "key" => "Ruim", "kind" => "number" }
       m["items"] << { "type" => "automation", "key" => "x1", "name" => "X", "blueprint" => "nao-existe", "inputs" => {} }
       m["items"] << { "type" => "automation", "key" => "x2", "name" => "X", "blueprint" => "aviso-aberto", "definition" => {} }
-      m["items"] << { "type" => "alert_rule", "key" => "x3", "name" => "Pela Echo", "point" => "{{ fields.portao }}", "operator" => "eq", "value" => true, "channels" => [ "alexa:#{lamp.id}" ] }
+      m["items"] << { "type" => "alert_rule", "key" => "x3", "name" => "Pelo mensageiro", "point" => "{{ fields.portao }}", "operator" => "eq", "value" => true, "channels" => [ "messenger:#{SecureRandom.uuid}" ] }
       m["items"] << { "type" => "scene", "key" => "x4", "name" => "Fantasma", "items" => [ { "point" => "{{ fields.sumiu }}", "value" => true } ] }
     end
     errors = Packages.errors(bad, site).join(" | ")
@@ -246,16 +246,16 @@ RSpec.describe "Pacotes: kits com itens ligados (script e items)" do
       m["items"] << { "type" => "script", "key" => "b", "name" => "B", "definition" => { "actions" => [ { "type" => "script", "script" => "{{ items.script.a }}" } ] } }
       m["items"] << { "type" => "scene", "key" => "eu", "name" => "Eu", "items" => [ { "point" => "{{ items.scene.eu }}", "value" => true } ] }
       m["items"] << { "type" => "automation", "key" => "x1", "name" => "X", "definition" => { "triggers" => [ { "type" => "state", "point" => "{{ items.helper.sumiu }}" } ],
-                                                                                         "actions" => [ { "type" => "script", "script" => "{{ items.automation.virou-noite }}" },
+                                                                                         "actions" => [ { "type" => "script", "script" => "{{ items.dashboard.painel-noite }}" },
                                                                                                         { "type" => "scene", "scene" => "{{ items.script.apagar.id }}" } ] } }
-      m["items"] << { "type" => "helper", "key" => "h2", "name" => "{{ items.helper.modo }}", "helper" => "select", "form" => { "options_text" => "A, B" } }
+      m["items"] << { "type" => "device_map", "key" => "h2", "map" => "tuya", "data" => { "codes" => { "x" => { "name" => "{{ items.helper.modo }}" } } } }
     end
     errors = Packages.errors(bad, site).join(" | ")
     expect(errors).to include("referência em ciclo entre itens: script:a → script:b → script:a")
     expect(errors).to include("item 11 (x1): {{ items.helper.sumiu }}: não há item helper \"sumiu\" no manifesto.")
-    expect(errors).to include("item 11 (x1): {{ items.automation.virou-noite }}: só dá para apontar para scene, script, helper.")
+    expect(errors).to include("item 11 (x1): {{ items.dashboard.painel-noite }}: só dá para apontar para scene, script, helper, automation, alert_rule.")
     expect(errors).to include("item 11 (x1): {{ items.script.apagar.id }}: sufixo \"id\" desconhecido")
-    expect(errors).to include("item 12 (h2): o marcador items só vale em automation, script, scene, alert_rule, dashboard.")
+    expect(errors).to include("item 12 (h2): o marcador items só vale em automation, script, scene, alert_rule, dashboard, helper.")
     self_ref = kit.deep_dup.tap { |m| m["items"] << { "type" => "scene", "key" => "eu", "name" => "Eu", "items" => [ { "point" => "{{ items.scene.eu }}", "value" => true } ] } }
     expect(Packages.errors(self_ref, site)).to eq([ "referência em ciclo entre itens: scene:eu → scene:eu." ])
     expect { Packages.install!(site, bad, url) }.to raise_error(Packages::Error)

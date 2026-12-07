@@ -556,8 +556,28 @@ module Packages
         return errs if errs.any?
 
         mode = item["mode"] || item.dig("_blueprint", "mode") || "single"
+        definition = with_fill(definition.deep_dup, item, FILL_SAMPLE)
         (Automation::MODES.key?(mode) ? [] : [ I18n.t("packages.kit.errors.mode", mode: mode) ]) + record_errors(site, item) +
-          Automations::Dsl.errors(Automations::Dsl.normalize(definition.deep_dup, site), site, fields: fields_of(item))
+          Automations::Dsl.errors(Automations::Dsl.normalize(definition, site), site, fields: fields_of(item))
+      end
+
+      # issues#162: `fill` = caminhos ("definition.actions.0.url") que a
+      # exportação esvaziou (segredo, cabeçalho, URL da rede local) e quem
+      # importa preenche. Validar usa um texto de exemplo; gravar deixa vazio e
+      # só no rascunho (nunca publica com campo a preencher).
+      FILL_SAMPLE = "preencher".freeze
+
+      def self.pending(item) = Array(item["fill"]).grep(String).filter_map { |p| p.delete_prefix("definition.").split(".") if p.start_with?("definition.") }
+
+      def self.with_fill(definition, item, value)
+        pending(item).each do |path|
+          *dirs, last = path
+          node = dirs.reduce(definition) { |n, k| n.is_a?(Array) ? n[k.to_i] : (n.is_a?(Hash) ? n[k] : nil) }
+          next unless node.is_a?(Hash) && Dashboards::Placeholders.empty?(node[last])
+
+          node[last] = value
+        end
+        definition
       end
 
       def self.record_errors(_site, _item) = []
@@ -573,7 +593,8 @@ module Packages
         definition, bp, clean, errs = definition(site, item, record: bp_record)
         raise Error, "#{title(item)}: #{errs.to_sentence}" if errs.any?
 
-        publish = Automations::Dsl.max_risk(Automations::Dsl.normalize(definition.deep_dup, site), site) != "critical"
+        definition = with_fill(definition, item, "")
+        publish = pending(item).empty? && Automations::Dsl.max_risk(Automations::Dsl.normalize(definition.deep_dup, site), site) != "critical"
         attrs = { name: item["name"].to_s.squish.first(120), description: item["description"].presence || bp&.description, mode: item["mode"] || bp&.mode || "single",
                   blueprint: bp, blueprint_inputs: clean }.compact.merge(extra(item))
         record = (old_id && records(site).find_by(id: old_id))
@@ -594,7 +615,8 @@ module Packages
         ref(record).merge("digest" => digest(record.draft.presence || record.definition))
       end
 
-      def self.ref(record) = { "id" => record.id }
+      # O ponto liga/desliga da automação vai no ref, para o `{{ items.automation.<key>.point }}` (issues#162).
+      def self.ref(record) = { "id" => record.id, "point_id" => AutomationPoints.point_for(record)&.id }.compact
 
       def self.digest(definition) = Digest::SHA256.hexdigest(JSON.generate(definition.to_h))
 
@@ -633,7 +655,12 @@ module Packages
       def self.extra(item) = { fields: fields_of(item), icon: item["icon"].presence_in(HelperTypes::ICONS) }.compact
 
       # Campos tipados pelo próprio Automation#fields_valid.
-      def self.record_errors(site, item) = records(site).new(name: item["name"], fields: item.fetch("fields", [])).tap(&:valid?).errors.full_messages_for(:fields)
+      # Fora da associação do local (`site.scripts.new` ficava na coleção e o
+      # autosave do Package gravava um script vazio a cada validação; issues#162).
+      def self.record_errors(site, item)
+        Automation.new(site: site, tenant_id: site.tenant_id, kind: "script", name: item["name"], fields: item.fetch("fields", []))
+                  .tap(&:valid?).errors.full_messages_for(:fields)
+      end
 
       def self.ref(record) = { "id" => record.id, "point_id" => Scripts.point_for(record)&.id }.compact
     end
@@ -692,9 +719,9 @@ module Packages
     # registro do local e a pessoa põe depois.
     class AlertRuleItem < Base
       describe key: "alert_rule", label: "Regra de alerta"
-      texts "pt-BR" => { channels: "channels só aceita %{list} (Echo e mensageiro a pessoa acrescenta depois)." },
-            en: { label: "Alert rule", channels: "channels only accepts %{list} (Echo and messengers are added later by the person)." },
-            es: { label: "Regla de alerta", channels: "channels solo acepta %{list} (Echo y mensajeros los agrega la persona después)." }
+      texts "pt-BR" => { channels: "channels só aceita %{list} e Echo/tocador de um ponto do local (mensageiro a pessoa acrescenta depois)." },
+            en: { label: "Alert rule", channels: "channels only accepts %{list} and an Echo/player point of this site (messengers are added later by the person)." },
+            es: { label: "Regla de alerta", channels: "channels solo acepta %{list} y Echo/reproductor de un punto del sitio (los mensajeros los agrega la persona después)." }
 
       def self.sample? = false
       def self.position = 1
@@ -710,9 +737,18 @@ module Packages
         end
       end
 
+      # issues#162: Echo e tocador (`alexa:`/`player:` + ponto) entram quando o
+      # ponto é do local (o papel do kit já trocado pelo aparelho escolhido).
+      def self.channel_ok?(site, channel)
+        return true if Notifier.default_channels.include?(channel)
+
+        m = channel.to_s.match(/\A(alexa|player):(\h{8}-\h{4}-\h{4}-\h{4}-\h{12})\z/) or return false
+        Notifier.channel_for(channel).present? && site.points.exists?(id: m[2])
+      end
+
       def self.errors(site, item)
         allowed = Notifier.default_channels
-        list = item.key?("channels") && !(item["channels"].is_a?(Array) && item["channels"].any? && (item["channels"] - allowed).empty?) ? [ text(:channels, list: allowed.join(", ")) ] : []
+        list = item.key?("channels") && !(item["channels"].is_a?(Array) && item["channels"].any? && item["channels"].all? { |c| channel_ok?(site, c) }) ? [ text(:channels, list: allowed.join(", ")) ] : []
         list + build(site, item).tap(&:valid?).errors.full_messages
       end
 

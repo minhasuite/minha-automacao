@@ -206,9 +206,10 @@ comportamento de antes (guardado + sugestão). Papel obrigatório faltando = 422
   outro valor, `set`; ou `command` explícito).
 - `alert_rule`: `point`, `operator`, `value` (texto vira o tipo do ponto:
   `"open"` serve a contato e portão), `for_s`, `severity`, `message`,
-  `auto_resolve`, `repeat_s` e `channels` só entre `Notifier.default_channels`
-  (`alexa:<ponto>` e `messenger:<integração>` são recusados: dependem do
-  local, a pessoa acrescenta depois).
+  `auto_resolve`, `repeat_s` e `channels` entre `Notifier.default_channels`
+  e, desde a exportação (issues#162), `alexa:`/`player:` + um ponto do local
+  (`"alexa:{{ fields.echo }}"`); `messenger:<integração>` é recusado (depende
+  de integração do local, a pessoa acrescenta depois).
 - `script` (issues#150): `name`, `description`, `mode`, `icon`, `fields` (os
   campos tipados do script: `name`, `label`, `type` text/number/boolean/point/
   select, `default`, `required`, `options`) e **um dos dois**: `definition`
@@ -234,8 +235,11 @@ no mesmo item.
 | `{{ items.script.<key>.point }}` | id do ponto do script | widget do painel (botão "Executar"), comando por ponto |
 | `{{ items.helper.<key> }}` | id do ponto do helper | gatilho, condição, comando, passo de cena, `point` do alerta, widget |
 
-Só esses tipos dão para apontar (automação não é chamada por id; blueprint
-já é ligado por `key`). Outro tipo, `key` fora do manifesto, sufixo
+Desde a exportação (issues#162) também valem `{{ items.automation.<key>.point }}`
+(o ponto liga/desliga da automação, `AutomationPoints`), `{{ items.automation.<key> }}`
+e `{{ items.alert_rule.<key> }}` (campo `alert_rule` das ações), e o `helper`
+também aponta (helper calculado cuja origem é outro helper do kit). Blueprint
+já é ligado por `key`; painel não é apontado por id. Outro tipo, `key` fora do manifesto, sufixo
 desconhecido ou marcador em item de outro tipo é erro de validação com o
 item e a key.
 
@@ -331,3 +335,96 @@ Sem a luz (papel opcional vazio), o script `apagar` fica de fora; com ele
 saem, em cascata, o `boa-noite` e a automação (o plano diz por quê), o passo
 da luz na cena e o botão do painel. Instala na ordem helper → apagar →
 boa-noite → painel → cena → automação → alerta.
+
+## Exportar como kit (issues#162)
+
+O caminho de ida: a casa configurada vira um kit que outra instalação (ou o
+integrador, no próximo cliente) importa pelo mesmo `Packages.install!`, com o
+de-para de sempre. Serviço `Packages::KitExport` (ao lado do
+`Dashboards::Export`, reaproveitando o `manifest`, o `slug` e o `Refs` dele).
+
+- **Web:** Local → **Pacotes** → **Exportar como kit**
+  (`/locais/:id/pacotes/exportar`), ao lado do "Ver o que entra". Marca os
+  tipos e os registros (padrão: tudo do local); o resumo ao lado mostra o que
+  vai no kit, o que **vai junto** (citado por outro item), os papéis, os campos
+  para preencher depois e os avisos. **Baixar kit** entrega `<slug do local>.json`.
+  Só técnico ou dono (o papel de instalar pacote); morador não vê o botão.
+- **API:** `GET /api/v1/sites/:site_id/kit/export` com `types[]` e
+  `ids[<tipo>][]` opcionais (sem eles, tudo) → `{ data: { kit, added: [{type,
+  key, name}], warnings, fill, fields } }`; o `kit` é o mesmo arquivo da web.
+  Chave de integração com `read` e o local na chave (fora = 404). Kit acima dos
+  limites = 422 `invalid_kit` com a mesma mensagem da web.
+- **App:** sem tela própria (gerar arquivo é tarefa de tela grande); usa a API
+  ou a tela do servidor.
+
+### O que entra e como
+
+| Tipo | Sai como | De onde |
+| --- | --- | --- |
+| `automation` | `definition` (DSL), `mode`, `description` | a versão publicada; nunca publicada = fica fora, com aviso |
+| `script` | `definition`, `fields`, `icon`, `mode` | idem |
+| `scene` | `items` [{`point`, `command`, `value`}] | a cena |
+| `helper` | `helper` + `form` (o formulário refeito do ponto) | o ponto; se o formulário não passa no próprio importador, o helper não vai e quem o cita recebe um papel |
+| `alert_rule` | `point`, `operator`, `value`, `for_s`, `severity`, `message`, `auto_resolve`, `repeat_s`, `channels` | só o 1º passo do aviso (com mais de um, aviso) |
+| `dashboard` | `definition` | a publicada (`published`); automático ou nunca publicado fica fora |
+
+- **Papéis:** cada id de ponto ou área fixo vira um papel (`fields`, `kind`
+  point/area, `filter.capability` do ponto, `required: false`: papel vazio
+  tira o item, como em todo kit). Um papel por ponto no kit inteiro. Vale para
+  id em texto, em número e dentro de texto (`alexa:<ponto>`, `player:<ponto>`).
+  Ponto citado pela **chave** em texto Liquid (`points["sala.luz"]`) fica como
+  texto.
+- **Marcador `items`:** o id de um registro que vai no kit vira o marcador,
+  nunca papel: cena → `items.scene.<key>`, script → `items.script.<key>` (o
+  ponto dele: `.point`), helper (o ponto) → `items.helper.<key>`, automação (o
+  ponto) → `items.automation.<key>.point`, regra de alerta → `items.alert_rule.<key>`.
+- **Vai junto:** registro citado e fora da escolha entra sozinho (fechamento
+  transitivo, com visitados: script que chama script, ciclos) e aparece em
+  `added`. Item que ainda cita algo que não vai no kit (conjunto de dados,
+  integração, etiqueta, script nunca publicado) fica fora, com aviso, e quem
+  depende dele sai em cascata.
+- **Ordem:** estável (tipo e nome) com a dependência antes de quem a usa
+  (`Refs.order`). Ciclo vira aviso (o importador recusa kit com ciclo).
+- **Limites:** mais de `Packages::MAX_ITEMS` (100) itens, mais de 30 papéis
+  (`DataPreset::MAX_FIELDS`) ou mais de 512 KB = erro antes de baixar ("Escolha menos").
+
+### O que nunca sai
+
+- **Segredo** da ação "Chamar HTTP" (`{"enc" => …}`), **cabeçalhos**, e todo
+  valor de chave de credencial/rede de `Sensitive::KEYS` (token, senha, host,
+  ip, mac…): saem vazios e anotados em `fill`.
+- **URL** com usuário/senha, com IP, com host da rede local (`.local`,
+  `.lan`, nome sem ponto) ou com parâmetro de consulta de `Sensitive::KEYS`
+  (`?token=`): sai vazia, em `fill`. URL pública sem nada disso fica (não é o
+  `Sensitive.mask` cego, que apagaria toda `url`). URL com id de registro que
+  não vai no kit ("/paineis/<id>" no toque do aviso) também sai vazia.
+- **Texto livre** com IP, MAC ou URL privada: o trecho vira `[preencher]`, em `fill`.
+- **Canal de mensageiro** (`messenger:<integração>`) e aviso para **uma pessoa**
+  (`user:<id>`) saem, com aviso; lista de canais que esvazia vira os padrão.
+- Nunca entram: aparelhos, integrações, credenciais, leituras, histórico,
+  pessoas, conjuntos de dados nem nada de outro local. O spec varre o JSON
+  atrás de cada id do local (`spec/services/packages_kit_export_spec.rb`).
+
+`fill` (no item) = caminhos que quem importa preenche. Na importação, a
+automação ou o script com `fill` é validado com um texto de exemplo nesses
+campos e entra **só no rascunho**, com eles vazios (`AutomationItem.with_fill`).
+
+### Exemplo de kit exportado
+
+```json
+{ "format": 1, "key": "casa-da-praia", "name": "Casa da Praia", "version": "1.0.0",
+  "description": "Kit exportado de Casa da Praia",
+  "items": [
+    { "type": "helper", "key": "modo-da-casa", "name": "Modo da casa", "helper": "select",
+      "form": { "options_text": "Casa, Fora, Noite", "restore": true } },
+    { "type": "scene", "key": "noite", "name": "Noite",
+      "items": [ { "point": "{{ fields.sala_luz }}", "command": "off" },
+                 { "point": "{{ items.helper.modo-da-casa }}", "command": "select", "value": "Noite" } ] },
+    { "type": "automation", "key": "virou-noite", "name": "Virou noite", "mode": "single",
+      "definition": { "triggers": [ { "type": "time", "at": "22:00" } ],
+                      "conditions": [ { "type": "state", "point": "{{ items.helper.modo-da-casa }}", "is": "Noite" } ],
+                      "actions": [ { "type": "scene", "scene": "{{ items.scene.noite }}" },
+                                   { "type": "http", "method": "POST", "url": "", "headers": "", "secret": "" } ] },
+      "fill": [ "definition.actions.1.url", "definition.actions.1.headers", "definition.actions.1.secret" ] } ],
+  "fields": [ { "key": "sala_luz", "label": "Luz da sala", "kind": "point", "filter": { "capability": "onoff" }, "required": false } ] }
+```

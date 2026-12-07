@@ -8,6 +8,8 @@ module Packages
   #   items.script.<key>        → id do script (campo `script` da ação "Executar script")
   #   items.script.<key>.point  → id do ponto do script (widget, comando por ponto)
   #   items.helper.<key>        → id do ponto do helper (gatilho, condição, passo, alerta, widget)
+  #   items.automation.<key>[.point] → id da automação (ou do ponto liga/desliga dela, AutomationPoints)
+  #   items.alert_rule.<key>    → id da regra de alerta (campo `alert_rule` das ações)
   #
   # Quem é apontado instala antes (`order`, topológica com o desempate de
   # antes: `position` do tipo e ordem no manifesto); ciclo é erro. Não é
@@ -16,9 +18,11 @@ module Packages
     MARK = /\{\{\s*items\.([^{}\s]*)\s*\}\}/
     EXACT = /\A\s*\{\{\s*items\.([^{}\s]*)\s*\}\}\s*\z/
     # Tipos que dá para apontar e os que podem apontar.
-    TARGETS = %w[scene script helper].freeze
-    SOURCES = %w[automation script scene alert_rule dashboard].freeze
-    SUFFIXES = { "script" => %w[point] }.freeze
+    # issues#162: a exportação (Packages::KitExport) também aponta para automação
+    # (o ponto dela) e regra de alerta, e o helper calculado aponta para outro helper.
+    TARGETS = %w[scene script helper automation alert_rule].freeze
+    SOURCES = %w[automation script scene alert_rule dashboard helper].freeze
+    SUFFIXES = { "script" => %w[point], "automation" => %w[point] }.freeze
     # Id de exemplo enquanto não há instalação (validar, pré-visualizar), como o Kit#sample.
     SAMPLE = "sample".freeze
 

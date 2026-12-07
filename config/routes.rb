@@ -322,6 +322,9 @@ Rails.application.routes.draw do
       resources :packages, path: "pacotes", only: %i[index show destroy], shallow: true do
         post :preview, on: :collection, path: "previa"
         post :install, on: :collection, path: "instalar"
+        # issues#162: exportar o local como kit (escolher, ver o que vai junto e baixar o .json).
+        get :export, on: :collection, path: "exportar"
+        get :download, on: :collection, path: "exportar/baixar"
         get :check, on: :member, path: "verificar"
       end
       member do
@@ -645,6 +648,7 @@ Rails.application.routes.draw do
       get "sites/:site_id/packages", to: "packages#index"
       post "sites/:site_id/packages/preview", to: "packages#preview"
       post "sites/:site_id/packages", to: "packages#create"
+      get "sites/:site_id/kit/export", to: "packages#export" # issues#162
       resources :packages, only: %i[show update destroy]
       get "sites/:site_id/dev/states", to: "dev_tools#states"
       post "sites/:site_id/dev/states/:point_id", to: "dev_tools#set_state"

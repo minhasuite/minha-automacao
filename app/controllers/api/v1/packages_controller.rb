@@ -4,7 +4,7 @@ module Api
     # pré-visualizar, instalar, atualizar e remover: técnico ou dono. Nunca
     # executa nada do pacote: os itens viram registros validados.
     class PackagesController < BaseController
-      self.key_actions = { index: "read", show: "read" }
+      self.key_actions = { index: "read", show: "read", export: "read" }
 
       def index
         site = Site.find(params[:site_id])
@@ -28,6 +28,21 @@ module Api
                       "fields" => kit.payload, "plan" => Packages.preview(site, manifest, existing, kit) })
       rescue Packages::Error => e
         render_error(:invalid_package, e.message, status: :unprocessable_content)
+      end
+
+      # GET /sites/:site_id/kit/export?types[]=&ids[<tipo>][]= (issues#162) →
+      # { kit, added: [{type, key, name}], warnings, fill, fields } (o mesmo
+      # manifesto que a web baixa; sem filtro, tudo do local). Técnico ou dono;
+      # kit acima dos limites do importador = 422.
+      def export
+        site = Site.find(params[:site_id])
+        authorize_site!(site, :manage)
+        ids = params[:ids].respond_to?(:to_unsafe_h) ? params[:ids].to_unsafe_h : nil
+        types = params.key?(:types) ? Array(params[:types]) : nil
+        result = Packages::KitExport.call(site, types: types, ids: ids)
+        return render_error(:invalid_kit, result.error, status: :unprocessable_content) unless result.ok?
+
+        render_data({ "kit" => result.kit, "added" => result.added, "warnings" => result.warnings, "fill" => result.fill, "fields" => result.roles })
       end
 
       def create

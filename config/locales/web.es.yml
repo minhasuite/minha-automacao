@@ -914,6 +914,55 @@ es:
       guest: Por un invitado%{by}
       device: En el propio aparato (botón físico, app del fabricante u otro sistema)
   packages:
+    export:
+      button: "Exportar como kit"
+      title: "Exportar como kit"
+      subtitle: "%{site}: lleva automatizaciones, escenas, scripts, helpers, alertas y paneles a otra instalación"
+      description: "Kit exportado de %{site}"
+      intro: "Marca lo que va en el kit. Puntos y áreas se vuelven roles que quien importe conecta a sus propios aparatos; contraseñas, tokens y direcciones de red nunca salen."
+      empty: "Nada para exportar"
+      empty_text: "Este sitio aún no tiene automatización, escena, script, helper, alerta o panel publicado."
+      none: "Ninguno en este sitio."
+      records: "%{type} del kit"
+      unpublished:
+        one: "1 nunca publicado queda fuera."
+        other: "%{count} nunca publicados quedan fuera."
+      summary: "Lo que va en el kit"
+      added: "Van juntos (otro elemento los usa)"
+      roles: "Roles (%{n})"
+      roles_hint: "Quien importe elige el aparato de cada uno."
+      more: "y %{n} más"
+      fill: "Para completar después"
+      fill_hint: "Salen vacíos; el elemento queda en borrador hasta que alguien los complete."
+      refresh: "Actualizar resumen"
+      download: "Descargar kit"
+      types:
+        automation: "Automatizaciones"
+        script: "Scripts"
+        scene: "Escenas"
+        helper: "Helpers"
+        alert_rule: "Reglas de alerta"
+        dashboard: "Paneles"
+      fields:
+        url: "URL"
+        headers: "Encabezados"
+        secret: "Secreto"
+        message: "Mensaje"
+        title: "Título"
+      warnings:
+        unpublished: "%{name} (%{type}) nunca se publicó y queda fuera."
+        escalation: "%{name}: la alerta tiene más de un paso de aviso; en el kit va solo el primero."
+        helper: "El helper %{name} no se puede llevar en el kit; quien lo usa recibe un rol en su lugar."
+        loose: "%{name} (%{type}) queda fuera: usa algo que no va en el kit (conjunto de datos, integración, etiqueta o elemento no publicado)."
+        cascade: "%{name} (%{type}) queda fuera: usa un elemento que quedó fuera."
+        messenger: "El canal de mensajería sale del kit (la integración no va junto)."
+        person: "El aviso a una persona específica sale del kit (las personas no van juntas)."
+        cycle: "Elementos que se llaman en ciclo (%{items}): el importador rechaza un kit así."
+      errors:
+        empty: "Nada elegido para el kit. Marca al menos un elemento."
+        items: "El kit quedó con %{n} elementos y el importador acepta hasta %{max}. Elige menos."
+        roles: "El kit quedó con %{n} roles y el importador acepta hasta %{max}. Elige menos."
+        bytes: "El kit quedó con %{kb} KB y el importador acepta hasta %{max} KB. Elige menos."
     kit:
       title: "Quién hace cada papel"
       intro: "Este paquete es un kit: elige qué aparato de la casa hace cada papel. Ya marcamos lo que parece correcto por el nombre; revísalo antes de instalar."
@@ -945,7 +994,7 @@ es:
         source: "el marcador items solo vale en %{types}."
         type: "solo se puede apuntar a %{types}."
         key: "no hay item %{type} \"%{key}\" en el manifiesto."
-        suffix: "sufijo \"%{suffix}\" desconocido (solo .point, en el script)."
+        suffix: "sufijo \"%{suffix}\" desconocido (solo .point, en el script o la automatización)."
         cycle: "referencia en ciclo entre items: %{items}."
   # Acesso técnico temporário (issues#133).
   support_access:
