@@ -69,33 +69,11 @@ module Web
     private
 
     # Kits (issues#129): o de-para, os erros e o plano, sem gravar nada.
-    # Trocar um papel volta aqui pela prévia com os valores (`fields_sent`);
-    # "Sugerir com IA" volta aqui com `ai_suggest` (issues#151).
+    # Trocar um papel volta aqui pela prévia com os valores (`fields_sent`).
     def plan!(package)
       @kit = Packages.kit(@site, @manifest, package, given_fields)
-      @ai_available = @kit.any? && Packages::KitSuggest.available?(@site)
-      suggest_with_ai! if params[:ai_suggest].present? && @kit.any?
-      @ai_marked = ai_marked
       @errors = Packages.errors(@manifest, @site, @kit)
       @plan = Packages.preview(@site, @manifest, package, @kit)
-    end
-
-    # "Sugerir com IA" (issues#151): a IA escolhe entre as opções de cada papel; nada é gravado.
-    def suggest_with_ai!
-      result = Packages::KitSuggest.call(@kit)
-      @kit.ai = result.picks
-      @ai_notice = result.notice
-      @ai_count = result.picks.size if result.ok?
-    end
-
-    # Papéis com o selo "Sugerido pela IA": os desta volta e os de uma volta anterior que a pessoa não trocou
-    # (`ai_marks` vem do formulário, {papel → ids separados por vírgula}).
-    def ai_marked
-      marks = params[:ai_marks].respond_to?(:to_unsafe_h) ? params[:ai_marks].to_unsafe_h : {}
-      @kit.roles.filter_map do |r|
-        now = Array(@kit.values[r.key]).join(",")
-        r.key if now.present? && (@kit.origin(r) == "ia" || marks[r.key].to_s == now)
-      end
     end
 
     # nil = a tela ainda não mostrou o de-para (valem o guardado e as sugestões).

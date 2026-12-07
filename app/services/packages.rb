@@ -60,7 +60,7 @@ module Packages
 
   # O de-para do manifesto no local (Packages::Kit): `given` = valores do pedido
   # (nil = não veio de-para), o guardado vem do pacote instalado.
-  def kit(site, manifest, package = nil, given = nil, ai: nil) = Kit.new(site, manifest, given: given, stored: package&.field_values, ai: ai)
+  def kit(site, manifest, package = nil, given = nil) = Kit.new(site, manifest, given: given, stored: package&.field_values)
 
   # Erros do manifesto (vazio = válido). Cada item é validado pelo tipo dele,
   # já com os valores do de-para; item que espera papel obrigatório vazio só é

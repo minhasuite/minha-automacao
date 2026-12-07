@@ -10,11 +10,9 @@ module Packages
   # `kind`: point, points ou area. `{{ fields.cameras.2 }}` = o 2º ponto do
   # papel `cameras` (kind points), para um widget que pede um ponto só.
   #
-  # Valor de cada papel, nesta ordem: a escolha da IA ("Sugerir com IA",
-  # issues#151: `ai`, já filtrada pelo Packages::KitSuggest) → o que veio no
-  # pedido (chave presente, mesmo vazia = deixar em branco) → o guardado no
-  # pacote, se ainda serve → a sugestão (heurística por nome, sem IA) → o
-  # `default`. `origin(role)` diz de onde veio: "ia", "palavras" ou nil. Papel obrigatório
+  # Valor de cada papel, nesta ordem: o que veio no pedido (chave presente,
+  # mesmo vazia = deixar em branco) → o guardado no pacote, se ainda serve → a
+  # sugestão (heurística por nome, sem IA) → o `default`. Papel obrigatório
   # vazio bloqueia a instalação; item que depende de papel opcional vazio sai
   # do plano (cada tipo decide pelo `fill`).
   class Kit
@@ -26,7 +24,7 @@ module Packages
     INDEX = /\{\{\s*fields\.([a-z][a-z0-9_]*)\.(\d{1,2})\s*\}\}/
     Role = Struct.new(:key, :label, :hint, :kind, :required, :filter, :spec, :suggest, :default, keyword_init: true)
 
-    attr_reader :site, :manifest, :given, :stored, :ai
+    attr_reader :site, :manifest, :given, :stored
 
     def self.kit?(manifest) = manifest.to_h["fields"].is_a?(Array) && manifest["fields"].any?
 
@@ -49,18 +47,11 @@ module Packages
     end
 
     # `given`: os valores do pedido (nil = não veio de-para); `stored`: os do pacote instalado.
-    def initialize(site, manifest, given: nil, stored: nil, ai: nil)
+    def initialize(site, manifest, given: nil, stored: nil)
       @site = site
       @manifest = manifest.to_h
       @given = given&.to_h&.stringify_keys
       @stored = stored.to_h.stringify_keys
-      @ai = ai.to_h.stringify_keys
-    end
-
-    # As escolhas da IA ({papel → id ou ids}) passam na frente; o resto fica como estava.
-    def ai=(picks)
-      @ai = picks.to_h.stringify_keys
-      @values = @origins = nil
     end
 
     def roles
@@ -77,29 +68,15 @@ module Packages
 
     # Papel → valor que vale agora (id, lista de ids ou id da área; nil = vazio).
     def values
-      @values ||= begin
-        @origins = {}
-        roles.to_h do |r|
-          raw, @origins[r.key] = if (pick = accept(r, ai[r.key])).present? then [ pick, "ia" ]
-          elsif given&.key?(r.key) then [ given[r.key], nil ]
-          elsif valid(r, stored[r.key]).present? then [ stored[r.key], nil ]
-          elsif (s = suggestion(r)).present? then [ s, "palavras" ]
-          else [ r.default, nil ]
-          end
-          [ r.key, valid(r, raw) ]
+      @values ||= roles.to_h do |r|
+        raw = if given&.key?(r.key) then given[r.key]
+        elsif valid(r, stored[r.key]).present? then stored[r.key]
+        elsif (s = suggestion(r)).present? then s
+        else r.default
         end
+        [ r.key, valid(r, raw) ]
       end
     end
-
-    # De onde veio o valor do papel: "ia" (Sugerir com IA), "palavras" (a sugestão pelo nome) ou nil
-    # (a pessoa, o guardado no pacote ou o padrão do manifesto).
-    def origin(role)
-      values
-      @origins[role.is_a?(Role) ? role.key : role.to_s]
-    end
-
-    # Valor bruto → só o que é mesmo do local e passa no filtro do papel (nil = nada serve).
-    def accept(role, raw) = valid(role, raw)
 
     # Os que entram em `Package#field_values`: só os papéis deste manifesto.
     def field_values = values.reject { |_k, v| Dashboards::Placeholders.empty?(v) }
@@ -165,11 +142,11 @@ module Packages
       [ title, context ].compact_blank.join(" · ")
     end
 
-    # Para a API e a tela: [{key, label, hint, kind, required, suggestion, value, attention, origin, options}].
+    # Para a API e a tela: [{key, label, hint, kind, required, suggestion, value, options}].
     def payload
       roles.map do |r|
         { "key" => r.key, "label" => r.label, "hint" => r.hint, "kind" => r.kind, "required" => r.required, "suggestion" => suggestion(r), "value" => values[r.key],
-          "attention" => attention?(r), "origin" => origin(r), "options" => candidates(r).map { |rec, _n| { "id" => rec.id, "name" => option_name(rec) } } }
+          "attention" => attention?(r), "options" => candidates(r).map { |rec, _n| { "id" => rec.id, "name" => option_name(rec) } } }
       end
     end
 

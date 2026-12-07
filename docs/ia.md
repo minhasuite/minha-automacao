@@ -106,7 +106,7 @@ e de 60 s (tempo esgotado) eram passageiras (429/5xx/529 ou conexão presa) sem 
 - Diagnóstico no resumo diário (issues#137): caixa "Incluir o diagnóstico com IA no resumo diário"
   (`diagnosis_enabled`, desligado por padrão), com o aviso do que vai ao provedor. Ver "Diagnóstico do
   resumo diário" abaixo.
-- Uso: cada chamada (`AiCall`): origem (automação, pergunta, teste, voz, painel, resumo, kit), local,
+- Uso: cada chamada (`AiCall`): origem (automação, pergunta, teste, voz, painel, resumo), local,
   provedor, modelo, tokens, custo estimado (`ModelPrice`) e resultado. Nunca o
   prompt nem a resposta.
 
@@ -226,23 +226,6 @@ falha ou pulados, regra e severidade dos achados da Saúde (sem o texto do achad
 temperatura e a última queda do servidor. **Não vai**: IP, MAC, URL, endereço, usuário, e-mail, coordenada,
 credencial nem quadro de câmera. O `AiCall` fica como os outros (sem prompt nem resposta). Detalhes e
 quando a parte some em `docs/push.md`, "Resumo diário".
-
-## Sugerir de-para do kit (origem `kit`, issues#151)
-
-O botão **Sugerir com IA** da prévia de um kit (`docs/pacotes.md`, "Sugerir com IA") e o `ai_suggest: true` de
-`POST /api/v1/sites/:id/packages/preview` chamam o `Packages::KitSuggest`: **uma chamada por clique**, nunca ao abrir a
-prévia, pelo `Ai::Request` com `source: "kit"`, `site:`, tempo limite de 30 s, `max_tokens` de 2.000 + 500 por papel
-(até 8.000), saída estruturada quando o provedor tem (`schema` {papel → referência | lista | null}; sem ela, o formato
-vai no texto) e o limite do `Ai::Budget` (conta no gasto e no uso, como as outras origens). O `AiCall` nasce `ok`,
-`error` ou `blocked`.
-
-**Vai ao provedor**: o nome e a descrição do kit; cada papel com a chave, o rótulo, a dica, o tipo, se é obrigatório, o
-filtro do manifesto (capacidade, classe, unidade) e as referências que aceita; e as opções, **cada ponto ou área uma
-vez só**, com uma referência curta (`p1`, `a1`), o nome que a tela mostra (ponto · aparelho) e a área, com os nomes
-passados pelo `Sensitive.scrub`. **Não vai**: id real, endereço, IP, MAC, URL, credencial, token, nada de
-`Sensitive::KEYS`, nem o valor atual do ponto. A resposta só vale entre as opções de cada papel (o resto é
-descartado); sem IA, limite, falha, resposta fora do formato ou local na sombra (`Shadow.block!`), a prévia segue com
-a sugestão por palavras e um aviso. A IA nunca instala nem liga nada.
 
 ## Como ligar (o usuário)
 
