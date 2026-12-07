@@ -21,6 +21,7 @@ ARQUIVO=minha-automacao-codigo.txt
 ESP_TIPO=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
 TEMPO_CONSOLE=${MA_TEMPO_CONSOLE:-120}
 ESPERA_UP=${MA_ESPERA_UP:-900}
+PERGUNTANDO=/run/minha-automacao-perguntando
 
 umask 077
 mkdir -p "$ESTADO"
@@ -95,6 +96,9 @@ console() {
     say "código do integrador: vou usar o $ARQUIVO da partição EFI."
     return 0
   fi
+  # Enquanto a pergunta está na tela, o primeiro boot não escreve no console (só no journal).
+  : > "$PERGUNTANDO"
+  trap 'rm -f "$PERGUNTANDO"' EXIT
   printf '\n\033[1mMinha Automação\033[0m: a instalação já está acontecendo.\n'
   printf 'Para ligar à central do integrador, digite o código da "Nova instalação" (ex.: ABCD-2345) e Enter.\n'
   printf 'Enter vazio pula. Em %s s sem resposta a pergunta some (dá para ligar depois pela tela).\n\n' "$TEMPO_CONSOLE"
