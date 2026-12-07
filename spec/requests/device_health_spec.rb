@@ -111,6 +111,7 @@ RSpec.describe "Saúde dos aparelhos" do
     text = page.to_json
     expect(text).to include("Teste Tomada", "/saude-aparelhos/reparar", "/saude-aparelhos/silenciar")
   end
+
   # issues#149: o motivo do reinício vem do log do fabricante (cache do RebootLogs), na web e no app.
   describe "Reiniciou com o motivo do log" do
     let!(:router) do
