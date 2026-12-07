@@ -343,7 +343,10 @@ module Supervisor
       { host: host_memory, services: list.map { |r| r.except(:id) } }
     end
 
+    # Container removido entre a listagem e o inspect: o Docker devolve o 404 sem State; fica de fora.
     def service_row(info)
+      return nil unless info.is_a?(Hash) && info["State"]
+
       labels = info.dig("Config", "Labels") || {}
       return nil if SERVICE_SKIP.any? { |l| labels.key?(l) }
 

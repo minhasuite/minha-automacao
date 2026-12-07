@@ -54,8 +54,8 @@ RSpec.describe "Saúde: serviços (issues#154)" do
     end
 
     it "container sem leitura fica sem números, depois dos que têm" do
-      stub_services(list: [ { name: "web", state: "running" }, { name: "worker", state: "running", memory_mb: 10, cpu_pct: 0 } ])
-      expect(items.map { |i| [ i.title, i.detail ] }.last(2)).to eq([ [ "worker", "10 MB · 0 % CPU" ], [ "web", "Sem leitura agora" ] ])
+      stub_services(list: [ { name: "web", state: "running" }, { name: "worker", state: "running", memory_mb: 0, cpu_pct: 0 } ])
+      expect(items.map { |i| [ i.title, i.detail ] }.last(2)).to eq([ [ "worker", "0 MB · 0 % CPU" ], [ "web", "Sem leitura agora" ] ])
     end
 
     it "guarda a leitura por 30 s; erro não entra no cache" do

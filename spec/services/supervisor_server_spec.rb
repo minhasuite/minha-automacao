@@ -158,6 +158,9 @@ RSpec.describe Supervisor::App do
       docker.add(labels: { described_class::REMOTE_LABEL => "cloudflare" })
       docker.add(labels: { described_class::PROBE_LABEL => "1" })
       docker.add(labels: { described_class::UPDATER_LABEL => "1" })
+      gone = compose.("sumiu")
+      allow(docker).to receive(:inspect).and_call_original
+      allow(docker).to receive(:inspect).with(gone).and_return("message" => "No such container") # removido entre a lista e o inspect (404)
       docker.usage_by_id = { web => { memory_mb: 412.3, cpu_pct: 3.2 }, kuma => { memory_mb: 80.0, cpu_pct: 0.4 },
                              worker => Supervisor::Error.new("sumiu") }
 

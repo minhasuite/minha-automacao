@@ -26,7 +26,7 @@ module Health
         total = data.dig("host", "memory_mb").to_f
         rows = Array(data["services"])
         running, stopped = rows.partition { |s| s["state"] == "running" }
-        [ host_item(data["host"].to_h), *running.sort_by { |s| [ -s["memory_mb"].to_f, s["name"].to_s ] }.map { |s| service_item(s, total) },
+        [ host_item(data["host"].to_h), *running.sort_by { |s| [ s["memory_mb"].nil? ? 1 : 0, -s["memory_mb"].to_f, s["name"].to_s ] }.map { |s| service_item(s, total) },
           *stopped.sort_by { |s| s["name"].to_s }.map { |s| item(key: "service:#{s['name']}", status: "ok", title: s["name"].to_s, detail: text(:stopped)) } ].compact
       end
 
