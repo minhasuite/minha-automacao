@@ -155,7 +155,7 @@ RSpec.describe "Integrador: registro por código" do
       expect { Integrator.register!(central, "ABCD-2345") }.to raise_error(Integrator::Error, /Não deu para falar com a central/)
       expect { Integrator.register!(central, "curto") }.to raise_error(Integrator::Error)
       allow(SafeHttp).to receive(:lookup).and_return([ "192.168.0.10" ])
-      expect { Integrator.register!(central, "ABCD-2345") }.to raise_error(Integrator::Error, /bloqueado/)
+      expect { Integrator.register!(central, "ABCD-2345") }.to raise_error(Integrator::Error, /bloqueado/) { |e| expect(e).not_to be_retryable }
       expect(File.exist?(Integrator.state_path)).to be(false)
       expect(Integrator.reporting?).to be(false)
     end
@@ -272,7 +272,24 @@ RSpec.describe "Integrador: registro por código" do
         stub_registro(status: 422, body: {})
         ENV["MA_CODIGO"] = "ABCD-2345"
         ENV["MA_CENTRAL"] = central
-        expect { run_task }.to raise_error(SystemExit).and output(/Não deu para registrar na central/).to_stderr
+        expect { run_task }.to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }.and output(/Não deu para registrar na central/).to_stderr
+        expect(Integrator.reporting?).to be(false)
+      end
+
+      # Primeiro boot da imagem pronta (issues#156): 75 = tentar de novo (o arquivo do código fica); 1 = recusa de vez.
+      it "sem rede ou central fora do ar sai com 75 (tentar de novo); código recusado ou fora do formato sai com 1" do
+        ENV["MA_CODIGO"] = "ABCD-2345"
+        ENV["MA_CENTRAL"] = central
+        stub_request(:post, registro).to_raise(Errno::ECONNREFUSED)
+        expect { run_task }.to raise_error(SystemExit) { |e| expect(e.status).to eq(75) }.and output(/Não deu para falar com a central/).to_stderr
+        [ 429, 500, 502 ].each do |status|
+          stub_registro(status: status, body: {})
+          expect { run_task }.to raise_error(SystemExit) { |e| expect(e.status).to eq(75) }.and output.to_stderr
+        end
+        stub_registro(status: 404, body: {})
+        expect { run_task }.to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }.and output(/não é uma central/).to_stderr
+        ENV["MA_CODIGO"] = "curto"
+        expect { run_task }.to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }.and output.to_stderr
         expect(Integrator.reporting?).to be(false)
       end
     end

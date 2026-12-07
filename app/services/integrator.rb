@@ -26,7 +26,17 @@ require "json"
 # direto para o provedor `RemoteAccess::IntegratorTunnel` (estado no tenant, token cifrado): nunca para
 # `storage/integrator.json`.
 module Integrator
-  class Error < StandardError; end
+  # `retryable?` = vale tentar de novo mais tarde (sem rede, central fora do ar, limite de tentativas); falso = a
+  # central recusou de vez (código inválido/usado/vencido, endereço que não é central) ou o pedido nem saiu (formato).
+  # O primeiro boot da imagem pronta (image/, issues#156) só apaga o arquivo do código quando não é `retryable?`.
+  class Error < StandardError
+    def initialize(message = nil, retryable: false)
+      super(message)
+      @retryable = retryable
+    end
+
+    def retryable? = @retryable
+  end
 
   SEND_EVERY = 5.minutes
   TIMEOUT = 10
@@ -34,6 +44,8 @@ module Integrator
   DEFAULT_URL = "https://central-automacao.minhasuite.com".freeze
   # O que o registro grava (e o "Desligar" apaga) em storage/integrator.json.
   LINK_KEYS = %w[url token_enc name linked_at].freeze
+  # Respostas do registro que são recusa de vez (código inválido, usado ou vencido; endereço que não é central).
+  REFUSED_STATUSES = [ 404, 422 ].freeze
 
   module_function
 
@@ -75,19 +87,21 @@ module Integrator
 
     res = SafeHttp.request("POST", URI.join(base, "/api/v1/integrador/registro").to_s, timeout: TIMEOUT, allow: http_allow,
                                    headers: { "Content-Type" => "application/json" }, body: JSON.generate(code: code.to_s.strip))
-    raise Error, register_error(res.status) unless res.status == 200
+    raise Error.new(register_error(res.status), retryable: REFUSED_STATUSES.exclude?(res.status)) unless res.status == 200
 
     body = JSON.parse(res.body.presence || "{}")
-    raise Error, register_error(0) unless body["token"].to_s.start_with?("ma_inst_")
+    raise Error.new(register_error(0), retryable: true) unless body["token"].to_s.start_with?("ma_inst_")
 
     save_state!("url" => base, "token_enc" => ActiveRecord::Encryption.encryptor.encrypt(body["token"]), "name" => body["name"].to_s.truncate(80),
                 "linked_at" => now.iso8601, "sent_at" => nil, "error" => nil, "error_at" => nil, "max_version" => nil, "channel" => nil)
     audit!(user, "integrator.link", "url" => base, "name" => body["name"].to_s.truncate(80))
     name
-  rescue SafeHttp::Error => e
+  rescue SafeHttp::Blocked => e
     raise Error, I18n.t("integrator.link.network", detail: e.message)
+  rescue SafeHttp::Error => e
+    raise Error.new(I18n.t("integrator.link.network", detail: e.message), retryable: true)
   rescue JSON::ParserError
-    raise Error, register_error(0)
+    raise Error.new(register_error(0), retryable: true)
   end
 
   # Apaga só o que o registro gravou (a ligação pelo .env fica: é do servidor), inclusive o freio de versão
