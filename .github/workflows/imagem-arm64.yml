@@ -176,7 +176,14 @@ jobs:
         if: always() && steps.ctx.outputs.pular != 'true'
         env:
           RELEASE: ${{ steps.ctx.outputs.release }}
-        run: podman rmi -f "localhost/minha-automacao-arm64:$RELEASE" >/dev/null 2>&1 || true
+        run: |
+          podman rmi -f "localhost/minha-automacao-arm64:$RELEASE" >/dev/null 2>&1 || true
+          # O build com --platform deixa a base (FROM do Dockerfile.prod) local na versão arm64: tira a tag, para o
+          # próximo build amd64 do CI/CD baixar a dele em vez de reaproveitar a de outro processador.
+          for base in $(awk 'toupper($1) == "FROM" {print $2}' Dockerfile.prod | sort -u); do
+            [ "$(podman image inspect --format '{{.Architecture}}' "$base" 2>/dev/null)" = arm64 ] && podman untag "$base" >/dev/null 2>&1
+          done
+          true
 
   # Imagem pronta do Raspberry Pi 4/5 (.img.xz + .sha256 na release e o JSON do Raspberry Pi Imager no downloads), só
   # na estável e só depois do manifesto arm64 da tag. Nunca segura o build, o deploy-demo nem a imagem x86.
