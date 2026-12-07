@@ -18,6 +18,20 @@ module Integrations
     field :password, secret: true, required: true
     PORT = 49_000
     MAX_HOSTS = 250
+    # issues#149: linhas de reinício do log (GetDeviceLog), por causa, em alemão e inglês (a primeira que casa vale).
+    # Linha que fala de reinício (REBOOT) e nenhuma causa reconhece vira "unknown"; o resto do log fica de fora.
+    REBOOT_PATTERNS = {
+      "power" => [ /strom(ausfall|unterbrechung)|spannungs(ausfall|unterbrechung)|nicht mit strom versorgt|stromversorgung.*unterbrochen/i,
+                   /power (failure|outage|loss|cut|interruption)|power supply (was )?interrupted|no power/i ],
+      "firmware" => [ /(fritz!os|firmware).*(aktualisiert|aktualisierung|update (wurde )?installiert)|nach (dem|einem) (firmware-)?update/i,
+                      /(fritz!os|firmware).*(updated|update installed)|after (a|the) (firmware )?update/i ],
+      "manual" => [ /neustart.*(benutzeroberfläche|bedienoberfläche|benutzer|manuell|myfritz)|(manuell|vom benutzer) neu gestartet/i,
+                    /(restart|reboot)(ed)? (via|from|by|through) (the )?(user interface|user|web interface|myfritz)|manual (restart|reboot)/i ],
+      "watchdog" => [ /watchdog/i ],
+      "crash" => [ /absturz|abgestürzt|systemfehler|kernel panic/i, /crash(ed)?|system (error|failure)|kernel panic/i ]
+    }.freeze
+    REBOOT = /neustart|neu gestartet|startet neu|wurde gestartet|reboot|restart|system start|booted/i
+    LOG_LINE = /\A(\d{2})\.(\d{2})\.(\d{2}) (\d{2}):(\d{2}):(\d{2}) (.+)\z/
 
     class << self
       # Digest (RFC 2617, qop=auth): o FRITZ!Box responde 401 com o desafio e aceita o segundo pedido.
@@ -30,13 +44,13 @@ module Integrations
         %(Digest username="#{user}", realm="#{c['realm']}", nonce="#{c['nonce']}", uri="#{uri}", qop=auth, nc=00000001, cnonce="#{cnonce}", response="#{resp}")
       end
 
-      def soap(integration, path, service, action, args = {})
+      def soap(integration, path, service, action, args = {}, open_timeout: 5, read_timeout: 10)
         urn = service.start_with?("urn:") ? service : "urn:dslforum-org:service:#{service}"
         xml = args.map { |k, v| "<#{k}>#{CGI.escapeHTML(v.to_s)}</#{k}>" }.join
         body = %(<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">) +
                %(<s:Body><u:#{action} xmlns:u="#{urn}">#{xml}</u:#{action}></s:Body></s:Envelope>)
         uri = URI("http://#{conf(integration, :host)}:#{PORT}/upnp/control/#{path}")
-        Net::HTTP.start(uri.host, uri.port, open_timeout: 5, read_timeout: 10) do |http|
+        Net::HTTP.start(uri.host, uri.port, open_timeout: open_timeout, read_timeout: read_timeout) do |http|
           send = lambda do |auth|
             req = Net::HTTP::Post.new(uri, "Content-Type" => 'text/xml; charset="utf-8"', "SOAPACTION" => "#{urn}##{action}")
             req["Authorization"] = auth if auth
@@ -98,6 +112,34 @@ module Integrations
                 "external_ip" => tag(soap(i, "wanipconnection1", "urn:schemas-upnp-org:service:WANIPConnection:1", "GetExternalIPAddress"), "NewExternalIPAddress") }
         wifis(i).each { |w| out["wifi:#{w['n']}"] = w["on"] }
         out
+      end
+
+      # issues#149: reinícios no log do roteador (DeviceInfo:1 → GetDeviceLog, só no aparelho `address.router`),
+      # com tempo curto (abrir 3 s, ler 5 s). Falha de login ou de rede → [] (o diagnóstico segue sem o motivo).
+      def reboot_log(device, since:)
+        return [] unless device.address.to_h["router"]
+
+        xml = soap(device.integration, "deviceinfo", "DeviceInfo:1", "GetDeviceLog", {}, open_timeout: 3, read_timeout: 5)
+        zone = ActiveSupport::TimeZone[device.site&.timezone.to_s] || Time.zone
+        parse_reboot_log(tag(xml, "NewDeviceLog").to_s, zone).select { |e| e[:at] >= since }
+      rescue Integrations::Error => e
+        debug(device.integration, "GetDeviceLog: #{e.message}")
+        []
+      end
+
+      # Texto do log (uma linha por evento, "dd.mm.yy hh:mm:ss mensagem", no fuso do local) → entradas de reinício.
+      def parse_reboot_log(log, zone)
+        log.to_s.each_line.filter_map do |line|
+          m = LOG_LINE.match(line.strip) or next
+          msg = m[7]
+          cause = REBOOT_PATTERNS.find { |_c, list| list.any? { |re| re.match?(msg) } }&.first
+          next unless cause || REBOOT.match?(msg)
+
+          at = zone.local(2000 + m[3].to_i, m[2].to_i, m[1].to_i, m[4].to_i, m[5].to_i, m[6].to_i)
+          reboot_entry(at, cause || "unknown", line.strip)
+        rescue ArgumentError
+          next
+        end
       end
 
       def write(point, value)

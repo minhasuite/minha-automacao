@@ -362,15 +362,30 @@ module Diagnostics
                description: "O tempo ligado do aparelho voltou a zero várias vezes na janela do local."
       texts "pt-BR" => { reason: "Reiniciou sozinho várias vezes: watchdog (travou e se reiniciou), superaquecimento ou falta de energia. Confira a ventilação, a fonte e o nobreak.",
                          detail: "Reiniciou %{n} vezes %{window} · última %{ago}", window: "em %{d} dias", window_one: "em 1 dia",
-                         log_note: "último reinício no log do DVR: %{reason} em %{at}", log_last: "última: %{reason} às %{time}" },
+                         log_note: "último reinício no log do DVR: %{reason} em %{at}", log_last: "última: %{reason} às %{time}",
+                         log_reason: "Reiniciou %{n} vezes %{window}: %{causes}.", log_reason_one: "Reiniciou 1 vez %{window}: %{causes}.",
+                         cause_count: "%{n} por %{cause}", ups_tip: "Um nobreak mantém o aparelho ligado quando a energia cai.",
+                         log_detail: "no log: %{list}", log_entry: "%{at} %{cause}", log_entry_text: "%{at} %{cause} (%{text})",
+                         causes: { power: "falta de energia", firmware: "atualização", manual: "reinício manual", watchdog: "travamento (watchdog)",
+                                   crash: "falha do sistema", unclean: "desligamento sem aviso", unknown: "motivo desconhecido" } },
             en: { label: "Rebooted", description: "The device's uptime went back to zero several times within the site's window.",
                   reason: "It restarted on its own several times: watchdog (it froze and rebooted), overheating or power loss. Check the ventilation, the power supply and the UPS.",
                   detail: "Rebooted %{n} times %{window} · last %{ago}", window: "in %{d} days", window_one: "in 1 day",
-                  log_note: "last restart in the DVR log: %{reason} on %{at}", log_last: "last: %{reason} at %{time}" },
+                  log_note: "last restart in the DVR log: %{reason} on %{at}", log_last: "last: %{reason} at %{time}",
+                  log_reason: "Rebooted %{n} times %{window}: %{causes}.", log_reason_one: "Rebooted once %{window}: %{causes}.",
+                  cause_count: "%{n} due to %{cause}", ups_tip: "A UPS keeps the device on when the power goes out.",
+                  log_detail: "in the log: %{list}", log_entry: "%{at} %{cause}", log_entry_text: "%{at} %{cause} (%{text})",
+                  causes: { power: "power loss", firmware: "update", manual: "manual restart", watchdog: "freeze (watchdog)",
+                            crash: "system failure", unclean: "shutdown without warning", unknown: "unknown reason" } },
             es: { label: "Se reinició", description: "El tiempo encendido del dispositivo volvió a cero varias veces en la ventana del sitio.",
                   reason: "Se reinició solo varias veces: watchdog (se colgó y se reinició), sobrecalentamiento o falta de energía. Revisa la ventilación, la fuente y el UPS.",
                   detail: "Se reinició %{n} veces %{window} · última %{ago}", window: "en %{d} días", window_one: "en 1 día",
-                  log_note: "último reinicio en el log del DVR: %{reason} el %{at}", log_last: "última: %{reason} a las %{time}" }
+                  log_note: "último reinicio en el log del DVR: %{reason} el %{at}", log_last: "última: %{reason} a las %{time}",
+                  log_reason: "Se reinició %{n} veces %{window}: %{causes}.", log_reason_one: "Se reinició 1 vez %{window}: %{causes}.",
+                  cause_count: "%{n} por %{cause}", ups_tip: "Un UPS mantiene el dispositivo encendido cuando se corta la energía.",
+                  log_detail: "en el log: %{list}", log_entry: "%{at} %{cause}", log_entry_text: "%{at} %{cause} (%{text})",
+                  causes: { power: "falta de energía", firmware: "actualización", manual: "reinicio manual", watchdog: "bloqueo (watchdog)",
+                            crash: "falla del sistema", unclean: "apagado sin aviso", unknown: "motivo desconocido" } }
 
       def self.times(device, ctx) = ctx.reboots[device.id].to_a
 
@@ -386,8 +401,42 @@ module Diagnostics
         list = times(device, ctx)
         days = ctx.settings["unstable_days"].to_i
         window = days == 1 ? text(:window_one) : text(:window, d: days)
-        detail = [ text(:detail, n: list.size, window: window, ago: ago(list.last, ctx.now)), log_note(device) ].compact.join(" · ")
-        super(device, ctx, severity: list.size >= limit(ctx) * 2 ? "error" : "warn", since: list.first, detail: detail)
+        entries = log_entries(device, ctx)
+        detail = [ text(:detail, n: list.size, window: window, ago: ago(list.last, ctx.now)), entries_detail(entries, ctx), log_note(device) ].compact.join(" · ")
+        reason = entries.any? ? log_reason(list.size, window, entries) : text(:reason)
+        super(device, ctx, severity: list.size >= limit(ctx) * 2 ? "error" : "warn", since: list.first, detail: detail, reason: reason)
+      end
+
+      # issues#149: reinícios do log do fabricante na janela (Plugin.reboot_log pelo cache, Diagnostics::Context).
+      # O log explica, não conta: a contagem segue a do tempo ligado (Drops).
+      def self.log_entries(device, ctx) = ctx.reboot_log(device)
+
+      LOG_DETAIL_MAX = 5
+
+      # "Reiniciou 3 vezes em 7 dias: 2 por falta de energia, 1 por atualização." (+ nobreak se foi energia).
+      def self.log_reason(n, window, entries)
+        counts = entries.map { |e| e[:cause] }.tally.sort_by { |c, k| [ -k, Integrations::REBOOT_CAUSES.index(c).to_i ] }
+        causes = counts.map { |c, k| text(:cause_count, n: k, cause: cause_label(c)) }.join(", ")
+        out = n == 1 ? text(:log_reason_one, window: window, causes: causes) : text(:log_reason, n: n, window: window, causes: causes)
+        counts.any? { |c, _| %w[power unclean].include?(c) } ? "#{out} #{text(:ups_tip)}" : out
+      end
+
+      def self.cause_label(cause) = text("causes.#{Integrations::REBOOT_CAUSES.include?(cause) ? cause : 'unknown'}")
+
+      # "no log: 06/12 10:00 atualização; 05/12 03:12 motivo desconhecido (linha)": até 5, a mais nova primeiro.
+      # O texto original pode ter IP e MAC: a tela, a API e o aviso passam tudo por Sensitive.scrub.
+      def self.entries_detail(entries, ctx)
+        return nil if entries.empty?
+
+        list = entries.first(LOG_DETAIL_MAX).map do |e|
+          at = I18n.l(e[:at].in_time_zone(ctx.zone), format: "%d/%m %H:%M")
+          if e[:cause] == "unknown" && e[:text].present?
+            text(:log_entry_text, at: at, cause: cause_label(e[:cause]), text: e[:text])
+          else
+            text(:log_entry, at: at, cause: cause_label(e[:cause]))
+          end
+        end
+        text(:log_detail, list: list.join("; "))
       end
 
       # DVR com o log lido (DvrLogs, issues#148): o último motivo guardado, no achado da Saúde.
@@ -422,6 +471,7 @@ module Diagnostics
                   detail: "%{n} caídas %{window} · última %{ago}", window: "en %{d} días", window_one: "en 1 día" }
 
       def self.times(device, ctx) = ctx.drops[device.id].to_a
+      def self.log_entries(_device, _ctx) = []
 
       # Um achado por aparelho: quem reiniciou fica só com "Reiniciou".
       def self.applies?(device, ctx) = super && !Rebooted.applies?(device, ctx)

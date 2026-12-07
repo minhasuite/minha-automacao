@@ -24,6 +24,16 @@ module Integrations
     field :password, secret: true, required: true
     field :site, default: "default"
     CONSIDER_HOME_S = 180
+    # issues#149: eventos de reinício do aparelho UniFi (stat/event) → causa; a primeira que casa vale. Outra chave
+    # com "Restart" vira "unknown"; Lost_Contact e as reconexões não são reinício (ficam de fora).
+    REBOOT_EVENTS = [
+      [ /\AEVT_[A-Z]+_RestartedUnknown\z/, "unclean" ],
+      [ /\AEVT_[A-Z]+_Restarted\z/, "manual" ],
+      [ /\AEVT_[A-Z]+_Upgraded\z/, "firmware" ],
+      [ /restart/i, "unknown" ]
+    ].freeze
+    EVENT_LIMIT = 3000
+    DEVICE_KEYS = %w[ap sw gw dev mac].freeze
 
     class << self
       # Login (UniFi OS em /api/auth/login, antiga em /api/login) → bloco recebe chamar(método, caminho, corpo).
@@ -77,6 +87,30 @@ module Integrations
           blocked = call.(:get, "rest/user").find { |x| x["mac"] == mac }.to_h["blocked"] == true
           home = c.present? && Time.current.to_i - c["last_seen"].to_i < CONSIDER_HOME_S
           { "home" => home, "blocked" => blocked }
+        end
+      end
+
+      # issues#149: reinícios do AP, switch ou gateway (`address.device`) pelos eventos da controladora, filtrados pelo
+      # MAC e pela janela. Controladora sem `stat/event` (versão nova: 404, lista vazia) ou login recusado → [].
+      def reboot_log(device, since:)
+        return [] unless device.address.to_h["device"]
+
+        mac = device.address["mac"].to_s.downcase
+        hours = [ ((Time.current - since) / 3600.0).ceil, 1 ].max
+        events = session(device.integration) { |call| call.(:post, "stat/event", { within: hours, _limit: EVENT_LIMIT, _sort: "-time" }) }
+        reboot_events(events, mac).select { |e| e[:at] >= since }
+      rescue Integrations::Error => e
+        debug(device.integration, "stat/event: #{e.message}")
+        []
+      end
+
+      def reboot_events(events, mac)
+        Array(events).filter_map do |ev|
+          next unless ev.is_a?(Hash) && DEVICE_KEYS.any? { |k| ev[k].to_s.downcase == mac }
+
+          cause = REBOOT_EVENTS.find { |re, _| re.match?(ev["key"].to_s) }&.last or next
+          at = ev["time"].present? ? Time.zone.at(ev["time"].to_i / 1000.0) : (Time.zone.parse(ev["datetime"].to_s) rescue nil) # rubocop:disable Style/RescueModifier
+          reboot_entry(at, cause, ev["msg"].presence || ev["key"]) if at
         end
       end
 

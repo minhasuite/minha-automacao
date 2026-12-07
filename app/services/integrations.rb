@@ -23,6 +23,12 @@ module Integrations
   # oferece "Reconfigurar"; rede e servidor fora oferecem "Tentar de novo".
   module AuthError; end
 
+  # Causas do reinício lidas do log do aparelho (`Plugin.reboot_log`, issues#149); lista fechada.
+  # power = falta de energia, firmware = atualização, manual = pela pessoa ou pelo painel, watchdog = travou e
+  # se reiniciou, crash = falha do sistema, unclean = desligou sem aviso (a fonte não sabe se foi energia ou
+  # travamento), unknown = reinício que o plugin não soube classificar (o texto vai junto).
+  REBOOT_CAUSES = %w[power firmware manual watchdog crash unclean unknown].freeze
+
   # Ordem = ordem do catálogo. Integração nova: classe + uma linha aqui.
   PLUGINS = %w[TuyaPlugin XiaomiPlugin AlexaPlugin CameraPlugin HikvisionPlugin MqttPlugin Zigbee2mqttPlugin
                EsphomePlugin ShellyPlugin TasmotaPlugin MatterPlugin CastPlugin WebosPlugin TizenPlugin AdbPlugin BroadlinkPlugin SpotifyPlugin

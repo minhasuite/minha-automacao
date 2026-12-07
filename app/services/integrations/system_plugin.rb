@@ -22,6 +22,10 @@ module Integrations
     SYS = ENV.fetch("HOST_SYS", "/sys")
     BACKUP_LATE = 26.hours
     BACKUP_EVERY = 24.hours
+    # issues#149: reinícios do servidor guardados por quem sobe e desce o Solid Queue (supervisor, um processo só).
+    BOOTS_KEEP = 50
+    BOOTS_DAYS = 90
+    BOOT_JITTER_S = 120 # `booted_at` sai de /proc/uptime arredondado ao minuto
 
     METRICS = {
       "disk_used" => { name: "Disco usado", capability: "measure", unit: "%", read: ->(_site) { SystemPlugin.disk&.dig(:used) } },
@@ -126,6 +130,66 @@ module Integrations
       { used: cols[4].to_i, free: (cols[3].to_f / 1024 / 1024).round(1) }
     rescue SystemCallError
       nil
+    end
+
+    # --- Reinícios do servidor (issues#149) ---------------------------------------------------------------------------
+    # Sem ler o journal do host: o supervisor do Solid Queue grava a marca de desligamento limpo ao parar (SIGTERM,
+    # `SolidQueue.on_stop`) e, ao subir (`on_start`), compara o boot de agora com o guardado. Boot igual = só o
+    # Minha Automação reiniciou (não entra); boot novo = reinício: `manual` com a marca (desligado ou reiniciado pelo
+    # sistema), `unclean` sem ela (falta de energia ou travamento). O histórico fica no mesmo arquivo em storage/
+    # (persiste entre atualizações, como o update-settings.json), até BOOTS_KEEP entradas ou BOOTS_DAYS dias.
+    def self.boots_file = ENV.fetch("SERVER_BOOTS_FILE") { Rails.root.join("storage", "server-boots.json").to_s }
+
+    def self.boots
+      data = JSON.parse(File.read(boots_file))
+      data.is_a?(Hash) ? data : {}
+    rescue JSON::ParserError, SystemCallError
+      {}
+    end
+
+    def self.save_boots!(data)
+      FileUtils.mkdir_p(File.dirname(boots_file))
+      File.write("#{boots_file}.tmp", JSON.generate(data))
+      File.rename("#{boots_file}.tmp", boots_file)
+    end
+
+    def self.boot_stopping!(now: Time.current)
+      save_boots!(boots.merge("clean_stop_at" => now.utc.iso8601))
+    rescue SystemCallError => e
+      Rails.logger.warn("[boots] #{e.class}: #{e.message}")
+    end
+
+    # → a entrada nova (Hash) quando o servidor reiniciou, ou nil (primeira vez, só o MA reiniciou, sem /proc/uptime).
+    def self.boot_started!(boot: booted_at, now: Time.current)
+      return nil unless boot
+
+      data = boots
+      last = Time.zone.parse(data["boot_at"].to_s) if data["boot_at"].present?
+      entry = nil
+      if last && (boot - last).abs > BOOT_JITTER_S
+        entry = data["clean_stop_at"].present? ? { "at" => boot.utc.iso8601, "cause" => "manual", "text" => "desligamento limpo: o servidor foi desligado ou reiniciado pelo sistema" } :
+                                                 { "at" => boot.utc.iso8601, "cause" => "unclean", "text" => "desligou sem aviso: falta de energia ou travamento" }
+      end
+      history = ([ entry ].compact + Array(data["history"]).select { |h| h.is_a?(Hash) }).select do |h|
+        (t = Time.zone.parse(h["at"].to_s) rescue nil) && t > now - BOOTS_DAYS.days # rubocop:disable Style/RescueModifier
+      end.first(BOOTS_KEEP)
+      save_boots!("boot_at" => (entry || last.nil? ? boot : last).utc.iso8601, "history" => history)
+      entry
+    rescue SystemCallError, ArgumentError => e
+      Rails.logger.warn("[boots] #{e.class}: #{e.message}")
+      nil
+    end
+
+    # Gancho da Saúde (Plugin.reboot_log): o histórico do arquivo, no aparelho do Sistema.
+    def self.reboot_log(_device, since:)
+      Array(boots["history"]).filter_map do |h|
+        next unless h.is_a?(Hash)
+
+        at = Time.zone.parse(h["at"].to_s)
+        reboot_entry(at, h["cause"], h["text"]) if at && at >= since
+      rescue ArgumentError
+        nil
+      end
     end
 
     # Carga do último minuto sobre o número de núcleos, em % (0–100); nil se não der.

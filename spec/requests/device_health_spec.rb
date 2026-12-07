@@ -111,4 +111,48 @@ RSpec.describe "Saúde dos aparelhos" do
     text = page.to_json
     expect(text).to include("Teste Tomada", "/saude-aparelhos/reparar", "/saude-aparelhos/silenciar")
   end
+  # issues#149: o motivo do reinício vem do log do fabricante (cache do RebootLogs), na web e no app.
+  describe "Reiniciou com o motivo do log" do
+    let!(:router) do
+      within(tenant) do
+        i = Integration.create!(site: site, driver: "fritz", name: "Teste FRITZ!Box", status: "ok", settings: { "host" => "fritz.box" })
+        d = create(:device, site: site, area: sala, integration: i, name: "Teste Roteador", driver: "fritz", status: "online", last_seen_at: Time.current,
+                            address: { "router" => true })
+        p = create(:point, device: d, site: site, name: "Teste ligado há", capability: "measure", unit: "h", address: { "field" => "uptime" })
+        Reading.insert_all!([ 10, 0.1, 1, 0.2, 5, 0.5 ].each_with_index.map { |v, n| { point_id: p.id, at: 2.days.ago + n.hours, value: v } }, returning: false)
+        d
+      end
+    end
+
+    around do |ex|
+      cache = Rails.cache
+      Rails.cache = ActiveSupport::Cache::MemoryStore.new
+      ex.run
+    ensure
+      Rails.cache = cache
+    end
+
+    it "mostra o motivo do log na web e no AppScreen, com IP e MAC só para quem cadastra" do
+      Rails.cache.write(RebootLogs.key(router), [ { at: 3.hours.ago, cause: "power", text: "Stromausfall" },
+                                                  { at: 5.hours.ago, cause: "unknown", text: "Neustart von 192.168.178.20 (AA:BB:CC:DD:EE:FF)" } ])
+      get "/saude-aparelhos", params: { site_id: site.id, problema: "rebooted" }
+      expect(response.body).to include("Teste Roteador", "1 por falta de energia, 1 por motivo desconhecido", "nobreak", "no log:", "192.168.178.20")
+
+      # Papel sem cadastro (a tela hoje é do técnico, issues#126; o papel que vê sem revelar recebe mascarado).
+      allow(Sensitive).to receive(:reveal?).and_return(false)
+      get "/api/v1/screen", params: { path: "/saude-aparelhos?site_id=#{site.id}&problema=rebooted" }, headers: auth_headers(user)
+      expect(response).to have_http_status(:ok)
+      text = response.parsed_body.dig("data", "page").to_json
+      expect(text).to include("1 por falta de energia", "no log:", "Neustart von oculto")
+      expect(text).not_to include("192.168.178.20", "AA:BB:CC:DD:EE:FF")
+    end
+
+    it "sem log fica o texto de sempre, na web e no app" do
+      get "/saude-aparelhos", params: { site_id: site.id, problema: "rebooted" }
+      expect(response.body).to include("Teste Roteador", "watchdog")
+      expect(response.body).not_to include("no log:")
+      get "/api/v1/screen", params: { path: "/saude-aparelhos?site_id=#{site.id}&problema=rebooted" }, headers: auth_headers(user)
+      expect(response.parsed_body.dig("data", "page").to_json).to include("Teste Roteador", "watchdog")
+    end
+  end
 end
