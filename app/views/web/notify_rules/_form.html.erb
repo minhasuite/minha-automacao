@@ -17,7 +17,7 @@
       <% end %>
     </div>
   </fieldset>
-  <%= f.ss_select :priority, notification_level_choices(uses: true), label: t("notifications.level.label"), help: t("notifications.level.hint") %>
+  <%= f.ss_select :priority, notification_level_choices, label: t("notifications.level.label"), help: notification_level_help %>
   <%= f.ss_select :merge_s, notification_merge_choices(include_default: true), label: t("notifications.merge.label"), help: t("notifications.merge.hint") %>
   <%= f.ss_check_box :enabled, label: t("automations.notify_rules.active") %>
   <div class="md:col-span-2 flex flex-wrap gap-2">

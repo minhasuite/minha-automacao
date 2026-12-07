@@ -1,7 +1,10 @@
 # Opções das telas de notificação (docs/push.md, "Menos ruído").
 module NotificationsHelper
-  # Informativo, Importante e Crítico; `uses: true` põe a linha de quando usar (formulário da regra de aviso).
-  def notification_level_choices(uses: false) = Notifications::LEVELS.map { |l| [ t(uses ? "notifications.level.uses.#{l}" : "notifications.level.#{l}"), l ] }
+  # Informativo, Importante e Crítico (nomes curtos no select, que não quebra linha).
+  def notification_level_choices = Notifications::LEVELS.map { |l| [ t("notifications.level.#{l}"), l ] }
+
+  # Ajuda do campo Nível: uma linha de quando usar cada nível e o que o crítico faz (formulário da regra de aviso).
+  def notification_level_help = (Notifications::LEVELS.map { |l| "#{t("notifications.level.uses.#{l}")}." } << t("notifications.level.hint")).join(" ")
 
   # Repetição do aviso crítico (preferências da central): intervalo e quantas vezes (0 = não repete).
   def critical_repeat_choices = Notifications::REPEAT_CHOICES.map { |s| [ t("notifications.settings.critical_every", count: s / 60), s ] }
