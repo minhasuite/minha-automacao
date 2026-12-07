@@ -94,6 +94,7 @@ Rails.application.routes.draw do
     # O endereço antigo segue valendo (app até a versão nova, links salvos).
     get "notificacoes/preferencias", to: "notification_settings#show", as: :settings_notifications
     patch "notificacoes/preferencias", to: "notification_settings#update"
+    post "notificacoes/preferencias/enviar-relatorio", to: "notification_settings#send_report", as: :send_report_notifications
     get "configuracoes/notificacoes", to: redirect("/notificacoes/preferencias")
 
     # Câmeras (F8): quadro e ao vivo (WebRTC) passando pelo Rails.

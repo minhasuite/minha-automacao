@@ -159,6 +159,30 @@ pt-BR:
       resolved_points:
         one: "Voltou a funcionar: %{names}"
         other: "Voltaram a funcionar (%{count}): %{names}"
+    monthly_email:
+      title: "Relatório mensal por e-mail"
+      text: "Do dia 1 ao 3, depois da hora escolhida, sai um e-mail com o resumo do mês anterior e o PDF de todos os locais. Quem recebe não precisa ter conta."
+      turn_on: "Mandar por e-mail"
+      at: "Hora"
+      to: "Destinatários"
+      to_help: "Até 5 endereços, separados por vírgula."
+      to_placeholder: "nome@exemplo.com, outra@exemplo.com"
+      no_smtp_title: "E-mail não configurado neste servidor"
+      no_smtp_text: "Dá para salvar a escolha, mas nada sai até o servidor ter SMTP (variáveis SMTP_*)."
+      send_now: "Enviar agora"
+      send_now_help: "Manda o relatório de %{month} para os endereços salvos, sem esperar o dia 1."
+      sent:
+        one: "Relatório enviado para %{count} endereço."
+        other: "Relatório enviado para %{count} endereços."
+      no_smtp: "E-mail não configurado neste servidor: nada foi enviado."
+      no_recipients: "Salve ao menos um destinatário antes de enviar."
+      subject: "Relatório de %{month} · %{installation}"
+      errors:
+        not_saved: "Nada foi salvo. Corrija os destinatários."
+        invalid: "Endereço inválido: %{emails}"
+        repeated: "Há endereço repetido"
+        too_many: "No máximo %{count} endereços"
+        blank: "Informe ao menos um endereço para ligar o envio"
     settings:
       open: "Preferências"
       nav: "Notificações"
@@ -344,6 +368,30 @@ en:
       resolved_points:
         one: "Working again: %{names}"
         other: "Working again (%{count}): %{names}"
+    monthly_email:
+      title: "Monthly report by e-mail"
+      text: "From the 1st to the 3rd, after the chosen time, an e-mail goes out with last month's summary and the PDF for every place. Recipients don't need an account."
+      turn_on: "Send by e-mail"
+      at: "Time"
+      to: "Recipients"
+      to_help: "Up to 5 addresses, separated by commas."
+      to_placeholder: "name@example.com, other@example.com"
+      no_smtp_title: "E-mail isn't set up on this server"
+      no_smtp_text: "You can save your choice, but nothing goes out until the server has SMTP (SMTP_* variables)."
+      send_now: "Send now"
+      send_now_help: "Sends the %{month} report to the saved addresses without waiting for the 1st."
+      sent:
+        one: "Report sent to %{count} address."
+        other: "Report sent to %{count} addresses."
+      no_smtp: "E-mail isn't set up on this server: nothing was sent."
+      no_recipients: "Save at least one recipient before sending."
+      subject: "%{month} report · %{installation}"
+      errors:
+        not_saved: "Nothing was saved. Fix the recipients."
+        invalid: "Invalid address: %{emails}"
+        repeated: "An address is repeated"
+        too_many: "At most %{count} addresses"
+        blank: "Add at least one address to turn sending on"
     settings:
       open: "Preferences"
       nav: "Notifications"
@@ -529,6 +577,30 @@ es:
       resolved_points:
         one: "Volvió a funcionar: %{names}"
         other: "Volvieron a funcionar (%{count}): %{names}"
+    monthly_email:
+      title: "Informe mensual por correo"
+      text: "Del día 1 al 3, después de la hora elegida, sale un correo con el resumen del mes anterior y el PDF de todos los lugares. Quien lo recibe no necesita cuenta."
+      turn_on: "Enviar por correo"
+      at: "Hora"
+      to: "Destinatarios"
+      to_help: "Hasta 5 direcciones, separadas por coma."
+      to_placeholder: "nombre@ejemplo.com, otra@ejemplo.com"
+      no_smtp_title: "Correo no configurado en este servidor"
+      no_smtp_text: "Puedes guardar la elección, pero no sale nada hasta que el servidor tenga SMTP (variables SMTP_*)."
+      send_now: "Enviar ahora"
+      send_now_help: "Envía el informe de %{month} a las direcciones guardadas, sin esperar al día 1."
+      sent:
+        one: "Informe enviado a %{count} dirección."
+        other: "Informe enviado a %{count} direcciones."
+      no_smtp: "Correo no configurado en este servidor: no se envió nada."
+      no_recipients: "Guarda al menos un destinatario antes de enviar."
+      subject: "Informe de %{month} · %{installation}"
+      errors:
+        not_saved: "No se guardó nada. Corrige los destinatarios."
+        invalid: "Dirección no válida: %{emails}"
+        repeated: "Hay una dirección repetida"
+        too_many: "Como máximo %{count} direcciones"
+        blank: "Indica al menos una dirección para activar el envío"
     settings:
       open: "Preferencias"
       nav: "Notificaciones"

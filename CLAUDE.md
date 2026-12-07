@@ -297,6 +297,12 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `Notifications::DailyDiagnosis`); parte nova do
   relatório mensal (`/notificacoes/resumo-mensal`, issues#132) = classe em `Notifications::Monthly::SECTIONS`
   (mesmo molde, montada pelo `Digest.build(range:, sections:)`; só contagem/agrupamento no banco).
+- **Relatório mensal por e-mail (issues#152)**: um por instalação (não por usuário), em
+  `tenants.settings["notifications"]["monthly_email"]` (`enabled`, `at`, `to` com 1 a 5 e-mails, `sent` = último
+  "AAAA-MM", gravado com `tenant.with_lock` antes do `deliver_later`); só administrador muda, validado antes de
+  gravar (`Notifications::MonthlyEmail`, inválido = nada salvo). Cobre todos os locais (`Monthly.build_for_house`),
+  idioma do dono ativo mais antigo. PDF no servidor sem navegador: gem `prawn` (Ruby puro) com a Manrope em
+  `vendor/fonts` (acentos); `pdf-reader` só nos testes. Detalhes em `docs/push.md` ("Relatório mensal").
 - **`response_variable` e `continue_on_error` (Lote 1)**: ação que devolve
   dados declara `returns` e chama `respond`; a variável é objeto (Liquid
   `{{ r.x }}`, dentaku `r.x`, `lista.count`). Toda ação fora as de controle

@@ -34,10 +34,11 @@ module Notifications
     def sites_for(user) = Site.order(:name).select { |s| s.role_for(user) }
 
     # [{key, label, icon, lines, url?}] das partes com algo a dizer. Sem `range:`, as últimas 24 h
-    # até `now`; `sections:` troca as partes (o relatório mensal passa as dele).
-    def build(user, now = Time.current, range: nil, sections: self.sections)
+    # até `now`; `sections:` troca as partes (o relatório mensal passa as dele); `sites:` troca os locais
+    # (o e-mail mensal da casa passa todos, sem usuário).
+    def build(user, now = Time.current, range: nil, sections: self.sections, sites: nil)
       range ||= (now - PERIOD)..now
-      sites = sites_for(user)
+      sites ||= sites_for(user)
       sections.filter_map do |s|
         lines = Array(s.lines(user, sites, range)).compact_blank
         { "key" => s.key, "label" => s.label, "icon" => s.icon, "lines" => lines, "url" => s.url }.compact if lines.any?

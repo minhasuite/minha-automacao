@@ -283,6 +283,36 @@ da pessoa, `data: {url: "/notificacoes/resumo-mensal?mes=AAAA-MM", tag: "resumo-
 números (energia em R$ ou kWh, omitida sem medidor; alertas abertos; falhas). Em sombra (`Shadow::Blocked`) não sai.
 Tocar no push no app abre a tela do `data.url` (`ServerScreen`), como em qualquer push com `url`.
 
+E-mail da casa (issues#152): para o cliente do integrador que não entra no sistema. Fica em Notificações →
+Preferências, seção "Relatório mensal por e-mail", só para administrador (owner/admin): ligado, hora (padrão 08:00) e
+de 1 a 5 destinatários (quem recebe não precisa ser usuário), em `house_prefs["monthly_email"]` =
+`{enabled, at, to, sent}`. `Notifications::MonthlyEmail` valida antes de qualquer gravação: e-mail inválido, repetido
+(sem diferenciar maiúsculas), mais de 5 ou ligado sem ninguém = nada é salvo, nem as preferências da pessoa do mesmo
+pedido (web: 422 com o erro embaixo do campo; API: 422 `validation_failed` com `details.monthly_email_to`). Os campos
+só mudam quando `monthly_email_enabled` vem no pedido (app antigo e PATCH parcial não apagam).
+
+- **Envio**: `Monthly.email_tick` no `RunSchedulesJob`, ao lado do `Monthly.tick`. Dias 1 a 3 (`SEND_DAYS`, fuso de
+  `Notifications.zone`) depois da hora, um e-mail do mês anterior por instalação: com `tenant.with_lock` grava
+  `sent = "AAAA-MM"` e só então `MonthlyReportMailer.report(tenant, "AAAA-MM", to).deliver_later`. Reinício e ticks
+  seguidos não reenviam; depois do dia 3 aquele mês não vai. `Shadow.global?` = não sai nem marca. Erro numa
+  instalação vai para `Rails.error.report` e não para as outras.
+- **SMTP**: sem `ApplicationMailer.deliverable?` (`SMTP_ADDRESS`), a seção avisa "E-mail não configurado neste
+  servidor", o "Enviar agora" fica desabilitado, os campos salvam e o tick não tenta nem marca. Falha no job do
+  e-mail (montar ou SMTP) vai para `Rails.error.report` (`rescue_from` do mailer) e não reenvia sozinha.
+- **Enviar agora**: `POST /notificacoes/preferencias/enviar-relatorio` (só administrador; os outros recebem 404),
+  manda o mês anterior fechado (`Monthly.month_for(tenant, nil)`) aos destinatários salvos, sem marcar `sent`. Sem
+  endpoint na API: o app abre a tela pelo `ServerScreen`. Na tela é um link com `data-turbo-method="post"` (não um
+  botão com `form=`, que o `AppScreen` não lê e no app mandaria o PATCH das preferências).
+- **Conteúdo**: assunto "Relatório de <mês> · <instalação>"; corpo com os mesmos até 3 números do push
+  (`Monthly.body(sites, range)`) sobre todos os locais, no idioma do dono (owner) ativo mais antigo
+  (`Monthly.house_locale`), views `monthly_report_mailer/report.<locale>.*`. Anexo `relatorio-AAAA-MM.pdf`
+  (`Monthly::Pdf`, gerado só no job): cabeçalho, partes de `SECTIONS` montadas por `Monthly.build_for_house` (todos
+  os locais, sem papel de usuário; `Digest.build(nil, sites:)`), nome do local em cada linha com mais de um, parte
+  vazia fora. Prawn (Ruby puro, sem navegador) com a Manrope de `vendor/fonts` para os acentos; sem ícones nem emoji.
+- **API**: `GET/PATCH /api/v1/notifications/preferences` traz `house.monthly_email = {enabled, at, to, deliverable}`
+  só para administrador; o PATCH aceita `monthly_email_enabled`, `monthly_email_at` e `monthly_email_to` (lista ou
+  texto separado por vírgula).
+
 **Central** (`/notificacoes`, `Notifications::Filter`): filtros por tipo,
 área (pelo ponto do aviso), nível e não lidas; "Marcar estas como lidas"
 respeita o filtro; selo do nível e de "N avisos juntos"; menu "Silenciar".

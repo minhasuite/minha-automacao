@@ -1,7 +1,8 @@
 <%# Preferências dos avisos (shell-sino): uma aba da central (o sino leva aqui pela engrenagem), fora de Configurações. %>
 <%= render "web/shared/header", title: t("automations.notifications.title"), subtitle: t("notifications.settings.subtitle") %>
 <%= render "web/notifications/tabs", current: :settings %>
-<%= ss_form_with scope: :prefs, url: settings_notifications_path, method: :patch, class: "grid gap-4" do |f| %>
+<%# model: @email (só administrador) leva o erro dos destinatários para embaixo do campo; o resto usa value:/checked:. %>
+<%= ss_form_with model: @email || false, scope: :prefs, url: settings_notifications_path, method: :patch, class: "grid gap-4" do |f| %>
   <section class="ss-card ss-card-pad" aria-labelledby="silencio-t">
     <h2 id="silencio-t" class="flex items-center gap-2"><%= icon("moon", "size-4") %><%= t("notifications.settings.quiet_title") %></h2>
     <p class="text-sm text-muted mt-1"><%= t("notifications.settings.quiet_text") %></p>
@@ -48,6 +49,34 @@
         <%= f.ss_time_field :house_quiet_to, label: t("notifications.settings.to"), value: @house.dig("quiet", "to") %>
         <%= f.ss_select :merge_s, notification_merge_choices, label: t("notifications.merge.label"), selected: @house["merge_s"].to_i,
                         help: t("notifications.merge.house_hint"), wrapper_class: "sm:col-span-3 max-w-xs" %>
+      </div>
+    </section>
+
+    <%# E-mail mensal da instalação (issues#152): Notifications::MonthlyEmail; sem SMTP salva, mas avisa e não envia. %>
+    <% deliverable = ApplicationMailer.deliverable? %>
+    <section class="ss-card ss-card-pad" id="relatorio-email" aria-labelledby="email-t">
+      <h2 id="email-t" class="flex items-center gap-2"><%= icon("mdi:email-outline", "size-4") %><%= t("notifications.monthly_email.title") %></h2>
+      <p class="text-sm text-muted mt-1"><%= t("notifications.monthly_email.text") %></p>
+      <% unless deliverable %>
+        <%= render Ss::CalloutComponent.new(tone: :warn, title: t("notifications.monthly_email.no_smtp_title"), class: "mt-3") do %>
+          <%= t("notifications.monthly_email.no_smtp_text") %>
+        <% end %>
+      <% end %>
+      <div class="mt-3 grid gap-4 sm:grid-cols-3 items-end">
+        <%= f.ss_check_box :monthly_email_enabled, label: t("notifications.monthly_email.turn_on"), checked: @email.monthly_email_enabled == true %>
+        <%= f.ss_time_field :monthly_email_at, label: t("notifications.monthly_email.at"), value: @email.monthly_email_at %>
+      </div>
+      <%= f.ss_email_field :monthly_email_to, label: t("notifications.monthly_email.to"), value: Array(@email.monthly_email_to).join(", "),
+                           multiple: true, name: "prefs[monthly_email_to]", autocomplete: "email", placeholder: t("notifications.monthly_email.to_placeholder"),
+                           help: t("notifications.monthly_email.to_help"), wrapper_class: "mt-4 max-w-xl" %>
+      <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <%# Link com data-turbo-method (sem form aninhado): o AppScreen leva ao app como link POST, coisa que o form= não faz. %>
+        <% if deliverable %>
+          <%= link_to send_report_notifications_path, class: "ss-btn ss-btn-outline", data: { turbo_method: :post } do %><%= icon("mdi:send-outline", "size-4") %><%= t("notifications.monthly_email.send_now") %><% end %>
+        <% else %>
+          <%= render Ss::ButtonComponent.new(label: t("notifications.monthly_email.send_now"), icon: icon("mdi:send-outline", ""), variant: :outline, disabled: true) %>
+        <% end %>
+        <p class="text-sm text-muted"><%= t("notifications.monthly_email.send_now_help", month: @email_month) %></p>
       </div>
     </section>
   <% end %>
