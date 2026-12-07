@@ -140,7 +140,8 @@ serviço passa de `SERVICE_MAX_PCT` (50%). Só aparece o container que existe: s
 leve não criou não entra. Sem supervisor (VPS, dev) ou com ele fora do ar, um item ok "Não disponível
 neste servidor". Sai igual em `GET /api/v1/health` (chave `services`) e no app pela `/screen` da
 Saúde. A leitura só acontece quando a tela ou a API pedem (o `HealthCheckJob` não roda verificação
-sem aviso). Histórico do consumo fica para outro card.
+sem aviso) nem o resumo do integrador (`Integrator::Report` pula `services`). Histórico do consumo fica
+para outro card.
 
 ## Perfis: threads, conexões e Postgres (`MA_PERFIL`)
 

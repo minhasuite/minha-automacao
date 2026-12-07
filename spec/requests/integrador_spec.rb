@@ -37,6 +37,7 @@ RSpec.describe "Integrador" do
       expect(r["server"]).to include("temp" => 62, "online" => true)
       expect(r["house"]).to include("devices" => 1, "points_unavailable" => 1)
       expect(r["health"]["server"]).to include("status" => "ok")
+      expect(r["health"]).not_to have_key("services") # issues#154: só a tela e a API leem os stats
       expect(r.to_json).not_to include("Eva") # LGPD: só contagens e situações
     end
 
