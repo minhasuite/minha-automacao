@@ -27,6 +27,7 @@
     <%= render Ss::DataTableComponent.new(rows: @installations, id: "instalacoes", caption: t("integrator.title"), tools: false, max_height: "none", mobile: :compact) do |tb| %>
       <% tb.column :name, t("integrator.client"), mobile: :title do |i| %><span class="block min-w-0"><%= link_to i.name, integrator_installation_path(i), class: "font-semibold text-ink whitespace-nowrap" %><span class="block text-xs text-muted whitespace-nowrap num"><%= i.version_tag.presence || "—" %></span></span><% end %>
       <% tb.column :status, t("integrator.state"), mobile: :badge do |i| %><%= render "web/integrator/status", installation: i %><% end %>
+      <% tb.column :secrets, t("integrator.secrets.column"), mobile: :meta do |i| %><%= render "web/integrator/secrets_badge", installation: i %><% end %>
       <% tb.column :group, t("integrator.group"), mobile: :meta do |i| %><%= t("integrator.groups.#{i.wave}") %><% end %>
       <% tb.column :channel, t("integrator.channel"), mobile: :meta do |i| %><% c = i.reported_channel %><% if c && c != i.channel %><%= render Ss::BadgeComponent.new(label: t("integrator.channels.#{c}", default: c), tone: :warn, title: t("integrator.channel_expected", channel: t("integrator.channels.#{i.channel}"))) %><% else %><%= c ? t("integrator.channels.#{c}", default: c) : "—" %><% end %><% end %>
       <% tb.column :remote, t("integrator.tunnel.column"), mobile: :meta do |i| %><%= render "web/integrator/tunnel_badge", key: i.tunnel_situation %><% end %>

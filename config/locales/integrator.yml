@@ -1,5 +1,40 @@
 pt-BR:
   integrator:
+    secrets:
+      column: Segredos
+      title: Segredos
+      none: Em dia
+      expired:
+        one: 1 vencido
+        other: '%{count} vencidos'
+      expiring:
+        one: 1 a vencer
+        other: '%{count} a vencer'
+      summary:
+        one: 'De 1 segredo acompanhado; o mais antigo tem %{oldest} dias.'
+        other: 'De %{count} segredos acompanhados; o mais antigo tem %{oldest} dias.'
+      all_ok: Todos os segredos em dia
+      all_ok_hint:
+        zero: Nenhum segredo cadastrado nesta instalação.
+        one: '1 segredo acompanhado, nenhum vencido nem perto de vencer.'
+        other: '%{count} segredos acompanhados, nenhum vencido nem perto de vencer.'
+      no_data: Esta instalação ainda não conta a situação dos segredos. Atualize o servidor do cliente para ver aqui.
+      states:
+        expired: Vencido
+        expiring: A vencer
+      days:
+        one: 1 dia
+        other: '%{count} dias'
+      age: Sem troca há %{days}
+      more: 'E mais %{n} na instalação (a lista do resumo vai até 50).'
+      list: Segredos pendentes
+    secret_kinds:
+      device: Aparelho
+      integration: Integração
+      ai: IA
+      http: Ação HTTP
+      webhook: Webhook
+      server: Servidor
     nav: Instalações (integrador)
     code:
       title: Código de registro
@@ -125,6 +160,7 @@ pt-BR:
       version_behind: Versão atrasada
       channel: Canal fora do grupo
       security: Alertas de segurança
+      secrets_expired: Segredo vencido
     alerts:
       offline: sem sinal desde %{since}
       hot: servidor a %{temp} °C
@@ -142,6 +178,9 @@ pt-BR:
       security:
         one: '1 alerta de segurança nas últimas 24 h'
         other: '%{count} alertas de segurança nas últimas 24 h'
+      secrets_expired:
+        one: '1 segredo vencido (%{kinds})'
+        other: '%{count} segredos vencidos (%{kinds})'
     checks:
       integrations: Integrações
       devices: Aparelhos
@@ -236,6 +275,41 @@ pt-BR:
       removed: Instalação %{name} removida.
 en:
   integrator:
+    secrets:
+      column: Secrets
+      title: Secrets
+      none: Up to date
+      expired:
+        one: 1 expired
+        other: '%{count} expired'
+      expiring:
+        one: 1 expiring
+        other: '%{count} expiring'
+      summary:
+        one: 'Out of 1 tracked secret; the oldest is %{oldest} days old.'
+        other: 'Out of %{count} tracked secrets; the oldest is %{oldest} days old.'
+      all_ok: All secrets up to date
+      all_ok_hint:
+        zero: No secrets registered in this installation.
+        one: '1 tracked secret, none expired or about to expire.'
+        other: '%{count} tracked secrets, none expired or about to expire.'
+      no_data: This installation does not report its secrets yet. Update the client's server to see them here.
+      states:
+        expired: Expired
+        expiring: Expiring
+      days:
+        one: 1 day
+        other: '%{count} days'
+      age: Not changed for %{days}
+      more: 'And %{n} more in the installation (the report list goes up to 50).'
+      list: Pending secrets
+    secret_kinds:
+      device: Device
+      integration: Integration
+      ai: AI
+      http: HTTP action
+      webhook: Webhook
+      server: Server
     nav: Installations (integrator)
     code:
       title: Registration code
@@ -361,6 +435,7 @@ en:
       version_behind: Version behind
       channel: Channel off its group
       security: Security alerts
+      secrets_expired: Expired secret
     alerts:
       offline: no signal since %{since}
       hot: server at %{temp} °C
@@ -378,6 +453,9 @@ en:
       security:
         one: '1 security alert in the last 24 h'
         other: '%{count} security alerts in the last 24 h'
+      secrets_expired:
+        one: '1 expired secret (%{kinds})'
+        other: '%{count} expired secrets (%{kinds})'
     checks:
       integrations: Integrations
       devices: Devices
@@ -472,6 +550,41 @@ en:
       removed: Installation %{name} removed.
 es:
   integrator:
+    secrets:
+      column: Secretos
+      title: Secretos
+      none: Al día
+      expired:
+        one: 1 vencido
+        other: '%{count} vencidos'
+      expiring:
+        one: 1 por vencer
+        other: '%{count} por vencer'
+      summary:
+        one: 'De 1 secreto controlado; el más antiguo tiene %{oldest} días.'
+        other: 'De %{count} secretos controlados; el más antiguo tiene %{oldest} días.'
+      all_ok: Todos los secretos al día
+      all_ok_hint:
+        zero: Ningún secreto registrado en esta instalación.
+        one: '1 secreto controlado, ninguno vencido ni por vencer.'
+        other: '%{count} secretos controlados, ninguno vencido ni por vencer.'
+      no_data: Esta instalación aún no informa la situación de los secretos. Actualiza el servidor del cliente para verla aquí.
+      states:
+        expired: Vencido
+        expiring: Por vencer
+      days:
+        one: 1 día
+        other: '%{count} días'
+      age: Sin cambio hace %{days}
+      more: 'Y %{n} más en la instalación (la lista del resumen llega a 50).'
+      list: Secretos pendientes
+    secret_kinds:
+      device: Dispositivo
+      integration: Integración
+      ai: IA
+      http: Acción HTTP
+      webhook: Webhook
+      server: Servidor
     nav: Instalaciones (integrador)
     code:
       title: Código de registro
@@ -597,6 +710,7 @@ es:
       version_behind: Versión atrasada
       channel: Canal fuera del grupo
       security: Alertas de seguridad
+      secrets_expired: Secreto vencido
     alerts:
       offline: sin señal desde %{since}
       hot: servidor a %{temp} °C
@@ -614,6 +728,9 @@ es:
       security:
         one: '1 alerta de seguridad en las últimas 24 h'
         other: '%{count} alertas de seguridad en las últimas 24 h'
+      secrets_expired:
+        one: '1 secreto vencido (%{kinds})'
+        other: '%{count} secretos vencidos (%{kinds})'
     checks:
       integrations: Integraciones
       devices: Aparatos

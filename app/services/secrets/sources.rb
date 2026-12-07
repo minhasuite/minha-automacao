@@ -17,7 +17,7 @@ module Secrets
                           : { label: I18n.t("secrets.actions.device"), url: Secrets.routes.device_path(d) }
           age = d.secret_rotated_at || d.created_at
           Entry.new(key: "device-#{d.id}", name: I18n.t("secrets.names.#{d.driver}", default: I18n.t("secrets.names.device")),
-                    source: "device", owner: "#{d.name} · #{d.site.name}", rotated_at: d.secret_rotated_at, age_from: age,
+                    source: "device", kind: "device:#{d.driver}", owner: "#{d.name} · #{d.site.name}", rotated_at: d.secret_rotated_at, age_from: age,
                     tail: Secrets.tail(d.credential), action: action, guided: guided,
                     status: Secrets.status_for(tenant, present: present, age_from: age, now: now, used: !d.disabled && d.removed_at.nil?,
                                                        factory: present && d.address["username"].present? && Secrets.factory?(d.address["username"], d.credential)))
@@ -33,7 +33,7 @@ module Secrets
           reconfigurable = i.plugin&.reconfigurable?
           age = i.secret_rotated_at || i.created_at
           Entry.new(key: "integration-#{i.id}", name: I18n.t("secrets.names.integration"), source: "integration",
-                    owner: "#{i.name} (#{i.driver_label}) · #{i.site.name}", rotated_at: i.secret_rotated_at, age_from: age,
+                    kind: "integration:#{i.driver}", owner: "#{i.name} (#{i.driver_label}) · #{i.site.name}", rotated_at: i.secret_rotated_at, age_from: age,
                     action: ({ label: I18n.t("secrets.actions.reconfigure"), url: Secrets.routes.connect_integration_path(i) } if reconfigurable),
                     status: Secrets.status_for(tenant, present: present, age_from: age, now: now, used: present || reconfigurable))
         end
@@ -48,7 +48,7 @@ module Secrets
           present = a.api_key.present?
           age = a.secret_rotated_at || a.created_at
           guided = present || plugin.key_required? # provedor sem chave (wyoming, google_translate) e sem chave: nada a trocar
-          Entry.new(key: "ai-#{a.provider}", name: I18n.t("secrets.names.ai"), source: "ai", owner: plugin.label,
+          Entry.new(key: "ai-#{a.provider}", name: I18n.t("secrets.names.ai"), source: "ai", kind: "ai:#{a.provider}", owner: plugin.label,
                     rotated_at: a.secret_rotated_at, age_from: age, tail: Secrets.tail(a.api_key), guided: guided,
                     action: ({ label: I18n.t("secrets.actions.rotate"), url: Secrets.routes.settings_secret_rotation_path("ai-#{a.provider}") } if guided),
                     status: Secrets.status_for(tenant, present: present, age_from: age, now: now, used: a.enabled && (present || plugin.key_required?)))
@@ -120,7 +120,7 @@ module Secrets
           present = env[v.name].present?
           date = (Date.iso8601(marked[v.name].to_s) rescue nil)
           age = date&.in_time_zone
-          Entry.new(key: "env-#{v.name}", name: v.name, source: "server", owner: I18n.t("secrets.server.owner"), rotated_at: age, age_from: age,
+          Entry.new(key: "env-#{v.name}", name: v.name, source: "server", kind: "server:#{v.name}", owner: I18n.t("secrets.server.owner"), rotated_at: age, age_from: age,
                     no_expiry: v.no_expiry,
                     status: Secrets.status_for(tenant, present: present, age_from: age, now: now, used: present || v.required, no_expiry: v.no_expiry))
         end

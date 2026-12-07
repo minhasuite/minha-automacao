@@ -36,6 +36,8 @@
     </dl>
   </section>
 
+  <%= render "web/integrator/secrets", installation: i %>
+
   <% if @samples.size > 1 %>
     <section class="ss-card ss-card-pad mt-4" aria-label="<%= t("integrator.charts") %>">
       <%= render Ss::TimeSeriesChartComponent.new(title: t("integrator.charts"), from: @samples.first.at, to: @samples.last.at, height: 220,

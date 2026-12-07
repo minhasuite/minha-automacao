@@ -33,6 +33,10 @@ de onde ele já está e não copia para outro lugar.
 - **Saúde** (`Health::Checks::Secrets`, "Segredos"): vencido, vazio e sem data = aviso; padrão de fábrica = erro.
   Os do servidor sem data viram **um** aviso só, com a contagem. O resumo do integrador leva só a situação e a
   contagem da verificação, nunca nomes nem valores.
+- **Central do integrador** (issues#161): o resumo leva o bloco `secrets` com as contagens, a idade do
+  mais antigo e os vencidos/a vencer pelo `kind` (tipo fixo: `ai:anthropic`, `device:tuya_local`,
+  `server:DB_PASSWORD`...), nunca o nome, o dono nem o valor; a central mostra e avisa o vencido
+  (`docs/PROPOSTA-integrador.md`). Origem nova: dê um `kind:` fixo à `Entry` (sem ele, vale a origem).
 
 ## Troca guiada (3 passos)
 

@@ -3,9 +3,14 @@ module Integrator
   # Reaproveita o que já existe: Saúde (`Health.run`), integração Sistema, `ServerVitals`, backups e versão.
   # Schema 2 (issues#144): `update` = o resultado da última atualização ({state, tag, at}, sem passo nem mensagem),
   # para a central contar a falha da beta no piloto. A central aceita o schema 1 (sem o bloco).
+  # issues#161: `secrets` = a situação do cofre (Secrets.inventory, issues#146) só com contagens, a chave fixa do
+  # tipo (`Secrets::Entry#kind`), a situação e a idade; nunca valor, final do valor, nome ou dono. Chave nova não muda
+  # o schema: a central lê pela presença (sem o bloco = "sem dado", resumo de schema 1 ou instalação desatualizada).
   module Report
     SCHEMA = 2
     UPDATE_ENDED = %w[done rolled_back failed].freeze
+    SECRETS_PENDING_MAX = 50 # o corpo tem teto de 64 KB (IntegratorReportsController::MAX_BYTES)
+    SECRETS_PENDING = %w[expired expiring].freeze
 
     module_function
 
@@ -32,6 +37,7 @@ module Integrator
         "health" => health(tenants),
         "house" => house(tenants, now),
         "update" => update,
+        "secrets" => secrets(tenants, now),
         # issues#143: situação do acesso remoto (off, starting, running, manual, other, offline) e a url do túnel da
         # central; nada de token, IP ou nome.
         "remote" => RemoteAccess.report(tenants.min_by { |t| [ t.created_at, t.id ] })
@@ -43,6 +49,20 @@ module Integrator
       return nil unless UPDATE_ENDED.include?(st["state"])
 
       { "state" => st["state"], "tag" => st["to"].to_s.split(":").last.presence, "at" => st["at"] }
+    end
+
+    # Situação dos segredos de todas as empresas, como o cofre calcula (sem recalcular idade nem prazo). O mesmo
+    # segredo em duas empresas (as variáveis do .env são do servidor) conta uma vez, pela pior situação. "Não usado"
+    # fica fora da conta. `pending` = vencidos primeiro, depois os mais velhos; até SECRETS_PENDING_MAX.
+    def secrets(tenants, now)
+      entries = tenants.flat_map { |t| Secrets.inventory(t, now: now) }.group_by(&:key)
+                       .map { |_key, list| list.min_by { |e| Secrets::STATUSES.index(e.status) } }
+                       .reject { |e| e.status == "unused" }
+      pending = entries.select { |e| SECRETS_PENDING.include?(e.status) }
+                       .sort_by { |e| [ SECRETS_PENDING.index(e.status), -e.age_days(now).to_i, e.kind ] }
+      { "total" => entries.size, "expired" => entries.count { |e| e.status == "expired" },
+        "expiring" => entries.count { |e| e.status == "expiring" }, "oldest_days" => entries.filter_map { |e| e.age_days(now) }.max || 0,
+        "pending" => pending.first(SECRETS_PENDING_MAX).map { |e| { "kind" => e.kind, "state" => e.status, "days" => e.age_days(now) } } }
     end
 
     # Situação de cada verificação da Saúde (a pior entre as empresas) e quantos itens com problema; sem os textos.

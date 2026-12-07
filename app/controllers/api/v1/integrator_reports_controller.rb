@@ -4,7 +4,7 @@ module Api
     # até 64 KB) e `Authorization: Bearer <token da instalação>`, sem login. Grava, avalia os avisos na hora e
     # responde a versão que a central libera (freio: a menor entre a da onda e a da instalação, issues#141) e para
     # quem vão os avisos técnicos (`technical_alerts`) e o canal imposto pelo grupo (`channel`, issues#144: Piloto no
-    # beta, Cliente no estável). Resumo de schema 1 (sem o bloco `update`) continua aceito.
+    # beta, Cliente no estável). Resumo de schema 1 (sem o bloco `update`) e sem o bloco `secrets` (issues#161) continua aceito.
     # 404 fora da central (sem INTEGRATOR_HUB=1) ou token errado.
     # issues#143: a resposta leva sempre a chave "tunnel": {url, token} do acesso remoto criado pela central, ou null
     # sem acesso (a instalação desliga o da central). Central antiga, sem a chave = a instalação não mexe. O token só
