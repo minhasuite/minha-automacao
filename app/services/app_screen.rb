@@ -203,6 +203,7 @@ module AppScreen
       return icon_pick(n) if cls.include?("ss-iconpick")
       # QR (ex.: pareamento da ponte Matter): o SVG não serve ao app; o conteúdo vem em data-qr e o app desenha.
       return [ { t: "qr", s: n["data-qr"], label: n["aria-label"].presence }.compact ] if n["data-qr"].present?
+      return list_item(n) if cls.include?("ss-item") && n.name != "a" && n.at_css("> .ss-item-main")
 
       case n.name
       when "svg" then (ic = n["data-icon"]) ? [ { t: "icon", n: ic } ] : []
@@ -238,6 +239,17 @@ module AppScreen
         return [ { t: "card", c: kids } ] if cls.include?("ss-card") || cls.include?("ss-panel")
 
         kids
+      end
+    end
+
+    # Ss::ListItemComponent (.ss-item): título, subtítulo e valor em parágrafos separados (o markup é todo em
+    # <span>/<strong>/<small> e viraria um parágrafo só, "Queda de energia06/12/2026 03:12"); o ícone fica fora.
+    def list_item(n)
+      n.element_children.flat_map do |c|
+        k = classes(c)
+        next [] if k.include?("ss-item-icon") || k.include?("ss-icon-tile")
+
+        k.include?("ss-item-main") || k.include?("ss-item-value") ? c.children.flat_map { |part| part.text? ? text_block(part) : inline(part) } : node(c)
       end
     end
 

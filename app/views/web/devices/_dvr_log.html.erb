@@ -1,0 +1,53 @@
+<%# locals: (device:) -%>
+<%# Reinícios lidos do log do DVR (issues#148): só o que está guardado (DvrLogs), nunca o DVR na hora de abrir. -%>
+<% manage = can?(:manage) %>
+<% configured = DvrLogs.configured?(device) %>
+<% last = DvrLogs.last_read(device) %>
+<% reboots = DvrLogs.reboots(device) %>
+<% icons = { "power" => [ "lightning-bolt", :warn ], "scheduled" => [ "clock", :info ], "user" => [ "user-circle", :info ], "crash" => [ "exclamation-circle", :danger ], "upgrade" => [ "upload", :info ], "unknown" => [ "question-mark-circle", nil ] } %>
+<%# Lendo: a seção recarrega sozinha (ss-reload, como Backups e Aplicativos; no app vira o bloco reload). -%>
+<section class="ss-card ss-card-pad mt-4" aria-labelledby="dvr-log" id="log-do-dvr" <%= tag.attributes(data: { controller: "ss-reload", ss_reload_every_value: 5000 }) if configured && DvrLogs.reading?(device) %>>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h2 id="dvr-log" class="flex items-center gap-2"><%= icon("document-text", "size-5") %><%= t("dvr_log.title") %></h2>
+      <p class="text-sm text-muted mt-1">
+        <% if !configured %><%= t("dvr_log.subtitle_off") %>
+        <% elsif last %><% at = l(Time.zone.parse(last["at"]).in_time_zone(DvrLogs.zone(device)), format: :short) %><% key = if last["result"] != "ok" then "last_read_failed" elsif last["found"].to_i.zero? then "last_read_none" else "last_read" end %><%= t("dvr_log.#{key}", at: at, count: last["found"].to_i) %>
+        <% else %><%= t("dvr_log.never") %><% end %>
+      </p>
+    </div>
+    <% if manage && configured && !DvrLogs.reading?(device) %>
+      <%= render Ss::ButtonComponent.new(label: t("dvr_log.read_now"), icon: icon("refresh", ""), href: read_log_device_path(device), method: :post, variant: :outline, form: { data: { turbo_submits_with: t("dvr_log.reading_short") } }) %>
+    <% end %>
+  </div>
+  <% if !configured %>
+    <% if manage %>
+      <%= render(Ss::NoteComponent.new(icon: icon("information-circle", ""), css: "mt-3")) do %><%= t("dvr_log.setup_hint") %> <%= link_to t("dvr_log.setup"), edit_device_path(device, anchor: "conta-do-log"), class: "ss-link" %><% end %>
+    <% else %>
+      <%= render Ss::NoteComponent.new(text: t("dvr_log.off"), icon: icon("information-circle", ""), css: "mt-3") %>
+    <% end %>
+  <% else %>
+    <% if DvrLogs.reading?(device) %>
+      <%= render Ss::NoteComponent.new(text: t("dvr_log.reading"), icon: icon("refresh", ""), tone: :info, css: "mt-3") %>
+    <% elsif last && last["result"] != "ok" %>
+      <% result = DvrLogs::RESULTS.include?(last["result"]) ? last["result"] : "invalid" %>
+      <%= render(Ss::CalloutComponent.new(tone: :danger, title: t("dvr_log.errors.#{result}"), css: "mt-3")) do %>
+        <p><%= t("dvr_log.errors.#{result}_hint") %></p>
+        <% if (until_at = DvrLogs.paused_until(device)) %><p class="mt-1"><%= t("dvr_log.paused_until", time: l(until_at.in_time_zone(DvrLogs.zone(device)), format: "%H:%M")) %></p><% end %>
+      <% end %>
+    <% end %>
+    <% if reboots.any? %>
+      <ul class="mt-3 grid gap-2" aria-label="<%= t("dvr_log.list") %>">
+        <% reboots.each do |r| %>
+          <% ico, tone = icons.fetch(DvrLogs::REASONS.include?(r["reason"]) ? r["reason"] : "unknown") %>
+          <li><%= render Ss::ListItemComponent.new(title: DvrLogs.reason_label(r), subtitle: l(r["at"], format: "%d/%m/%Y %H:%M"), icon: icon(ico, ""), tone: tone,
+                                                   value: (r["raw"] if manage && r["reason"] == "unknown"), value_caption: (t("dvr_log.raw") if manage && r["reason"] == "unknown")) %></li>
+        <% end %>
+      </ul>
+    <% elsif last&.dig("result") == "ok" %>
+      <%= render Ss::NoteComponent.new(text: t("dvr_log.none"), icon: icon("check-circle", ""), tone: :success, css: "mt-3") %>
+    <% elsif last.nil? && !DvrLogs.reading?(device) %>
+      <%= render Ss::NoteComponent.new(text: t(manage ? "dvr_log.never_hint" : "dvr_log.never"), icon: icon("information-circle", ""), css: "mt-3") %>
+    <% end %>
+  <% end %>
+</section>

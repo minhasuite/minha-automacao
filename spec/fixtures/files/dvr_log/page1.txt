@@ -1,0 +1,17 @@
+found=4
+items[0].RecNo=101
+items[0].Time=2026-12-05 01:00:00
+items[0].Type=AutoMaintain
+items[0].User=System
+items[1].RecNo=102
+items[1].Time=2026-12-05 01:02:00
+items[1].Type=SystemStartUp
+items[1].User=System
+items[2].RecNo=103
+items[2].Time=2026-12-05 08:30:00
+items[2].Type=Login
+items[2].User=teste
+items[3].RecNo=104
+items[3].Time=2026-12-05 09:10:00
+items[3].Type=Reboot
+items[3].User=teste

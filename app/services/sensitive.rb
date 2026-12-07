@@ -5,7 +5,7 @@
 module Sensitive
   MASK = "oculto".freeze
   KEYS = %w[host hostname ip ip_address mac mac_address bssid user username login url stream_url rtsp token access_token
-            refresh_token api_key local_key password secret cookie cookies serial].freeze
+            refresh_token api_key local_key password secret cookie cookies serial log_username].freeze
   PATTERNS = [
     /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b/, # IPv4[:porta]
     /\b\h{2}(?:[:-]\h{2}){5}\b/, # MAC

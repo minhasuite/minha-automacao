@@ -1,0 +1,17 @@
+found=4
+items[0].RecNo=109
+items[0].Time=2026-12-05 22:40:00
+items[0].Type=PowerFault
+items[0].User=System
+items[1].RecNo=110
+items[1].Time=2026-12-05 22:47:00
+items[1].Type=Boot
+items[1].User=System
+items[2].RecNo=111
+items[2].Time=2026-12-06 03:12:00
+items[2].Type=SystemStartUp
+items[2].User=System
+items[3].RecNo=112
+items[3].Time=2026-12-06 04:00:00
+items[3].Type=ColdReset
+items[3].User=System

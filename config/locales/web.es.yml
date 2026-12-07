@@ -1199,3 +1199,50 @@ es:
       max_age: Plazo guardado.
       marked: '%{name}: cambio marcado.'
       rotated: 'Secreto cambiado y probado: %{name}.'
+  # Log del DVR (issues#148): cuenta de administrador solo para leer el log y los últimos reinicios con el motivo.
+  dvr_log:
+    title: Reinicios del DVR
+    subtitle_off: Motivo de cada reinicio, leído del log del grabador.
+    last_read:
+      one: 'Última lectura: %{at} · 1 reinicio encontrado'
+      other: 'Última lectura: %{at} · %{count} reinicios encontrados'
+    last_read_none: 'Última lectura: %{at} · ningún reinicio nuevo'
+    last_read_failed: 'Última lectura: %{at}'
+    never: Todavía no se leyó el log.
+    never_hint: Todavía no se leyó el log. Haz clic en Leer ahora para ver los últimos 7 días.
+    read_now: Leer ahora
+    reading_short: Pidiendo…
+    reading: Leyendo el log del DVR. La lista se actualiza cuando termine la lectura.
+    queued: Lectura del log pedida. Vuelve en un momento para ver los reinicios.
+    limited: El log se leyó hace poco. Inténtalo de nuevo después de las %{time}.
+    paused: La contraseña de la cuenta del log fue rechazada. Nuevo intento después de las %{time} o al cambiar la cuenta.
+    paused_until: La lectura vuelve después de las %{time} o cuando alguien cambie la cuenta.
+    'off': Lectura del log desactivada.
+    setup_hint: Indica una cuenta de administrador del DVR para ver por qué se reinició.
+    setup: Configurar la cuenta del log
+    list: Últimos reinicios
+    none: Ningún reinicio en el log en el período leído.
+    raw: código en el log
+    errors:
+      auth: Contraseña rechazada
+      auth_hint: El DVR no aceptó el usuario o la contraseña de la cuenta del log. Revisa la cuenta en Editar.
+      offline: Sin respuesta
+      offline_hint: El DVR no respondió. Revisa que esté encendido y en la red.
+      invalid: Respuesta fuera de formato
+      invalid_hint: El DVR respondió, pero no en el formato esperado del log. Revisa el modelo y el firmware.
+    reasons:
+      power: Corte de energía
+      power_probable: Probable corte de energía
+      scheduled: Reinicio programado
+      user: Por el usuario
+      crash: Bloqueo
+      upgrade: Actualización
+      unknown: Desconocido
+    form:
+      title: Cuenta del log (opcional)
+      help: Cuenta de administrador del DVR usada solo para leer el log y mostrar el motivo de los reinicios. Usuario o contraseña en blanco deja la lectura desactivada.
+      username: Usuario administrador
+      password: Contraseña del administrador
+      password_change: Cambiar la contraseña
+      password_kept: Déjalo en blanco para mantenerla
+      password_set: Contraseña definida.

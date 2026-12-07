@@ -94,8 +94,19 @@ module DvrEvents
   # O fluxo reabriu: o movimento que estava indisponível volta a `good` com o mesmo valor. Só a qualidade muda
   # (o evento de qualidade marca a volta para a Saúde, regra "Cai e volta"); `Point#report!` sem valor novo não
   # chama `Automations.on_change`, então gatilho e espelhamento não disparam.
+  # Com a conta do log configurada, a volta também põe na fila a leitura do log da janela em que ficou fora
+  # (DvrLogs, issues#148; respeita o limite de 5 min e a pausa depois do 401).
   def restore(device)
-    event_points(device).select { |p| p.quality == "unavailable" }.each { |p| p.report!(p.value, quality: "good") }
+    down = event_points(device).select { |p| p.quality == "unavailable" }
+    since = down.map(&:updated_at).compact.min
+    down.each { |p| p.report!(p.value, quality: "good") }
+    read_log(device, since) if down.any?
+  end
+
+  def read_log(device, since)
+    DvrLogs.request!(device, since: since && since - 1.minute)
+  rescue StandardError => e
+    Rails.error.report(e, handled: true)
   end
 
   # Uma linha por vez do fluxo do DVR, no padrão do Onvif::Listener: uma thread por aparelho, nova tentativa com

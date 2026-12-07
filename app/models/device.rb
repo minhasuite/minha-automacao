@@ -23,6 +23,9 @@ class Device < ApplicationRecord
   encrypts :credential
   include SecretRotation
   secret_attribute :credential
+  # issues#148: senha da conta de administrador do DVR só para ler o log (DvrLogs); o usuário fica em
+  # `address.log_username` (Sensitive). Nunca vai para serializer, export, HTML nem log.
+  encrypts :log_credential
 
   validates :name, presence: true
   # Pacote 1: driver registrado (Drivers::REGISTRY) ou de plugin de integração também vale, sem mexer aqui.
@@ -50,6 +53,9 @@ class Device < ApplicationRecord
   attr_accessor :bridge_naming
 
   validate :bridge_name, if: -> { will_save_change_to_name? && !bridge_naming && persisted? }
+  # Trocar a conta do log (usuário ou senha) tira a pausa de 1 h depois de uma senha recusada (DvrLogs).
+  before_save -> { self.log_state = DvrLogs.unpause(log_state) }, if: :log_account_changed?
+
   after_update_commit :rename_on_bridge, if: -> { saved_change_to_name? && !bridge_naming }
 
   def virtual? = driver == "virtual"
@@ -101,6 +107,23 @@ class Device < ApplicationRecord
   # Endereço na rede (formulário): IP e versão do protocolo Tuya.
   def host = address["host"]
   def protocol_version = address["version"]
+
+  def log_username = address["log_username"]
+
+  def log_account_changed?
+    will_save_change_to_log_credential? || attribute_in_database(:address).to_h["log_username"] != log_username
+  end
+
+  def log_username=(value)
+    self.address = address.merge("log_username" => value.to_s.strip.presence).compact
+  end
+
+  # Formulário: em branco mantém a senha guardada; só troca com um valor novo.
+  def log_password = nil
+
+  def log_password=(value)
+    self.log_credential = value if value.present?
+  end
 
   def host=(value)
     self.address = address.merge("host" => value.to_s.strip.presence).compact

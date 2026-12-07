@@ -361,13 +361,16 @@ module Diagnostics
       describe key: "rebooted", label: "Reiniciou", icon: "refresh", notify: true, notify_setting: "unstable_notify",
                description: "O tempo ligado do aparelho voltou a zero várias vezes na janela do local."
       texts "pt-BR" => { reason: "Reiniciou sozinho várias vezes: watchdog (travou e se reiniciou), superaquecimento ou falta de energia. Confira a ventilação, a fonte e o nobreak.",
-                         detail: "Reiniciou %{n} vezes %{window} · última %{ago}", window: "em %{d} dias", window_one: "em 1 dia" },
+                         detail: "Reiniciou %{n} vezes %{window} · última %{ago}", window: "em %{d} dias", window_one: "em 1 dia",
+                         log_note: "último reinício no log do DVR: %{reason} em %{at}", log_last: "última: %{reason} às %{time}" },
             en: { label: "Rebooted", description: "The device's uptime went back to zero several times within the site's window.",
                   reason: "It restarted on its own several times: watchdog (it froze and rebooted), overheating or power loss. Check the ventilation, the power supply and the UPS.",
-                  detail: "Rebooted %{n} times %{window} · last %{ago}", window: "in %{d} days", window_one: "in 1 day" },
+                  detail: "Rebooted %{n} times %{window} · last %{ago}", window: "in %{d} days", window_one: "in 1 day",
+                  log_note: "last restart in the DVR log: %{reason} on %{at}", log_last: "last: %{reason} at %{time}" },
             es: { label: "Se reinició", description: "El tiempo encendido del dispositivo volvió a cero varias veces en la ventana del sitio.",
                   reason: "Se reinició solo varias veces: watchdog (se colgó y se reinició), sobrecalentamiento o falta de energía. Revisa la ventilación, la fuente y el UPS.",
-                  detail: "Se reinició %{n} veces %{window} · última %{ago}", window: "en %{d} días", window_one: "en 1 día" }
+                  detail: "Se reinició %{n} veces %{window} · última %{ago}", window: "en %{d} días", window_one: "en 1 día",
+                  log_note: "último reinicio en el log del DVR: %{reason} el %{at}", log_last: "última: %{reason} a las %{time}" }
 
       def self.times(device, ctx) = ctx.reboots[device.id].to_a
 
@@ -383,8 +386,24 @@ module Diagnostics
         list = times(device, ctx)
         days = ctx.settings["unstable_days"].to_i
         window = days == 1 ? text(:window_one) : text(:window, d: days)
-        super(device, ctx, severity: list.size >= limit(ctx) * 2 ? "error" : "warn", since: list.first,
-                           detail: text(:detail, n: list.size, window: window, ago: ago(list.last, ctx.now)))
+        detail = [ text(:detail, n: list.size, window: window, ago: ago(list.last, ctx.now)), log_note(device) ].compact.join(" · ")
+        super(device, ctx, severity: list.size >= limit(ctx) * 2 ? "error" : "warn", since: list.first, detail: detail)
+      end
+
+      # DVR com o log lido (DvrLogs, issues#148): o último motivo guardado, no achado da Saúde.
+      def self.log_note(device)
+        r = DvrLogs.supported?(device) && DvrLogs.last(device) or return nil
+        text(:log_note, reason: DvrLogs.reason_label(r).downcase, at: I18n.l(r["at"], format: :short))
+      end
+
+      # Aviso (Diagnostics.notify!): no lugar do último guardado, o motivo da leitura feita agora, esperada por no
+      # máximo DvrLogs::WAIT s; sem conta, com falha ou demora, o detalhe sai igual ao da Saúde sem o motivo.
+      def self.notice_detail(finding, now)
+        note = log_note(finding.device)
+        base = note ? finding.detail.to_s.delete_suffix(" · #{note}") : finding.detail
+        r = DvrLogs.await(finding.device, since: finding.since, now: now) or return base
+        time = r["at"].to_date == now.in_time_zone(r["at"].time_zone).to_date ? I18n.l(r["at"], format: "%H:%M") : I18n.l(r["at"], format: "%d/%m %H:%M")
+        [ base, text(:log_last, reason: DvrLogs.reason_label(r).downcase, time: time) ].compact.join(" · ")
       end
     end
 

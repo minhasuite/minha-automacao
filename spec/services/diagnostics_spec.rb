@@ -388,6 +388,60 @@ RSpec.describe "Saúde dos aparelhos: diagnóstico (Diagnostics)" do
     end
   end
 
+  # issues#148: DVR com a conta do log (DvrLogs): motivo do reinício no aviso e na Saúde, sem atrasar o aviso.
+  describe "motivo pelo log do DVR" do
+    around { |ex| travel_to(Time.zone.parse("2026-12-06T15:00:00Z")) { ex.run } }
+
+    def dvr_dev(log_state: nil)
+      d = dev("Teste DVR", driver: "go2rtc", address: { "host" => "dvr.exemplo.test", "events" => "dahua", "log_username" => "admin" },
+                           log_credential: "senha-teste", log_state: log_state)
+      3.times { |i| Event.create!(site: site, point: d.points.first, kind: "quality", payload: { "to" => "unavailable" }, at: 20.hours.ago + (i * 2).hours) }
+      3.times { |i| Event.create!(site: site, point: d.points.first, kind: "quality", payload: { "to" => "good" }, at: 20.hours.ago + (i * 2).hours + 5.minutes) }
+      d
+    end
+
+    let(:stored) { { "reboots" => [ { "at" => "2026-12-05T06:12:00Z", "reason" => "scheduled", "raw" => "AutoMaintain" } ], "last" => { "result" => "ok" } } }
+
+    it "o aviso espera a leitura e traz o motivo e a hora; depois do aviso da semana não lê de novo" do
+      dvr_dev(log_state: stored)
+      at = Time.zone.parse("2026-12-06T06:12:00Z").in_time_zone("America/Sao_Paulo")
+      allow(DvrLogs).to receive(:await).and_return({ "at" => at, "reason" => "power", "raw" => "PowerFault" })
+      expect { Diagnostics.notify!(tenant) }.to change(Notification, :count).by(1)
+      body = Notification.last.body
+      expect(body).to end_with("· última: queda de energia às 03:12")
+      expect(body).to include("3 quedas em 7 dias")
+      expect(body).not_to include("último reinício no log")
+      expect(DvrLogs).to have_received(:await).with(have_attributes(name: "Teste DVR"), since: kind_of(Time), now: kind_of(Time))
+      expect { Diagnostics.notify!(tenant) }.not_to change(Notification, :count)
+      expect(DvrLogs).to have_received(:await).once
+    end
+
+    it "leitura que falha ou demora: o aviso sai igual ao da parte 1, sem o motivo guardado" do
+      d = dvr_dev(log_state: stored)
+      allow(DvrLogs).to receive(:await).and_return(nil)
+      Diagnostics.notify!(tenant)
+      f = run.find { |x| x.name == d.name && x.rule.key == "unstable" }
+      expect(Notification.last.body).to eq("#{f.reason} · #{f.detail.split(' · ').first(2).join(' · ')}")
+      expect(Notification.last.body).not_to include("última:")
+    end
+
+    it "a Saúde mostra o último motivo guardado" do
+      d = dvr_dev(log_state: stored)
+      f = run.find { |x| x.name == d.name && x.rule.key == "unstable" }
+      expect(f.rule.key).to eq("unstable")
+      expect(f.detail).to end_with("último reinício no log do DVR: reinício agendado em #{I18n.l(Time.zone.parse('2026-12-05T06:12:00Z').in_time_zone('America/Sao_Paulo'), format: :short)}")
+      d.update_column(:log_state, nil)
+      expect(run.find { |x| x.name == d.name && x.rule.key == "unstable" }.detail).not_to include("log do DVR")
+    end
+
+    it "sem conta do log o aviso não espera nada" do
+      d = dvr_dev
+      d.update!(log_username: "")
+      expect { Diagnostics.notify!(tenant) }.to change(Notification, :count).by(1)
+      expect(a_request(:get, /dvr\.exemplo\.test/)).not_to have_been_made
+    end
+  end
+
   describe "reparos" do
     it "reconectar só lê (PollDeviceJob com reconnect) e varrer pede a varredura" do
       i = tuya_integration([])

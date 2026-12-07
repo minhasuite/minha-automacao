@@ -1,0 +1,17 @@
+found=4
+items[0].RecNo=105
+items[0].Time=2026-12-05 09:11:30
+items[0].Type=StartUp
+items[0].User=System
+items[1].RecNo=106
+items[1].Time=2026-12-05 14:00:00
+items[1].Type=Upgrade
+items[1].User=teste
+items[2].RecNo=107
+items[2].Time=2026-12-05 14:04:00
+items[2].Type=SystemStartUp
+items[2].User=System
+items[3].RecNo=108
+items[3].Time=2026-12-05 18:20:00
+items[3].Type=Watchdog
+items[3].User=System

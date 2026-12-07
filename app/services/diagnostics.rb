@@ -141,9 +141,14 @@ module Diagnostics
         next [] if on.empty?
 
         run(site, now: now).select { |f| on.include?(f.rule) && !f.snoozed? }.filter_map do |f|
-          Notifier.notify!(kind: "sistema", title: "#{f.rule.label}: #{f.name}", body: [ f.reason, f.detail ].compact.join(" · "),
+          key = "saude-aparelhos:#{f.ref}:#{now.to_date.cweek}-#{now.to_date.cwyear}"
+          next if Notification.exists?(dedup_key: key)
+
+          # Regra que sabe o motivo na hora (DVR com o log, issues#148) monta o próprio detalhe.
+          detail = f.rule.respond_to?(:notice_detail) && f.device ? f.rule.notice_detail(f, now) : f.detail
+          Notifier.notify!(kind: "sistema", title: "#{f.rule.label}: #{f.name}", body: [ f.reason, detail ].compact.join(" · "),
                            data: { "url" => Rails.application.routes.url_helpers.device_health_path(site_id: site.id), "tag" => "saude-aparelhos:#{f.ref}" },
-                           dedup_key: "saude-aparelhos:#{f.ref}:#{now.to_date.cweek}-#{now.to_date.cwyear}")
+                           dedup_key: key)
         end
       end
     end

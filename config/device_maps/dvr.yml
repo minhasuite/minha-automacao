@@ -25,6 +25,15 @@
 #                 (Secrets::Rotation, issues#146); sem ele o teste usa o `snapshot`
 #   events        nome do evento no DVR → tipo na linha do tempo (motion, person, vehicle,
 #                 line, region, alarm; o que não estiver aqui vira "event")
+#   log_reasons   motivo do reinício pelo log do DVR (DvrLogs, issues#148; o leitor é escolhido
+#                 por `address.events` em DvrLogs::READERS):
+#                   boot     tipos que só dizem que o DVR subiu (sem motivo próprio)
+#                   reasons  tipo do log → motivo (power, scheduled, user, crash, upgrade);
+#                            o boot que vem até `pair_s` depois leva esse motivo
+#                   unknown  regex (sem caixa): tipo que parece reinício e não está no mapa = "Desconhecido",
+#                            com o código bruto à vista do técnico para ajustar aqui
+#                   pair_s   segundos entre o desligamento registrado e o boot (mesmo reinício)
+#                 Boot sem desligamento registrado antes = provável queda de energia.
 dahua:
   name: Dahua / Intelbras
   match: '\A/cam/realmonitor'
@@ -45,6 +54,24 @@ dahua:
     CrossLineDetection: line
     CrossRegionDetection: region
     AlarmLocal: alarm
+  # Nomes do protocolo HTTP da Dahua; conferir no firmware do gravador e ajustar aqui.
+  log_reasons:
+    boot: [SystemStartUp, StartUp, Startup, PowerOn, Boot]
+    reasons:
+      Reboot: user
+      Shutdown: user
+      ShutDown: user
+      PowerOff: power
+      PowerFault: power
+      PowerDown: power
+      AutoMaintain: scheduled
+      AutoReboot: scheduled
+      Upgrade: upgrade
+      Watchdog: crash
+      Exception: crash
+      SystemException: crash
+    unknown: 'boot|start|shut|power|reset'
+    pair_s: 900
 
 hikvision:
   name: Hikvision

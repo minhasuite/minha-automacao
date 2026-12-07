@@ -80,6 +80,11 @@ aconteceu na janela (`Diagnostics::Drops`, uma consulta por local cada):
   (`DvrEvents.restore`). Só a qualidade muda, então gatilho e espelhamento não
   disparam (`Point#report!` só chama `Automations.on_change` com valor novo).
 - Detalhe: "N quedas em D dias · última há X" / "Reiniciou N vezes em D dias · última há X".
+- **Motivo pelo log do DVR** (issues#148, `DvrLogs`, docs/cameras.md "Log do DVR"): com a conta do log no
+  aparelho do DVR, o achado ganha "último reinício no log do DVR: <motivo> em <data>" e o aviso espera a leitura
+  da janela (no máximo 24 h) por até 15 s para trazer "· última: <motivo> às HH:MM"; sem conta, com falha ou
+  demora, o aviso sai igual. A volta do DVR também põe a leitura na fila (limite de 5 min, pausa de 1 h depois
+  de um 401).
 - O resumo diário (`Notifications::Digest::Unstable`, docs/push.md) usa a mesma
   contagem nas últimas 24 h, com 1 ou mais ocorrências: "DVR caiu 3 vezes,
   Roteador reiniciou 1 vez", até 4 nomes e "e mais N".
