@@ -108,7 +108,9 @@ encerrar() { touch "$ESTADO/registro-encerrado"; }
 tem_teclado_e_tela() {
   local s teclado=0 tela=0
   udevadm settle -t 10 >/dev/null 2>&1 || true
-  compgen -G '/dev/input/by-path/*-event-kbd' >/dev/null || compgen -G '/dev/input/by-id/*-event-kbd' >/dev/null && teclado=1
+  if compgen -G '/dev/input/by-path/*-event-kbd' >/dev/null || compgen -G '/dev/input/by-id/*-event-kbd' >/dev/null; then
+    teclado=1
+  fi
   for s in /sys/class/drm/card*-*/status; do
     [ -r "$s" ] && [ "$(cat "$s")" = connected ] && { tela=1; break; }
   done

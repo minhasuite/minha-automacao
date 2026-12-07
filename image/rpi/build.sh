@@ -76,7 +76,10 @@ mkdir -p "$R/var/lib/minha-automacao/imagens" "$R/usr/lib/minha-automacao" "$R/u
   "$R/boot/firmware" "$TRAB/out"
 
 say "Imagens arm64 (app $APP e os serviços sem profiles do compose)"
-mapfile -t outras < <(imagens_do_compose "$RAIZ/docker-compose.local.yml")
+# O compose vem de dentro da imagem do app (como no image/build.sh), não do checkout: build local de uma tag antiga
+# a partir do master leva as auxiliares daquela versão.
+"$C" run --rm --entrypoint cat "$APP" /app/docker-compose.local.yml > "$TRAB/compose.yml" || die "$APP não tem o docker-compose.local.yml."
+mapfile -t outras < <(imagens_do_compose "$TRAB/compose.yml")
 imagens=("$APP" "${outras[@]}")
 auth=()
 AUTHFILE="${MA_AUTHFILE:-${REGISTRY_AUTH_FILE:-${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/containers/auth.json}}"

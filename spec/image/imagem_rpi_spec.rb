@@ -116,6 +116,8 @@ RSpec.describe "Imagem do Raspberry Pi (image/rpi) e arm64 na CI" do
 
     it "as imagens guardadas são as do compose sem profiles, baixadas em arm64 e conferidas" do
       expect(build).to include("imagens_do_compose", "--override-arch arm64", '[ "$arch" = arm64 ] || die')
+      expect(build).to include('--entrypoint cat "$APP" /app/docker-compose.local.yml')
+      expect(build).not_to include('imagens_do_compose "$RAIZ/docker-compose.local.yml"')
       saida, status = Open3.capture2("bash", "-c", "source image/comum.sh && imagens_do_compose docker-compose.local.yml", chdir: Rails.root.to_s)
       expect(status).to be_success
       expect(saida.split).to eq(%w[docker.io/alexxit/go2rtc:1.9.9 docker.io/library/eclipse-mosquitto:2.0.20 docker.io/library/postgres:18-alpine])
