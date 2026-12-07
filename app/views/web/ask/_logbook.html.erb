@@ -1,0 +1,35 @@
+<%# locals: (filter:, question: nil, response: nil, error: nil) -%>
+<%# "Perguntar sobre este período" no Diário (issues#153, Web::AskController#logbook): a pergunta ou a sugestão tocada vai com
+    a janela e os filtros da tela e a resposta volta só neste frame. Enquanto responde (aria-busy do Turbo no frame), o botão
+    e as sugestões ficam travados (form[aria-busy] da gem) e o card "pensando" toma o lugar da resposta. %>
+<%= turbo_frame_tag Web::AskController::FRAME, class: "group block" do %>
+  <%= ss_form_with url: ask_logbook_path, class: "grid gap-3", data: { turbo_frame: Web::AskController::FRAME } do |f| %>
+    <%= hidden_field_tag :site_id, filter.site.id, id: nil %>
+    <% filter.to_params.except(:before, :sources).each do |k, v| %><%= hidden_field_tag k, v, id: nil %><% end %>
+    <% Array(filter.to_params[:sources]).each do |k| %><%= hidden_field_tag "sources[]", k, id: nil %><% end %>
+    <div class="flex gap-2">
+      <%= f.ss_text_field :question, label: t("logbook.ask.question"), hide_label: true, id: "logbook_ask_q", value: question, maxlength: 1000, required: true,
+                                     autocomplete: "off", placeholder: t("logbook.ask.placeholder"), wrapper_class: "min-w-0 flex-1" %>
+      <%# No celular, só o ícone (o rótulo fica para o leitor de tela) para o campo ter espaço. %>
+      <%= render(Ss::ButtonComponent.new(type: :submit, submitting: "…", aria: { label: t("ask.ask") })) do %><%= icon("sparkles", "") %><span class="max-sm:sr-only"><%= t("ask.ask") %></span><% end %>
+    </div>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="<%= t("logbook.ask.suggestions") %>">
+      <% lb_ask_suggestions(filter).each do |s| %>
+        <%= render Ss::ButtonComponent.new(label: s, variant: :chip, type: :submit, name: "suggestion", value: s, formnovalidate: true) %>
+      <% end %>
+    </div>
+  <% end %>
+  <div class="hidden group-aria-busy:block mt-3">
+    <%= render Ss::AiInsightCardComponent.new(thinking: true, thinking_text: t("logbook.ask.thinking"), thinking_hint: "") %>
+  </div>
+  <div class="group-aria-busy:hidden" aria-live="polite">
+    <% if error %>
+      <%= render Ss::CalloutComponent.new(tone: :danger, title: t("ask.failed"), css: "mt-3") do %><p><%= error %></p><p><%= t("logbook.ask.retry") %></p><% end %>
+    <% elsif response %>
+      <%= render Ss::AiInsightCardComponent.new(title: question.truncate(120), css: "mt-3",
+                                                when_text: [ Ai.provider(response.provider)&.label, response.model ].compact.join(" · ")) do %>
+        <p class="whitespace-pre-line break-words"><%= response.data.is_a?(Hash) ? response.data.to_json : response.data %></p>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

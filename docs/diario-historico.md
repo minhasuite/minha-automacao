@@ -29,6 +29,20 @@ automação, cena). Rolagem infinita: cada página termina num `turbo-frame`
 preguiçoso com o cursor `before` (o `at` do último item). Na API, o mesmo
 filtro, `limit` (até 200) e `meta.next_before`.
 
+### Perguntar sobre este período (issues#153)
+
+Acima da lista, na web e no app, a caixa "Perguntar sobre este período" manda a pergunta ao "Perguntar à
+casa" (`Ai::Ask`, `docs/ia.md`) com a **janela e os filtros abertos** (período ou datas, área, aparelho,
+ponto, pessoa, busca e tipos): eles viram o padrão das ferramentas `diario`/`conexao` e uma frase no
+prompt. Web: `POST /perguntar/diario` (`Web::AskController#logbook`), resposta só no frame
+`logbook_ask`, a lista e a rolagem ficam como estavam; a caixa fica dentro do frame `logbook` para
+acompanhar o "Mais filtros". App: `POST /api/v1/sites/:id/ask` com os mesmos parâmetros do `GET logbook`.
+Sugestões fixas em chips (i18n nas duas pontas): "O que aconteceu de diferente neste período?", "Algum
+aparelho ficou sem sinal?", "Quem mexeu em quê?", a de energia só com medição no local e, com busca, ponto
+ou aparelho na tela, "Quando <termo> caiu e voltou?". O toque envia na hora. Sem conta de IA, a caixa vira
+aviso (Configurações → IA). `meta.ask` do `GET logbook` (`{ready, energy}`) diz isso ao app. Spec:
+`spec/requests/perguntar_diario_spec.rb`.
+
 Fonte nova = classe em `Logbook::Sources` (herda de `Base`: `describe key:,
 label:, icon:, role:` e `fetch(f)` → itens `item(at:, title:, state:, tone:,
 detail:, user:, point_id:, ref:)` com `at` em `f.window`, no máximo

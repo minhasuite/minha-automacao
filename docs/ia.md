@@ -170,8 +170,10 @@ Simulação não chama a IA.
 ## Perguntar à casa
 
 Sem tela própria (a `/perguntar` saiu do menu e das rotas em 14/11/2026, shell-sino): pergunta-se pelo
-card `ask` do painel (`POST /perguntar/painel`; API `POST /api/v1/sites/:id/ask`) ou pelo "Falar com a
-casa" (o `Assist`, agente `local`, cai no `Ai::Ask` quando nenhuma intenção casa). O contexto é o
+card `ask` do painel (`POST /perguntar/painel`; API `POST /api/v1/sites/:id/ask`), pela caixa
+"Perguntar sobre este período" do **Diário** (web `POST /perguntar/diario` e app, issues#153: ver
+"Contexto do Diário" abaixo) ou pelo "Falar com a casa" (o `Assist`, agente `local`, cai no `Ai::Ask`
+quando nenhuma intenção casa). O contexto é o
 estado de todos os pontos do local (até 150) e o resumo das últimas 6 horas. Só leitura: a IA não
 executa comando nem grava nada; pedido de ligar/desligar recebe a explicação de que ali só se responde.
 A resposta sai no idioma da tela (`I18n.locale`: pt-BR, en, es).
@@ -212,6 +214,25 @@ houve registro, sem inventar.
 
 Spec: `spec/services/perguntar_historico_spec.rb` e `spec/requests/perguntar_historico_spec.rb`
 (provedor falso por `stub_const`).
+
+### Contexto do Diário (issues#153)
+
+`Ai::Ask.response(logbook:)` recebe o `Logbook::Filter` do Diário aberto (web: os parâmetros da tela;
+API: `period`, `from`, `until`, `area_id`, `device_id`, `point_id`, `user_id`, `q`, `sources[]`, os nomes
+do `GET logbook`, todos opcionais). `Ai::Ask::Tools::Scope` faz dele:
+
+- **uma frase no prompt**, no fuso do local ("A pessoa está vendo o Diário de 29/11 10:00 a 06/12 10:00,
+  filtrado por área Sala, busca \"portão\"…");
+- **o padrão do `diario` e da `conexao`**: sem `from`/`to`/`period`, a janela da tela; sem `q`/`area`, a
+  área, o aparelho, o ponto e a busca dela; sem `sources`, os tipos dela; a pessoa filtrada vale no
+  `diario`. A IA consulta fora disso passando outra janela ou `{"filtros": false}`.
+- **30 dias**: janela maior (1 ano, datas próprias) vira os últimos 30 dias dela, e a frase e o
+  resultado dizem o corte; o alcance da consulta vai até o início dessa janela.
+- Só o que é do local (área, aparelho, ponto e pessoa de outro local são ignorados) e só as fontes do
+  papel, nunca as Entradas nem a Segurança (`Tools::HIDDEN`). Valor inválido cai no padrão do filtro.
+
+Sem o contexto, o prompt é o de antes (card do painel, voz e chave de integração não mudam). Spec:
+`spec/requests/perguntar_diario_spec.rb`.
 
 ## Diagnóstico do resumo diário (origem `resumo`, issues#137)
 

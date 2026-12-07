@@ -1295,3 +1295,19 @@ en:
       password_change: Change the password
       password_kept: Leave blank to keep it
       password_set: Password set.
+  logbook:
+    ask:
+      title: "Ask about this period"
+      subtitle: "The AI uses the open period and filters."
+      question: "Your question about the period"
+      placeholder: "E.g.: did the back door open overnight?"
+      thinking: "Checking the Logbook…"
+      suggestions: "Suggested questions"
+      retry: "The Logbook list is still below."
+      not_ready_title: "AI not set up"
+      suggest:
+        different: "What was different in this period?"
+        offline: "Did any device lose signal?"
+        who: "Who changed what?"
+        energy: "How was the energy use?"
+        term: "When did %{term} go down and come back?"

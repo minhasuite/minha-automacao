@@ -42,13 +42,17 @@ module Ai
     # → Ai::Request::Response (levanta Ai::Client::Error). `data` é sempre o texto da resposta.
     # `role`: papel de quem pergunta no local (decide as fontes do Diário; nil = nenhuma).
     # `provider`: a conta (voz-offline: o Assist escolhe a da rede da casa sem internet).
-    def response(site:, question:, role: nil, source: "pergunta", provider: nil)
+    # `logbook`: o Logbook::Filter do Diário aberto na tela (issues#153, web e app): a janela e os filtros
+    # dele viram o padrão das ferramentas e uma frase no prompt. Sem ele, o prompt é o de sempre.
+    def response(site:, question:, role: nil, source: "pergunta", provider: nil, logbook: nil)
       ctx = Automations::Context.new(site: site)
-      prompt = "#{Ai::PointContext.text(ctx, history_s: HISTORY)}\n\nPergunta: #{question.to_s.strip.truncate(1_000)}"
+      tools = Tools.new(site: site, role: role, now: ctx.now, scope: logbook)
+      screen = "\n\n#{tools.scope.sentence}" if tools.scope
+      prompt = "#{Ai::PointContext.text(ctx, history_s: HISTORY)}#{screen}\n\nPergunta: #{question.to_s.strip.truncate(1_000)}"
       return plain(site, prompt, source, provider) unless structured?(site, provider)
 
       begin
-        with_tools(Tools.new(site: site, role: role, now: ctx.now), prompt, source, provider)
+        with_tools(tools, prompt, source, provider)
       rescue Invalid
         plain(site, prompt, source, provider)
       end
