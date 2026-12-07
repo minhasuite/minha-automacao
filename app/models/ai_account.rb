@@ -4,6 +4,8 @@ class AiAccount < ApplicationRecord
   acts_as_tenant :tenant
 
   encrypts :api_key
+  include SecretRotation
+  secret_attribute :api_key
 
   validates :provider, presence: true, uniqueness: { scope: :tenant_id }, inclusion: { in: ->(_) { Ai.providers.map(&:key) } }
   validates :model, length: { maximum: 100 }

@@ -85,7 +85,8 @@ CREATE TABLE public.ai_accounts (
     last_ok_at timestamp(6) without time zone,
     last_error character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    secret_rotated_at timestamp(6) without time zone
 );
 
 
@@ -732,7 +733,8 @@ CREATE TABLE public.devices (
     discovered_at timestamp(6) without time zone,
     cloud_seen_at timestamp(6) without time zone,
     announced_host character varying,
-    announced_at timestamp(6) without time zone
+    announced_at timestamp(6) without time zone,
+    secret_rotated_at timestamp(6) without time zone
 );
 
 
@@ -890,7 +892,8 @@ CREATE TABLE public.integrations (
     updated_at timestamp(6) without time zone NOT NULL,
     poll_s integer DEFAULT 1800,
     polled_at timestamp(6) without time zone,
-    inventory text
+    inventory text,
+    secret_rotated_at timestamp(6) without time zone
 );
 
 
@@ -5895,6 +5898,7 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261207100000'),
+('20261206230000'),
 ('20261206210000'),
 ('20261206200000'),
 ('20261206190000'),

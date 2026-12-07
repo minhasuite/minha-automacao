@@ -25,6 +25,7 @@ O `install.sh` (na raiz do repo, versionado):
 4. gera os segredos **na própria máquina** (`.env`, `chmod 600`): `SECRET_KEY_BASE`,
    senhas do banco e do MQTT, chaves do Active Record Encryption, `SUPERVISOR_TOKEN`,
    par VAPID do Web Push; grava `APP_HOST` (IP da máquina), `WEB_PORT` e `IMAGE`;
+   copia o `ma-env` e a lista `ma-env.list` para a pasta (diagnóstico mascarado, abaixo);
 5. escolhe o **perfil** (`leve` ou `padrao`, abaixo) e grava `MA_PERFIL` e, no leve,
    os valores enxutos no `.env`;
 6. baixa as imagens, sobe o compose e espera o `/up`;
@@ -219,6 +220,20 @@ o compose anterior está em `backups/docker-compose-<data>.yml` e o banco em
 `backups/antes-da-atualizacao-<data>.sql.gz`
 (`gunzip -c ... | docker compose exec -T db psql -U minha_automacao minha_automacao`
 num banco recriado).
+
+## Diagnóstico das variáveis (`bin/ma-env`)
+
+Para conferir o `.env` ou o ambiente do servidor, use o `ma-env` da pasta da instalação, que mostra o nome, se
+está definida e o tamanho, com os valores secretos mascarados (URL com senha sai com `***`):
+
+```bash
+cd /opt/minha-automacao
+sudo ./ma-env                # o .env
+sudo ./ma-env --container    # o ambiente do container web
+```
+
+**Nunca** `env`, `printenv`, `cat .env` ou `docker inspect` num diagnóstico: eles imprimem as senhas. Como trocar
+cada segredo: `docs/segredos.md`.
 
 ## Imagem pronta para Raspberry Pi / mini PC (roteiro)
 

@@ -428,6 +428,12 @@ Rails.application.routes.draw do
     get "configuracoes/fila", to: "queue#show", as: :settings_queue
     post "configuracoes/fila/erros/:id/tentar", to: "queue#retry_job", as: :settings_queue_retry
     delete "configuracoes/fila/erros/:id", to: "queue#discard_job", as: :settings_queue_discard
+    # Cofre de segredos (issues#146; docs/segredos.md): inventário, prazo, "troquei" do .env e troca guiada; só o dono, como a Fila.
+    get "configuracoes/segredos", to: "secrets#show", as: :settings_secrets
+    patch "configuracoes/segredos", to: "secrets#update"
+    post "configuracoes/segredos/servidor/:name", to: "secrets#mark", as: :settings_secret_mark, constraints: { name: /[A-Z][A-Z0-9_]*/ }
+    get "configuracoes/segredos/:key/trocar", to: "secrets#rotation", as: :settings_secret_rotation, constraints: { key: /(device|ai)-[\w-]+/ }
+    post "configuracoes/segredos/:key/trocar", to: "secrets#rotate", constraints: { key: /(device|ai)-[\w-]+/ }
     # Central do integrador (Integrator, só INTEGRATOR_HUB=1): as instalações dos clientes.
     get "integrador", to: "integrator#index", as: :integrator
     post "integrador", to: "integrator#create"
@@ -645,6 +651,7 @@ Rails.application.routes.draw do
       get "search", to: "search#index" # busca global do app (docs/busca.md)
       post "search/recent", to: "search#recent"
       get "system/queue", to: "system_queue#show" # Fila e jobs (docs/fila.md), só o dono
+      get "system/secrets", to: "system_secrets#show" # Cofre de segredos (docs/segredos.md), só o dono, sem valores
       # P3: Saúde (resultado e verificações personalizadas, só administradores), prévia de texto e voz personalizada.
       get "health", to: "health#show"
       post "health_checks/preview", to: "custom_health_checks#preview"

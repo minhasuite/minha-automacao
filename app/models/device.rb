@@ -21,6 +21,8 @@ class Device < ApplicationRecord
   has_many :points, dependent: nil # cascade no banco
 
   encrypts :credential
+  include SecretRotation
+  secret_attribute :credential
 
   validates :name, presence: true
   # Pacote 1: driver registrado (Drivers::REGISTRY) ou de plugin de integração também vale, sem mexer aqui.

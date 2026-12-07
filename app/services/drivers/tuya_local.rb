@@ -14,6 +14,21 @@ module Drivers
 
     class Error < StandardError; end
 
+    # Cofre de segredos (issues#146): troca guiada da local_key. Teste só de leitura com a chave nova, sem gravar:
+    # uma conexão curta de estado, uma tentativa, nenhum comando.
+    def self.secret_required?(_device) = true
+    def self.secret_hint = I18n.t("secrets.hints.tuya_local")
+
+    def self.secret_test(device, value)
+      raise Error, I18n.t("secrets.errors.no_address") if device.address["host"].blank? || device.external_id.blank?
+
+      conn = Tuya::Connection.new(host: device.address["host"], device_id: device.external_id, local_key: value,
+                                  version: device.address["version"].presence || "3.3", port: (device.address["port"] || Tuya::Connection::PORT).to_i).connect
+      conn.status
+    ensure
+      conn&.close
+    end
+
     # Grava nos pontos do aparelho os dps recebidos. `push`: veio do aparelho
     # sozinho (ouvinte); ponto `push_only` (mensagem de evento, como o
     # movimento da câmera) ignora o estado completo, que repete a última;

@@ -45,11 +45,11 @@ module Ai
       rescue ::Anthropic::Errors::APITimeoutError
         raise Ai::Client::TransientError.new("A IA demorou demais para responder (mais de #{timeout}s).", detail: "tempo esgotado (#{timeout}s)")
       rescue ::Anthropic::Errors::APIConnectionError => e
-        Rails.logger.warn("[ai] anthropic #{e.class}: #{e.message.to_s.first(300)}")
+        Rails.logger.warn("[ai] anthropic #{e.class}: #{scrub(e.message, 300)}")
         raise Ai::Client::TransientError.new("Falha de rede ao chamar a IA. Tente de novo.", detail: "conexão (#{e.class.name.demodulize})")
       rescue ::Anthropic::Errors::Error => e
         # O e.message traz o corpo cru da resposta: só no log. No AiCall, só status e tipo do erro.
-        Rails.logger.warn("[ai] anthropic #{e.class}: #{e.message.to_s.first(500)}")
+        Rails.logger.warn("[ai] anthropic #{e.class}: #{scrub(e.message, 500)}")
         status = e.respond_to?(:status) ? e.status.to_i : 0
         kind = (e.type if e.respond_to?(:type)).to_s.presence || e.class.name.demodulize
         transient = status == 429 || status >= 500 # 529 = overloaded_error

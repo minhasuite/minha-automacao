@@ -181,6 +181,9 @@ cd "$DIR"
 docker run --rm --entrypoint cat "$IMAGE" /app/docker-compose.local.yml > docker-compose.yml.new && [ -s docker-compose.yml.new ] \
   || die "a imagem $IMAGE não tem o docker-compose.local.yml."
 mv docker-compose.yml.new docker-compose.yml
+# Diagnóstico mascarado (issues#146): ./ma-env mostra as variáveis sem os valores secretos (docs/segredos.md).
+docker run --rm --entrypoint cat "$IMAGE" /app/bin/ma-env > ma-env 2>/dev/null && chmod 700 ma-env || rm -f ma-env
+docker run --rm --entrypoint cat "$IMAGE" /app/config/secrets/server_env.list > ma-env.list 2>/dev/null || rm -f ma-env.list
 
 say "Segredos (só nesta máquina)"
 env_existia=0; [ -e .env ] && env_existia=1
