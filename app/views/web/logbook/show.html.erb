@@ -29,6 +29,20 @@
 </section>
 
 <%= turbo_frame_tag "logbook", data: { turbo_action: "advance" } do %>
+  <%# "Perguntar sobre este período" (issues#153): dentro do frame da lista para levar os filtros que o "Mais filtros" troca. %>
+  <section class="ss-card ss-card-pad mb-5" aria-labelledby="logbook-ask-title">
+    <%= render Ss::CardHeaderComponent.new(title: t("logbook.ask.title"), subtitle: t("logbook.ask.subtitle"), icon: icon("sparkles", ""), heading: :h2, id: "logbook-ask-title") %>
+    <div class="mt-3">
+      <% if AiAccount.pick.present? %>
+        <%= render "web/ask/logbook", filter: f %>
+      <% else %>
+        <%= render Ss::CalloutComponent.new(tone: :info, title: t("logbook.ask.not_ready_title")) do %>
+          <p><%= t("ask.not_ready") %></p>
+          <% if current_user.admin? %><p class="mt-2"><%= link_to t("ask.setup"), settings_ai_path, class: "ss-btn ss-btn-outline ss-btn-sm", data: { turbo_frame: "_top" } %></p><% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
   <% if @items.empty? %>
     <% narrowed = f.narrowed? || f.user_id %>
     <%= render Ss::EmptyStateComponent.new(variant: (narrowed ? :busca : :nada), title: (narrowed ? t("logbook.empty_filtered") : t("logbook.empty")),

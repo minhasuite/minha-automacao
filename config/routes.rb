@@ -469,6 +469,7 @@ Rails.application.routes.draw do
     post "configuracoes/ia/:provider/teste", to: "ai_settings#check", as: :settings_ai_check
     # Perguntar à casa (Lote 2): só leitura, com os pontos do local como contexto.
     post "perguntar/painel", to: "ask#widget", as: :ask_widget # card "Perguntar à casa" do painel (resposta no frame dele)
+    post "perguntar/diario", to: "ask#logbook", as: :ask_logbook # "Perguntar sobre este período" no Diário (issues#153)
     # Assistente de voz (Pacote 3): áudio ou texto → intenção local ou "Perguntar à casa".
     post "assistente", to: "assist#create", as: :assist
     get "assistente/estado", to: "assist#status", as: :assist_status # voz-offline: modo offline e de onde vem cada etapa

@@ -160,6 +160,14 @@ a web mostra o passo num `Ss::CalloutComponent` e o app, no Mapa, um `SsCallout`
 
 - Telas nativas de Diário (`/sites/:id/logbook`), Histórico
   (`/sites/:id/history`) e Mapa (`/sites/:id/map`), as mesmas da web.
+- Diário: "Perguntar sobre este período" (issues#153). O `GET /sites/:id/logbook`
+  traz `meta.ask` = `{ready, energy}` (há provedor de IA; o local mede energia):
+  sem `ready`, a caixa vira aviso; `energy` liga a sugestão de consumo. A pergunta
+  vai no `POST /sites/:id/ask` com `question` e, opcionais, os filtros da tela
+  com os nomes do `GET logbook` (`period`, `from`, `until`, `area_id`,
+  `device_id`, `point_id`, `user_id`, `q`, `sources[]`); a resposta segue
+  `{answer, provider, model}` e o erro do provedor, 503 `ai_unavailable`. Sem os
+  filtros, o ask é o do card do painel.
 - Painel: widgets `energy_flow`, `energy_breakdown`, `energy_compare`,
   `floorplan` e `map` desenhados no app (cada um por
   `WidgetRegistry.register`). Tema: cada visão do `GET /dashboards/:id` traz

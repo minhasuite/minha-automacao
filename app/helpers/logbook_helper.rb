@@ -24,4 +24,14 @@ module LogbookHelper
     bigger = keys[keys.index(filter.period).to_i + 1] or return
     lb_period_path(filter, bigger)
   end
+
+  # Sugestões do "Perguntar sobre este período" (issues#153): fixas, a de energia só com medição no local e, com busca,
+  # ponto ou aparelho na tela, uma que cita o termo. As mesmas do app (lib/l10n, logbookAsk*).
+  def lb_ask_suggestions(filter)
+    site = filter.site
+    term = filter.q || (site.points.find_by(id: filter.point_id)&.then { |p| Logbook.point_title(p) } if filter.point_id) ||
+           (site.devices.find_by(id: filter.device_id)&.name if filter.device_id)
+    [ (t("logbook.ask.suggest.term", term: term.truncate(40)) if term), t("logbook.ask.suggest.different"), t("logbook.ask.suggest.offline"),
+      t("logbook.ask.suggest.who"), (t("logbook.ask.suggest.energy") if EnergyUse.devices(site).any?) ].compact
+  end
 end

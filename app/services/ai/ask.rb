@@ -11,9 +11,10 @@ module Ai
   # `historico`). A IA vê só as fontes do Diário do papel de quem pergunta, e
   # nunca as Entradas. Sem saída estruturada (ou JSON inválido), cai no
   # caminho só texto, sem histórico. Só leitura: não executa comando nem
-  # grava nada. Usado pelo card "Perguntar à casa" do painel (web e app) e
-  # pelo assistente de voz (Assist) quando nenhuma intenção local reconhece
-  # a frase.
+  # grava nada. Usado pelo card "Perguntar à casa" do painel (web e app),
+  # pela caixa "Perguntar sobre este período" do Diário (web e app, com o
+  # período e os filtros abertos como padrão; issues#153) e pelo assistente
+  # de voz (Assist) quando nenhuma intenção local reconhece a frase.
   module Ask
     SYSTEM = "Você é o assistente de uma instalação de automação (casa, loja ou fábrica). Responda em português do Brasil, " \
              "curto e direto, usando só o estado dos pontos informado abaixo. Se a informação não estiver lá, diga que não sabe. " \
@@ -42,13 +43,17 @@ module Ai
     # → Ai::Request::Response (levanta Ai::Client::Error). `data` é sempre o texto da resposta.
     # `role`: papel de quem pergunta no local (decide as fontes do Diário; nil = nenhuma).
     # `provider`: a conta (voz-offline: o Assist escolhe a da rede da casa sem internet).
-    def response(site:, question:, role: nil, source: "pergunta", provider: nil)
+    # `logbook`: o Logbook::Filter do Diário aberto na tela (issues#153, web e app): a janela e os filtros
+    # dele viram o padrão das ferramentas e uma frase no prompt. Sem ele, o prompt é o de sempre.
+    def response(site:, question:, role: nil, source: "pergunta", provider: nil, logbook: nil)
       ctx = Automations::Context.new(site: site)
-      prompt = "#{Ai::PointContext.text(ctx, history_s: HISTORY)}\n\nPergunta: #{question.to_s.strip.truncate(1_000)}"
+      tools = Tools.new(site: site, role: role, now: ctx.now, scope: logbook)
+      screen = "\n\n#{tools.scope.sentence}" if tools.scope
+      prompt = "#{Ai::PointContext.text(ctx, history_s: HISTORY)}#{screen}\n\nPergunta: #{question.to_s.strip.truncate(1_000)}"
       return plain(site, prompt, source, provider) unless structured?(site, provider)
 
       begin
-        with_tools(Tools.new(site: site, role: role, now: ctx.now), prompt, source, provider)
+        with_tools(tools, prompt, source, provider)
       rescue Invalid
         plain(site, prompt, source, provider)
       end

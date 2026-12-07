@@ -1295,3 +1295,19 @@ es:
       password_change: Cambiar la contraseña
       password_kept: Déjalo en blanco para mantenerla
       password_set: Contraseña definida.
+  logbook:
+    ask:
+      title: "Preguntar sobre este período"
+      subtitle: "La IA usa el período y los filtros abiertos."
+      question: "Tu pregunta sobre el período"
+      placeholder: "Ej.: ¿se abrió la puerta trasera de madrugada?"
+      thinking: "Consultando el Diario…"
+      suggestions: "Sugerencias de pregunta"
+      retry: "La lista del Diario sigue aquí abajo."
+      not_ready_title: "IA no configurada"
+      suggest:
+        different: "¿Qué pasó de distinto en este período?"
+        offline: "¿Algún aparato se quedó sin señal?"
+        who: "¿Quién cambió qué?"
+        energy: "¿Cómo fue el consumo de energía?"
+        term: "¿Cuándo %{term} se cayó y volvió?"

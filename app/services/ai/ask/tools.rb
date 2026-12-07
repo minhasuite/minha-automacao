@@ -9,6 +9,10 @@ module Ai
     #   energia  consumo por aparelho (EnergyUse, rollups de hora) contra o período anterior: dia, semana ou
     #            mês correntes, ou um mês fechado de até MONTHS meses atrás contra o mês anterior
     #
+    # `scope` (issues#153): o Logbook::Filter do Diário aberto na tela (web ou app). Vira o padrão do
+    # `diario` e da `conexao` (janela e filtros) quando a IA não passa outros; a janela padrão é cortada nos
+    # últimos DAYS dias dela (`scope_note` diz o corte) e o alcance da consulta vai até o início dela.
+    #
     # Nada aqui comanda nem grava. Nada vai para o log.
     class Tools
       DAYS = 30
@@ -20,13 +24,14 @@ module Ai
       HIDDEN = %w[logins security].freeze
       CONNECTION = %w[quality commands].freeze
 
-      attr_reader :site, :role, :now, :zone
+      attr_reader :site, :role, :now, :zone, :scope
 
-      def initialize(site:, role:, now: Time.current)
+      def initialize(site:, role:, now: Time.current, scope: nil)
         @site = site
         @role = role
         @zone = ActiveSupport::TimeZone[site.timezone] || Time.zone
         @now = now.in_time_zone(@zone)
+        @scope = Scope.new(self, scope) if scope
       end
 
       # Fontes do Diário que vão para a IA: as do papel, menos as Entradas.
@@ -55,14 +60,17 @@ module Ai
           Ferramentas:
           - diario {"from","to","period","q","area","sources"}: o Diário do local, até #{ITEMS} registros, os mais recentes primeiro. from/to = início e fim (até #{DAYS} dias atrás); sem eles, period "24h", "7d" ou "30d". q = nome do ponto, chave ou aparelho; area = nome da área; sources = lista entre: #{list.presence || 'nenhuma'}.
           - conexao {"q","from","to","period"}: quando o ponto (q, obrigatório) ficou sem sinal ou com erro e quando voltou, com os comandos dele.
+          #{scope&.catalog_line}
           - energia {"period"} ou {"month"}: consumo por aparelho contra o período anterior. period "day", "week" ou "month" = o corrente contra o mesmo trecho do anterior; month "AAAA-MM" = um mês fechado (até #{MONTHS} meses atrás) contra o mês anterior. Até #{ENERGY_ROWS} aparelhos de maior variação, os totais e o consumo fora do normal da última hora.
         TXT
       end
 
       def diario(args, keys: nil)
         allowed = sources.map(&:key)
-        keys = (keys || Array(args[:sources]).map(&:to_s)) & allowed
-        keys = allowed if keys.empty? && args[:sources].blank?
+        screen = scope && args[:filtros].to_s != "false"
+        keys ||= args[:sources].present? ? Array(args[:sources]).map(&:to_s) : (scope.keys if screen)
+        keys = Array(keys) & allowed
+        keys = allowed if keys.empty? && args[:sources].blank? && !(screen && scope.keys)
         return "nenhum registro: o Diário destas fontes não está disponível para quem pergunta" if keys.empty?
 
         from, to, note = window(args)
@@ -73,8 +81,10 @@ module Ai
         area_id = area(args[:area]) if args[:area].present?
         return "área não encontrada: #{args[:area].to_s.truncate(40)}. Áreas do local: #{site.areas.order(:name).limit(10).pluck(:name).join(', ')}" if args[:area].present? && !area_id
 
-        f = Logbook::Filter.new(site: site, role: role, limit: ITEMS, now: now,
-                                params: { since: from.iso8601, before: to.iso8601, q: q, area_id: area_id, sources: keys })
+        params = { since: from.iso8601, before: to.iso8601, q: q, area_id: area_id, sources: keys }
+        params = scope.params(params, connection: keys == CONNECTION) if screen
+        q = params[:q]
+        f = Logbook::Filter.new(site: site, role: role, limit: ITEMS, now: now, params: params)
         items, = Logbook.call(f)
         items = items.reject { |i| HIDDEN.include?(i.source) }
         span = "de #{fmt(from)} a #{fmt(to)}#{note}"
@@ -86,7 +96,7 @@ module Ai
       end
 
       def conexao(args)
-        return "informe o ponto em q (nome, chave ou aparelho)" if args[:q].blank?
+        return "informe o ponto em q (nome, chave ou aparelho)" if args[:q].blank? && !(scope&.point? && args[:filtros].to_s != "false")
 
         diario(args.except(:sources, :area), keys: CONNECTION)
       end
@@ -106,9 +116,12 @@ module Ai
       # [início, fim, nota] no fuso do local, cortado em DAYS dias; nil se a janela toda é mais antiga
       # (nota :invertida quando from vem depois de to dentro do alcance).
       def window(args)
+        own = args[:from].present? || args[:to].present? || args[:period].present?
+        return [ scope.from, scope.to, (" (a janela da tela, cortada nos últimos #{DAYS} dias)" if scope.cut?) ] if scope && !own
+
         to = [ parse(args[:to]) || now, now ].min
         from = parse(args[:from]) || (to - Logbook::PERIODS.fetch(args[:period].to_s, 24.hours))
-        limit = now - DAYS.days
+        limit = [ now - DAYS.days, scope&.from ].compact.min
         note = nil
         if from < limit
           from = limit
@@ -128,7 +141,11 @@ module Ai
         nil
       end
 
+      public
+
       def fmt(t, year: false) = t.in_time_zone(zone).strftime(year ? "%d/%m/%Y %H:%M" : "%d/%m %H:%M")
+
+      private
 
       def line(i) = [ fmt(i.at), i.title, i.state, i.detail ].map { |x| x.to_s.squish.presence }.compact.join(" · ").truncate(LINE)
 
