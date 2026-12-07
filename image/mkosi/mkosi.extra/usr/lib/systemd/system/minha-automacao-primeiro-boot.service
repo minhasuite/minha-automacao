@@ -16,8 +16,9 @@ ExecStart=/usr/local/sbin/minha-automacao-primeiro-boot
 Restart=on-failure
 RestartSec=60
 TimeoutStartSec=45min
-StandardOutput=journal+console
-StandardError=journal+console
+# Só no journal: a tela (tty1) fica para a pergunta do código; o fim ("instalação pronta") o script escreve lá.
+StandardOutput=journal
+StandardError=journal
 
 [Install]
 WantedBy=multi-user.target

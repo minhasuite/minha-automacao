@@ -5,7 +5,6 @@
 Description=Minha Automação: código do integrador pelo console
 ConditionPathExists=!/var/lib/minha-automacao/console-perguntado
 After=systemd-user-sessions.service
-Before=getty@tty1.service
 
 [Service]
 Type=oneshot

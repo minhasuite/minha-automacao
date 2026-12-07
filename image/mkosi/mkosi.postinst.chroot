@@ -7,6 +7,9 @@ systemctl enable systemd-networkd.service systemd-resolved.service systemd-times
 systemctl enable systemd-networkd-wait-online.service 2>/dev/null || true
 # Sem pergunta de idioma/fuso/senha na tela no primeiro boot: a máquina liga sem teclado.
 systemctl mask systemd-firstboot.service
+# Sem login no tty1 (não há conta com senha): a tela fica com as mensagens do MA (pergunta do código, "instalação
+# pronta", motivo do registro), que o getty apagaria ao limpar a tela.
+systemctl mask getty@tty1.service
 # Sem SSH e sem login: root bloqueado (senha "*" na shadow), nenhum usuário com senha.
 usermod -p '*' root
 passwd -l root >/dev/null

@@ -11,6 +11,8 @@ LIB=/usr/lib/minha-automacao
 IMAGENS=/var/lib/minha-automacao/imagens
 
 say() { printf 'minha-automacao: %s\n' "$*"; }
+# Também na tela do mini PC (a unit escreve só no journal, para não cobrir a pergunta do código no tty1).
+tela() { say "$@"; { echo; say "$@"; } > /dev/console 2>/dev/null || true; }
 
 crescer_raiz() {
   local part disco num
@@ -54,9 +56,9 @@ say "primeiro boot da imagem $TAG"
 crescer_raiz
 carregar_imagens
 
-say "instalando o Minha Automação $TAG"
+tela "instalando o Minha Automação $TAG (alguns minutos; acompanhe com journalctl -u minha-automacao-primeiro-boot)"
 MA_TAG="$TAG" /usr/local/sbin/minha-automacao-install
 
 # Só depois de instalar: falha antes disso tenta de novo e precisa das imagens.
 rm -rf "$IMAGENS"
-say "instalação pronta. Abra http://minha-automacao.local no navegador de um computador da mesma rede."
+tela "instalação pronta. Abra http://minha-automacao.local no navegador de um computador da mesma rede."

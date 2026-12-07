@@ -135,6 +135,7 @@ for c in ["{\"execute\":\"qmp_capabilities\"}", "{\"execute\":\"screendump\",\"a
 }
 
 ligar boot1
+INICIO=$(date +%s)
 if [ "$MODO" = sem-codigo ]; then sleep 75; tela pergunta; fi # o console pergunta o código por 120 s
 if R=$(esperar_web 1500); then
   IP=${R%% *}
@@ -158,17 +159,19 @@ if [ "$MODO" = com-codigo ]; then
   for _ in $(seq 48); do st=$(estado_central); [[ "$st" == *resumo=nao* ]] || break; sleep 10; done
   [[ "$st" != *resumo=nao* ]] && ok "a central recebeu o resumo da instalação: aparece em /integrador ($st)" || falha "sem resumo na central em 8 min ($st)"
 else
-  sleep 30 # o registro roda depois que a pergunta do console acaba
+  # O registro roda depois que a pergunta do console acaba (120 s): espera até 200 s de boot.
+  resto=$(( INICIO + 200 - $(date +%s) )); [ "$resto" -le 0 ] || sleep "$resto"
+  tela console
   st=$(estado_central)
   [[ "$st" == nao-registrada* ]] && ok "sem arquivo: não registrou ($st)" || falha "sem arquivo, mas registrou ($st)"
 fi
 desligar
 
 # --- 5. Disco por fora ------------------------------------------------------------------------------------------
-dfs() { debugfs -R "$1" "$DISCO?offset=$RAIZ_OFF" 2>/dev/null; }
+dfs() { debugfs -R "$1" "$DISCO?offset=$RAIZ_OFF" 2>/dev/null || true; }
 env1=$(dfs "cat /opt/minha-automacao/.env" | sha256sum | cut -c1-16)
 [ -n "$(dfs "cat /opt/minha-automacao/.env")" ] && ok ".env criado na máquina (hash $env1, conteúdo fora do relatório)" || falha ".env não existe"
-blocos=$(dumpe2fs -h "$DISCO?offset=$RAIZ_OFF" 2>/dev/null | awk -F: '/^Block count/ {c=$2} /^Block size/ {s=$2} END {printf "%d", c*s/1073741824}')
+blocos=$(dfs stats | awk -F: '/^Block count/ {c=$2} /^Block size/ {s=$2} END {printf "%d", c*s/1073741824}' || true)
 [ "${blocos:-0}" -ge 20 ] && ok "raiz cresceu até o fim do disco (${blocos} GiB de 24)" || falha "raiz com ${blocos:-?} GiB"
 if mdir -b -i "$DISCO@@$ESP_OFF" :: | grep -qi minha-automacao-codigo; then
   [ "$MODO" = com-codigo ] && falha "o arquivo do código continua na partição EFI" || falha "apareceu arquivo de código sem ter sido escrito"
@@ -181,12 +184,19 @@ journal() {
   journalctl -D "$TRAB/j/journal" --no-pager -o short-monotonic "$@" 2>/dev/null || true
 }
 journal -b -u minha-automacao-primeiro-boot -u minha-automacao-registro -u minha-automacao-codigo-console > "$REL/journal-$MODO-boot1.txt"
-if grep -qiF "$CODIGO" "$REL/journal-$MODO-boot1.txt" "$REL/serial-$MODO-boot1.log" 2>/dev/null; then
+journal -b > "$REL/journal-$MODO-boot1-completo.txt"
+if grep -qiF "$CODIGO" "$REL/journal-$MODO-boot1.txt" "$REL/journal-$MODO-boot1-completo.txt" "$REL/serial-$MODO-boot1.log" 2>/dev/null; then
   falha "o código apareceu no journal ou na serial"
 else
-  ok "o código não aparece no journal nem na serial"
+  ok "o código não aparece no journal (inteiro) nem na serial"
 fi
-grep -E 'minha-automacao:' "$REL/journal-$MODO-boot1.txt" | sed 's/^/     /' | tail -n 25 | tee -a "$OUT" >/dev/null
+if [ "$MODO" = com-codigo ]; then
+  grep -q "Registrada na central como" "$REL/journal-$MODO-boot1.txt" && ok "journal: registro aceito e arquivo apagado" || falha "journal sem o registro"
+else
+  grep -q "nenhum código digitado no console" "$REL/journal-$MODO-boot1.txt" && ok "journal: o console perguntou 120 s e seguiu sem código" || falha "journal sem a pergunta do console"
+  grep -q "sem código do integrador" "$REL/journal-$MODO-boot1.txt" && ok "journal: motivo do não registro (sem código)" || falha "journal sem o motivo do não registro"
+fi
+grep -E 'minha-automacao:' "$REL/journal-$MODO-boot1.txt" | grep -v ' ==> \|Container \|Network \|Volume ' | sed 's/^/     /' | tail -n 25 | tee -a "$OUT" >/dev/null
 
 # --- religar -----------------------------------------------------------------------------------------------------
 ligar boot2

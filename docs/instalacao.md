@@ -264,7 +264,7 @@ certutil -hashfile minha-automacao-vX.Y.Z-x86_64.img.xz SHA256    # Windows (com
 - **dd** (Linux): `xz -dc minha-automacao-vX.Y.Z-x86_64.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress`
   (confira o `/dev/sdX` com `lsblk`: o `dd` apaga o disco inteiro).
 
-A imagem tem ~4 GB; no primeiro boot a partição do sistema cresce até o fim do SSD (o histórico e os backups usam o
+O `.img.xz` tem ~1 GB e o disco gravado ~4,6 GB; no primeiro boot a partição do sistema cresce até o fim do SSD (o histórico e os backups usam o
 disco todo).
 
 ### O código da central (`minha-automacao-codigo.txt`)
@@ -309,13 +309,16 @@ Cabo de rede, energia, nada mais. No primeiro boot (5 a 10 min, conforme o SSD):
    minuto, também depois de religar, e o arquivo fica;
 3. abra **`http://minha-automacao.local`** (ou o IP que o roteador deu) num computador ou celular da mesma rede:
    cai na primeira configuração (conta do dono). A atualização do MA continua pela tela (Configurações → Sistema);
-   a do Debian é sozinha (`unattended-upgrades`, só segurança, sem reiniciar).
+   a do Debian é sozinha (`unattended-upgrades`, só segurança, sem reiniciar). O kernel fica fora dela: o boot é
+   por UKI (systemd-boot) gerada no build, que o pacote novo do kernel não refaz; kernel novo vem com imagem nova.
 
 O que vem na imagem: Debian 13 mínimo, kernel e firmware de rede Realtek, Docker com o plugin Compose,
-`avahi-daemon` (responde `minha-automacao.local`; o hostname é `minha-automacao`), `unattended-upgrades` e as
+`avahi-daemon` (responde `minha-automacao.local`; o hostname é `minha-automacao`), `unattended-upgrades`, journal
+no disco (até 200 MB, sobrevive a religar) e as
 imagens dos serviços do compose sem `profiles` (app, Postgres, Mosquitto, go2rtc). **Não vem**: `.env`, token,
 chave ou senha; root fica bloqueado, não há senha padrão nem usuário de login e o SSH não está instalado. A
-manutenção é pela tela e pelo acesso remoto do MA (`docs/remote-access.md`).
+manutenção é pela tela e pelo acesso remoto do MA (`docs/remote-access.md`). A tela do mini PC (tty1) não tem
+login: mostra só a pergunta do código, o fim da instalação e o motivo do registro.
 
 ### Se não registrou
 
@@ -347,4 +350,10 @@ release. À mão: Actions → "Imagem do sistema (mini PC)" → Run com uma est�
 anexos). Um por vez (`concurrency`), container com 10 GB de teto e, no runner da suíte, pelo `bin/pesado`
 (`vars.PESADO_BIN`).
 
-**Teste de aceite em VM** (qemu + OVMF, sem teclado): `image/testar-vm.sh <imagem.img.xz>` (ver o cabeçalho do script).
+**Teste de aceite em VM** (qemu + OVMF, sem teclado, pelo `bin/pesado`):
+`image/testar-vm.sh <imagem.img.xz> <pasta> com-codigo|sem-codigo`. Sobe uma central de teste local
+(`INTEGRATOR_HUB=1`, nunca a de produção), grava o código na partição EFI (`com-codigo`), liga a VM (4 GB) na
+`virbr0` e numa rede do qemu em `198.51.100.0/24` (fora das faixas internas que o `SafeHttp` bloqueia), confere
+`.local` (pelo `image/mdns-resolver.py`), `/up`, a primeira configuração, o registro e o resumo na central, o
+arquivo apagado, a raiz crescida, o journal sem o código e, religando, o mesmo `.env` sem reinstalar. Apaga VM,
+disco e central no fim; relatório, journal e capturas da tela ficam na pasta.
