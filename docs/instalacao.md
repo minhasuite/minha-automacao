@@ -7,8 +7,9 @@ e acesso à internet. O que comprar está em [hardware.md](hardware.md): mini PC
 x86_64 de 4 núcleos sem ventoinha com **8 GB** (16 GB recomendado), SSD de 128 GB
 ou mais e rede cabeada. **4 GB não bastam** com câmeras abertas, aplicativo
 "Pesado" do catálogo ou voz local: servem só para casa pequena (até ~150 pontos)
-sem nada disso, como um Raspberry Pi 5 com SSD. Nada de cartão SD, eMMC pequena
-nem notebook.
+sem nada disso, como um Raspberry Pi 5 com SSD. Nada de eMMC pequena nem
+notebook; cartão SD só no Raspberry Pi e sem recomendação (seção "Imagem pronta
+para Raspberry Pi 4 e Pi 5").
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/minhasuite/minha-automacao/master/install.sh | sudo bash
@@ -186,6 +187,13 @@ imagem em `IMAGE` e o commit em `APP_VERSION`) e a mais nova publicada.
   o `UpdateAutoJob` (a cada 15 min) atualiza na janela de 2 h escolhida,
   estável só com 2 dias de publicada, e não repete sozinho a versão que voltou
   ou falhou. O fim de toda atualização vira aviso para dono e administradores.
+  **Versão ainda sem imagem para o processador** (issues#164): a release sai no
+  job `build`, e o arm64 (Raspberry Pi) chega depois, pelo `imagem-arm64.yml`.
+  Se o supervisor ou o `bin/ma-update` veem que a versão nova não tem imagem
+  para a arquitetura da máquina, nada é trocado, a versão **não** vira
+  `failed_tag`, não há aviso de falha e o Atualizar sozinho tenta de novo na
+  próxima janela; o botão mostra "Ainda não disponível para este processador"
+  por até 2 h (`Updates::ARCH_RETRY`). Em amd64 nada muda.
   Quem roda `X.Y.Z-beta.N` não "atualiza" para a `X.Y.Z` (beta anterior
   promovida): espera a próxima estável.
 - **Publicar uma versão à mão** (mudança grande, `vX.Y.0`): `git tag -a v1.2.0 -m "Resumo da versão" && git push
@@ -239,8 +247,8 @@ cada segredo: `docs/segredos.md`.
 
 Para o integrador: gravar o SSD, escrever o código da central num arquivo, ligar e ver a casa entrar na central,
 sem teclado, sem monitor e sem rodar nada à mão (issues#156). Serve para **mini PC x86_64 com UEFI** (o hardware de
-[hardware.md](hardware.md)). **O Raspberry Pi ainda não tem imagem**: nele, use o `install.sh` acima (a imagem
-arm64 depende da CI gerar a imagem Docker arm64; card próprio).
+[hardware.md](hardware.md)). Para Raspberry Pi 4 e Pi 5, a imagem é outra, com o mesmo primeiro boot: seção
+"Imagem pronta para Raspberry Pi 4 e Pi 5", abaixo.
 
 ### Baixar e conferir
 
@@ -341,8 +349,8 @@ Precisa de podman (ou docker) e internet (pacotes do Debian). A imagem do app `g
 é usada se já estiver na máquina; senão vem do GHCR (privado: `docker login ghcr.io` antes). O mkosi
 (`image/mkosi/`: `mkosi.conf`, partições em `mkosi.repart/`, units e scripts em `mkosi.extra/`) roda num container
 (`image/Containerfile`) com teto de 10 GB; no Fedora da suíte, pela fila: `minha-infra/bin/pesado -- image/build.sh v1.2.3`.
-O build confere o rootfs gerado (`mkosi.finalize`: sem `.env`, `SECRET_KEY_BASE=…`, `INTEGRATOR_TOKEN=…`,
-`ma_inst_…`, `ghp_…`, chave privada, conta com senha nem `sshd`) e falha se achar; o relatório sai ao lado do
+O build confere o rootfs gerado (`mkosi.finalize` → `image/mkosi/conferencia-seguranca.sh`, a mesma do Raspberry Pi: sem `.env`, `SECRET_KEY_BASE=…`, `INTEGRATOR_TOKEN=…`,
+`ma_inst_…`, `ghp_…`, chave privada, conta com senha, `authorized_keys`, chave de host SSH nem `sshd`) e falha se achar; o relatório sai ao lado do
 `.img.xz` (`…-conferencia-seguranca.txt`). Passou de 2 GiB (limite de anexo de release do GitHub) = erro.
 
 **Na CI**: o job `imagem-sistema` do `ci-cd.yml` (`needs: build`) chama o `imagem-sistema.yml` só quando o ref é uma
@@ -358,3 +366,115 @@ anexos). Um por vez (`concurrency`), container com 10 GB de teto e, no runner da
 `.local` (pelo `image/mdns-resolver.py`), `/up`, a primeira configuração, o registro e o resumo na central, o
 arquivo apagado, a raiz crescida, o journal sem o código e, religando, o mesmo `.env` sem reinstalar. Apaga VM,
 disco e central no fim; relatório, journal e capturas da tela ficam na pasta.
+
+## Imagem pronta para Raspberry Pi 4 e Pi 5
+
+O mesmo do mini PC num Raspberry Pi (issues#164): gravar, escrever o código da central num arquivo, ligar pelo cabo
+e abrir `http://minha-automacao.local`, sem teclado e sem monitor. **Situação**: a imagem é gerada por emulação
+na CI e conferida na estrutura; **Pi 4 e Pi 5 a confirmar em hardware** (o teste de aceite no aparelho é do usuário,
+depois do merge).
+
+### O que precisa
+
+- **Raspberry Pi 5 ou Pi 4 (64 bits) com 4 GB ou mais; 8 GB recomendado.** Com 4 GB o instalador escolhe o perfil
+  `leve` sozinho (seção "Perfil"). **Pi 3, Pi Zero e sistemas de 32 bits ficam de fora** (o MA com Postgres não
+  cabe bem em 1 GB, e a imagem é só arm64).
+- **SSD recomendado**: USB 3 no Pi 4; NVMe (HAT M.2) ou USB 3 no Pi 5. **Cartão SD funciona, mas não é
+  recomendado** (o banco e o histórico gastam o cartão e deixam tudo lento). Para dar boot pelo SSD, o carregador do
+  Pi precisa estar atualizado (Pi 5 e Pi 4 recentes já vêm assim; senão, o Raspberry Pi Imager tem "Misc utility
+  images → Bootloader → USB Boot/NVMe Boot").
+- **Rede por cabo** (DHCP do roteador). O Wi-Fi não é configurado pela imagem.
+- Fonte oficial do Pi (5 V 5 A no Pi 5; 5 V 3 A no Pi 4).
+
+### Baixar e conferir
+
+Cada estável `vX.Y.Z` tem, na release do GitHub (Assets) e em
+`https://downloads.minhasuite.com/minha-automacao/rpi/vX.Y.Z/` (as 2 últimas estáveis):
+
+- `minha-automacao-vX.Y.Z-rpi-arm64.img.xz`;
+- `minha-automacao-vX.Y.Z-rpi-arm64.img.xz.sha256`.
+
+Confira como no mini PC (`sha256sum -c minha-automacao-vX.Y.Z-rpi-arm64.img.xz.sha256`, `shasum -a 256` no macOS,
+`certutil -hashfile … SHA256` no Windows). Pelo Imager com o repositório abaixo, ele mesmo confere o SHA-256.
+
+### Gravar
+
+- **Raspberry Pi Imager** (recomendado): "Opções do aplicativo"/"App Options" → **Repositório personalizado** (Content
+  Repository → Use custom URL) →
+  `https://downloads.minhasuite.com/minha-automacao/rpi/rpi-imager.json`. Escolha o modelo (Pi 4 ou Pi 5), o sistema
+  "Minha Automação vX.Y.Z" (sempre a última estável) e o SSD. O Imager **não oferece personalização** (usuário,
+  senha, Wi-Fi, SSH) para esta imagem, de propósito: não há conta de login e a rede é pelo cabo.
+- **balenaEtcher**: "Flash from file" → o `.img.xz` (não precisa descomprimir) → o SSD ou cartão → "Flash".
+- **dd** (Linux): `xz -dc minha-automacao-vX.Y.Z-rpi-arm64.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress`
+  (confira o `/dev/sdX` com `lsblk`).
+
+### O código da central (`minha-automacao-codigo.txt`)
+
+Depois de gravar, o computador mostra a partição de boot do Pi, **`bootfs`** (FAT, visível no Windows e no macOS
+sem nada à mão; tem o `LEIA-ME-MINHA-AUTOMACAO.txt`). Crie nela o `minha-automacao-codigo.txt`, no mesmo formato do
+mini PC (primeira linha o código da "Nova instalação", ex. `ABCD-2345`; segunda linha opcional com o endereço de
+outra central). No primeiro boot ele é lido, usado e apagado no aceite ou na recusa de vez; sem rede, fica e o
+registro tenta de novo a cada minuto.
+
+Sem o arquivo, a pergunta do código no tty1 (120 s) só aparece **se houver teclado e monitor ligados**; sem eles,
+segue direto. Sem código, a primeira configuração pede o código no passo "Central do integrador" (o mesmo da parte 1)
+ou depois em Configurações → Sistema.
+
+### Ligar
+
+Cabo de rede, SSD, energia. No primeiro boot (10 a 20 min no Pi 4, menos no Pi 5 com NVMe):
+
+1. o Raspberry Pi OS cresce a partição do sistema até o fim do disco (`rpi-resize`);
+2. `minha-automacao-primeiro-boot` carrega as imagens arm64 guardadas (sem internet e sem login no GHCR) e roda o
+   instalador na versão da imagem. Os segredos nascem aqui, uma vez só: religar não gera de novo, não apaga dado e
+   não reinstala;
+3. `minha-automacao-registro` espera o `/up` e registra na central com o código;
+4. abra **`http://minha-automacao.local`** (ou o IP que o roteador deu).
+
+São as mesmas units e scripts do mini PC (`image/mkosi/mkosi.extra`); o que muda no Pi está em
+`/etc/minha-automacao/imagem.conf` (partição de boot em `/boot/firmware`, raiz crescida pelo próprio sistema,
+pergunta no console só com teclado e monitor). Se não registrou: como no mini PC (`journalctl -u
+minha-automacao-registro`).
+
+O que vem na imagem: Raspberry Pi OS Lite 64 bits (Debian 13, kernel do Pi 4 e do Pi 5), Docker e o plugin Compose
+do Debian com o mesmo `daemon.json` do mini PC, `avahi-daemon` (hostname `minha-automacao`), `unattended-upgrades`,
+journal no disco e as imagens **arm64** dos serviços do compose sem `profiles` (app, `postgres:18-alpine`,
+`eclipse-mosquitto:2.0.20`, `alexxit/go2rtc:1.9.9`; todas têm arm64, e o build falha se alguma vier de outra
+arquitetura). As de perfil (ponte HomeKit, gravador de rádio, ponte Matter, voz) não vêm na imagem; a ponte Matter
+ainda só tem imagem amd64. **Não vem**: `.env`, token, chave ou senha; root e o usuário técnico do pi-gen ficam
+bloqueados (sem senha, sem shell, fora do sudo), sem SSH (o pacote sai), sem cloud-init e sem o assistente de
+usuário do Raspberry Pi OS. O tty1 não tem login.
+
+### Gerar a imagem localmente
+
+```bash
+image/rpi/build.sh v1.2.3   # → image/out/minha-automacao-v1.2.3-rpi-arm64.img.xz, .sha256, .os.json e a conferência
+```
+
+Precisa de podman, internet e **emulação do aarch64 no host**: `sudo dnf install -y qemu-user-static-aarch64 &&
+sudo systemctl restart systemd-binfmt` (Fedora; registra o `qemu-aarch64` com a flag `F`, que o podman sem root
+precisa; confira com `cat /proc/sys/fs/binfmt_misc/qemu-aarch64`). O build confere isso e o container
+`--privileged` (chroot do pi-gen) antes de começar e para com a instrução. **Loop device não precisa**: a exportação
+do pi-gen foi trocada pela do `image/rpi/export-image` + `image/rpi/montar-disco.sh` (FAT com mtools, ext4 com
+`mke2fs -d`, MBR com `sfdisk`), que roda no podman sem root. Pré-requisitos do runner da CI: skill `runner-ci`.
+
+Como é feito: `image/rpi/build.sh` baixa as imagens em `linux/arm64` direto para arquivo (skopeo, sem mexer nas
+imagens da máquina), monta o estágio `image/rpi/stage-ma` com os arquivos do mini PC e roda o pi-gen
+(`image/rpi/Containerfile`, commit fixo do ramo `arm64`, trixie) com stage0–stage2 (Lite) + o estágio do MA. A
+conferência de segurança é a mesma do mini PC e o limite é o mesmo (2 GiB). No Fedora da suíte, pela fila:
+`minha-infra/bin/pesado -- image/rpi/build.sh v1.2.3`.
+
+**Na CI**:
+
+- `imagem-arm64.yml` roda quando o CI/CD termina (`workflow_run`, concurrency própria; o CI/CD e os deploys não
+  esperam por ele), no master e na estável, se o job `build` daquele run publicou a imagem. Builda o arm64 por
+  emulação (`podman build --platform linux/arm64`, 10 GB de teto, `bin/pesado`), confere a arquitetura e o
+  `RELEASE_TAG`, sobe como `:arm64-<versão>` e grava a lista amd64 + arm64 nas mesmas tags do build (master:
+  `latest`, `sha-<sha>`, `vX.Y.Z-beta.N`, `latest-beta`; tag: `vX.Y.Z`, `latest-stable`) pela API do registro
+  (`.github/scripts/ghcr-manifesto.sh`): o digest amd64 é o que o build publicou, sem rebuild. Tag flutuante que um
+  build mais novo já moveu fica como está. Se falhar, a beta, a release e o amd64 continuam valendo.
+- Na estável, depois do manifesto, chama o `imagem-rpi.yml` (também à mão: Actions → "Imagem do sistema (Raspberry
+  Pi)" → Run com a tag): gera a imagem, anexa `.img.xz` e `.sha256` à release (gerar de novo troca os anexos) e
+  publica o `.img.xz` e o `rpi-imager.json` em `/opt/downloads/minha-automacao/rpi/` na VPS (pasta `.part` e depois
+  `mv`; ficam as 2 últimas estáveis; o JSON aponta para a mais nova, nunca para beta, com `devices` `pi5-64bit` e
+  `pi4-64bit` e sem `init_format`). Um por vez, 10 GB de teto, `bin/pesado`.
