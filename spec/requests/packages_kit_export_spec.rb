@@ -30,6 +30,9 @@ RSpec.describe "Pacotes: exportar como kit" do
 
       get "/locais/#{site.id}/pacotes/exportar", params: { sent: "1", types: %w[script], ids: { "script" => [ script.id ] } }
       expect(response.body).to include("Vão junto (outro item usa)")
+      # Tipo desmarcado: os registros dele ficam esmaecidos; o tipo marcado, não.
+      expect(response.body).to include('ss-chips mt-3 opacity-50" role="group" aria-label="Cenas do kit"')
+      expect(response.body).to include('ss-chips mt-3" role="group" aria-label="Scripts do kit"')
 
       get "/locais/#{site.id}/pacotes/exportar/baixar", params: { sent: "1", types: %w[script], ids: { "script" => [ script.id ] } }
       expect(response).to have_http_status(:ok)

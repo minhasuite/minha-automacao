@@ -25,7 +25,8 @@
           </div>
           <% if ok_rows.any? %>
             <%= hidden_field_tag "ids[#{type}][]", "", id: nil %>
-            <div class="ss-chips mt-3" role="group" aria-label="<%= t("packages.export.records", type: t("packages.export.types.#{type}")) %>">
+            <%# Tipo desmarcado: os registros ficam marcados (voltam a valer se o tipo for religado), mas esmaecidos. -%>
+            <div class="ss-chips mt-3<%= " opacity-50" unless types_on.include?(type) %>" role="group" aria-label="<%= t("packages.export.records", type: t("packages.export.types.#{type}")) %>">
               <% ok_rows.each do |rec, _ok| %>
                 <%= f.ss_chip_check_box "ids[#{type}][]", label: rec.name, checked_value: rec.id, unchecked_value: nil, id: "kit_#{type}_#{rec.id}",
                                         checked: !sent || ids_on[type].nil? || Array(ids_on[type]).include?(rec.id) %>
