@@ -1,0 +1,19 @@
+Minha Automação - imagem pronta
+
+Para ligar esta instalação à central do integrador, crie nesta pasta (a raiz
+desta partição) o arquivo
+
+    minha-automacao-codigo.txt
+
+com o código de registro que a central mostra em "Nova instalação" (ex.:
+ABCD-2345) na primeira linha. Central que não é a padrão: numa segunda linha,
+o endereço dela (ex.: https://central.exemplo.com).
+
+No primeiro boot a instalação lê o arquivo, registra na central e apaga o
+arquivo quando a central aceita ou recusa o código. Sem internet, tenta de novo
+até a central responder. Sem arquivo, a máquina pergunta o código na tela por
+2 minutos; depois disso, ligue pela primeira configuração ou em
+Configurações > Sistema.
+
+Não apague nem mexa nos outros arquivos desta partição: são a partida do
+sistema.

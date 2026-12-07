@@ -1,0 +1,21 @@
+# Pergunta o código do integrador na tela (tty1) por 120 s, só no primeiro boot e só se não houver
+# minha-automacao-codigo.txt na partição EFI. Não segura a instalação (roda ao lado do primeiro boot). O código
+# digitado vai para /var/lib/minha-automacao/codigo.txt (só root) e é usado pelo minha-automacao-registro.
+[Unit]
+Description=Minha Automação: código do integrador pelo console
+ConditionPathExists=!/var/lib/minha-automacao/console-perguntado
+After=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/minha-automacao-codigo console
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TimeoutStartSec=5min
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+// Imagem pronta do Minha Automação (image/): atualização automática só do Debian em espaço de usuário.
+// O kernel fica de fora: o boot é por UKI (systemd-boot) gerada no build, que o pacote novo do kernel não refaz;
+// trocar o kernel e apagar o antigo deixaria a UKI sem módulos. Kernel novo vem com uma imagem nova.
+Unattended-Upgrade::Package-Blacklist {
+    "linux-image-";
+    "linux-modules-";
+};
+// O Docker reinicia os containers do MA sozinho (restart: unless-stopped); nada de reiniciar a máquina sozinha.
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "false";
