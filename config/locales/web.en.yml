@@ -922,7 +922,7 @@ en:
       new_role: "new role"
       invalid_role: "the previous device no longer exists"
       blank: "Leave blank"
-      suggested: "Suggested by name."
+      suggested: "Suggested by name"
       no_match: "No device with %{what} on this site. Adopt one and come back."
       need_caps: "%{caps}"
       need_point: "a compatible point"

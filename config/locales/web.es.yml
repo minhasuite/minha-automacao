@@ -922,7 +922,7 @@ es:
       new_role: "papel nuevo"
       invalid_role: "el aparato de antes ya no existe"
       blank: "Dejar en blanco"
-      suggested: "Sugerido por el nombre."
+      suggested: "Sugerido por el nombre"
       no_match: "Ningún aparato con %{what} en este lugar. Adopta uno y vuelve aquí."
       need_caps: "%{caps}"
       need_point: "un punto compatible"
