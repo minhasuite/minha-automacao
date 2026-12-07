@@ -126,6 +126,22 @@ verificação `Health::Checks::Performance` mostra as 5 telas e os 5 widgets mai
 lentos (média e pior); média acima de 1 s (tela) ou 300 ms (widget) = atenção, sem
 aviso.
 
+## Saúde → Serviços (issues#154)
+
+`Health::Checks::Services` mostra o retrato atual da memória e da CPU de cada serviço, lido do
+supervisor (`GET /system/services`, `docs/aplicativos.md`) por `Host.services` (cache de 30 s no
+`Rails.cache`, chave `host:services`, `timeout` de 10 s; erro não fica guardado). Primeiro item:
+**Memória da máquina** ("X de Y MB em uso · Z MB livres", do `/proc/meminfo` do supervisor). Depois
+um item por serviço rodando, do que mais usa memória para o que menos ("412 MB · 3,2 % CPU"; CPU %
+de um núcleo, como o `docker stats`), e os parados no fim em ordem alfabética ("Parado", sem
+números). Chave do item `service:<nome>` (o Ignorar sobrevive). Atenção (nunca erro, nunca aviso nem
+push: `alerts: false`) quando a memória livre fica abaixo de `FREE_MIN_PCT` (15%) do total ou um
+serviço passa de `SERVICE_MAX_PCT` (50%). Só aparece o container que existe: serviço que o perfil
+leve não criou não entra. Sem supervisor (VPS, dev) ou com ele fora do ar, um item ok "Não disponível
+neste servidor". Sai igual em `GET /api/v1/health` (chave `services`) e no app pela `/screen` da
+Saúde. A leitura só acontece quando a tela ou a API pedem (o `HealthCheckJob` não roda verificação
+sem aviso). Histórico do consumo fica para outro card.
+
 ## Perfis: threads, conexões e Postgres (`MA_PERFIL`)
 
 O instalador escolhe o perfil (`docs/instalacao.md`, "Perfil"): `padrao` para 4 núcleos e

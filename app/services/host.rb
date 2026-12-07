@@ -20,6 +20,21 @@ module Host
     {}
   end
 
+  # Memória e CPU de cada serviço (issues#154, `GET /system/services`): {"host" => {...}, "services" => [...]}.
+  # nil sem supervisor ou com ele fora do ar (erro não entra no cache). Cada leitura leva ~2 s no supervisor.
+  SERVICES_TIMEOUT = 10
+
+  def services
+    return nil unless available?
+
+    Rails.cache.fetch("host:services", expires_in: CACHE_S.seconds) do
+      Apps::Supervisor.request(:get, "/system/services", timeout: SERVICES_TIMEOUT).fetch("data")
+    end
+  rescue Apps::Supervisor::Error, KeyError => e
+    Rails.logger.warn("[host] serviços: #{e.message}")
+    nil
+  end
+
   ACTIONS = { "reboot" => "/system/host/reboot", "shutdown" => "/system/host/shutdown" }.freeze
 
   def power!(action, user:)
