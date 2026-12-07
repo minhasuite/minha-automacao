@@ -296,7 +296,8 @@ segue sem central. Em nenhum caso a pergunta segura a instalação.
 
 ### Ligar
 
-Cabo de rede, energia, nada mais. No primeiro boot (5 a 10 min, conforme o SSD):
+Cabo de rede, energia, nada mais. **Secure Boot desligado** na BIOS/UEFI do mini PC (o kernel da imagem não é
+assinado; a maioria dos mini PCs já vem assim) e boot pelo SSD. No primeiro boot (5 a 10 min, conforme o SSD):
 
 1. a unit `minha-automacao-primeiro-boot` cresce a partição do sistema até o fim do SSD, carrega as imagens Docker
    que vêm dentro da imagem (`docker load`: sobe **sem internet** e sem login no GHCR) e roda o instalador
