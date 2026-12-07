@@ -54,13 +54,23 @@ RSpec.describe "Relatório mensal por e-mail nas preferências" do
     it "administrador vê a seção, salva e a tela mostra os destinatários" do
       sign_in(owner)
       get "/notificacoes/preferencias"
-      expect(response.body).to include("Relatório mensal por e-mail", "Destinatários", "Enviar agora", 'id="enviar-relatorio"')
+      expect(response.body).to include("Relatório mensal por e-mail", "Destinatários", "Enviar agora")
+      expect(response.body).to match(%r{<a(?=[^>]*href="/notificacoes/preferencias/enviar-relatorio")(?=[^>]*data-turbo-method="post")})
       expect(response.body).not_to include("E-mail não configurado neste servidor")
       patch "/notificacoes/preferencias", params: { prefs: { monthly_email_enabled: "1", monthly_email_at: "09:00", monthly_email_to: "cliente@exemplo.com; outra@exemplo.com" } }
       expect(response).to redirect_to("/notificacoes/preferencias")
       expect(email_prefs).to include("enabled" => true, "at" => "09:00", "to" => [ "cliente@exemplo.com", "outra@exemplo.com" ])
       get "/notificacoes/preferencias"
       expect(response.body).to include("cliente@exemplo.com, outra@exemplo.com")
+    end
+
+    it "o campo vai como texto único e o array de um campo multiple também salva" do
+      sign_in(owner)
+      get "/notificacoes/preferencias"
+      expect(response.body).to include('name="prefs[monthly_email_to]"')
+      expect(response.body).not_to include('name="prefs[monthly_email_to][]"')
+      patch "/notificacoes/preferencias", params: { prefs: { monthly_email_enabled: "1", monthly_email_to: [ "a@exemplo.com,b@exemplo.com" ] } }
+      expect(email_prefs["to"]).to eq([ "a@exemplo.com", "b@exemplo.com" ])
     end
 
     it "e-mail repetido volta com 422, o erro embaixo do campo e nada salvo" do
@@ -88,7 +98,8 @@ RSpec.describe "Relatório mensal por e-mail nas preferências" do
       sign_in(owner)
       get "/notificacoes/preferencias"
       expect(response.body).to include("E-mail não configurado neste servidor")
-      expect(response.body).to match(/<button[^>]*form="enviar-relatorio"[^>]*disabled|<button[^>]*disabled[^>]*form="enviar-relatorio"/)
+      expect(response.body).to match(/<button[^>]*disabled[^>]*>.*?Enviar agora/m)
+      expect(response.body).not_to include('href="/notificacoes/preferencias/enviar-relatorio"')
       patch "/notificacoes/preferencias", params: { prefs: { monthly_email_enabled: "1", monthly_email_to: "a@exemplo.com" } }
       expect(email_prefs["to"]).to eq([ "a@exemplo.com" ])
       expect { post "/notificacoes/preferencias/enviar-relatorio" }.not_to have_enqueued_mail(MonthlyReportMailer, :report)
@@ -107,6 +118,20 @@ RSpec.describe "Relatório mensal por e-mail nas preferências" do
       expect(response).to redirect_to("/notificacoes/preferencias#relatorio-email")
       expect(flash[:notice]).to eq("Relatório enviado para 2 endereços.")
       expect(email_prefs).not_to have_key("sent")
+    end
+
+    it "no app (ServerScreen) o Enviar agora chega como link POST da rota nova, fora do form das preferências" do
+      get "/api/v1/screen", params: { path: "/notificacoes/preferencias" }, headers: auth_headers(owner)
+      blocks = []
+      walk = ->(list) { Array(list).each { |b| blocks << b; walk.call(b["c"]) } }
+      walk.call(response.parsed_body.dig("data", "page", "blocks"))
+      link = blocks.find { |b| b["t"] == "link" && b["href"] == "/notificacoes/preferencias/enviar-relatorio" }
+      expect(link).to include("method" => "post", "s" => "Enviar agora")
+      expect(blocks.select { |b| b["t"] == "submit" }.map { |b| b["s"] }).not_to include("Enviar agora")
+      # A ajuda do campo vai só como hint (o <small class="ss-field-help"> não vira parágrafo repetido).
+      field = blocks.find { |b| b["t"] == "field" && b["name"] == "prefs[monthly_email_to]" }
+      expect(field["hint"]).to eq("Até 5 endereços, separados por vírgula.")
+      expect(response.body.scan("Até 5 endereços, separados por vírgula.").size).to eq(1)
     end
   end
 end

@@ -27,8 +27,9 @@ module Notifications
           monthly_email_to: params.key?("monthly_email_to") ? parse(params["monthly_email_to"]) : current.monthly_email_to)
     end
 
-    # Texto ("a@x.com, b@y.com", um por linha também vale) ou lista.
-    def self.parse(value) = (value.is_a?(Array) ? value : value.to_s.split(/[\s,;]+/)).map { |v| v.to_s.strip }.compact_blank
+    # Texto ("a@x.com, b@y.com", um por linha também vale) ou lista (a da API, ou ["a@x.com,b@y.com"] de um campo
+    # `multiple` que o navegador manda como array).
+    def self.parse(value) = Array(value).flat_map { |v| v.to_s.split(/[\s,;]+/) }.compact_blank
 
     # Mescla nas preferências da casa, sem perder a marca do mês enviado (`sent`).
     def to_house(email) = email.to_h.merge("enabled" => monthly_email_enabled, "at" => monthly_email_at, "to" => monthly_email_to)

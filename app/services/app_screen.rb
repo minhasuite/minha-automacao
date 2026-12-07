@@ -259,7 +259,9 @@ module AppScreen
 
       cls = classes(n)
       # .ss-subnav-menu: o menu do celular do Ss::SubnavComponent repete a faixa (.ss-subnav) que o app já lê.
-      cls.include?("hidden") || cls.include?("sr-only") || cls.include?("ss-sr") || cls.include?("ss-skip") || cls.include?("ss-subnav-menu")
+      # .ss-field-help: a ajuda do campo da gem já vai como `hint` do campo (aria-describedby); não repete em parágrafo.
+      cls.include?("hidden") || cls.include?("sr-only") || cls.include?("ss-sr") || cls.include?("ss-skip") || cls.include?("ss-subnav-menu") ||
+        cls.include?("ss-field-help")
     end
 
     def classes(n) = n["class"].to_s.split

@@ -301,7 +301,8 @@ só mudam quando `monthly_email_enabled` vem no pedido (app antigo e PATCH parci
   e-mail (montar ou SMTP) vai para `Rails.error.report` (`rescue_from` do mailer) e não reenvia sozinha.
 - **Enviar agora**: `POST /notificacoes/preferencias/enviar-relatorio` (só administrador; os outros recebem 404),
   manda o mês anterior fechado (`Monthly.month_for(tenant, nil)`) aos destinatários salvos, sem marcar `sent`. Sem
-  endpoint na API: o app abre a tela pelo `ServerScreen`.
+  endpoint na API: o app abre a tela pelo `ServerScreen`. Na tela é um link com `data-turbo-method="post"` (não um
+  botão com `form=`, que o `AppScreen` não lê e no app mandaria o PATCH das preferências).
 - **Conteúdo**: assunto "Relatório de <mês> · <instalação>"; corpo com os mesmos até 3 números do push
   (`Monthly.body(sites, range)`) sobre todos os locais, no idioma do dono (owner) ativo mais antigo
   (`Monthly.house_locale`), views `monthly_report_mailer/report.<locale>.*`. Anexo `relatorio-AAAA-MM.pdf`
