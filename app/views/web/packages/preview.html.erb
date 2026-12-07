@@ -29,7 +29,13 @@
           <% opts = @kit.candidates(r).map { |rec, _n| [ @kit.option_name(rec), rec.id ] } %>
           <% hint = [ (t("packages.kit.optional") unless r.required), r.hint, (t("packages.kit.new_role") if @existing && @kit.attention?(r) && !@kit.stored_invalid?(r)), (t("packages.kit.invalid_role") if @kit.stored_invalid?(r)) ].compact.join(" · ").presence %>
           <% by_ai = @ai_marked.include?(r.key) %>
-          <% badge = (render(Ss::BadgeComponent.new(label: t("packages.kit.ai.badge"), tone: :accent, icon: icon("sparkles", "size-3"), css: "ml-2 align-middle")) if by_ai) %>
+          <%# A origem (IA ou nome) vai no rótulo, nunca embaixo do select: com sm:items-end, ajuda só de um lado desnivelaria a linha. %>
+          <% by_name = !by_ai && r.kind != "points" && @kit.values[r.key].present? && @kit.values[r.key] == @kit.suggestion(r) %>
+          <% badge = if by_ai
+                       render(Ss::BadgeComponent.new(label: t("packages.kit.ai.badge"), tone: :accent, icon: icon("sparkles", "size-3"), css: "ml-2 align-middle"))
+                     elsif by_name
+                       render(Ss::BadgeComponent.new(label: t("packages.kit.suggested"), css: "ml-2 align-middle"))
+                     end %>
           <% label = safe_join([ r.label, (tag.span(" (#{hint})", class: "font-normal") if hint), badge ].compact) %>
           <% if by_ai %><%= hidden_field_tag "ai_marks[#{r.key}]", Array(@kit.values[r.key]).join(","), id: nil %><% end %>
           <% wide = r.kind == "points" ? "sm:col-span-2" : nil %>
@@ -47,8 +53,7 @@
               <% end %>
             <% end %>
           <% else %>
-            <%= f.ss_select r.key, opts, label: label, selected: @kit.values[r.key], include_blank: t("packages.kit.blank"),
-                            help: (t("packages.kit.suggested") if !by_ai && @kit.values[r.key].present? && @kit.values[r.key] == @kit.suggestion(r)) %>
+            <%= f.ss_select r.key, opts, label: label, selected: @kit.values[r.key], include_blank: t("packages.kit.blank") %>
           <% end %>
         <% end %>
       </div>

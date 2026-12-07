@@ -975,7 +975,7 @@ pt-BR:
       new_role: "papel novo"
       invalid_role: "o aparelho de antes não existe mais"
       blank: "Deixar em branco"
-      suggested: "Sugerido pelo nome."
+      suggested: "Sugerido pelo nome"
       no_match: "Nenhum aparelho com %{what} neste local. Adote um e volte aqui."
       need_caps: "%{caps}"
       need_point: "ponto compatível"
