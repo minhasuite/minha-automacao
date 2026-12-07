@@ -33,6 +33,8 @@ class Notification < ApplicationRecord
   # Botão do sistema no push (docs/push.md, "Menos ruído"): silencia a
   # automação/ponto deste aviso para quem tocou, sem responder ao aviso.
   MUTE_ACTION = "ma-mute".freeze
+  # Toque no corpo do push crítico (issues#120): só marca como lido (para a repetição); não é resposta.
+  READ_ACTION = "ma-read".freeze
   # Botões do sistema da avaliação (docs/push.md, "Avaliar alertas"): a ação
   # "Avisar" com "Pedir avaliação" põe `data["evaluate"] = true`; a avaliação
   # fica em `data["evaluation"]`, vale uma vez e não depende da resposta dos
@@ -46,6 +48,9 @@ class Notification < ApplicationRecord
   scope :evaluation_requested, -> { where("notifications.data->>'evaluate' = 'true'") }
 
   def archive! = archived_at.present? || update!(archived_at: Time.current)
+
+  # Visto pelo push (`ma-read`): só `read_at`, uma vez; não conta como resposta nem dispara automação.
+  def mark_read! = read_at.present? || update!(read_at: Time.current)
 
   def unarchive! = archived_at.nil? || update!(archived_at: nil)
 

@@ -23,6 +23,19 @@
     </div>
   </section>
 
+  <%# "Só no resumo" (issues#120): informativo sem push; sem o resumo ligado, a lista não chega a lugar nenhum. %>
+  <section class="ss-card ss-card-pad" id="informativos" aria-labelledby="informativos-t">
+    <h2 id="informativos-t" class="flex items-center gap-2"><%= icon("volume-off", "size-4") %><%= t("notifications.settings.informative_title") %></h2>
+    <p class="text-sm text-muted mt-1"><%= t("notifications.settings.informative_text") %></p>
+    <%= f.ss_select :informative, informative_choices, label: t("notifications.settings.informative"), selected: @prefs["informative"],
+                    help: t("notifications.settings.informative_help"), wrapper_class: "mt-3 max-w-sm" %>
+    <% if @prefs["informative"] == "digest" && @prefs.dig("digest", "enabled") != true %>
+      <%= render Ss::CalloutComponent.new(tone: :warn, title: t("notifications.settings.informative_digest_off_title"), class: "mt-3") do %>
+        <%= t("notifications.settings.informative_digest_off_text") %>
+      <% end %>
+    <% end %>
+  </section>
+
   <section class="ss-card ss-card-pad" id="relatorio-mensal" aria-labelledby="mensal-t">
     <h2 id="mensal-t" class="flex items-center gap-2"><%= icon("chart-bar", "size-4") %><%= t("notifications.settings.monthly_title") %></h2>
     <p class="text-sm text-muted mt-1"><%= t("notifications.settings.monthly_text") %></p>
@@ -49,6 +62,16 @@
         <%= f.ss_time_field :house_quiet_to, label: t("notifications.settings.to"), value: @house.dig("quiet", "to") %>
         <%= f.ss_select :merge_s, notification_merge_choices, label: t("notifications.merge.label"), selected: @house["merge_s"].to_i,
                         help: t("notifications.merge.house_hint"), wrapper_class: "sm:col-span-3 max-w-xs" %>
+      </div>
+    </section>
+
+    <%# Repetição do aviso crítico (issues#120, Notifications::Repeat): vale para a casa toda. %>
+    <section class="ss-card ss-card-pad" id="criticos" aria-labelledby="criticos-t">
+      <h2 id="criticos-t" class="flex items-center gap-2"><%= icon("bell", "size-4") %><%= t("notifications.settings.critical_title") %></h2>
+      <p class="text-sm text-muted mt-1"><%= t("notifications.settings.critical_text") %></p>
+      <div class="mt-3 grid gap-4 sm:grid-cols-3 items-end">
+        <%= f.ss_select :critical_repeat_s, critical_repeat_choices, label: t("notifications.settings.critical_repeat_s"), selected: Notifications.repeat_interval(current_user.tenant) %>
+        <%= f.ss_select :critical_repeat_max, critical_repeat_max_choices, label: t("notifications.settings.critical_repeat_max"), selected: Notifications.repeat_max(current_user.tenant) %>
       </div>
     </section>
 

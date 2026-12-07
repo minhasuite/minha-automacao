@@ -10,7 +10,7 @@ module Web
     def update
       Notifications::Settings.update(current_user, params.require(:prefs).permit(
         :quiet_enabled, :quiet_from, :quiet_to, :digest_enabled, :digest_at, :monthly_enabled, :monthly_at, :mute_hours,
-        :house_quiet_enabled, :house_quiet_from, :house_quiet_to, :merge_s, :monthly_email_enabled, :monthly_email_at, :monthly_email_to,
+        :house_quiet_enabled, :house_quiet_from, :house_quiet_to, :merge_s, :informative, :critical_repeat_s, :critical_repeat_max, :monthly_email_enabled, :monthly_email_at, :monthly_email_to,
         monthly_email_to: []
       ))
       redirect_to settings_notifications_path, notice: t("notifications.settings.saved")

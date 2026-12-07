@@ -24,10 +24,14 @@ pt-BR:
       integracao: "Integrações"
     level:
       label: "Nível"
-      hint: "Crítico fura o horário de silêncio e o \"silenciar\" e nunca se junta a outro aviso."
-      normal: "Normal"
+      hint: "Crítico fura o horário de silêncio e o \"silenciar\", nunca se junta a outro aviso e toca de novo no celular até alguém ver."
+      normal: "Informativo"
       high: "Importante"
       critical: "Crítico"
+      uses:
+        normal: "Informativo: abriu/fechou, pode ir só para o resumo"
+        high: "Importante: falha ou aberto demais"
+        critical: "Crítico: segurança ou pessoa, repete até ser visto"
     merge:
       at: "%{what} às %{time}"
       and: " e "
@@ -83,6 +87,7 @@ pt-BR:
       quiet_day: "Dia tranquilo: nada a resumir."
       quiet_hint: "Portão, alertas, falhas e baterias baixas aparecem aqui."
       sections:
+        informative: "Só no resumo"
         openings: "Aberturas"
         alerts: "Alertas"
         failures: "Falhas"
@@ -109,6 +114,12 @@ pt-BR:
       unstable_more:
         one: "e mais %{count}"
         other: "e mais %{count}"
+      informative:
+        one: "%{name}: %{count} aviso"
+        other: "%{name}: %{count} avisos"
+      informative_more:
+        one: "E mais %{count} aviso de outras origens"
+        other: "E mais %{count} avisos de outras origens"
       notices:
         one: "%{count} aviso"
         other: "%{count} avisos"
@@ -184,6 +195,25 @@ pt-BR:
         too_many: "No máximo %{count} endereços"
         blank: "Informe ao menos um endereço para ligar o envio"
     settings:
+      informative_title: "Avisos informativos"
+      informative_text: "Abriu, fechou, ligou: o que é só informação. Importante e crítico sempre chegam no push."
+      informative: "Avisos informativos"
+      informative_push: "No push, na hora"
+      informative_digest: "Só no resumo diário, sem push"
+      informative_help: "Eles continuam no app e na web. Resumo, convites, sistema e falhas de integração sempre têm push."
+      informative_digest_off_title: "Ligue o resumo diário"
+      informative_digest_off_text: "Com o resumo desligado, os avisos informativos ficam só no app e na web. Ligue o resumo diário acima para receber a lista deles."
+      critical_title: "Avisos críticos"
+      critical_text: "Aviso crítico que ninguém viu nem respondeu toca de novo no celular. Para quando alguém toca no aviso, responde ou arquiva."
+      critical_repeat_s: "Repetir a cada"
+      critical_repeat_max: "Quantas vezes"
+      critical_repeat_off: "Não repetir"
+      critical_every:
+        one: "%{count} minuto"
+        other: "%{count} minutos"
+      critical_times:
+        one: "%{count} vez"
+        other: "%{count} vezes"
       open: "Preferências"
       nav: "Notificações"
       subtitle: "Silêncio, resumo e o que está silenciado"
@@ -233,10 +263,14 @@ en:
       integracao: "Integrations"
     level:
       label: "Level"
-      hint: "Critical breaks through quiet hours and \"mute\" and is never merged with another notification."
-      normal: "Normal"
+      hint: "Critical breaks through quiet hours and \"mute\", is never merged with another notification and rings the phone again until someone sees it."
+      normal: "Informational"
       high: "Important"
       critical: "Critical"
+      uses:
+        normal: "Informational: opened/closed, can go to the summary only"
+        high: "Important: failure or open too long"
+        critical: "Critical: safety or people, repeats until seen"
     merge:
       at: "%{what} at %{time}"
       and: " and "
@@ -292,6 +326,7 @@ en:
       quiet_day: "Quiet day: nothing to summarize."
       quiet_hint: "Gate, alerts, failures and low batteries show up here."
       sections:
+        informative: "Summary only"
         openings: "Openings"
         alerts: "Alerts"
         failures: "Failures"
@@ -318,6 +353,12 @@ en:
       unstable_more:
         one: "and %{count} more"
         other: "and %{count} more"
+      informative:
+        one: "%{name}: %{count} notification"
+        other: "%{name}: %{count} notifications"
+      informative_more:
+        one: "And %{count} more notification from other sources"
+        other: "And %{count} more notifications from other sources"
       notices:
         one: "%{count} notification"
         other: "%{count} notifications"
@@ -393,6 +434,25 @@ en:
         too_many: "At most %{count} addresses"
         blank: "Add at least one address to turn sending on"
     settings:
+      informative_title: "Informational notifications"
+      informative_text: "Opened, closed, turned on: things that are just information. Important and critical always arrive by push."
+      informative: "Informational notifications"
+      informative_push: "By push, right away"
+      informative_digest: "Daily summary only, no push"
+      informative_help: "They stay in the app and on the web. Summary, invitations, system and integration failures always have push."
+      informative_digest_off_title: "Turn on the daily summary"
+      informative_digest_off_text: "With the summary off, informational notifications stay only in the app and on the web. Turn on the daily summary above to get their list."
+      critical_title: "Critical notifications"
+      critical_text: "A critical notification nobody has seen or answered rings the phone again. It stops when someone taps it, answers or archives it."
+      critical_repeat_s: "Repeat every"
+      critical_repeat_max: "How many times"
+      critical_repeat_off: "Don't repeat"
+      critical_every:
+        one: "%{count} minute"
+        other: "%{count} minutes"
+      critical_times:
+        one: "%{count} time"
+        other: "%{count} times"
       open: "Preferences"
       nav: "Notifications"
       subtitle: "Quiet hours, summary and what is muted"
@@ -442,10 +502,14 @@ es:
       integracao: "Integraciones"
     level:
       label: "Nivel"
-      hint: "Crítico atraviesa el horario de silencio y el \"silenciar\" y nunca se junta con otro aviso."
-      normal: "Normal"
+      hint: "Crítico atraviesa el horario de silencio y el \"silenciar\", nunca se junta con otro aviso y vuelve a sonar en el celular hasta que alguien lo vea."
+      normal: "Informativo"
       high: "Importante"
       critical: "Crítico"
+      uses:
+        normal: "Informativo: abrió/cerró, puede ir solo al resumen"
+        high: "Importante: falla o abierto demasiado"
+        critical: "Crítico: seguridad o personas, se repite hasta que se vea"
     merge:
       at: "%{what} a las %{time}"
       and: " y "
@@ -501,6 +565,7 @@ es:
       quiet_day: "Día tranquilo: nada que resumir."
       quiet_hint: "Portón, alertas, fallas y baterías bajas aparecen aquí."
       sections:
+        informative: "Solo en el resumen"
         openings: "Aperturas"
         alerts: "Alertas"
         failures: "Fallas"
@@ -527,6 +592,12 @@ es:
       unstable_more:
         one: "y %{count} más"
         other: "y %{count} más"
+      informative:
+        one: "%{name}: %{count} aviso"
+        other: "%{name}: %{count} avisos"
+      informative_more:
+        one: "Y %{count} aviso más de otros orígenes"
+        other: "Y %{count} avisos más de otros orígenes"
       notices:
         one: "%{count} aviso"
         other: "%{count} avisos"
@@ -602,6 +673,25 @@ es:
         too_many: "Como máximo %{count} direcciones"
         blank: "Indica al menos una dirección para activar el envío"
     settings:
+      informative_title: "Avisos informativos"
+      informative_text: "Abrió, cerró, encendió: lo que es solo información. Importante y crítico siempre llegan por push."
+      informative: "Avisos informativos"
+      informative_push: "Por push, en el momento"
+      informative_digest: "Solo en el resumen diario, sin push"
+      informative_help: "Siguen en la app y en la web. Resumen, invitaciones, sistema y fallas de integración siempre tienen push."
+      informative_digest_off_title: "Activa el resumen diario"
+      informative_digest_off_text: "Con el resumen desactivado, los avisos informativos quedan solo en la app y en la web. Activa el resumen diario arriba para recibir su lista."
+      critical_title: "Avisos críticos"
+      critical_text: "Un aviso crítico que nadie vio ni respondió vuelve a sonar en el celular. Se detiene cuando alguien lo toca, responde o archiva."
+      critical_repeat_s: "Repetir cada"
+      critical_repeat_max: "Cuántas veces"
+      critical_repeat_off: "No repetir"
+      critical_every:
+        one: "%{count} minuto"
+        other: "%{count} minutos"
+      critical_times:
+        one: "%{count} vez"
+        other: "%{count} veces"
       open: "Preferencias"
       nav: "Notificaciones"
       subtitle: "Silencio, resumen y lo que está silenciado"

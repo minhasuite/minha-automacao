@@ -231,9 +231,9 @@ pt-BR:
       user_devices: "%{name} (todos os aparelhos)"
       person_removed: "pessoa removida"
       priorities:
-        normal: "Normal"
-        high: "Alta"
-        critical: "Crítica (fica até tocar, não agrupa)"
+        normal: "Informativo: abriu/fechou, pode ir só para o resumo"
+        high: "Importante: falha ou aberto demais"
+        critical: "Crítico: segurança ou pessoa, repete até ser visto"
     points:
       removed: "Automação removida."
       unpublished: "Publique a automação antes de ligar."

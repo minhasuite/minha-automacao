@@ -64,7 +64,7 @@ module Api
       # separado por vírgula). Inválido = 422 com o erro por campo e nada salvo.
       def update_preferences
         Notifications::Settings.update(current_user, params.permit(:quiet_enabled, :quiet_from, :quiet_to, :digest_enabled, :digest_at, :monthly_enabled, :monthly_at, :mute_hours,
-                                                                   :house_quiet_enabled, :house_quiet_from, :house_quiet_to, :merge_s,
+                                                                   :house_quiet_enabled, :house_quiet_from, :house_quiet_to, :merge_s, :informative, :critical_repeat_s, :critical_repeat_max,
                                                                    :monthly_email_enabled, :monthly_email_at, :monthly_email_to, monthly_email_to: []))
         render_data(Notifications::Settings.show(current_user.reload))
       rescue Notifications::Settings::Invalid => e

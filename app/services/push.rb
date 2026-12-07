@@ -30,6 +30,7 @@ module Push
     failed = Hash.new { |h, k| h[k] = [] }
     recipients(notification).find_each do |user|
       next if Notifications.hold_push?(user, notification) # silêncio da pessoa ou "silenciado" (crítico fura)
+      next if Notifications.digest_only?(user, notification) # informativo que a pessoa mandou só para o resumo
 
       message = Message.new(notification, user)
       list.each do |t|

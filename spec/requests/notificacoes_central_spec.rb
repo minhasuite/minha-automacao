@@ -183,6 +183,28 @@ RSpec.describe "Central de notificações com menos ruído" do
       expect(data["digest"]).to eq("enabled" => true, "at" => "07:00")
       get "/api/v1/notifications/preferences", headers: headers
       expect(data).to include("house", "mute_hours")
+      expect(data["informative"]).to eq("push")
+
+      # issues#120: "só no resumo" da pessoa e a repetição do crítico da casa (PATCH parcial não apaga o resto da casa).
+      patch "/api/v1/notifications/preferences", params: { informative: "digest", critical_repeat_s: 300, critical_repeat_max: 2 }, headers: headers, as: :json
+      expect(data["informative"]).to eq("digest")
+      expect(data["house"]).to include("critical_repeat_s" => 300, "critical_repeat_max" => 2, "merge_s" => 120)
+    end
+
+    it "preferências na web: informativos só no resumo (com o aviso de ligar o resumo) e a repetição do crítico" do
+      sign_in
+      get "/notificacoes/preferencias"
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.at_css("select[name='prefs[informative]']")).to be_present
+      expect(doc.css("select[name='prefs[critical_repeat_s]'] option").map(&:text)).to eq([ "1 minuto", "2 minutos", "5 minutos", "10 minutos" ])
+      expect(doc.at_css("select[name='prefs[critical_repeat_max]'] option[selected]").text).to eq("5 vezes")
+      expect(response.body).not_to include("Ligue o resumo diário")
+      patch "/notificacoes/preferencias", params: { prefs: { informative: "digest", digest_enabled: "0", house_quiet_enabled: "0", critical_repeat_s: "60", critical_repeat_max: "0" } }
+      expect(response).to redirect_to("/notificacoes/preferencias")
+      expect(Notifications.user_prefs(user.reload)["informative"]).to eq("digest")
+      expect([ Notifications.repeat_interval(tenant.reload), Notifications.repeat_max(tenant) ]).to eq([ 60, 0 ])
+      get "/notificacoes/preferencias"
+      expect(response.body).to include("Ligue o resumo diário", "Não repetir")
     end
 
     it "arquiva (sai da lista e do não lido), lista em ?archived=true e desfaz" do

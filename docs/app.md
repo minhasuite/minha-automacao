@@ -47,6 +47,25 @@ responde em `POST /push/resposta {token, action_id}` sem sessão (o token é da
 pessoa e do aviso, vale uma vez). `type: clear` apaga pela tag. iOS recebe a
 notificação do sistema + os dados.
 
+**Crítico insiste e o toque marca lido (issues#120)**: o aviso crítico
+(`priority: critical`) leva o `token` **mesmo sem botões** (o contrato só
+ganhou o campo: app antigo segue funcionando). Tocar no **corpo** do crítico
+chama `POST /push/resposta {token, action_id: "ma-read"}` pelos mesmos
+endereços (`roots`) dos botões e depois abre o `url`: o servidor só marca
+`read_at` (não é resposta, não dispara "Resposta de aviso") e a repetição do
+push (`Notifications::Repeat`, a cada `critical_repeat_s` até
+`critical_repeat_max` vezes) para. Cada repetição chega com a mesma tag e o app
+toca de novo (`onlyAlertOnce` só no progresso). **Não perturbe**: em Mais →
+"Conta e configurações" a linha "Avisos críticos furam o Não perturbe" mostra o
+estado e abre a tela do sistema
+(`ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS`) pelo `ma_phone`
+(`MaPhone.dndAccess`/`openDndAccess`). Com o acesso concedido, o canal de
+críticos é criado pelo `ma_phone` em Kotlin (`MaPhone.criticalChannel`, o
+`flutter_local_notifications` não expõe `bypassDnd`) com o id novo
+`criticos2` e `setBypassDnd(true)`, e o antigo `criticos` é apagado (o Android
+não muda canal já criado); sem acesso, segue o `criticos`. iPhone e PWA não têm
+canal: lá o crítico só fica até tocar.
+
 **Ligado** (31/10/2026): projeto Google Cloud/Firebase `minha-automacao-114798`
 (um projeto por app, convenção do `minha-infra`, skill `android-suite`), app
 Android com os SHA-1/SHA-256 da chave de upload. O `google-services.json` fica

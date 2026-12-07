@@ -231,9 +231,9 @@ es:
       user_devices: "%{name} (todos los dispositivos)"
       person_removed: "persona eliminada"
       priorities:
-        normal: "Normal"
-        high: "Alta"
-        critical: "Crítica (queda hasta tocarla, no se agrupa)"
+        normal: "Informativo: abrió/cerró, puede ir solo al resumen"
+        high: "Importante: falla o abierto demasiado"
+        critical: "Crítico: seguridad o personas, se repite hasta que se vea"
     points:
       removed: "Automatización eliminada."
       unpublished: "Publica la automatización antes de activarla."

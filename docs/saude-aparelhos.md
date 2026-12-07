@@ -54,6 +54,7 @@ Informação (`info`, ex.: sem área) aparece na tela mas não conta na Saúde.
 | `value_jump` | ponto | duas leituras seguidas (`readings`, últimas `jump_lookback_hours`) com diferença ≥ `jump` em ≤ `jump_minutes` | reconectar |
 | `rebooted` ("Reiniciou") | aparelho | ponto de tempo ligado (`uptime_points`) voltou a zero ≥ `unstable_drops` vezes em `unstable_days` dias; erro no dobro. Motivo: o do log do fabricante quando há (`reboot_log`), senão watchdog, superaquecimento ou falta de energia; avisa (`unstable_notify`) | reconectar, editar |
 | `unstable` ("Cai e volta") | aparelho | caiu e voltou ≥ `unstable_drops` vezes em `unstable_days` dias; erro no dobro. Não vale sem sinal agora (fica `offline`), coberto por hub/integração fora, removido nem com `rebooted` (um achado por aparelho). Motivo: energia, rede ou superaquecimento; avisa (`unstable_notify`) | reconectar, editar |
+| `double_notice` ("Aviso em dobro", issues#120) | ponto | regra de aviso ativa e regra de alerta ativa **sem espera** (`for_s` nulo ou 0) no mesmo ponto, com o `to_value` do aviso nulo (qualquer mudança) ou satisfazendo a condição do alerta: cada mudança chega duas vezes. Alerta com espera ("aberto há 5 min") não conta (`info`) | abrir avisos e alertas (`/locais/:id/automacao`; nunca apaga) |
 
 ## Cai e volta e Reiniciou (issues#123)
 

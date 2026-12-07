@@ -253,11 +253,159 @@ RSpec.describe "Notificações com menos ruído" do
       expect(shown["quiet"]).to eq("enabled" => true, "from" => "23:00", "to" => "07:00")
       expect(shown["digest"]).to eq("enabled" => true, "at" => "07:30")
       expect(shown["mute_hours"]).to eq(4)
-      expect(shown["house"].except("monthly_email")).to eq("quiet" => { "enabled" => true, "from" => "22:30", "to" => "06:00" }, "merge_s" => 300)
+      expect(shown["house"].except("monthly_email")).to eq("quiet" => { "enabled" => true, "from" => "22:30", "to" => "06:00" }, "merge_s" => 300,
+                                                           "critical_repeat_s" => 120, "critical_repeat_max" => 5)
       member = create(:user, tenant: tenant, role: "member")
       Notifications::Settings.update(member, { house_quiet_enabled: "0", merge_s: "0" })
       expect(Notifications.merge_window(tenant.reload)).to eq(300)
       expect(Notifications::Settings.show(member)).not_to have_key("house")
+    end
+  end
+
+  # Crítico insiste até ser visto (issues#120): o mesmo aviso volta ao push, sem registro novo.
+  describe "repetição do crítico" do
+    def critical!(at: Time.current, **data) = notify("Pessoa na calçada", at: at, priority: "critical", **data)
+    def repeat_jobs = enqueued_jobs.select { |j| j[:job] == CriticalRepeatJob }
+    # Roda a fila (repetições e os pushes que elas pedem) até esvaziar.
+    def run_repeats
+      20.times do
+        break if enqueued_jobs.none? { |j| [ SendPushJob, CriticalRepeatJob ].include?(j[:job]) }
+
+        perform_enqueued_jobs(only: [ SendPushJob, CriticalRepeatJob ])
+      end
+    end
+
+    def house!(**prefs) = Notifications.save_house!(tenant, Notifications.house_prefs(tenant).merge(prefs.stringify_keys))
+
+    it "repete N vezes no intervalo da casa com a mesma tag, sem notificação nova e sem voltar a não lido" do
+      house!(critical_repeat_s: 60, critical_repeat_max: 3)
+      t = Time.current.change(usec: 0)
+      n = critical!(at: t)
+      expect(repeat_jobs.sole[:at]).to be_within(1).of((t + 60).to_f)
+      expect(n.data["repeat"]).to be_nil
+      expect(n.reload.data["repeat"]).to eq(1)
+      run_repeats
+      expect(pushed.size).to eq(4)
+      expect(pushed.map { |_, m| m["tag"] }.uniq).to eq([ "critico-#{n.id}" ])
+      expect(pushed.map { |_, m| m["renotify"] }.uniq).to eq([ true ])
+      expect(pushed.last.last.dig("data", "token")).to be_present # crítico leva o token mesmo sem botões
+      expect(Notification.count).to eq(1)
+      expect(n.reload.read_at).to be_nil
+      expect(n.data["repeat"]).to eq(3)
+      expect(repeat_jobs).to be_empty
+    end
+
+    it "o padrão é a cada 2 min, até 5 vezes" do
+      t = Time.current.change(usec: 0)
+      critical!(at: t)
+      expect(repeat_jobs.sole[:at]).to be_within(1).of((t + 120).to_f)
+      run_repeats
+      expect(pushed.size).to eq(6)
+    end
+
+    {
+      "ao ler" => ->(n) { n.update!(read_at: Time.current) },
+      "ao responder" => ->(n) { n.update!(responded_at: Time.current) },
+      "ao arquivar" => lambda(&:archive!),
+      "ao apagar o aviso" => lambda(&:destroy!),
+      "no \"só apagar\" da tag" => ->(_n) { Notifier.deliver!(%w[push], clear: true, title: "x", data: { tag: "calcada" }) }
+    }.each do |label, stop|
+      it "para #{label}" do
+        n = critical!(tag: "calcada")
+        stop.call(n)
+        run_repeats
+        expect(pushed.size).to eq(1)
+      end
+    end
+
+    it "job velho ou repetido não age" do
+      n = critical!
+      clear_enqueued_jobs
+      perform_enqueued_jobs(only: SendPushJob) do
+        CriticalRepeatJob.perform_now(n.id, 2)
+        CriticalRepeatJob.perform_now(n.id, 1)
+        CriticalRepeatJob.perform_now(n.id, 1)
+      end
+      expect(pushed.size).to eq(2)
+      expect(n.reload.data["repeat"]).to eq(2)
+    end
+
+    it "0 desliga; não repete o informativo, o importante, o alerta nem o progresso" do
+      house!(critical_repeat_max: 0)
+      critical!
+      expect(repeat_jobs).to be_empty
+      house!(critical_repeat_max: 5)
+      notify("Portão: Aberto")
+      notify("Portão: Aberto há 10 min", priority: "high")
+      notify("Copiando", priority: "critical", progress: 40, tag: "copia")
+      perform_enqueued_jobs(only: SendPushJob) do
+        Notifier.deliver!(%w[push], kind: "alerta", title: "Vazamento", data: { alert_id: SecureRandom.uuid, priority: "critical", tag: "alerta:1" })
+      end
+      expect(repeat_jobs).to be_empty
+    end
+
+    it "toque no corpo (ma-read) marca lido sem responder e para a repetição" do
+      n = critical!
+      token = pushed.sole.last.dig("data", "token")
+      ActsAsTenant.without_tenant do
+        ActionDispatch::Integration::Session.new(Rails.application).tap do |s|
+          s.host! "www.example.com"
+          expect(Automations::Triggers).not_to receive(:event)
+          s.post "/push/resposta", params: { token: token, action_id: Notification::READ_ACTION }, as: :json
+          expect(s.response.status).to eq(204)
+          s.post "/push/resposta", params: { token: token, action_id: Notification::READ_ACTION }, as: :json
+          expect(s.response.status).to eq(204)
+        end
+      end
+      expect(n.reload.read_at).to be_present
+      expect(n.responded_at).to be_nil
+      run_repeats
+      expect(pushed.size).to eq(1)
+    end
+
+    it "as preferências da casa: escolhas fechadas, fora delas volta ao padrão; só administrador" do
+      Notifications::Settings.update(owner, { critical_repeat_s: "300", critical_repeat_max: "0" })
+      expect(Notifications::Settings.show(owner.reload)["house"].slice("critical_repeat_s", "critical_repeat_max")).to eq("critical_repeat_s" => 300, "critical_repeat_max" => 0)
+      Notifications::Settings.update(owner, { critical_repeat_s: "45", critical_repeat_max: "11" })
+      expect([ Notifications.repeat_interval(tenant.reload), Notifications.repeat_max(tenant) ]).to eq([ 120, 5 ])
+      member = create(:user, tenant: tenant, role: "member")
+      Notifications::Settings.update(member, { critical_repeat_s: "600", critical_repeat_max: "1" })
+      expect([ Notifications.repeat_interval(tenant.reload), Notifications.repeat_max(tenant) ]).to eq([ 120, 5 ])
+    end
+  end
+
+  # "Só no resumo" (issues#120): informativo sem push para quem escolheu; o resumo lista o que ficou fora.
+  describe "informativos só no resumo" do
+    before { Notifications::Settings.update(owner, { informative: "digest", digest_enabled: "1" }) }
+
+    it "segura o push do informativo, mas não o importante, o crítico, o resumo nem a integração" do
+      notify("Portão: Aberto")
+      notify("Portão: Aberto há 10 min", priority: "high")
+      notify("Pessoa na calçada", priority: "critical")
+      perform_enqueued_jobs(only: SendPushJob) do
+        Notifier.notify!(kind: "resumo_diario", user: owner, title: "Resumo do dia")
+        Notifier.notify!(kind: "integracao", title: "Tuya fora do ar")
+        Notifier.notify!(kind: "automacao", title: "Rega ligada")
+      end
+      expect(pushed.map { |_, m| m["title"] }).to eq([ "Portão: Aberto há 10 min", "Pessoa na calçada", "Resumo do dia", "Tuya fora do ar" ])
+      expect(Notification.for_user(owner).unread.count).to eq(6) # tudo continua no app e na web
+      expect(Notifications::Settings.show(owner.reload)["informative"]).to eq("digest")
+      Notifications::Settings.update(owner, { informative: "outra" })
+      expect(Notifications::Settings.show(owner.reload)["informative"]).to eq("push")
+    end
+
+    it "o resumo lista os informativos pela origem, com a contagem, até 10 linhas e \"e mais N\"" do
+      3.times { |i| notify("Portão: Aberto #{i}") }
+      notify("Portão aberto há muito", priority: "high")
+      11.times { |i| Notifier.notify!(kind: "automacao", title: "Rotina #{i}", push: false) }
+      Notifier.notify!(kind: "integracao", title: "Tuya fora do ar", push: false)
+      lines = Notifications::Digest.build(owner).find { |p| p["key"] == "informative" }["lines"]
+      expect(lines.size).to eq(11)
+      expect(lines.first).to eq("Portão: 3 avisos")
+      expect(lines.last).to eq("E mais 2 avisos de outras origens")
+      expect(lines.join).not_to include("Tuya")
+      Notifications::Settings.update(owner, { informative: "push" })
+      expect(Notifications::Digest.build(owner.reload).map { |p| p["key"] }).not_to include("informative")
     end
   end
 end

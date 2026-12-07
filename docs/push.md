@@ -178,6 +178,42 @@ pela gravidade (`Alert::PRIORITY`: info → normal, warning → importante,
 critical → crítico; com tag `alerta:<id>`, a etapa seguinte substitui a
 anterior no aparelho) e o sensor desatualizado (`Points::Stale`, importante).
 
+Na tela os níveis se chamam **Informativo**, **Importante** e **Crítico**
+(valores gravados continuam `normal`/`high`/`critical`), cada um com a linha de
+quando usar:
+- **Crítico**: segurança ou pessoa (pessoa parada na calçada, vazamento,
+  alarme). Repete no push até alguém ver.
+- **Importante**: falha ou aberto demais (portão aberto há 10 min, integração
+  fora).
+- **Informativo**: abriu/fechou, ligou/desligou. Pode ir só para o resumo.
+Um mesmo evento com aviso **e** alerta sem espera chega duas vezes: a Saúde dos
+aparelhos aponta ("Aviso em dobro", `docs/saude-aparelhos.md`).
+
+**Crítico insiste até ser visto** (issues#120, `Notifications::Repeat`): aviso
+crítico criado com o canal push (ação "Avisar", regra de aviso, sensor, câmera)
+sem leitura nem resposta tem o push da **mesma** notificação reenviado a cada
+`critical_repeat_s` (1, 2, 5 ou 10 min; padrão 2) até `critical_repeat_max`
+vezes (0 a 10; padrão 5; 0 desliga), nas preferências da central
+(`tenants.settings["notifications"]`, administradores; valor fora das escolhas
+volta ao padrão). Não cria registro, não volta a não lido, não fala na Echo nem
+manda ao mensageiro: só o push, com a mesma tag (`critico-<id>` sem tag própria)
+e `renotify`. Job no Solid Queue (`CriticalRepeatJob`) com o número da
+repetição como carimbo em `data["repeat"]` (a próxima esperada; job com outro
+número não age, como o `AlertStepJob`). Para quando o aviso é lido (`read_at`,
+inclusive pelo toque no push), respondido, arquivado, apagado, com o "só apagar"
+da tag (marca lido) ou no limite. Aviso dos administradores é um registro só:
+qualquer administrador que vê para para todos. **Fica de fora** o alerta (kind
+`alerta` ou `data["alert_id"]`: o `Alert` já repete pela escalada e o
+`repeat_s`, e somar daria push em dobro), aviso com progresso e o "só apagar".
+
+**Tocar no push crítico marca lido**: o crítico leva o token de resposta mesmo
+sem botões (`Push::Message`). Na PWA, tocar no corpo e fechar a notificação
+(`notificationclick`/`notificationclose` do service worker) e, no app Android,
+tocar no corpo chamam `POST /push/resposta {token, action_id: "ma-read"}`
+(`Notification::READ_ACTION`): só marca `read_at`, não conta como resposta nem
+dispara "Resposta de aviso". Bypass do Não perturbe só no app Android
+(`docs/app.md`); Web Push e iPhone não têm canal.
+
 **Juntar avisos seguidos** (`Notifications::Merge`): o aviso traz
 `merge_key`, `merge_s` (janela, contada do último) e `merge_subject`. Outro
 aviso com a mesma chave para a mesma pessoa dentro da janela **atualiza** o
@@ -227,6 +263,21 @@ verdadeiros ou "open" pelo histórico), alertas, comandos com falha, bateria
 baixa (`devices.battery_point_id` ≤ 20%), aparelhos instáveis (quem caiu e voltou ou
 reiniciou, pela contagem da Saúde dos aparelhos, `Diagnostics::Drops`), avisos e, por último, o diagnóstico com IA.
 A tela mostra as mesmas partes.
+
+**Só no resumo** (issues#120): cada pessoa escolhe onde vão os avisos
+informativos (`prefs["informative"]`: `push`, o padrão, ou `digest`). Com
+`digest`, aviso de nível normal dos tipos `aviso`, `automacao` e `alerta`
+(`Notifications::DIGEST_KINDS`) não sai no push dela (`Notifications.digest_only?`,
+conferido no `Push.deliver` junto do `hold_push?`), mas fica no app e na web.
+Importante e crítico seguem com push; resumo diário, convite, sistema e
+integração nunca são segurados (falha de integração não pode sumir). Fala e
+mensageiros não mudam. A parte `Informative` do resumo ("Só no resumo", logo
+depois da avaliação para caber no push) lista os informativos das últimas 24 h
+agrupados pela origem (`mute_key`, senão o título) com a contagem ("Portão: 18
+avisos"), até 10 linhas e "E mais N avisos de outras origens"; a mesma lista vai
+no push do resumo, em `/notificacoes/resumo` e no `GET /notifications/digest`.
+Com o resumo diário desligado, a tela de preferências mostra um aviso pedindo
+para ligar.
 
 **Diagnóstico** (issues#137, `Notifications::Digest::Diagnosis`, a última parte para não tirar fatos do corpo do
 push): até 3 leituras de padrão em frases curtas, como "Canal 19 do DVR caiu 6 vezes, sempre entre 5h–9h e

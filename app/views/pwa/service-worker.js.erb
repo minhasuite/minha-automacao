@@ -78,17 +78,30 @@ self.addEventListener("push", (event) => {
   event.waitUntil(Promise.all([self.registration.showNotification(msg.title || "Minha Automação", options), badge(msg.unread)]))
 })
 
+// Resposta sem sessão pelo token do aviso (botão, "Silenciar" ou o "visto" do crítico).
+function answer(token, actionId) {
+  if (!token || !actionId) return Promise.resolve()
+  return fetch("/push/resposta", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
+                                   body: JSON.stringify({ token, action_id: actionId }) }).catch(() => null)
+}
+
+// Crítico visto (issues#120): tocar no corpo ou fechar marca lido no servidor (`ma-read`) e para a repetição.
+const READ_ACTION = "ma-read"
+const critical = (data) => data.priority === "critical" && !!data.token
+
+self.addEventListener("notificationclose", (event) => {
+  const data = event.notification.data || {}
+  if (critical(data)) event.waitUntil(answer(data.token, READ_ACTION))
+})
+
 self.addEventListener("notificationclick", (event) => {
   const n = event.notification
   const data = n.data || {}
   n.close()
-  const answer = event.action && data.token
-    ? fetch("/push/resposta", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
-                                body: JSON.stringify({ token: data.token, action_id: event.action }) }).catch(() => null)
-    : Promise.resolve()
+  const reply = event.action ? answer(data.token, event.action) : (critical(data) ? answer(data.token, READ_ACTION) : Promise.resolve())
   // Botão respondido não abre nada; tocar no corpo abre o link do aviso.
   const open = event.action ? Promise.resolve() : focusOrOpen(data.url || "/notificacoes")
-  event.waitUntil(Promise.all([answer, open]))
+  event.waitUntil(Promise.all([reply, open]))
 })
 
 function focusOrOpen(url) {

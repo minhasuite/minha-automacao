@@ -1,6 +1,16 @@
 # Opções das telas de notificação (docs/push.md, "Menos ruído").
 module NotificationsHelper
-  def notification_level_choices = Notifications::LEVELS.map { |l| [ t("notifications.level.#{l}"), l ] }
+  # Informativo, Importante e Crítico; `uses: true` põe a linha de quando usar (formulário da regra de aviso).
+  def notification_level_choices(uses: false) = Notifications::LEVELS.map { |l| [ t(uses ? "notifications.level.uses.#{l}" : "notifications.level.#{l}"), l ] }
+
+  # Repetição do aviso crítico (preferências da central): intervalo e quantas vezes (0 = não repete).
+  def critical_repeat_choices = Notifications::REPEAT_CHOICES.map { |s| [ t("notifications.settings.critical_every", count: s / 60), s ] }
+
+  def critical_repeat_max_choices
+    (0..Notifications::REPEAT_MAX).map { |n| [ n.zero? ? t("notifications.settings.critical_repeat_off") : t("notifications.settings.critical_times", count: n), n ] }
+  end
+
+  def informative_choices = Notifications::INFORMATIVE.map { |v| [ t("notifications.settings.informative_#{v}"), v ] }
 
   def notification_merge_choices(include_default: false)
     list = Notifications::MERGE_CHOICES.map { |s| [ s.zero? ? t("notifications.merge.off") : t("notifications.merge.window", count: s / 60), s ] }

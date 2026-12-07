@@ -13,17 +13,30 @@
 #   `Notification#mute_key` ("automation:<id>", "point:<id>"); só tira o push.
 # - **Juntar** avisos seguidos: `Notifications::Merge`.
 # - **Resumo diário**: `Notifications::Digest`; **relatório mensal**: `Notifications::Monthly`.
+# - **Crítico insiste** (issues#120): `Notifications::Repeat` reenvia o push do mesmo aviso até ser visto,
+#   respondido ou chegar ao limite da casa (`critical_repeat_s`/`critical_repeat_max`).
+# - **Só no resumo** (issues#120): a pessoa com `prefs["informative"] = "digest"` não recebe push dos
+#   informativos (`digest_only?`); a parte `Informative` do resumo lista o que ficou de fora.
 module Notifications
   USER_DEFAULTS = { "quiet" => { "enabled" => false, "from" => "22:00", "to" => "07:00" },
                     "digest" => { "enabled" => false, "at" => "08:00" },
                     "monthly" => { "enabled" => false, "at" => "09:00" },
+                    "informative" => "push",
                     "mute_hours" => 1, "mutes" => {} }.freeze
   HOUSE_DEFAULTS = { "quiet" => { "enabled" => false, "from" => "22:00", "to" => "07:00" }, "merge_s" => 120,
+                     # Repetição do push do aviso crítico (Notifications::Repeat): intervalo e quantas vezes (0 = desliga).
+                     "critical_repeat_s" => 120, "critical_repeat_max" => 5,
                      # Relatório mensal por e-mail da instalação (issues#152); `sent` = último mês enviado ("AAAA-MM").
                      "monthly_email" => { "enabled" => false, "at" => "08:00", "to" => [] } }.freeze
   MUTE_HOURS = [ 1, 2, 4, 8, 24 ].freeze
   MERGE_CHOICES = [ 0, 60, 120, 300, 600, 1800 ].freeze
   LEVELS = %w[normal high critical].freeze
+  REPEAT_CHOICES = [ 60, 120, 300, 600 ].freeze
+  REPEAT_MAX = 10
+  # Onde vai o informativo da pessoa: push (padrão) ou só o resumo diário.
+  INFORMATIVE = %w[push digest].freeze
+  # Tipos que o "só no resumo" segura (resumo, convite, sistema e integração sempre têm push).
+  DIGEST_KINDS = %w[aviso automacao alerta].freeze
   TIME = /\A([01]\d|2[0-3]):[0-5]\d\z/
 
   module_function
@@ -76,6 +89,19 @@ module Notifications
 
     prefs = user_prefs(user)
     quiet_now?(prefs["quiet"], now, zone(user.tenant, notification.data.to_h["site_id"])) || muted?(user, notification.mute_key, now)
+  end
+
+  # Informativo que a pessoa mandou só para o resumo diário (sem push; fica no app e na web).
+  def digest_only?(user, notification)
+    user_prefs(user)["informative"] == "digest" && level(notification) == "normal" && DIGEST_KINDS.include?(notification.kind)
+  end
+
+  # Intervalo e limite da repetição do crítico na casa (valor fora das escolhas = padrão).
+  def repeat_interval(tenant) = house_prefs(tenant)["critical_repeat_s"].to_i.presence_in(REPEAT_CHOICES) || HOUSE_DEFAULTS["critical_repeat_s"]
+
+  def repeat_max(tenant)
+    n = Integer(house_prefs(tenant)["critical_repeat_max"].to_s, exception: false)
+    n && n.between?(0, REPEAT_MAX) ? n : HOUSE_DEFAULTS["critical_repeat_max"]
   end
 
   # Canais da casa (fala, mensageiro) calados agora?
