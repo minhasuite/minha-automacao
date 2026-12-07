@@ -23,7 +23,8 @@
     <section class="ss-card ss-card-pad mb-4 max-w-3xl" aria-labelledby="kit-roles">
       <h2 id="kit-roles" class="font-bold text-ink"><%= t("packages.kit.title") %></h2>
       <%= render Ss::NoteComponent.new(text: t(@existing ? "packages.kit.intro_update" : "packages.kit.intro"), icon: "information-circle", css: "mt-1 mb-4") %>
-      <div class="grid gap-4 sm:grid-cols-2">
+      <%# sm:items-end: rótulo de 2 linhas ao lado de um de 1 linha não desnivela os selects da mesma linha. %>
+      <div class="grid gap-4 sm:grid-cols-2 sm:items-end">
         <% @kit.roles.each do |r| %>
           <% opts = @kit.candidates(r).map { |rec, _n| [ @kit.option_name(rec), rec.id ] } %>
           <% hint = [ (t("packages.kit.optional") unless r.required), r.hint, (t("packages.kit.new_role") if @existing && @kit.attention?(r) && !@kit.stored_invalid?(r)), (t("packages.kit.invalid_role") if @kit.stored_invalid?(r)) ].compact.join(" · ").presence %>
