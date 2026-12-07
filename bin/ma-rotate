@@ -59,9 +59,12 @@ set_env() {
 restore_env() { cat "$ENV_BAK" > .env && chmod 600 .env; }
 
 # Senha pelo stdin do psql, nunca na linha de comando (o printf é do próprio shell).
+# Aspas simples dobradas: o valor antigo pode ter sido editado à mão no .env.
 alter_db() {
-  printf "ALTER USER minha_automacao PASSWORD '%s';\n" "$1" |
+  q=$(printf '%s' "$1" | sed "s/'/''/g")
+  printf "ALTER USER minha_automacao PASSWORD '%s';\n" "$q" |
     docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U minha_automacao -d minha_automacao >/dev/null 2>&1
+  rc=$?; unset q; return $rc
 }
 
 # Perfis dos serviços que estão rodando agora (homekit, matter-bridge, bluetooth, dhcp, tunnel...), para o `up`

@@ -96,11 +96,15 @@ RSpec.describe "Segredos: troca automática" do
       expect(response.body).to include("Reiniciando e esperando responder")
       expect(Nokogiri::HTML(response.body).css("form[action$='/trocar'] button[disabled]")).to be_present
 
+      # Sem esperar o SecretRotationSyncJob: a tela aplica o resultado final na hora (uma vez só).
       write_status(op["id"], "done")
-      Secrets::ServerRotation.sync!
       get "/configuracoes/segredos"
       expect(response.body).to include("DB_PASSWORD trocada.")
       expect(response.body).not_to include("ss-reload")
+      expect(Secrets.settings(tenant.reload).dig("server", "DB_PASSWORD")).to be_present
+      get "/configuracoes/segredos"
+      Secrets::ServerRotation.sync!
+      expect(AuditEvent.where(action: "secret.rotated").count).to eq(1)
 
       admin = create(:user, tenant: tenant, role: "admin")
       sign_in(admin)

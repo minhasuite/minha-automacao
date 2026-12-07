@@ -10,6 +10,7 @@ module Api
       def show
         now = Time.current
         tenant = current_user.tenant
+        Secrets::ServerRotation.sync_pending!(tenant)
         render_data(Secrets.inventory(tenant, now: now).map { |e| e.as_api(now) },
                     meta: { generated_at: now, max_age_days: Secrets.max_age_days(tenant), expiring_days: Secrets::EXPIRING_DAYS,
                             auto_available: Secrets::ServerRotation.available?,

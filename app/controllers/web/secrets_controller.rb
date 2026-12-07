@@ -8,6 +8,7 @@ module Web
     def show
       @now = Time.current
       @tenant = current_user.tenant
+      Secrets::ServerRotation.sync_pending!(@tenant)
       @entries = Secrets.inventory(@tenant, now: @now)
       @server, @others = @entries.partition { |e| e.source == "server" }
       @max_age = Secrets.max_age_days(@tenant)

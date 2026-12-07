@@ -94,6 +94,14 @@ RSpec.describe "bin/ma-rotate" do
     expect(Dir[dir / "backups/env-antes-da-troca-*"]).to be_empty
   end
 
+  it "volta do ALTER USER com aspas simples no valor antigo (editado à mão) dobra as aspas" do
+    (dir / ".env").write(env_text.sub("senha-antiga-do-banco-0123456789abcdef", "velha'com'aspas"))
+    _, st = run("DB_PASSWORD", fails: 2)
+    expect(st.exitstatus).to eq(1)
+    expect((dir / "psql.in").read.lines.last).to eq("ALTER USER minha_automacao PASSWORD 'velha''com''aspas';\n")
+    expect(status_json["state"]).to eq("rolled_back")
+  end
+
   it "nem a volta subiu: failed no passo rollback, com a cópia do .env guardada (600)" do
     _, st = run("MQTT_PASSWORD", fails: 10)
     expect(st.exitstatus).to eq(1)

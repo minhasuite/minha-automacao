@@ -115,6 +115,15 @@ module Secrets
       end
     end
 
+    # Sob demanda (tela e GET da API): se o arquivo já tem o resultado final de uma operação ainda não aplicada,
+    # aplica agora, para a lista não mostrar "Sem data" até o job do minuto seguinte. Idempotente como o sync!.
+    def sync_pending!(tenant, status: file_status)
+      return unless FINAL.include?(status["state"])
+      return unless (op = operations(tenant)[status["id"]]) && !op["result"]
+
+      sync_tenant!(tenant, status, Time.current)
+    end
+
     def sync_tenant!(tenant, status, now)
       tenant.with_lock do
         operations(tenant).each_value do |op|
