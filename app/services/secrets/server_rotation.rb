@@ -54,6 +54,8 @@ module Secrets
       var = ServerEnvList.find_auto(name)
       raise Error.new(I18n.t("secrets.auto.errors.not_auto"), status: 422, code: :not_auto) unless var
       raise Error.new(I18n.t("secrets.auto.errors.unavailable"), status: 503, code: :supervisor_unavailable) unless available?
+      # Aplica antes o resultado final que ainda está no arquivo de status: o pedido novo vai sobrescrevê-lo.
+      sync_pending!(tenant)
       raise Error.new(I18n.t("secrets.auto.errors.busy"), status: 409, code: :conflict) if running?(tenant)
 
       op = { "id" => SecureRandom.uuid, "name" => var.name, "user_id" => user.id.to_s, "requested_at" => Time.current.iso8601 }

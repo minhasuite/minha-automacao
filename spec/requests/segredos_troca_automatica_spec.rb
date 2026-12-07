@@ -258,4 +258,14 @@ RSpec.describe "Segredos: troca automática" do
     expect(operations[op2["id"]]).to include("result" => "failed", "step" => "start")
     expect(AuditEvent.where(action: "secret.rotated").count).to eq(1)
   end
+
+  it "pedido novo aplica antes o done que o job ainda não leu (não perde a data nem revoga a chave ativa)" do
+    stub_request(:post, rotate_url).to_return(status: 202, body: "{}")
+    op = Secrets::ServerRotation.start!(tenant, "DB_PASSWORD", user: owner)
+    write_status(op["id"], "done")
+    Secrets::ServerRotation.start!(tenant.reload, "MQTT_PASSWORD", user: owner)
+    expect(operations[op["id"]]).to include("result" => "done")
+    expect(Secrets.find(tenant.reload, "env-DB_PASSWORD").status).to eq("ok")
+    expect(AuditEvent.where(action: "secret.rotated").count).to eq(1)
+  end
 end
