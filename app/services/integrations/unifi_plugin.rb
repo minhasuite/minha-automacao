@@ -96,6 +96,8 @@ module Integrations
         return [] unless device.address.to_h["device"]
 
         mac = device.address["mac"].to_s.downcase
+        return [] if mac.blank?
+
         hours = [ ((Time.current - since) / 3600.0).ceil, 1 ].max
         events = session(device.integration) { |call| call.(:post, "stat/event", { within: hours, _limit: EVENT_LIMIT, _sort: "-time" }) }
         reboot_events(events, mac).select { |e| e[:at] >= since }

@@ -103,6 +103,7 @@ RSpec.describe "Motivo do reinício pelo log do fabricante (RebootLogs)" do
 
     it "controladora sem stat/event (404) ou login recusado devolve [] sem erro; cliente não lê" do
       expect(Integrations::UnifiPlugin.reboot_log(device(unifi, "Teste Celular", { "mac" => "aa:bb:cc:00:00:01" }), since: since)).to eq([])
+      expect(Integrations::UnifiPlugin.reboot_log(device(unifi, "Teste AP sem MAC", { "device" => true }), since: since)).to eq([])
       login
       stub_request(:post, "#{net}/stat/event").to_return(status: 404, body: "")
       expect(Integrations::UnifiPlugin.reboot_log(ap, since: since)).to eq([])
