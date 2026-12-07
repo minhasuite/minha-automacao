@@ -11,8 +11,8 @@ pt-BR:
         one: 1 a vencer
         other: '%{count} a vencer'
       summary:
-        one: 'De 1 segredo acompanhado; o mais antigo tem %{oldest} dias.'
-        other: 'De %{count} segredos acompanhados; o mais antigo tem %{oldest} dias.'
+        one: 'De 1 segredo acompanhado; o mais antigo tem %{oldest}.'
+        other: 'De %{count} segredos acompanhados; o mais antigo tem %{oldest}.'
       all_ok: Todos os segredos em dia
       all_ok_hint:
         zero: Nenhum segredo cadastrado nesta instalação.
@@ -286,8 +286,8 @@ en:
         one: 1 expiring
         other: '%{count} expiring'
       summary:
-        one: 'Out of 1 tracked secret; the oldest is %{oldest} days old.'
-        other: 'Out of %{count} tracked secrets; the oldest is %{oldest} days old.'
+        one: 'Out of 1 tracked secret; the oldest is %{oldest} old.'
+        other: 'Out of %{count} tracked secrets; the oldest is %{oldest} old.'
       all_ok: All secrets up to date
       all_ok_hint:
         zero: No secrets registered in this installation.
@@ -561,8 +561,8 @@ es:
         one: 1 por vencer
         other: '%{count} por vencer'
       summary:
-        one: 'De 1 secreto controlado; el más antiguo tiene %{oldest} días.'
-        other: 'De %{count} secretos controlados; el más antiguo tiene %{oldest} días.'
+        one: 'De 1 secreto controlado; el más antiguo tiene %{oldest}.'
+        other: 'De %{count} secretos controlados; el más antiguo tiene %{oldest}.'
       all_ok: Todos los secretos al día
       all_ok_hint:
         zero: Ningún secreto registrado en esta instalación.

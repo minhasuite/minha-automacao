@@ -362,6 +362,12 @@ RSpec.describe "Integrador" do
       get "/integrador/#{a.id}"
       expect(response.body).to include("IA · anthropic", "cofre_novo", "Aparelho · tuya_local", "Vencido", "A vencer", "420 dias", "340 dias",
                                        "De 9 segredos acompanhados; o mais antigo tem 420 dias.", "E mais 58 na instalação")
+
+      one_day = { "total" => 1, "expired" => 0, "expiring" => 1, "oldest_days" => 1,
+                  "pending" => [ { "kind" => "ai:anthropic", "state" => "expiring", "days" => 1 } ] }
+      report(ta, payload.merge("schema" => 2, "secrets" => one_day))
+      get "/integrador/#{a.id}"
+      expect(response.body).to include("De 1 segredo acompanhado; o mais antigo tem 1 dia.")
     end
   end
 end
