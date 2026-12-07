@@ -1,0 +1,2 @@
+# Só este estágio vira imagem (o stage2 tem SKIP_IMAGES): minha-automacao-<tag>-rpi-arm64.img.xz.
+IMG_SUFFIX=""

@@ -24,12 +24,14 @@ TAG="${1:-}"
 
 AQUI=$(cd "$(dirname "$0")" && pwd)
 RAIZ=$(cd "$AQUI/.." && pwd)
+# shellcheck source=image/comum.sh
+source "$AQUI/comum.sh"
 REPO="${MA_IMAGE:-ghcr.io/minhasuite/minha-automacao}"
 APP="$REPO:$TAG"
 SAIDA="${MA_SAIDA:-$AQUI/out}"
 CACHE="${MA_CACHE:-$HOME/.cache/minha-automacao-imagem}"
 MEMORIA="${MA_MEMORIA:-10g}"
-LIMITE="${MA_LIMITE_BYTES:-2147483648}"
+LIMITE="${MA_LIMITE_BYTES:-$MA_LIMITE_PADRAO}"
 C="${CONTAINER:-$(command -v podman >/dev/null 2>&1 && echo podman || echo docker)}"
 NOME="minha-automacao-$TAG-x86_64.img.xz"
 
@@ -45,14 +47,6 @@ limpar() {
 }
 trap limpar EXIT
 
-# Nome completo (o podman pede; o docker load na máquina entende os dois).
-qualificar() {
-  local r="$1" primeiro="${1%%/*}"
-  if [[ "$r" != */* ]]; then echo "docker.io/library/$r"
-  elif [[ "$primeiro" != *.* && "$primeiro" != *:* && "$primeiro" != localhost ]]; then echo "docker.io/$r"
-  else echo "$r"; fi
-}
-
 garantir() { "$C" image inspect "$1" >/dev/null 2>&1 || "$C" pull -q "$1" >/dev/null || die "não deu para obter a imagem $1."; }
 
 say "Imagem do app $APP"
@@ -62,16 +56,9 @@ got=$("$C" run --rm --entrypoint printenv "$APP" RELEASE_TAG 2>/dev/null || true
 
 say "Imagens do compose (serviços sem profiles)"
 "$C" run --rm --entrypoint cat "$APP" /app/docker-compose.local.yml > "$TRAB/compose.yml" || die "$APP não tem o docker-compose.local.yml."
-mapfile -t outras < <(awk '
-  function fecha() { if (svc != "" && img != "" && !perfil) print img; svc = ""; img = ""; perfil = 0 }
-  /^services:/ { dentro = 1; next }
-  dentro && /^[^ #]/ { fecha(); dentro = 0 }
-  dentro && /^  [A-Za-z0-9_.-]+:[[:space:]]*$/ { fecha(); svc = $1; next }
-  dentro && /^    image:/ { img = $2 }
-  dentro && /^    profiles:/ { perfil = 1 }
-  END { fecha() }' "$TRAB/compose.yml" | grep -v '^\${IMAGE' | sort -u)
+mapfile -t outras < <(imagens_do_compose "$TRAB/compose.yml")
 imagens=("$APP")
-for i in "${outras[@]}"; do imagens+=("$(qualificar "$i")"); done
+imagens+=("${outras[@]}")
 printf '  %s\n' "${imagens[@]}"
 
 EXTRA="$TRAB/extra"
@@ -108,6 +95,4 @@ cp -f "$TRAB/out/conferencia-seguranca.txt" "$SAIDA/minha-automacao-$TAG-confere
 tam=$(stat -c %s "$SAIDA/$NOME")
 say "Pronto: $SAIDA/$NOME ($((tam / 1048576)) MiB)"
 cat "$SAIDA/$NOME.sha256"
-if [ "$tam" -gt "$LIMITE" ]; then
-  die "$NOME tem $((tam / 1048576)) MiB e passa do limite de $((LIMITE / 1048576)) MiB (anexo de release do GitHub: 2 GiB). Diminua as imagens guardadas antes de publicar."
-fi
+conferir_limite "$SAIDA/$NOME" "$LIMITE"

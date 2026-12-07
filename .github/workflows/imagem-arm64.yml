@@ -1,0 +1,192 @@
+name: Imagem arm64 (multi-arquitetura)
+
+# Imagem do MA em arm64 (Raspberry Pi 4/5; issues#164, bloqueio 2 da docs/PROPOSTA-distribuicao.md), num workflow à
+# parte para não atrasar o CI/CD: roda quando o CI/CD termina (workflow_run), com concurrency própria. A próxima
+# execução do master e os deploy-demo/deploy-central nunca esperam por ele.
+#
+# - Só no master e na tag estável vX.Y.Z, e só se o job build daquele CI/CD publicou a imagem amd64.
+# - Mesmas tags do build: master → latest, sha-<sha>, vX.Y.Z-beta.N, latest-beta; tag → vX.Y.Z, latest-stable.
+# - Emulação no runner (binfmt do qemu-aarch64 no host + podman build --platform linux/arm64), sem rebuild do amd64:
+#   o manifesto junta o digest amd64 que o build publicou (relido pela tag sha-<sha> ou vX.Y.Z daquele run) com o
+#   arm64 daqui, pela API do registro (.github/scripts/ghcr-manifesto.sh), então o digest amd64 não muda. Tag
+#   flutuante que um build mais novo já moveu fica como está.
+# - Se falhar, a beta, a release e o amd64 continuam valendo; o job aparece como falha.
+# - Na tag estável, depois do manifesto, gera a imagem do Raspberry Pi (imagem-rpi.yml), que nunca segura nada.
+# - À mão: Actions → Imagem arm64 → Run, escolhendo master ou a tag estável em "Use workflow from".
+#
+# Pesado (build por emulação): pela fila do bin/pesado (vars.PESADO_BIN), com teto de 10 GB.
+on:
+  workflow_run:
+    workflows: ["CI/CD"]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: imagem-arm64-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  arm64:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion != 'cancelled' &&
+       (github.event.workflow_run.head_branch == 'master' || startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ${{ vars.RUNNER_LABEL || 'self-hosted' }}
+    timeout-minutes: 300
+    permissions:
+      actions: read # jobs do CI/CD que disparou
+      contents: read
+      packages: write # imagem arm64 e o manifesto no GHCR
+    outputs:
+      estavel: ${{ steps.ctx.outputs.estavel }}
+      release: ${{ steps.ctx.outputs.release }}
+      feito: ${{ steps.manifesto.outputs.feito }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      NAME: minhasuite/minha-automacao
+      IMAGEM: ghcr.io/minhasuite/minha-automacao
+      REGISTRY_USER: ${{ github.actor }}
+      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Qual build
+        id: ctx
+        env:
+          EVENTO: ${{ github.event_name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_REF: ${{ github.event.workflow_run.head_branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          REF: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENTO" = workflow_dispatch ]; then
+            ref=$REF; sha=$SHA
+          else
+            ref=$RUN_REF; sha=$RUN_SHA
+            build=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                      "https://api.github.com/repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+                    | jq -r '[.jobs[] | select(.name == "build")][0].conclusion // "ausente"')
+            if [ "$build" != success ]; then
+              echo "::notice::O job build do CI/CD $RUN_ID ($ref) terminou como '$build': não há imagem amd64 nova, nada a fazer."
+              echo "pular=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
+          if [ "$ref" = master ]; then
+            origem="sha-$sha"; estavel=false
+          elif [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            origem="$ref"; estavel=true
+          else
+            echo "::notice::'$ref' não é o master nem uma estável vX.Y.Z: o arm64 só sai para essas."
+            echo "pular=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          s=.github/scripts
+          amd=$("$s/ghcr-manifesto.sh" digest "$origem" amd64)
+          [ -n "$amd" ] || { echo "::error::$IMAGEM:$origem não tem imagem amd64 (o build daquele run publicou?)."; exit 1; }
+          release=$("$s/ghcr-manifesto.sh" env "$origem" RELEASE_TAG)
+          if [ "$estavel" = true ]; then
+            [ "$release" = "$ref" ] || { echo "::error::$IMAGEM:$origem diz RELEASE_TAG='$release' (esperado $ref)."; exit 1; }
+            tags="$release latest-stable"
+          else
+            [[ "$release" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || { echo "::error::$IMAGEM:$origem diz RELEASE_TAG='$release' (esperado vX.Y.Z-beta.N)."; exit 1; }
+            tags="latest sha-$sha $release latest-beta"
+          fi
+          {
+            echo "sha=$sha"; echo "origem=$origem"; echo "amd64=$amd"; echo "release=$release"; echo "estavel=$estavel"; echo "tags=$tags"
+          } >> "$GITHUB_OUTPUT"
+          echo "Build $ref ($sha): $release, amd64 $amd → tags: $tags"
+
+      # O runner é podman sem root: ele não registra o binfmt; isso é pré-requisito do host (skill runner-ci).
+      - name: Pré-requisito (emulação do aarch64)
+        if: steps.ctx.outputs.pular != 'true'
+        run: |
+          set -euo pipefail
+          command -v podman >/dev/null || { echo "::error::Falta o podman no runner (o build arm64 usa podman build --platform)."; exit 1; }
+          if ! out=$(podman run --rm --platform linux/arm64 docker.io/arm64v8/alpine:3.20 uname -m 2>&1) || [ "$(printf '%s' "$out" | tail -n1)" != aarch64 ]; then
+            echo "::error::O host do runner não executa binário aarch64 (binfmt do qemu-aarch64 ausente ou sem a flag F). Saída: $(printf '%s' "$out" | tail -n2 | tr '\n' ' ')"
+            echo "::error::Pré-requisito, uma vez no host (Fedora, com sudo): sudo dnf install -y qemu-user-static-aarch64 && sudo systemctl restart systemd-binfmt. Confira: cat /proc/sys/fs/binfmt_misc/qemu-aarch64 (enabled e flags com F). Detalhes: skill runner-ci, seção 'Emulação arm64 e imagem do Raspberry Pi'."
+            exit 1
+          fi
+          echo "aarch64 por emulação: ok"
+
+      # O cache do podman ignora a mudança de --build-arg: o arquivo RELEASE muda o COPY (igual ao job build).
+      - name: Build arm64 (emulação)
+        if: steps.ctx.outputs.pular != 'true'
+        env:
+          SHA: ${{ steps.ctx.outputs.sha }}
+          RELEASE: ${{ steps.ctx.outputs.release }}
+        run: |
+          set -euo pipefail
+          echo "$RELEASE" > RELEASE
+          fila=()
+          if [ -n "${{ vars.PESADO_BIN }}" ] && [ -x "${{ vars.PESADO_BIN }}" ]; then fila=("${{ vars.PESADO_BIN }}" --); fi
+          "${fila[@]}" podman build --platform linux/arm64 --memory=10g --memory-swap=10g --rm --force-rm \
+            -f Dockerfile.prod --build-arg "GIT_SHA=$SHA" --build-arg "RELEASE_TAG=$RELEASE" \
+            -t "localhost/minha-automacao-arm64:$RELEASE" .
+
+      - name: Conferir a imagem arm64
+        if: steps.ctx.outputs.pular != 'true'
+        env:
+          RELEASE: ${{ steps.ctx.outputs.release }}
+        run: |
+          set -euo pipefail
+          img="localhost/minha-automacao-arm64:$RELEASE"
+          arch=$(podman image inspect --format '{{.Architecture}}' "$img")
+          [ "$arch" = arm64 ] || { echo "::error::a imagem saiu com Architecture=$arch (esperado arm64)."; exit 1; }
+          got=$(podman run --rm --platform linux/arm64 --entrypoint printenv "$img" RELEASE_TAG || true)
+          [ "$got" = "$RELEASE" ] || { echo "::error::imagem arm64 saiu com RELEASE_TAG='$got' (esperado $RELEASE)."; exit 1; }
+          echo "arm64, RELEASE_TAG=$got"
+
+      # O push para o GHCR falha sozinho de vez em quando (403 num blob): até 3 tentativas, como o build.
+      - name: Push do arm64
+        if: steps.ctx.outputs.pular != 'true'
+        env:
+          RELEASE: ${{ steps.ctx.outputs.release }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GH_TOKEN" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for t in 1 2 3; do
+            podman push "localhost/minha-automacao-arm64:$RELEASE" "docker://$IMAGEM:arm64-$RELEASE" && exit 0
+            sleep $((t * 20))
+          done
+          echo "::error::o push de $IMAGEM:arm64-$RELEASE falhou 3 vezes."; exit 1
+
+      - name: Manifesto amd64 + arm64
+        id: manifesto
+        if: steps.ctx.outputs.pular != 'true'
+        env:
+          RELEASE: ${{ steps.ctx.outputs.release }}
+          AMD64: ${{ steps.ctx.outputs.amd64 }}
+          TAGS: ${{ steps.ctx.outputs.tags }}
+        run: |
+          set -euo pipefail
+          arm=$(.github/scripts/ghcr-manifesto.sh digest "arm64-$RELEASE" arm64)
+          [ -n "$arm" ] || { echo "::error::$IMAGEM:arm64-$RELEASE não está no registro."; exit 1; }
+          read -ra tags <<< "$TAGS"
+          .github/scripts/ghcr-manifesto.sh juntar "$AMD64" "$arm" "${tags[@]}"
+          depois=$(.github/scripts/ghcr-manifesto.sh digest "$RELEASE" amd64)
+          [ "$depois" = "$AMD64" ] || { echo "::error::o digest amd64 de $RELEASE mudou ($AMD64 → $depois)."; exit 1; }
+          echo "feito=true" >> "$GITHUB_OUTPUT"
+
+      - name: Limpar
+        if: always() && steps.ctx.outputs.pular != 'true'
+        env:
+          RELEASE: ${{ steps.ctx.outputs.release }}
+        run: podman rmi -f "localhost/minha-automacao-arm64:$RELEASE" >/dev/null 2>&1 || true
+
+  # Imagem pronta do Raspberry Pi 4/5 (.img.xz + .sha256 na release e o JSON do Raspberry Pi Imager no downloads), só
+  # na estável e só depois do manifesto arm64 da tag. Nunca segura o build, o deploy-demo nem a imagem x86.
+  imagem-rpi:
+    needs: arm64
+    if: needs.arm64.outputs.estavel == 'true' && needs.arm64.outputs.feito == 'true'
+    permissions:
+      contents: write
+      packages: read
+    uses: ./.github/workflows/imagem-rpi.yml
+    with:
+      tag: ${{ needs.arm64.outputs.release }}
+    secrets: inherit

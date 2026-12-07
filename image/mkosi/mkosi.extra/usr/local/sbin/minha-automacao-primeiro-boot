@@ -5,8 +5,14 @@
 # 3. roda o instalador (install.sh, em /usr/local/sbin/minha-automacao-install) com MA_TAG = versão da imagem.
 # Os segredos nascem aqui, no .env que o instalador gera. O código do integrador é de outra unit
 # (minha-automacao-registro), que espera o /up.
+#
+# A mesma cópia serve ao Raspberry Pi (image/rpi, issues#164): lá o /etc/minha-automacao/imagem.conf tem
+# MA_CRESCER_RAIZ=0, porque o próprio Raspberry Pi OS cresce a raiz no primeiro boot (rpi-resize).
 set -euo pipefail
 
+IMAGEM_CONF=${MA_IMAGEM_CONF:-/etc/minha-automacao/imagem.conf}
+# shellcheck source=/dev/null
+[ -r "$IMAGEM_CONF" ] && . "$IMAGEM_CONF"
 LIB=/usr/lib/minha-automacao
 IMAGENS=/var/lib/minha-automacao/imagens
 
@@ -62,7 +68,11 @@ carregar_imagens() {
 TAG=$(cat "$LIB/versao")
 
 say "primeiro boot da imagem $TAG"
-crescer_raiz
+if [ "${MA_CRESCER_RAIZ:-1}" = 1 ]; then
+  crescer_raiz
+else
+  say "a raiz cresce pelo próprio sistema (espaço agora: $(df -h --output=size / | tail -n1 | tr -d ' '))."
+fi
 carregar_imagens
 
 tela "instalando o Minha Automação $TAG (alguns minutos; acompanhe com journalctl -u minha-automacao-primeiro-boot)"

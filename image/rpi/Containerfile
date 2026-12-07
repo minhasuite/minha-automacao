@@ -1,0 +1,13 @@
+# Ferramentas do build da imagem do Raspberry Pi (image/rpi/build.sh, issues#164): o pi-gen (Raspberry Pi OS Lite
+# 64 bits, trixie, Pi 4 e Pi 5) num commit fixo do ramo arm64, com as dependências dele e o mtools do
+# montar-disco.sh. Roda em container --privileged (chroot e mounts do pi-gen); o aarch64 roda pelo binfmt do host
+# (qemu-user-static com a flag F; skill runner-ci). Sem loop device: a exportação é a do image/rpi/export-image.
+FROM docker.io/library/debian:trixie
+ARG PIGEN_COMMIT=ac7da68984dee90bee0e581a3dd2af067ec824bd
+RUN apt-get update -qq \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      git parted quilt coreutils qemu-user debootstrap zerofree zip dosfstools e2fsprogs libcap2-bin rsync grep udev \
+      xz-utils curl xxd file kmod bc ca-certificates fdisk gpg pigz arch-test mtools util-linux \
+ && rm -rf /var/lib/apt/lists/* \
+ && git clone -q https://github.com/RPi-Distro/pi-gen /pi-gen \
+ && git -C /pi-gen checkout -q "$PIGEN_COMMIT"
