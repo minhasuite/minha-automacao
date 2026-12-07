@@ -376,6 +376,7 @@ es:
       voz: "Asistente de voz"
       historico: "Preguntar sobre el historial"
       compor_automacao: "Automatización a partir de una frase"
+      kit: "Sugerencia de roles del kit"
     statuses:
       ok: "Ok"
       error: "Error"

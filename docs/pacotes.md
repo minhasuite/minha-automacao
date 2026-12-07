@@ -134,8 +134,22 @@ Um **kit** é um pacote com papéis: em vez de cada pessoa ligar os aparelhos um
 por um, o manifesto declara os papéis (portão, bomba, câmeras…) e os itens
 usam `{{ fields.<papel> }}`. Na prévia, a tela de **de-para** pergunta qual
 aparelho adotado faz cada papel e o kit instala tudo de uma vez
-(`Packages::Kit`). O kit oficial é o
-[Casa com portão, piscina e câmeras](https://github.com/minhasuite/minha-automacao-marketplace/tree/main/packages/casa-portao-piscina-cameras).
+(`Packages::Kit`). Os kits oficiais (tag `kit` no catálogo, pasta
+`packages/<key>` do
+[minha-automacao-marketplace](https://github.com/minhasuite/minha-automacao-marketplace)):
+
+| Kit | Papéis (obrigatório em negrito) | O que entra |
+|---|---|---|
+| `casa-portao-piscina-cameras` (issues#129) | **portão**, **bomba**, câmeras | aviso e alerta de portão aberto, horário do filtro, cena Saindo de casa, painel |
+| `loja-pequena` (issues#151) | **porta**, **luzes da vitrine**, movimento, câmeras | vitrine das 18h às 23h, aviso de porta aberta e de movimento das 20h às 7h, alerta de porta aberta há 30 min, painel |
+| `apartamento` (issues#151) | **porta de entrada**, luzes (até 6), ar-condicionado | alerta de porta aberta há 10 min, cena Saindo de casa (desliga luzes e ar; só gravada), painel |
+| `galpao-oficina` (issues#151) | **porta ou portão**, **motor ou bomba**, temperatura | alerta de motor ligado há mais de 2 h (regra de alerta, não `max_on_s`: pacote não grava no ponto), de porta aberta há 1 h e de temperatura acima de 40 °C, painel |
+
+Cada manifesto oficial tem cópia idêntica em `spec/fixtures/files/kit_<key>.json`
+(`spec/services/packages_kit_spec.rb` e `spec/services/packages_kits_oficiais_spec.rb`):
+o spec instala cada um num local de exemplo sem criar nenhum `Command` e
+confere que papel opcional vazio tira do plano o que depende dele. Mudou o
+manifesto no marketplace, copie de novo para o fixture.
 
 ### Papéis (`fields`)
 
@@ -173,10 +187,42 @@ lista de palavras para a sugestão. Manifesto sem `fields` segue como antes.
   ids ou id da área}). Procurar versão nova usa os guardados e marca só os
   papéis novos ou os que deixaram de servir (ponto apagado).
 
+### Sugerir com IA (issues#151)
+
+Na prévia de um kit, com **IA de texto** configurada na instalação
+(`AiAccount.pick`, Configurações → IA) e para técnico ou dono (a mesma
+permissão da prévia), aparece **Sugerir com IA** ao lado de "Refazer o plano"
+(que continua sendo o primeiro botão do formulário: o Enter nunca chama a IA).
+Sem IA, a tela fica como antes, sem o botão.
+
+- O botão reenvia o formulário da prévia com `ai_suggest=1` e os papéis
+  atuais; **não grava nada** (o `Package` não muda) e instalar continua só pelo
+  Instalar. Enquanto espera, o botão gira e o formulário trava
+  (`Ss::ButtonComponent(busy:)`, componentes-ui v1.28.0, que funciona fora do
+  Turbo).
+- `Packages::KitSuggest` pede à IA da instalação (origem `kit`, ver
+  `docs/ia.md`) uma escolha por papel **entre as opções que o `Kit#candidates`
+  já achou** (até `MAX_OPTIONS` por papel). A resposta passa pelo mesmo filtro
+  do de-para (`Kit#accept`): referência fora das opções do papel é descartada,
+  `points` corta em 8, e `null` mantém o valor que o papel já tinha. A escolha
+  válida passa por cima do que estava no formulário (é um pedido explícito).
+- Os papéis escolhidos pela IA ganham o selo **Sugerido pela IA**; o selo
+  segue enquanto a pessoa não troca o aparelho (`ai_marks` no formulário). Sem
+  IA, limite do mês, falha do provedor, resposta fora do formato ou local na
+  sombra: os papéis ficam como estavam e um aviso curto aparece embaixo do
+  botão (nunca erro 500).
+- A IA só sugere: não instala nem liga nada.
+
 API: `POST /api/v1/sites/:id/packages/preview`, `POST .../packages` e
 `PATCH /api/v1/packages/:id` aceitam `fields`; a prévia devolve também
 `fields` [{key, label, hint, kind, required, suggestion, value, attention,
-options: [{id, name}]}] e o plano com `skip`. Quem não manda `fields` vê o
+origin, options: [{id, name}]}], `ai_notice` e o plano com `skip`. `origin`
+diz de onde veio o `value`: `"ia"` (Sugerir com IA), `"palavras"` (a
+sugestão pelo nome) ou `null` (a pessoa, o guardado ou o `default`). Com
+`ai_suggest: true` a prévia pede a escolha à IA; sem conta de IA responde 200
+com a sugestão por palavras e `ai_notice` dizendo que não há IA (também no
+limite e na falha). Sem `ai_suggest`, `ai_notice` é `null`. O app recebe o
+botão pela tela do servidor (AppScreen), sem versão nova. Quem não manda `fields` vê o
 comportamento de antes (guardado + sugestão). Papel obrigatório faltando = 422
 `invalid_package` com o papel na mensagem.
 

@@ -376,6 +376,7 @@ pt-BR:
       voz: "Assistente de voz"
       historico: "Perguntar sobre o histórico"
       compor_automacao: "Criar automação por frase"
+      kit: "Sugerir de-para do kit"
     statuses:
       ok: "Ok"
       error: "Erro"

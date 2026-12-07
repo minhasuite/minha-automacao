@@ -14,18 +14,26 @@ module Api
 
       def show = render_data(payload(load_package(:view), full: true))
 
-      # POST /sites/:site_id/packages/preview { url, fields? } → manifesto, erros,
-      # papéis do kit (de-para com sugestão e opções) e plano (`skip` = fica de fora;
-      # `reason` = por quê, quando aponta por `items` para um item que ficou de fora).
+      # POST /sites/:site_id/packages/preview { url, fields?, ai_suggest? } → manifesto, erros,
+      # papéis do kit (de-para com sugestão, opções e `origin`: "ia", "palavras" ou null) e plano
+      # (`skip` = fica de fora; `reason` = por quê, quando aponta por `items` para um item que ficou
+      # de fora). `ai_suggest: true` pede a escolha à IA da instalação (issues#151); sem IA, limite
+      # ou falha, fica a sugestão de antes e `ai_notice` diz por quê.
       def preview
         site = Site.find(params[:site_id])
         authorize_site!(site, :manage)
         manifest, source = Packages.fetch(params.require(:url))
         existing = site.packages.find_by(key: manifest["key"])
         kit = Packages.kit(site, manifest, existing, given_fields)
+        notice = nil
+        if ActiveModel::Type::Boolean.new.cast(params[:ai_suggest]) && kit.any?
+          result = Packages::KitSuggest.call(kit)
+          kit.ai = result.picks
+          notice = result.notice
+        end
         render_data({ "source_url" => source, "manifest" => manifest.slice("key", "name", "version", "description", "author"),
                       "installed_version" => existing&.version, "errors" => Packages.errors(manifest, site, kit),
-                      "fields" => kit.payload, "plan" => Packages.preview(site, manifest, existing, kit) })
+                      "fields" => kit.payload, "ai_notice" => notice, "plan" => Packages.preview(site, manifest, existing, kit) })
       rescue Packages::Error => e
         render_error(:invalid_package, e.message, status: :unprocessable_content)
       end
