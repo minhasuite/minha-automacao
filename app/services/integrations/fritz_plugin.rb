@@ -44,13 +44,14 @@ module Integrations
         %(Digest username="#{user}", realm="#{c['realm']}", nonce="#{c['nonce']}", uri="#{uri}", qop=auth, nc=00000001, cnonce="#{cnonce}", response="#{resp}")
       end
 
-      def soap(integration, path, service, action, args = {}, open_timeout: 5, read_timeout: 10)
+      # `timeouts` = [abrir, ler] em s, posicional: os argumentos do SOAP vêm como palavras-chave (NewIndex: ...).
+      def soap(integration, path, service, action, args = {}, timeouts = [ 5, 10 ])
         urn = service.start_with?("urn:") ? service : "urn:dslforum-org:service:#{service}"
         xml = args.map { |k, v| "<#{k}>#{CGI.escapeHTML(v.to_s)}</#{k}>" }.join
         body = %(<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">) +
                %(<s:Body><u:#{action} xmlns:u="#{urn}">#{xml}</u:#{action}></s:Body></s:Envelope>)
         uri = URI("http://#{conf(integration, :host)}:#{PORT}/upnp/control/#{path}")
-        Net::HTTP.start(uri.host, uri.port, open_timeout: open_timeout, read_timeout: read_timeout) do |http|
+        Net::HTTP.start(uri.host, uri.port, open_timeout: timeouts[0], read_timeout: timeouts[1]) do |http|
           send = lambda do |auth|
             req = Net::HTTP::Post.new(uri, "Content-Type" => 'text/xml; charset="utf-8"', "SOAPACTION" => "#{urn}##{action}")
             req["Authorization"] = auth if auth
@@ -119,7 +120,7 @@ module Integrations
       def reboot_log(device, since:)
         return [] unless device.address.to_h["router"]
 
-        xml = soap(device.integration, "deviceinfo", "DeviceInfo:1", "GetDeviceLog", {}, open_timeout: 3, read_timeout: 5)
+        xml = soap(device.integration, "deviceinfo", "DeviceInfo:1", "GetDeviceLog", {}, [ 3, 5 ])
         zone = ActiveSupport::TimeZone[device.site&.timezone.to_s] || Time.zone
         parse_reboot_log(tag(xml, "NewDeviceLog").to_s, zone).select { |e| e[:at] >= since }
       rescue Integrations::Error => e

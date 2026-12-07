@@ -365,7 +365,7 @@ module Diagnostics
                          log_note: "último reinício no log do DVR: %{reason} em %{at}", log_last: "última: %{reason} às %{time}",
                          log_reason: "Reiniciou %{n} vezes %{window}: %{causes}.", log_reason_one: "Reiniciou 1 vez %{window}: %{causes}.",
                          cause_count: "%{n} por %{cause}", ups_tip: "Um nobreak mantém o aparelho ligado quando a energia cai.",
-                         log_detail: "no log: %{list}", log_entry: "%{at} %{cause}", log_entry_text: "%{at} %{cause} (%{text})",
+                         log_detail: "no log: %{list}", detail_last: "Última %{ago}", log_entry: "%{at} %{cause}", log_entry_text: "%{at} %{cause} (%{text})",
                          causes: { power: "falta de energia", firmware: "atualização", manual: "reinício manual", watchdog: "travamento (watchdog)",
                                    crash: "falha do sistema", unclean: "desligamento sem aviso", unknown: "motivo desconhecido" } },
             en: { label: "Rebooted", description: "The device's uptime went back to zero several times within the site's window.",
@@ -374,7 +374,7 @@ module Diagnostics
                   log_note: "last restart in the DVR log: %{reason} on %{at}", log_last: "last: %{reason} at %{time}",
                   log_reason: "Rebooted %{n} times %{window}: %{causes}.", log_reason_one: "Rebooted once %{window}: %{causes}.",
                   cause_count: "%{n} due to %{cause}", ups_tip: "A UPS keeps the device on when the power goes out.",
-                  log_detail: "in the log: %{list}", log_entry: "%{at} %{cause}", log_entry_text: "%{at} %{cause} (%{text})",
+                  log_detail: "in the log: %{list}", detail_last: "Last %{ago}", log_entry: "%{at} %{cause}", log_entry_text: "%{at} %{cause} (%{text})",
                   causes: { power: "power loss", firmware: "update", manual: "manual restart", watchdog: "freeze (watchdog)",
                             crash: "system failure", unclean: "shutdown without warning", unknown: "unknown reason" } },
             es: { label: "Se reinició", description: "El tiempo encendido del dispositivo volvió a cero varias veces en la ventana del sitio.",
@@ -383,7 +383,7 @@ module Diagnostics
                   log_note: "último reinicio en el log del DVR: %{reason} el %{at}", log_last: "última: %{reason} a las %{time}",
                   log_reason: "Se reinició %{n} veces %{window}: %{causes}.", log_reason_one: "Se reinició 1 vez %{window}: %{causes}.",
                   cause_count: "%{n} por %{cause}", ups_tip: "Un UPS mantiene el dispositivo encendido cuando se corta la energía.",
-                  log_detail: "en el log: %{list}", log_entry: "%{at} %{cause}", log_entry_text: "%{at} %{cause} (%{text})",
+                  log_detail: "en el log: %{list}", detail_last: "Última %{ago}", log_entry: "%{at} %{cause}", log_entry_text: "%{at} %{cause} (%{text})",
                   causes: { power: "falta de energía", firmware: "actualización", manual: "reinicio manual", watchdog: "bloqueo (watchdog)",
                             crash: "falla del sistema", unclean: "apagado sin aviso", unknown: "motivo desconocido" } }
 
@@ -402,7 +402,9 @@ module Diagnostics
         days = ctx.settings["unstable_days"].to_i
         window = days == 1 ? text(:window_one) : text(:window, d: days)
         entries = log_entries(device, ctx)
-        detail = [ text(:detail, n: list.size, window: window, ago: ago(list.last, ctx.now)), entries_detail(entries, ctx), log_note(device) ].compact.join(" · ")
+        # Com o log, a contagem já está no motivo: o detalhe fica com a última e as entradas.
+        base = entries.any? ? text(:detail_last, ago: ago(list.last, ctx.now)) : text(:detail, n: list.size, window: window, ago: ago(list.last, ctx.now))
+        detail = [ base, entries_detail(entries, ctx), log_note(device) ].compact.join(" · ")
         reason = entries.any? ? log_reason(list.size, window, entries) : text(:reason)
         super(device, ctx, severity: list.size >= limit(ctx) * 2 ? "error" : "warn", since: list.first, detail: detail, reason: reason)
       end

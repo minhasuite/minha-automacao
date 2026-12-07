@@ -208,7 +208,7 @@ RSpec.describe "Motivo do reinício pelo log do fabricante (RebootLogs)" do
       expect { f = finding }.not_to have_enqueued_job(RebootLogReadJob)
       expect(f.reason).to eq("Reiniciou 3 vezes em 7 dias: 2 por falta de energia, 1 por atualização, 1 por reinício manual, 1 por falha do sistema, " \
                              "1 por motivo desconhecido. Um nobreak mantém o aparelho ligado quando a energia cai.")
-      expect(f.detail).to include("no log: 07/12 11:00 falta de energia; 07/12 10:00 atualização")
+      expect(f.detail).to match(/\AÚltima há \d+ h · no log: 07\/12 11:00 falta de energia; 07\/12 10:00 atualização/)
       expect(f.detail).to include("motivo desconhecido (Neustart von 192.168.178.20 (AA:BB:CC:DD:EE:FF))")
       expect(f.detail.scan(/\d\d\/\d\d \d\d:\d\d/).size).to eq(5)
 
