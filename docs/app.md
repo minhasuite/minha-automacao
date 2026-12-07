@@ -56,7 +56,7 @@ endereços (`roots`) dos botões e depois abre o `url`: o servidor só marca
 push (`Notifications::Repeat`, a cada `critical_repeat_s` até
 `critical_repeat_max` vezes) para. Cada repetição chega com a mesma tag e o app
 toca de novo (`onlyAlertOnce` só no progresso). **Não perturbe**: em Mais →
-"Conta e configurações" a linha "Avisos críticos furam o Não perturbe" mostra o
+"Conta e configurações" a linha "Crítico fura o Não perturbe" mostra o
 estado e abre a tela do sistema
 (`ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS`) pelo `ma_phone`
 (`MaPhone.dndAccess`/`openDndAccess`). Com o acesso concedido, o canal de
