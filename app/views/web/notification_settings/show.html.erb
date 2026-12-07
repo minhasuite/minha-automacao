@@ -67,7 +67,7 @@
         <%= f.ss_time_field :monthly_email_at, label: t("notifications.monthly_email.at"), value: @email.monthly_email_at %>
       </div>
       <%= f.ss_email_field :monthly_email_to, label: t("notifications.monthly_email.to"), value: Array(@email.monthly_email_to).join(", "),
-                           multiple: true, name: "prefs[monthly_email_to]", autocomplete: "email", placeholder: "nome@exemplo.com, outra@exemplo.com",
+                           multiple: true, name: "prefs[monthly_email_to]", autocomplete: "email", placeholder: t("notifications.monthly_email.to_placeholder"),
                            help: t("notifications.monthly_email.to_help"), wrapper_class: "mt-4 max-w-xl" %>
       <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <%# Link com data-turbo-method (sem form aninhado): o AppScreen leva ao app como link POST, coisa que o form= não faz. %>
