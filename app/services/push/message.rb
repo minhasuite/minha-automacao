@@ -5,7 +5,8 @@ module Push
   # no lugar pela tag) e o que abrir ao tocar. `to_h(capabilities)` corta o que o
   # transporte não suporta (Notifier::FEATURES). Com botões, leva o token de
   # resposta dessa pessoa (Notification#action_token): a resposta pelo service
-  # worker vale uma vez e só para ela.
+  # worker vale uma vez e só para ela. O crítico leva o token mesmo sem botões: tocar no corpo (ou
+  # fechar, na PWA) chama `POST /push/resposta` com `ma-read` e marca o aviso como lido (issues#120).
   class Message
     ICON = "/icon-192.png".freeze
     BADGE = "/badge-96.png".freeze
@@ -54,7 +55,8 @@ module Push
                     "priority" => (priority if can.(:priority)), "group" => (data["group"].presence if can.(:group)), "count" => (notification.count if notification.count > 1),
                     "progress" => (data["progress"] if can.(:progress)),
                     "command" => data["command"].presence, # appweb D2: só o app lê
-                    "token" => (notification.action_token(user) if buttons.present?) }.compact }.compact
+                    # Crítico leva o token mesmo sem botões: o toque no corpo marca lido (`ma-read`) e para a repetição.
+                    "token" => (notification.action_token(user) if buttons.present? || critical?) }.compact }.compact
     end
   end
 end

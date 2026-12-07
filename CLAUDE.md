@@ -292,7 +292,13 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   janela da instalação, ação "Avisar" só com `merge`); silêncio = `quiet_scope` (:person/:house)
   no plugin do canal + janelas em `users.dashboard_prefs["notifications"]` e
   `tenants.settings["notifications"]`; silenciar = `Notification#mute_key` (+ botão `ma-mute` no
-  push); parte nova do resumo diário = classe em `Notifications::Digest::SECTIONS`; a parte "Diagnóstico"
+  push); crítico insiste (issues#120) = `Notifications::Repeat` + `CriticalRepeatJob` (reenvia o push da mesma
+  notificação a cada `critical_repeat_s` até `critical_repeat_max` da casa, carimbo `data["repeat"]`; nunca o
+  alerta, que repete pelo `Alert`), parado pelo `read_at`: o crítico leva o token sem botões e o toque no corpo
+  (e o fechar, na PWA) manda `ma-read` (`Notification::READ_ACTION`, só lido); "só no resumo" =
+  `prefs["informative"] = "digest"` (`Notifications.digest_only?` no `Push.deliver`, só normal de
+  `DIGEST_KINDS`) + parte `Informative` do resumo; níveis na tela = Informativo/Importante/Crítico
+  (valores gravados iguais); parte nova do resumo diário = classe em `Notifications::Digest::SECTIONS`; a parte "Diagnóstico"
   (issues#137) só lê `digest_diagnoses` (hoje ou ontem), gravada pelo `DigestDiagnosisJob` (5:10, uma chamada
   de IA por local, origem `resumo`) quando `tenants.settings["ai"]["diagnosis_enabled"]` (desligado por padrão;
   `Notifications::DailyDiagnosis`); parte nova do

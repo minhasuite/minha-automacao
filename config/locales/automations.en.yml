@@ -231,9 +231,9 @@ en:
       user_devices: "%{name} (all devices)"
       person_removed: "person removed"
       priorities:
-        normal: "Normal"
-        high: "High"
-        critical: "Critical (stays until tapped, not grouped)"
+        normal: "Informational: opened/closed, can go to the summary only"
+        high: "Important: failure or open too long"
+        critical: "Critical: safety or people, repeats until seen"
     points:
       removed: "Automation removed."
       unpublished: "Publish the automation before turning it on."

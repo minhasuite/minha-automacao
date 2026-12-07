@@ -203,5 +203,13 @@ module Diagnostics
         text(:done, name: d.name)
       end
     end
+
+    # Leva às regras do local (avisos e alertas), onde a pessoa escolhe com qual ficar (DoubleNotice).
+    class OpenRules < Fix
+      describe key: "open_rules", label: "Abrir avisos e alertas", icon: "bell", kind: :link
+      texts en: { label: "Open notices and alerts" }, es: { label: "Abrir avisos y alertas" }
+
+      def self.url(finding) = routes.automation_site_path(finding.site_id)
+    end
   end
 end

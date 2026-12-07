@@ -149,6 +149,10 @@ module Diagnostics
 
     def zone = @zone ||= ActiveSupport::TimeZone[site.timezone.to_s] || Time.zone
 
+    # Regras de aviso e de alerta ativas do ponto (DoubleNotice), lidas uma vez por local.
+    def notify_rules_of(point) = (@notify_rules ||= NotifyRule.where(site_id: site.id, enabled: true).order(:created_at).group_by(&:point_id))[point.id].to_a
+    def alert_rules_of(point) = (@alert_rules ||= AlertRule.where(site_id: site.id, enabled: true).order(:created_at).group_by(&:point_id))[point.id].to_a
+
     private
 
     def jump_rows(wanted)

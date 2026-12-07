@@ -22,7 +22,10 @@ module Notifier
       def deliver(_channel, notifications)
         return unless FeatureFlag.on?("push")
 
-        notifications.each { |n| SendPushJob.perform_later(n.id) }
+        notifications.each do |n|
+          SendPushJob.perform_later(n.id)
+          Notifications::Repeat.start(n) # crítico insiste até ser visto (issues#120)
+        end
       end
 
       def clear(notification, tag)

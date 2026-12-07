@@ -19,6 +19,7 @@ RSpec.describe "Lote 1: telas de push e avisos" do
     expect(JSON.parse(response.body)).to include("display" => "standalone", "start_url" => "/")
     get "/service-worker.js"
     expect(response.body).to include("showNotification", "/push/resposta")
+    expect(response.body).to include("notificationclose", "ma-read") # crítico visto pelo toque ou ao fechar (issues#120)
     get "/entrar"
     expect(response.body).to include('rel="manifest"', "apple-touch-icon")
   end
