@@ -105,8 +105,6 @@ RSpec.describe "Atualização: versão ainda sem imagem para o processador" do
   end
 
   describe "supervisor: POST /system/update" do
-    before { allow(Supervisor).to receive(:log) }
-
     let(:docker) { FakeDocker.new }
     let(:app) { Supervisor::App.new(docker: docker, token: "t" * 40, network: "ma-apps", project: "minha-automacao") }
 
@@ -127,6 +125,7 @@ RSpec.describe "Atualização: versão ainda sem imagem para o processador" do
     end
 
     before do
+      allow(Supervisor).to receive(:log)
       docker.add(labels: { "com.docker.compose.project" => "minha-automacao", "com.docker.compose.service" => "supervisor",
                            "com.docker.compose.project.working_dir" => "/opt/minha-automacao" })
     end
