@@ -1,0 +1,180 @@
+#!/bin/sh
+# Troca automática de um segredo do servidor (issues#160; docs/segredos.md, "Troca automática"). Roda como o
+# bin/ma-update: container à parte (imagem docker:cli, criado pelo supervisor, POST /system/secrets/rotate) com o
+# socket do Docker e a pasta do compose no mesmo caminho, porque subir o compose recria o supervisor.
+#
+#   DIR=/opt/minha-automacao NAME=MQTT_PASSWORD OP_ID=<uuid> USER_ID=<id> APPS=0|1 [NEW_VALUE=svc_...]
+#
+# Copia o .env para backups/ (chmod 600), gera o valor novo aqui (NEW_VALUE só na chave de serviço, que o Rails cria
+# e manda pelo Env, nunca por argumento), regrava só a linha da variável (as outras linhas ficam e o chmod 600 também),
+# na DB_PASSWORD faz o pg_dump e o ALTER USER antes, sobe com os perfis em uso e espera o /up por até 5 minutos.
+# Não respondeu: volta o ALTER USER, o .env anterior e sobe de novo. APPS=1: recria os apps instalados que recebem
+# a variável (server_env) pelo supervisor novo. Andamento em backups/secrets-status.json, sem valor.
+#
+# Segurança: sem `set -x`, nenhum echo do valor, o valor só em variável do shell e no stdin (printf é builtin); as
+# saídas do compose e do psql vão para /dev/null porque uma mensagem de erro pode repetir o valor.
+set -u
+set -o pipefail 2>/dev/null || true
+cd "$DIR" || exit 1
+STATUS=backups/secrets-status.json
+STAMP=$(date +%Y%m%d-%H%M%S)
+ENV_BAK="backups/env-antes-da-troca-$STAMP"
+DUMP="backups/antes-da-troca-$STAMP.sql.gz"
+APPS_FAILED=""
+OP_ID=${OP_ID:-}
+USER_ID=${USER_ID:-}
+APPS=${APPS:-0}
+
+status() { # estado, passo, mensagem (nunca o valor)
+  printf '{"id":"%s","name":"%s","user_id":"%s","state":"%s","step":"%s","at":"%s","message":"%s","apps_failed":[%s]}\n' \
+    "$OP_ID" "$NAME" "$USER_ID" "$1" "$2" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$3" "$APPS_FAILED" > "$STATUS.tmp" &&
+    chmod 644 "$STATUS.tmp" && mv "$STATUS.tmp" "$STATUS"
+}
+
+case "${NAME:-}" in "" | *[!A-Z0-9_]*) NAME=invalida; status failed check "Variável inválida."; exit 1 ;; esac
+case "$OP_ID" in *[!A-Za-z0-9-]*) OP_ID=""; status failed check "Operação inválida."; exit 1 ;; esac
+case "$USER_ID" in *[!A-Za-z0-9_-]*) USER_ID="" ;; esac
+[ -f .env ] || { status failed check "Sem .env na pasta da instalação; nada foi trocado."; exit 1; }
+
+gen() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; } # 64 caracteres hexadecimais (seguros em URL e no SQL)
+
+# Valor atual da linha (sem aspas em volta), só para a volta do ALTER USER.
+current() {
+  v=$(awk -v n="$NAME" 'index($0, n "=") == 1 { v = substr($0, length(n) + 2) } END { print v }' .env)
+  case "$v" in \"*\") v=${v#\"}; v=${v%\"} ;; \'*\') v=${v#\'}; v=${v%\'} ;; esac
+  printf '%s' "$v"
+}
+
+# Regrava só a linha da variável (ou acrescenta no fim); o valor vai pelo ambiente do awk, não por argumento.
+# `cat >` mantém o dono e as permissões do .env; o chmod 600 garante.
+set_env() {
+  (umask 077 && V="$1" awk -v n="$NAME" 'BEGIN { v = ENVIRON["V"] } index($0, n "=") == 1 { if (!d) print n "=" v; d = 1; next }
+      { print } END { if (!d) print n "=" v }' .env > .env.rotate.tmp) && cat .env.rotate.tmp > .env
+  rc=$?
+  rm -f .env.rotate.tmp
+  chmod 600 .env
+  return $rc
+}
+
+restore_env() { cat "$ENV_BAK" > .env && chmod 600 .env; }
+
+# Senha pelo stdin do psql, nunca na linha de comando (o printf é do próprio shell).
+# Aspas simples dobradas: o valor antigo pode ter sido editado à mão no .env.
+alter_db() {
+  q=$(printf '%s' "$1" | sed "s/'/''/g")
+  printf "ALTER USER minha_automacao PASSWORD '%s';\n" "$q" |
+    docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U minha_automacao -d minha_automacao >/dev/null 2>&1
+  rc=$?; unset q; return $rc
+}
+
+# Perfis dos serviços que estão rodando agora (homekit, matter-bridge, bluetooth, dhcp, tunnel...), para o `up`
+# recriar também os serviços com perfil (as chaves de serviço vão para eles). O túnel do .env sempre entra.
+profiles() {
+  running=$(docker compose ps --services --status running 2>/dev/null)
+  base=$(docker compose config --services 2>/dev/null)
+  out=""
+  for p in $(docker compose config --profiles 2>/dev/null); do
+    for s in $(docker compose --profile "$p" config --services 2>/dev/null); do
+      printf '%s\n' "$base" | grep -qx "$s" && continue
+      if printf '%s\n' "$running" | grep -qx "$s"; then out="$out --profile $p"; break; fi
+    done
+  done
+  if grep -q '^CF_TUNNEL_TOKEN=.' .env; then
+    case "$out " in *"--profile tunnel "*) ;; *) out="$out --profile tunnel" ;; esac
+  fi
+  printf '%s' "$out"
+}
+PROFILES=$(profiles)
+
+up() {
+  # shellcheck disable=SC2086
+  docker compose $PROFILES up -d --remove-orphans --quiet-pull >/dev/null 2>&1
+}
+
+# A DB_PASSWORD também precisa abrir conexão de verdade (o /up do Rails não toca no banco).
+db_ok() {
+  [ "$NAME" != DB_PASSWORD ] && return 0
+  docker compose exec -T web bundle exec ruby -e 'require "pg"; PG.connect(ENV.fetch("DATABASE_URL")).close' >/dev/null 2>&1
+}
+
+healthy() { # até 5 minutos (60 × 5 s) pelo /up de dentro do web, como o bin/ma-update (HEALTH_* só nos testes)
+  i=0
+  while [ $i -lt "${HEALTH_TRIES:-60}" ]; do
+    docker compose exec -T web curl -fsS -o /dev/null http://127.0.0.1:3000/up >/dev/null 2>&1 && db_ok && return 0
+    i=$((i + 1)); sleep "${HEALTH_SLEEP:-5}"
+  done
+  return 1
+}
+
+status running backup ""
+if ! (umask 077 && cp .env "$ENV_BAK"); then
+  status failed backup "Não deu para copiar o .env; nada foi trocado."
+  exit 1
+fi
+chmod 600 "$ENV_BAK"
+if [ "$NAME" = DB_PASSWORD ] && ! docker compose exec -T db sh -c 'pg_dump -U minha_automacao minha_automacao' 2>/dev/null | gzip > "$DUMP"; then
+  rm -f "$ENV_BAK" "$DUMP"
+  status failed backup "Backup do banco falhou; nada foi trocado."
+  exit 1
+fi
+
+OLD=$(current)
+if [ -n "${NEW_VALUE:-}" ]; then NEW=$NEW_VALUE; else NEW=$(gen); fi
+unset NEW_VALUE
+if [ ${#NEW} -lt 32 ]; then
+  rm -f "$ENV_BAK"
+  status failed apply "Não deu para gerar o valor novo; nada foi trocado."
+  exit 1
+fi
+
+status running apply ""
+if [ "$NAME" = DB_PASSWORD ] && ! alter_db "$NEW"; then
+  unset NEW
+  rm -f "$ENV_BAK"
+  status failed apply "Não deu para trocar a senha no banco; nada foi trocado."
+  exit 1
+fi
+if ! set_env "$NEW"; then
+  unset NEW
+  [ "$NAME" = DB_PASSWORD ] && alter_db "$OLD"
+  restore_env && rm -f "$ENV_BAK"
+  status failed apply "Não deu para gravar o .env; nada foi trocado."
+  exit 1
+fi
+unset NEW
+
+status running restart ""
+if up && healthy; then
+  if [ "$APPS" = 1 ]; then
+    status running apps ""
+    # O supervisor novo leu o valor novo do ambiente; ele recria os apps com server_env desta variável.
+    out=$(docker compose exec -T supervisor bundle exec ruby supervisor/server.rb recreate-apps "$NAME" 2>/dev/null | tail -1)
+    case "$out" in
+      *'"failed":['*) APPS_FAILED=$(printf '%s' "$out" | sed -n 's/.*"failed":\[\([^]]*\)\].*/\1/p') ;;
+      *) unset OLD; rm -f "$ENV_BAK"
+         status done done "Os aplicativos que usam a variável não foram recriados; recrie em Configurações → Aplicativos."
+         exit 0 ;;
+    esac
+  fi
+  unset OLD
+  rm -f "$ENV_BAK"
+  find backups -name 'antes-da-troca-*.sql.gz' -mtime +30 -delete 2>/dev/null
+  status done done ""
+  exit 0
+fi
+
+status running rollback ""
+db_back=0
+[ "$NAME" = DB_PASSWORD ] && { alter_db "$OLD" && db_back=1; }
+restore_env
+up
+# O banco pode ter caído junto no `up` com o valor novo: com ele de pé de novo, volta a senha antiga.
+[ "$NAME" = DB_PASSWORD ] && [ $db_back = 0 ] && alter_db "$OLD"
+unset OLD
+if healthy; then
+  rm -f "$ENV_BAK"
+  status rolled_back done "A instalação não respondeu com o valor novo; voltou o anterior."
+else
+  status failed rollback "Não voltou sozinho. Veja docs/segredos.md, seção Troca automática."
+fi
+exit 1

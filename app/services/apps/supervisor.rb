@@ -3,7 +3,15 @@ module Apps
   # nunca fala com o Docker: só com esta API interna, com o token do `.env`.
   # Sem SUPERVISOR_URL (VPS) a tela mostra só o catálogo.
   module Supervisor
-    Error = Class.new(StandardError)
+    # `status` = código HTTP da resposta do supervisor (nil = fora do ar/sem resposta), para a API repassar o 409.
+    class Error < StandardError
+      attr_reader :status
+
+      def initialize(message = nil, status: nil)
+        super(message)
+        @status = status
+      end
+    end
 
     module_function
 
@@ -31,7 +39,8 @@ module Apps
       data = JSON.parse(res.body.presence || "{}")
       return data if res.is_a?(Net::HTTPSuccess)
 
-      raise Error, [ data["error"], data["errors"]&.map { |k, v| "#{k}: #{v}" }&.join(", ") ].compact.join(" ").presence || "Supervisor respondeu #{res.code}."
+      raise Error.new([ data["error"], data["errors"]&.map { |k, v| "#{k}: #{v}" }&.join(", ") ].compact.join(" ").presence || "Supervisor respondeu #{res.code}.",
+                      status: res.code.to_i)
     rescue SystemCallError, Net::OpenTimeout, Net::ReadTimeout, SocketError, JSON::ParserError, IOError
       raise Error, "Supervisor dos aplicativos fora do ar."
     end

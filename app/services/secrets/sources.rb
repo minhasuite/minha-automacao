@@ -96,23 +96,15 @@ module Secrets
       end
     end
 
-    # Variáveis do servidor (.env) da lista declarada `config/secrets/server_env.list` (a mesma do bin/ma-env).
-    # Só lê se existe; a data é a do "troquei" do Dono (`tenants.settings["secrets"]["server"]`); nunca escreve no .env.
+    # Variáveis do servidor (.env) da lista declarada `config/secrets/server_env.list` (a mesma do bin/ma-env, lida
+    # pelo `ServerEnvList`). Só lê se existe; a data é a do "troquei" do Dono ou da troca automática
+    # (`tenants.settings["secrets"]["server"]`); o Rails nunca escreve no .env (quem troca é o bin/ma-rotate).
+    # `auto` na linha = "Trocar agora" pelo supervisor (`Secrets::ServerRotation.rotatable?`).
     class ServerEnv
-      LIST = Rails.root.join("config/secrets/server_env.list")
-      Var = Data.define(:name, :secret, :required, :no_expiry, :url)
-
-      def self.vars
-        @vars ||= LIST.readlines.filter_map do |line|
-          name, kind, *flags = line.sub(/#.*/, "").split
-          next if name.blank?
-
-          Var.new(name: name, secret: kind == "secret", required: flags.include?("required"), no_expiry: flags.include?("no_expiry"), url: flags.include?("url"))
-        end.freeze
-      end
-
+      def self.vars = @vars ||= ServerEnvList.vars
       def self.secrets = vars.select(&:secret)
       def self.names = secrets.map(&:name)
+      def self.find(name) = secrets.find { |v| v.name == name.to_s }
 
       def self.entries(tenant, now, env: ENV)
         marked = Secrets.settings(tenant)["server"] || {}
@@ -121,7 +113,7 @@ module Secrets
           date = (Date.iso8601(marked[v.name].to_s) rescue nil)
           age = date&.in_time_zone
           Entry.new(key: "env-#{v.name}", name: v.name, source: "server", kind: "server:#{v.name}", owner: I18n.t("secrets.server.owner"), rotated_at: age, age_from: age,
-                    no_expiry: v.no_expiry,
+                    no_expiry: v.no_expiry, auto: Secrets::ServerRotation.rotatable?(tenant, v, env: env),
                     status: Secrets.status_for(tenant, present: present, age_from: age, now: now, used: present || v.required, no_expiry: v.no_expiry))
         end
       end

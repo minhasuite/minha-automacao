@@ -1202,6 +1202,7 @@ pt-BR:
       owner: Servidor
       title: Servidor (.env)
       text: Estes ficam no .env da instalação e não são trocados por aqui. Troque pelo roteiro abaixo e marque a data em que trocou.
+      text_auto: "Estes ficam no .env da instalação. Os marcados com \"Trocar agora\" o servidor troca sozinho: gera o valor, reinicia e, se a instalação não voltar, desfaz. Os outros você troca pelo roteiro abaixo e marca a data em que trocou."
       no_expiry: Sem prazo
       dont_touch: Não trocar à mão
       changed_on: Trocado em
@@ -1214,6 +1215,33 @@ pt-BR:
         step4: Volte aqui e marque "Troquei" na variável.
         docs: O roteiro de cada variável está em docs/segredos.md do repositório do produto.
         never: 'Nunca use env, printenv ou docker inspect para conferir: eles mostram os valores. SECRET_KEY_BASE e AR_ENCRYPTION_* não se trocam à mão: derrubam as sessões e deixam ilegível tudo o que está cifrado.'
+    auto:
+      button: "Trocar agora"
+      button_for: "Trocar %{name} agora"
+      confirm: "Trocar %{name} agora? O servidor gera um valor novo, grava no .env e reinicia a instalação, que fica cerca de 1 minuto fora do ar. Se ela não voltar, a troca é desfeita sozinha."
+      confirm_button: "Trocar"
+      running: "Trocando %{name}"
+      running_note: "A instalação reinicia durante a troca e esta página pode ficar fora do ar por cerca de 1 minuto. Ela se atualiza sozinha."
+      steps:
+        queued: "Pedido enviado"
+        backup: "Cópia de segurança"
+        apply: "Gravando o valor novo"
+        restart: "Reiniciando e esperando responder"
+        apps: "Recriando os aplicativos"
+        rollback: "Desfazendo a troca"
+      result:
+        done: "%{name} trocada."
+        rolled_back: "%{name} não foi trocada."
+        failed: "A troca de %{name} falhou."
+      apps_failed: "Não deu para recriar estes aplicativos com o valor novo: %{apps}. Recrie-os em Configurações → Aplicativos."
+      never_started: "O servidor não começou a troca."
+      flash:
+        started: "Troca de %{name} iniciada. A instalação reinicia em instantes."
+      errors:
+        not_auto: "Esta variável não tem troca automática."
+        unavailable: "A troca automática só funciona no servidor local, com o supervisor."
+        busy: "Já existe uma troca em andamento."
+        no_key: "Esta chave não está ligada a uma chave de integração da instalação."
     max_age:
       title: Prazo de troca
       text: Segredo mais velho que o prazo fica vencido; faltando %{days} dias ou menos, vencendo. Vale para todos, menos os sem prazo.

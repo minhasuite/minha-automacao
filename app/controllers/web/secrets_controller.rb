@@ -1,6 +1,6 @@
 module Web
   # Configurações → Segredos (issues#146; docs/segredos.md): inventário dos segredos da instalação com idade e
-  # situação, prazo, "troquei" das variáveis do servidor e a troca guiada (3 passos, teste só de leitura antes de
+  # situação, prazo, "troquei" das variáveis do servidor, a troca automática pelo supervisor (issues#160) e a troca guiada (3 passos, teste só de leitura antes de
   # gravar). Só o dono, numa instalação só (a mesma resposta da Fila). Nenhum valor volta para a tela, flash ou log.
   class SecretsController < ApplicationController
     before_action :require_visible!
@@ -8,9 +8,11 @@ module Web
     def show
       @now = Time.current
       @tenant = current_user.tenant
+      Secrets::ServerRotation.sync_pending!(@tenant)
       @entries = Secrets.inventory(@tenant, now: @now)
       @server, @others = @entries.partition { |e| e.source == "server" }
       @max_age = Secrets.max_age_days(@tenant)
+      @auto = Secrets::ServerRotation.last(@tenant)
     end
 
     def update
@@ -24,6 +26,15 @@ module Web
       Secrets.mark_server!(current_user.tenant, params[:name], params.dig(:secret, :changed_on).presence || Time.zone.today.iso8601, user: current_user)
       redirect_to settings_secrets_path(anchor: "servidor"), notice: t("secrets.flash.marked", name: params[:name])
     rescue ArgumentError => e
+      redirect_to settings_secrets_path(anchor: "servidor"), alert: e.message
+    end
+
+    # "Trocar agora" (issues#160): o supervisor gera o valor, regrava o .env, reinicia e volta atrás se falhar.
+    # Nenhum valor passa por aqui (a chave de serviço nova vai direto ao supervisor).
+    def rotate_server
+      Secrets::ServerRotation.start!(current_user.tenant, params[:name], user: current_user)
+      redirect_to settings_secrets_path(anchor: "servidor"), notice: t("secrets.auto.flash.started", name: params[:name])
+    rescue Secrets::ServerRotation::Error => e
       redirect_to settings_secrets_path(anchor: "servidor"), alert: e.message
     end
 

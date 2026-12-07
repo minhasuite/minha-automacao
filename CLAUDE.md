@@ -330,6 +330,8 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   nova do `.env` = linha em `config/secrets/server_env.list` (a mesma do `bin/ma-env`); segredo novo no banco =
   `include SecretRotation` + `secret_attribute` e a coluna `secret_rotated_at`. Troca guiada só com teste de
   leitura de uma tentativa (`secret_test` no driver), nunca comando; erro passa pelo `Secrets.sanitize`.
+  Variável do `.env` com troca automática = marca `auto` (e `service_key` se for `ServiceApiKey`) na lista
+  (`Secrets::ServerRotation`, `bin/ma-rotate`; docs/segredos.md, "Troca automática").
   **Diagnóstico usa `bin/ma-env`** (na casa, `./ma-env` na pasta da instalação), **nunca** `env`/`printenv`/
   `docker inspect`/`cat .env` mostrando valores, nem em sessão de suporte.
 - `encrypts` exige `AR_ENCRYPTION_*` em produção (dev/teste derivam do
@@ -613,7 +615,11 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   (Mosquitto, go2rtc), só status/log/reiniciar. Web só para o Dono, ação vira
   `AuditEvent` `app.<ação>`. "Abrir interface" redireciona para a porta do app
   na rede de casa (sem proxy: websocket). Sem `SUPERVISOR_URL` (VPS) só o
-  catálogo. **Apps (11/2026, aberto/fechado)**: manifesto com `command`,
+  catálogo. **Troca de segredo do servidor** (issues#160): `POST /system/secrets/rotate {names: [NOME]}` roda o
+  `bin/ma-rotate` à parte (rótulo do atualizador, um por vez, 409), só para as marcadas `auto` no
+  `server_env.list`; o valor nasce no script (chave de serviço: o Rails manda em `value`, só no Env); resultado em
+  `backups/secrets-status.json`, aplicado uma vez pelo `SecretRotationSyncJob`; `recreate-apps NOME` (CLI do
+  server.rb) recria os apps com `server_env`. **Apps (11/2026, aberto/fechado)**: manifesto com `command`,
   `cap_add` (só `AppCatalog::CAPS`), `sysctls` (só `SYSCTLS`), `ram_mb`
   (>= 1 GB = "Pesado") e `connect` (`integration:` plugin ou `ai:` provedor,
   `{host}` = IP do servidor; o "Conectar" libera o IP no `http_allow`); porta

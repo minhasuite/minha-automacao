@@ -37,6 +37,10 @@ production:
   server_watch:
     class: ServerWatchJob
     schedule: every minute
+  # Troca automática dos segredos do servidor (issues#160): aplica o resultado do bin/ma-rotate depois do reinício.
+  secret_rotation_sync:
+    class: SecretRotationSyncJob
+    schedule: every minute
   # Acesso técnico temporário (issues#133): aviso de 15 min, vencimento (AuditEvent, /cable e aviso). O corte do
   # acesso é por pedido (Site#role_for); isto não precisa rodar para o técnico perder o acesso.
   support_access_sweep:
