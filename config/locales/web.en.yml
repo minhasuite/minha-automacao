@@ -914,6 +914,55 @@ en:
       guest: By a guest%{by}
       device: On the device itself (physical button, manufacturer app or another system)
   packages:
+    export:
+      button: "Export as kit"
+      title: "Export as kit"
+      subtitle: "%{site}: take automations, scenes, scripts, helpers, alerts and dashboards to another installation"
+      description: "Kit exported from %{site}"
+      intro: "Check what goes in the kit. Points and areas become roles that whoever imports links to their own devices; passwords, tokens and network addresses never leave."
+      empty: "Nothing to export"
+      empty_text: "This site has no published automation, scene, script, helper, alert or dashboard yet."
+      none: "None on this site."
+      records: "%{type} in the kit"
+      unpublished:
+        one: "1 never published is left out."
+        other: "%{count} never published are left out."
+      summary: "What goes in the kit"
+      added: "Going along (another item uses them)"
+      roles: "Roles (%{n})"
+      roles_hint: "Whoever imports picks the device for each."
+      more: "and %{n} more"
+      fill: "To fill in later"
+      fill_hint: "They go out empty; the item stays in draft until someone fills them."
+      refresh: "Update summary"
+      download: "Download kit"
+      types:
+        automation: "Automations"
+        script: "Scripts"
+        scene: "Scenes"
+        helper: "Helpers"
+        alert_rule: "Alert rules"
+        dashboard: "Dashboards"
+      fields:
+        url: "URL"
+        headers: "Headers"
+        secret: "Secret"
+        message: "Message"
+        title: "Title"
+      warnings:
+        unpublished: "%{name} (%{type}) was never published and is left out."
+        escalation: "%{name}: the alert has more than one notification step; only the first goes in the kit."
+        helper: "Helper %{name} can't go in the kit; whoever uses it gets a role instead."
+        loose: "%{name} (%{type}) is left out: it uses something that doesn't go in the kit (dataset, integration, tag or unpublished item)."
+        cascade: "%{name} (%{type}) is left out: it uses an item that was left out."
+        messenger: "Messenger channel is removed from the kit (the integration doesn't go along)."
+        person: "Notification to a specific person is removed from the kit (people don't go along)."
+        cycle: "Items calling each other in a cycle (%{items}): the importer refuses such a kit."
+      errors:
+        empty: "Nothing chosen for the kit. Check at least one item."
+        items: "The kit has %{n} items and the importer accepts up to %{max}. Choose fewer."
+        roles: "The kit has %{n} roles and the importer accepts up to %{max}. Choose fewer."
+        bytes: "The kit has %{kb} KB and the importer accepts up to %{max} KB. Choose fewer."
     kit:
       title: "Who plays each role"
       intro: "This package is a kit: pick which device in the house plays each role. We already selected what looks right by name; check it before installing."
@@ -945,7 +994,7 @@ en:
         source: "the items marker only works in %{types}."
         type: "you can only point to %{types}."
         key: "there is no %{type} item \"%{key}\" in the manifest."
-        suffix: "unknown suffix \"%{suffix}\" (only .point, on a script)."
+        suffix: "unknown suffix \"%{suffix}\" (only .point, on a script or automation)."
         cycle: "circular reference between items: %{items}."
   # Acesso técnico temporário (issues#133).
   support_access:

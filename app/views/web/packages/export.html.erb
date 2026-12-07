@@ -1,0 +1,95 @@
+<%# issues#162: exportar o local como kit. Escolha por tipo e por registro (GET, sem gravar nada); o resumo ao lado
+    mostra o que vai junto, os papéis, o que preencher e os avisos; "Baixar kit" envia a mesma escolha para o download. -%>
+<%= render "web/shared/header", title: t("packages.export.title"), subtitle: t("packages.export.subtitle", site: @site.name), back: site_packages_path(@site) %>
+
+<% sent = params[:sent].present? %>
+<% types_on = sent ? Array(params[:types]) : Packages::KitExport::TYPES %>
+<% ids_on = sent && params[:ids].respond_to?(:to_unsafe_h) ? params[:ids].to_unsafe_h : {} %>
+<% any = @choices.values.any? { |rows| rows.any? { |_r, ok| ok } } %>
+
+<% if !any %>
+  <%= render Ss::EmptyStateComponent.new(title: t("packages.export.empty"), text: t("packages.export.empty_text"), css: "ss-card") %>
+<% else %>
+  <%= ss_form_with url: export_site_packages_path(@site), method: :get, data: { turbo: false }, class: "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]" do |f| %>
+    <%= hidden_field_tag :sent, "1", id: nil %>
+    <div class="grid gap-4">
+      <%= render Ss::NoteComponent.new(text: t("packages.export.intro"), icon: "information-circle") %>
+      <% @choices.each do |type, rows| %>
+        <% ok_rows = rows.select { |_r, ok| ok } %>
+        <% off = rows.size - ok_rows.size %>
+        <section class="ss-card ss-card-pad" aria-labelledby="kit-<%= type %>">
+          <h2 id="kit-<%= type %>" class="sr-only"><%= Packages::KitExport.label(type) %></h2>
+          <div class="ss-chips">
+            <%= f.ss_chip_check_box "types[]", label: "#{t("packages.export.types.#{type}")} (#{ok_rows.size})", checked_value: type, unchecked_value: nil,
+                                    checked: types_on.include?(type), id: "kit_type_#{type}", disabled: ok_rows.empty? %>
+          </div>
+          <% if ok_rows.any? %>
+            <%= hidden_field_tag "ids[#{type}][]", "", id: nil %>
+            <%# Tipo desmarcado: os registros ficam marcados (voltam a valer se o tipo for religado), mas esmaecidos. -%>
+            <div class="ss-chips mt-3<%= " opacity-50" unless types_on.include?(type) %>" role="group" aria-label="<%= t("packages.export.records", type: t("packages.export.types.#{type}")) %>">
+              <% ok_rows.each do |rec, _ok| %>
+                <%= f.ss_chip_check_box "ids[#{type}][]", label: rec.name, checked_value: rec.id, unchecked_value: nil, id: "kit_#{type}_#{rec.id}",
+                                        checked: !sent || ids_on[type].nil? || Array(ids_on[type]).include?(rec.id) %>
+              <% end %>
+            </div>
+          <% else %>
+            <%= render Ss::NoteComponent.new(text: t("packages.export.none"), css: "mt-2") %>
+          <% end %>
+          <% if off.positive? %>
+            <%= render Ss::NoteComponent.new(text: t("packages.export.unpublished", count: off), icon: "eye-off", css: "mt-2") %>
+          <% end %>
+        </section>
+      <% end %>
+    </div>
+
+    <aside class="ss-card ss-card-pad grid gap-4 lg:sticky lg:top-4" aria-labelledby="kit-summary">
+      <%= render Ss::CardHeaderComponent.new(title: t("packages.export.summary"), subtitle: @result.filename, id: "kit-summary") %>
+      <% counts = @result.kit["items"].group_by { |i| i["type"] }.transform_values(&:size) %>
+      <% if counts.any? %>
+        <ul class="grid gap-1 text-sm">
+          <% Packages::KitExport::TYPES.each do |type| %>
+            <% next unless counts[type] %>
+            <li class="flex justify-between gap-2"><span><%= t("packages.export.types.#{type}") %></span><span class="num"><%= counts[type] %></span></li>
+          <% end %>
+        </ul>
+      <% end %>
+      <% if @result.error %>
+        <%= render Ss::NoteComponent.new(text: @result.error, icon: "exclamation-circle", tone: :danger) %>
+      <% end %>
+      <% if @result.added.any? %>
+        <div>
+          <p class="text-sm font-bold text-ink"><%= t("packages.export.added") %></p>
+          <ul class="mt-1 grid gap-1 text-sm text-muted">
+            <% @result.added.each do |a| %><li><%= a["name"] %> · <%= Packages::KitExport.label(a["type"]) %></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+      <% if @result.roles.any? %>
+        <div>
+          <p class="text-sm font-bold text-ink"><%= t("packages.export.roles", n: @result.roles.size) %></p>
+          <p class="text-xs text-muted"><%= t("packages.export.roles_hint") %></p>
+          <ul class="mt-1 grid gap-1 text-sm text-muted">
+            <% @result.roles.first(12).each do |r| %><li><%= r["label"] %></li><% end %>
+            <% if @result.roles.size > 12 %><li><%= t("packages.export.more", n: @result.roles.size - 12) %></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+      <% if @result.fill.any? %>
+        <div>
+          <p class="text-sm font-bold text-ink"><%= t("packages.export.fill") %></p>
+          <p class="text-xs text-muted"><%= t("packages.export.fill_hint") %></p>
+          <ul class="mt-1 grid gap-1 text-sm text-muted">
+            <% @result.fill.each do |x| %><li><%= x["name"] %> · <%= x["label"] %></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+      <% @result.warnings.first(10).each do |w| %>
+        <%= render Ss::NoteComponent.new(text: w, icon: "exclamation", tone: :warn) %>
+      <% end %>
+      <div class="flex flex-wrap justify-end gap-2">
+        <%= render Ss::ButtonComponent.new(label: t("packages.export.refresh"), icon: icon("refresh", "size-4"), type: :submit, variant: :outline) %>
+        <%= render Ss::ButtonComponent.new(label: t("packages.export.download"), icon: icon("download", "size-4"), type: :submit, formaction: download_site_packages_path(@site)) %>
+      </div>
+    </aside>
+  <% end %>
+<% end %>

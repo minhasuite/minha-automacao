@@ -67,14 +67,15 @@ module Dashboards
         case obj
         when Hash then obj.transform_values { |v| swap(v, ns) }
         when Array then obj.map { |v| swap(v, ns) }
-        when String then (key = entry(obj)) ? "{{ #{ns}.#{key} }}" : obj
+        # issues#162: id em número também (não só texto).
+        when String, Integer then (key = entry(obj)) ? "{{ #{ns}.#{key} }}" : obj
         else obj
         end
       end
 
-      private
-
+      # Id de ponto/área do local → chave da entrada (criada na primeira vez); nil = não é do local.
       def entry(id)
+        id = id.to_s
         return @by_id[id] if @by_id.key?(id)
 
         if (p = @points[id])
@@ -83,6 +84,8 @@ module Dashboards
           add(id, "area_#{a.name.parameterize(separator: '_')}", a.name, "area", nil)
         end
       end
+
+      private
 
       def add(id, base, label, kind, filter)
         base = base.gsub(/[^a-z0-9_]/, "").sub(/\A[^a-z]+/, "").first(26).presence || kind

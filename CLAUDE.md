@@ -724,7 +724,8 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   depois do componentes-ui), toque só por `Dashboards::Actions`; painel pronto = item `preset` de pacote ou
   manifesto em `config/dashboard_library/` (`Presets::DataPreset`, `{{ fields.x }}`); estilo de card = YAML
   em `config/card_styles/` (só tokens de `CardStyles::TOKENS`); exportar = `Dashboards::Export` (ids viram
-  entradas). Ver `docs/dashboards.md` ("Modelos de card...").
+  entradas); a casa inteira como kit = `Packages::KitExport` (issues#162: ids viram papéis e marcadores
+  `items`, segredo/rede saem em `fill`; `docs/pacotes.md` "Exportar como kit"). Ver `docs/dashboards.md` ("Modelos de card...").
 - **Lote 5 (aberto/fechado)**: serviço do HA novo no importador = linha em
   `HaImport::SERVICES` (método) ou `HELPER_COMMANDS`; o `case` do
   `HaImport#trigger`/`#condition` traduz a sintaxe do YAML do HA, não tipos

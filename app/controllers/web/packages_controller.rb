@@ -60,6 +60,26 @@ module Web
       redirect_to package_path(@package), alert: e.message
     end
 
+    # issues#162: o local como kit (Packages::KitExport). Sem escolha = tudo;
+    # a página mostra o que vai junto, os papéis, o que preencher e os avisos.
+    def export
+      @site = Site.find(params[:site_id])
+      authorize_site!(@site, :manage)
+      @choices = Packages::KitExport.choices(@site)
+      @result = kit_result
+    end
+
+    def download
+      @site = Site.find(params[:site_id])
+      authorize_site!(@site, :manage)
+      @result = kit_result
+      return send_data(@result.json, filename: @result.filename, type: :json) if @result.ok?
+
+      @choices = Packages::KitExport.choices(@site)
+      flash.now[:alert] = @result.error
+      render :export, status: :unprocessable_content
+    end
+
     def destroy
       load_package(:manage)
       Packages.uninstall!(@package)
@@ -82,6 +102,14 @@ module Web
 
       raw = params[:fields]
       raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : {}
+    end
+
+    # Escolha da tela: `types[]` (tipos marcados) e `ids[<tipo>][]` (registros); `sent` = veio da tela.
+    def kit_result
+      return Packages::KitExport.call(@site) if params[:sent].blank?
+
+      ids = params[:ids].respond_to?(:to_unsafe_h) ? params[:ids].to_unsafe_h : {}
+      Packages::KitExport.call(@site, types: Array(params[:types]), ids: ids)
     end
 
     def load_package(action)

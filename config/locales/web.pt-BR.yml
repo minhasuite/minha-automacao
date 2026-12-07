@@ -914,6 +914,55 @@ pt-BR:
       guest: Por convidado%{by}
       device: No próprio aparelho (botão físico, app do fabricante ou outro sistema)
   packages:
+    export:
+      button: "Exportar como kit"
+      title: "Exportar como kit"
+      subtitle: "%{site}: leve automações, cenas, scripts, helpers, alertas e painéis para outra instalação"
+      description: "Kit exportado de %{site}"
+      intro: "Marque o que vai no kit. Pontos e áreas viram papéis que quem importar liga aos próprios aparelhos; senhas, tokens e endereços da rede nunca saem."
+      empty: "Nada para exportar"
+      empty_text: "Este local ainda não tem automação, cena, script, helper, alerta ou painel publicado."
+      none: "Nenhum neste local."
+      records: "%{type} do kit"
+      unpublished:
+        one: "1 nunca publicado fica de fora."
+        other: "%{count} nunca publicados ficam de fora."
+      summary: "O que vai no kit"
+      added: "Vão junto (outro item usa)"
+      roles: "Papéis (%{n})"
+      roles_hint: "Quem importar escolhe o aparelho de cada um."
+      more: "e mais %{n}"
+      fill: "Para preencher depois"
+      fill_hint: "Saem vazios; o item entra no rascunho até alguém preencher."
+      refresh: "Atualizar resumo"
+      download: "Baixar kit"
+      types:
+        automation: "Automações"
+        script: "Scripts"
+        scene: "Cenas"
+        helper: "Helpers"
+        alert_rule: "Regras de alerta"
+        dashboard: "Painéis"
+      fields:
+        url: "URL"
+        headers: "Cabeçalhos"
+        secret: "Segredo"
+        message: "Mensagem"
+        title: "Título"
+      warnings:
+        unpublished: "%{name} (%{type}) nunca foi publicado e fica de fora."
+        escalation: "%{name}: o alerta tem mais de um passo de aviso; no kit vai só o primeiro."
+        helper: "O helper %{name} não dá para levar no kit; quem o usa recebe um papel no lugar."
+        loose: "%{name} (%{type}) fica de fora: usa algo que não vai no kit (conjunto de dados, integração, etiqueta ou item não publicado)."
+        cascade: "%{name} (%{type}) fica de fora: usa um item que ficou de fora."
+        messenger: "Canal de mensageiro sai do kit (a integração não vai junto)."
+        person: "Aviso para uma pessoa específica sai do kit (pessoas não vão junto)."
+        cycle: "Itens que se chamam em ciclo (%{items}): o importador recusa o kit assim."
+      errors:
+        empty: "Nada escolhido para o kit. Marque ao menos um item."
+        items: "O kit ficou com %{n} itens e o importador aceita até %{max}. Escolha menos."
+        roles: "O kit ficou com %{n} papéis e o importador aceita até %{max}. Escolha menos."
+        bytes: "O kit ficou com %{kb} KB e o importador aceita até %{max} KB. Escolha menos."
     kit:
       title: "Quem faz cada papel"
       intro: "Este pacote é um kit: escolha qual aparelho da casa faz cada papel. Já deixamos marcado o que parece certo pelo nome; confira antes de instalar."
@@ -945,7 +994,7 @@ pt-BR:
         source: "o marcador items só vale em %{types}."
         type: "só dá para apontar para %{types}."
         key: "não há item %{type} \"%{key}\" no manifesto."
-        suffix: "sufixo \"%{suffix}\" desconhecido (só .point, no script)."
+        suffix: "sufixo \"%{suffix}\" desconhecido (só .point, no script ou na automação)."
         cycle: "referência em ciclo entre itens: %{items}."
   # Acesso técnico temporário (issues#133).
   support_access:
