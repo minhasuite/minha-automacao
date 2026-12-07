@@ -42,7 +42,7 @@
     </div>
 
     <aside class="ss-card ss-card-pad grid gap-4 lg:sticky lg:top-4" aria-labelledby="kit-summary">
-      <%= render Ss::CardHeaderComponent.new(title: t("packages.export.summary"), subtitle: @result.filename, icon: "archive", id: "kit-summary") %>
+      <%= render Ss::CardHeaderComponent.new(title: t("packages.export.summary"), subtitle: @result.filename, id: "kit-summary") %>
       <% counts = @result.kit["items"].group_by { |i| i["type"] }.transform_values(&:size) %>
       <% if counts.any? %>
         <ul class="grid gap-1 text-sm">
@@ -85,7 +85,7 @@
       <% @result.warnings.first(10).each do |w| %>
         <%= render Ss::NoteComponent.new(text: w, icon: "exclamation", tone: :warn) %>
       <% end %>
-      <div class="ss-actions flex flex-wrap justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <%= render Ss::ButtonComponent.new(label: t("packages.export.refresh"), icon: icon("refresh", "size-4"), type: :submit, variant: :outline) %>
         <%= render Ss::ButtonComponent.new(label: t("packages.export.download"), icon: icon("download", "size-4"), type: :submit, formaction: download_site_packages_path(@site)) %>
       </div>

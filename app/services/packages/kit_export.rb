@@ -96,9 +96,8 @@ module Packages
 
     private
 
-    def t(key, **) = I18n.t("packages.export.#{key}", **)
     def name_of(_type, rec) = rec.name.to_s
-    def warn(key, type, rec, **) = @warnings << t("warnings.#{key}", type: self.class.label(type).downcase, name: name_of(type, rec), **)
+    def warn(key, type, rec, **) = @warnings << I18n.t(key, scope: "packages.export.warnings", type: self.class.label(type).downcase, name: name_of(type, rec), **)
 
     # id → dono: registros que podem ir no kit e o ponto do helper/script/automação.
     def index!
@@ -224,7 +223,7 @@ module Packages
         gone = out.select { |i| (Refs.targets(i) - have).any? }
         break if gone.empty?
 
-        gone.each { |i| @warnings << t("warnings.cascade", type: self.class.label(i["type"]).downcase, name: i["name"]) }
+        gone.each { |i| @warnings << I18n.t("packages.export.warnings.cascade", type: self.class.label(i["type"]).downcase, name: i["name"]) }
         out -= gone
       end
       out
@@ -236,23 +235,23 @@ module Packages
       kept = items.map { |i| [ i["type"], i["key"] ] }
       @added.select! { |a| kept.include?([ a["type"], a["key"] ]) }
       ordered = Refs.order(items.sort_by.with_index { |i, n| [ TYPES.index(i["type"]), n ] }).map(&:first)
-      @warnings << t("warnings.cycle", items: Refs.cycle(ordered).map { |ty, k| "#{ty}:#{k}" }.join(" → ")) if Refs.cycle(ordered)
+      @warnings << I18n.t("packages.export.warnings.cycle", items: Refs.cycle(ordered).map { |ty, k| "#{ty}:#{k}" }.join(" → ")) if Refs.cycle(ordered)
       fill = ordered.flat_map do |i|
         Array(i["fill"]).map { |p| { "type" => i["type"], "key" => i["key"], "name" => i["name"], "path" => p, "label" => fill_label(p) } }
       end
-      kit = Dashboards::Export.manifest(Dashboards::Export.slug(site.name, "kit"), site.name, t("description", site: site.name), ordered)
+      kit = Dashboards::Export.manifest(Dashboards::Export.slug(site.name, "kit"), site.name, I18n.t("packages.export.description", site: site.name), ordered)
       kit["fields"] = roles if roles.any?
       Result.new(kit: kit, added: @added, warnings: @warnings.uniq, fill: fill, roles: roles, error: limit_error(kit))
     end
 
     def limit_error(kit)
       n = kit["items"].size
-      return t("errors.empty") if n.zero?
-      return t("errors.items", n: n, max: MAX_ITEMS) if n > MAX_ITEMS
-      return t("errors.roles", n: kit["fields"].size, max: Dashboards::Presets::DataPreset::MAX_FIELDS) if Array(kit["fields"]).size > Dashboards::Presets::DataPreset::MAX_FIELDS
+      return I18n.t("packages.export.errors.empty") if n.zero?
+      return I18n.t("packages.export.errors.items", n: n, max: MAX_ITEMS) if n > MAX_ITEMS
+      return I18n.t("packages.export.errors.roles", n: kit["fields"].size, max: Dashboards::Presets::DataPreset::MAX_FIELDS) if Array(kit["fields"]).size > Dashboards::Presets::DataPreset::MAX_FIELDS
 
       size = JSON.pretty_generate(kit).bytesize
-      t("errors.bytes", kb: (size / 1024.0).ceil, max: MAX_BYTES / 1024) if size > MAX_BYTES
+      I18n.t("packages.export.errors.bytes", kb: (size / 1024.0).ceil, max: MAX_BYTES / 1024) if size > MAX_BYTES
     end
 
     def fill_label(path)
@@ -286,7 +285,7 @@ module Packages
     end
 
     def skip!(value)
-      @warnings << t(value.start_with?("user:") ? "warnings.person" : "warnings.messenger")
+      @warnings << (value.start_with?("user:") ? I18n.t("packages.export.warnings.person") : I18n.t("packages.export.warnings.messenger"))
       true
     end
 
