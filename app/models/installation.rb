@@ -100,6 +100,19 @@ class Installation < ApplicationRecord
   def backup = report["backup"].to_h
   def house = report["house"].to_h
   def health = report["health"].to_h
+  # issues#161: a situação dos segredos (Integrator::Report) ou nil = sem dado (resumo de schema 1, instalação
+  # desatualizada ou bloco malformado). A tela diferencia "sem dado" de "em dia" (zeros); nenhuma regra dispara pela falta.
+  def secrets = (s = report["secrets"]).is_a?(Hash) ? s : nil
+  def secrets_pending = Array(secrets&.dig("pending")).select { |p| p.is_a?(Hash) && p["kind"].present? }
+
+  # Tipo de segredo do resumo ("ai:anthropic") em texto: a tradução de `integrator.secret_kinds.<kind>`; sem ela, a
+  # da origem com o detalhe ("IA · anthropic"); tipo desconhecido da central = a própria chave.
+  def self.secret_kind_label(kind)
+    kind = kind.to_s
+    source, detail = kind.split(":", 2)
+    base = I18n.t("integrator.secret_kinds.#{source}", default: source)
+    I18n.t("integrator.secret_kinds.#{kind}", default: detail.present? ? "#{base} · #{detail}" : base)
+  end
 
   # Os avisos ativos ({chave → desde}), sem as chaves de estado.
   def active_alerts = alerts.to_h.except(*META_ALERTS)

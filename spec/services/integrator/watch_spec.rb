@@ -163,4 +163,60 @@ RSpec.describe Integrator::Watch do
     expect(described_class.status_for("offsite_error" => "x")).to eq("error")
     expect(described_class.status_for("backup_late" => "x", "version_behind" => "y")).to eq("warn")
   end
+
+  describe "segredos vencidos (issues#161)" do
+    def secrets_report(i, secrets, health: {})
+      within(tenant) do
+        body = { "version" => { "tag" => "v0.9.3" }, "server" => { "online" => true }, "backup" => {}, "health" => health }
+        body["secrets"] = secrets unless secrets.nil?
+        i.update!(last_report: body, last_seen_at: now, version_tag: "v0.9.3")
+        described_class.evaluate!(i, now: now)
+      end
+    end
+
+    let(:expired) do
+      { "total" => 6, "expired" => 2, "expiring" => 1, "oldest_days" => 420,
+        "pending" => [ { "kind" => "ai:anthropic", "state" => "expired", "days" => 420 }, { "kind" => "server:DB_PASSWORD", "state" => "expired", "days" => 380 },
+                       { "kind" => "device:tuya_local", "state" => "expiring", "days" => 340 } ] }
+    end
+    let(:ok) { { "total" => 6, "expired" => 0, "expiring" => 0, "oldest_days" => 100, "pending" => [] } }
+
+    it "começou: um aviso com a quantidade e os tipos; continua sem repetir; zerou: o 'voltou'; status atenção" do
+      i = install
+      secrets_report(i, expired)
+      expect(titles).to eq([ "Casa do João: 2 segredos vencidos (IA · anthropic, Servidor · DB_PASSWORD)" ])
+      expect(i.reload.status).to eq("warn")
+      expect(i.active_alerts.keys).to eq([ "secrets_expired" ])
+      secrets_report(i, expired.merge("expired" => 3))
+      expect(titles.size).to eq(1)
+      secrets_report(i, ok)
+      expect(titles.last).to eq("Casa do João: voltou ao normal (Segredo vencido)")
+      expect(i.reload.status).to eq("ok")
+      expect(within(tenant) { Notification.where(kind: "sistema").pluck(:data).map { _1["tag"] }.uniq }).to eq([ "integrador:#{i.id}:secrets_expired" ])
+    end
+
+    it "só a vencer não avisa (só na tela); resumo antigo sem o bloco ou malformado não avisa" do
+      i = install
+      secrets_report(i, ok.merge("expiring" => 2, "pending" => [ { "kind" => "http", "state" => "expiring", "days" => 350 } ]))
+      secrets_report(i, nil)
+      secrets_report(i, "quebrado")
+      expect(titles).to be_empty
+      expect(i.reload.status).to eq("ok")
+      expect(i.secrets).to be_nil
+    end
+
+    it "a verificação Segredos da Saúde com erro não vira um segundo aviso pela regra health" do
+      i = install
+      secrets_report(i, expired, health: { "secrets" => { "status" => "error", "problems" => 2 } })
+      expect(titles).to eq([ "Casa do João: 2 segredos vencidos (IA · anthropic, Servidor · DB_PASSWORD)" ])
+      expect(i.reload.status).to eq("warn")
+      secrets_report(i, ok, health: { "secrets" => { "status" => "error", "problems" => 1 }, "backup" => { "status" => "error", "problems" => 1 } })
+      expect(titles).to include("Casa do João: Saúde com erro em Backup") # só o Backup: a Segredos não entra
+    end
+
+    it "tipo que a central não conhece aparece pela própria chave" do
+      expect(Installation.secret_kind_label("cofre_novo:x")).to eq("cofre_novo · x")
+      expect(Installation.secret_kind_label("webhook")).to eq("Webhook")
+    end
+  end
 end

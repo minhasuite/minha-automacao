@@ -9,6 +9,8 @@ module Integrator
   # issues#144: `channel` (Cliente fora do estável ou Piloto fora do beta, depois de CHANNEL_GRACE; o início fica
   # em `alerts["channel_off_since"]`, para a troca de grupo não avisar e "voltar" no resumo seguinte) e as falhas
   # da beta no piloto: `queue` e `health` abertos depois do início da beta viram falha dela (`BETA_FAILURES`).
+  # issues#161: `secrets_expired` (segredo vencido no cofre; atenção, fora de ERRORS); a verificação "secrets" da
+  # Saúde fica fora da `health` (`HEALTH_SKIP`) para o mesmo vencido não avisar duas vezes.
   module Watch
     OFFLINE_AFTER = 15.minutes
     HOT_C = 90
@@ -36,8 +38,13 @@ module Integrator
       "version_behind" => ->(i, now) { Watch.version_behind(i, now) },
       "channel" => ->(i, now) { Watch.channel_off(i, now) },
       # issues#147: alertas do vigia de acesso incomum nas últimas 24 h (resumo antigo, sem o campo, vale 0). Atenção.
-      "security" => ->(i, _) { (n = i.house["security_24h"].to_i).positive? ? I18n.t("integrator.alerts.security", count: n) : nil }
+      "security" => ->(i, _) { (n = i.house["security_24h"].to_i).positive? ? I18n.t("integrator.alerts.security", count: n) : nil },
+      # issues#161: segredo vencido no cofre da instalação (bloco `secrets` do resumo). Atenção; "a vencer" só na tela.
+      "secrets_expired" => ->(i, _) { Watch.secrets_expired(i) }
     }.freeze
+    # Verificação da Saúde do cofre (Health::Checks::Secrets): quem avisa do vencido é a `secrets_expired`, então a
+    # regra `health` não a conta (senão o mesmo vencido daria dois avisos).
+    HEALTH_SKIP = %w[secrets].freeze
 
     module_function
 
@@ -104,8 +111,17 @@ module Integrator
       end
     end
 
+    # Quantos vencidos e de que tipos (os vencidos da lista do resumo, sem repetir).
+    def secrets_expired(i)
+      n = i.secrets&.dig("expired").to_i
+      return nil unless n.positive?
+
+      kinds = i.secrets_pending.select { |p| p["state"] == "expired" }.map { |p| Installation.secret_kind_label(p["kind"]) }.uniq
+      I18n.t("integrator.alerts.secrets_expired", count: n, kinds: kinds.join(", ").presence || "—")
+    end
+
     def health_errors(i)
-      bad = i.health.select { |_k, v| v.to_h["status"] == "error" }.keys
+      bad = i.health.except(*HEALTH_SKIP).select { |_k, v| v.to_h["status"] == "error" }.keys
       I18n.t("integrator.alerts.health", checks: bad.map { |k| I18n.t("integrator.checks.#{k}", default: k) }.join(", ")) if bad.any?
     end
 

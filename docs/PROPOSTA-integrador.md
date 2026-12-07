@@ -30,6 +30,18 @@ integrador (`POST` https, um token por instalação):
   erro, e quantos alertas de segurança o vigia de acesso incomum deu nas últimas 24 h (`house.security_24h`, issues#147;
   resumo antigo sem o campo vale 0). **Só contagens**: nome de aparelho fica de fora (na casa piloto, "Echo Suíte Eva" carrega o nome de uma pessoa).
 - **Backup**: último dump local, última cópia fora, último teste de restauração e o resultado.
+- **Segredos** (issues#161): a situação do cofre da instalação (`Secrets.inventory`, issues#146, sem
+  recalcular idade nem prazo) em `"secrets"`: `{"total", "expired", "expiring" (a janela do cofre, 30 dias),
+  "oldest_days", "pending": [{"kind", "state" (expired|expiring), "days"}]}`. `total` não conta os "não usados"; o
+  mesmo segredo do `.env` em duas empresas conta uma vez. `kind` é a chave fixa do tipo que o cofre define
+  (`Secrets::Entry#kind`: `device:<driver>`, `integration:<driver>`, `ai:<provedor>`, `http`, `webhook`,
+  `server:<VARIÁVEL>`), nunca o rótulo livre. `pending` vai com os vencidos primeiro e no máximo 50 itens (o corpo
+  tem teto de 64 KB). Sem segredo nenhum: zeros e lista vazia. **Nunca vai**: valor, final do valor, prefixo,
+  digest, nome do aparelho, da pessoa, da casa, e-mail ou conta.
+
+Versões do resumo (`schema`): 1 = o original; 2 = + `update` (issues#144). Chave nova dentro do schema 2 (como
+`secrets`, issues#161) não muda o número: a central lê pela presença, e bloco ausente (schema 1 ou instalação ainda
+sem a versão) = "sem dado", nunca problema.
 
 **Fica de fora, de propósito (LGPD e confiança do cliente)**: imagem de câmera, nome de pessoa, localização,
 conteúdo de aviso, histórico de leituras. A central vê **se** a casa está bem, não **o que** acontece nela.
@@ -49,10 +61,12 @@ Lista Clara e o app. Nada de produto novo. A tela só aparece onde `INTEGRATOR_H
 - **Painel de frota** (issues#141): no topo, quantas instalações em cada situação (clicar filtra a lista por
   `?status=`) e quantas em cada versão.
 - **Lista de clientes** com semáforo (ok / atenção / com erro), visto por último, versão e onda, backup fora de
-  casa (data da última cópia, "não configurado", "com falha", restauração que falhou), temperatura, disco e o
-  problema principal. Ordenada por quem precisa de atenção.
-- **Página do cliente**: o último resumo, gráfico de temperatura/disco/memória (os resumos viram leituras, então
-  o gráfico e o histórico que já existem servem), e o atalho para o acesso remoto dele.
+  casa (data da última cópia, "não configurado", "com falha", restauração que falhou), segredos ("2 vencidos · 1 a
+  vencer", "Em dia" ou "—" sem dado), temperatura, disco e o problema principal. Ordenada por quem precisa de atenção.
+- **Página do cliente**: o último resumo, a seção **Segredos** (cada pendência com o tipo, vencido/a vencer e a
+  idade em dias; "Todos os segredos em dia"; ou a nota para atualizar a instalação quando o resumo não traz o bloco),
+  gráfico de temperatura/disco/memória (os resumos viram leituras, então o gráfico e o histórico que já existem
+  servem), e o atalho para o acesso remoto dele. Tipo que a central não conhece aparece pela própria chave.
 - **Avisos para o integrador** (não para o cliente), com o "voltou" quando resolve. Com a instalação ligada à
   central, os avisos técnicos do servidor do cliente (Saúde, menos as verificações da casa; temperatura e quedas
   do `ServerVitals`; resultado da atualização sozinha) vão **só para o integrador** (ajuste por instalação na
@@ -71,6 +85,10 @@ Lista Clara e o app. Nada de produto novo. A tela só aparece onde `INTEGRATOR_H
     grupo não avisar e "voltar" no resumo seguinte);
   - alertas de segurança nas últimas 24 h (issues#147, regra `security`, atenção: "N alertas de segurança nas
     últimas 24 h"; o detalhe fica no Diário da instalação, fonte "Segurança", que a central não vê);
+  - segredo vencido no cofre do cliente (issues#161, regra `secrets_expired`, atenção: "2 segredos vencidos (IA ·
+    anthropic, Servidor · DB_PASSWORD)"; um aviso enquanto durar e o "voltou" quando zera). "A vencer" só aparece
+    na tela, sem push. A verificação "Segredos" da Saúde fica fora da regra `health` (`Watch::HEALTH_SKIP`), para o
+    mesmo vencido não avisar duas vezes; resumo sem o bloco não avisa nada;
   - ficou sem rede (com a duração).
 - O acesso de cada instalação nasce na central: "Nova instalação" mostra um código de registro (uso único, 7 dias)
   que a instalação troca por um token novo (`POST /api/v1/integrador/registro`); as linhas do `.env` ficam como

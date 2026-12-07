@@ -19,19 +19,23 @@ module Secrets
                        %w[admin password], %w[root root], %w[root 12345], %w[user user] ].freeze
 
   # Uma linha do inventário. `key` = "<origem>-<id>"; `action` = { label:, url: } ou nil; `guided` = tem troca guiada.
-  Entry = Data.define(:key, :name, :source, :owner, :rotated_at, :age_from, :status, :tail, :action, :guided, :no_expiry) do
-    def initialize(key:, name:, source:, status:, owner: nil, rotated_at: nil, age_from: nil, tail: nil, action: nil, guided: false, no_expiry: false)
+  # `kind` = o tipo fixo do segredo ("<origem>" ou "<origem>:<driver/plugin/provedor/variável>", ex.: "ai:anthropic",
+  # "device:tuya_local", "server:DB_PASSWORD"), nunca o rótulo livre: é o que vai no resumo do integrador (issues#161).
+  Entry = Data.define(:key, :name, :source, :owner, :rotated_at, :age_from, :status, :tail, :action, :guided, :no_expiry, :kind) do
+    def initialize(key:, name:, source:, status:, owner: nil, rotated_at: nil, age_from: nil, tail: nil, action: nil, guided: false, no_expiry: false, kind: nil)
       raise ArgumentError, "situação inválida: #{status}" unless STATUSES.include?(status)
 
-      super
+      super(key:, name:, source:, status:, owner:, rotated_at:, age_from:, tail:, action:, guided:, no_expiry:, kind: kind.presence || source)
     end
+
+    def age_days(now = Time.current) = age_from && ((now - age_from) / 1.day).floor
 
     def problem? = %w[factory empty expired undated].include?(status)
 
     # Formato da API (sem valor nem final do valor).
     def as_api(now = Time.current)
       { key: key, name: name, source: source, source_label: Secrets.source_label(source), owner: owner,
-        age_days: age_from && ((now - age_from) / 1.day).floor, rotated_at: rotated_at&.iso8601,
+        age_days: age_days(now), rotated_at: rotated_at&.iso8601,
         status: status, status_label: Secrets.status_label(status), guided: guided, no_expiry: no_expiry }
     end
   end

@@ -297,4 +297,77 @@ RSpec.describe "Integrador" do
       expect(Integrator.technical_to_integrator?).to be(false)
     end
   end
+
+  describe "segredos dos clientes (issues#161)" do
+    let(:payload) do
+      { "schema" => 1, "version" => { "tag" => "v0.9.3", "channel" => "stable" }, "server" => { "temp" => 50, "online" => true, "queue_late" => 0 },
+        "backup" => { "offsite_configured" => true, "offsite_at" => 1.hour.ago.iso8601 }, "health" => {}, "house" => {} }
+    end
+    let(:pending) do
+      { "total" => 9, "expired" => 2, "expiring" => 1, "oldest_days" => 420,
+        "pending" => [ { "kind" => "ai:anthropic", "state" => "expired", "days" => 420 }, { "kind" => "cofre_novo", "state" => "expired", "days" => 380 },
+                       { "kind" => "device:tuya_local", "state" => "expiring", "days" => 340 } ] }
+    end
+    let(:in_day) { { "total" => 4, "expired" => 0, "expiring" => 0, "oldest_days" => 120, "pending" => [] } }
+
+    before { ENV["INTEGRATOR_HUB"] = "1" }
+
+    def report(token, body) = post("/api/v1/integrador/resumo", params: body, as: :json, headers: { "Authorization" => "Bearer #{token}" })
+    def install(name) = within(tenant) { Installation.create_with_token!(name: name) }
+
+    it "o resumo aceita schema 1 (sem dado) e 2 (com os segredos); o vencido deixa em atenção e avisa uma vez" do
+      a, ta = install("Casa A")
+      report(ta, payload)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["status"]).to eq("ok")
+      expect(a.reload.secrets).to be_nil
+
+      report(ta, payload.merge("schema" => 2, "secrets" => pending))
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["status"]).to eq("warn")
+      expect(a.reload.secrets).to include("expired" => 2)
+      report(ta, payload.merge("schema" => 2, "secrets" => pending))
+      expect(titles).to eq([ "Casa A: 2 segredos vencidos (IA · anthropic, cofre_novo)" ])
+    end
+
+    it "a lista mostra a coluna Segredos (vencidos e a vencer, Em dia, — sem dado) e põe o vencido em cima" do
+      _a, ta = install("Casa A")
+      _b, tb = install("Casa B")
+      _c, tc = install("Casa C")
+      report(ta, payload.merge("schema" => 2, "secrets" => in_day))
+      report(tb, payload)
+      report(tc, payload.merge("schema" => 2, "secrets" => pending))
+      sign_in
+      get "/integrador"
+      body = response.body
+      expect(body).to include("Segredos", "2 vencidos · 1 a vencer", "Em dia")
+      expect(body.index("Casa C")).to be < body.index("Casa A") # atenção antes de ok
+      doc = Nokogiri::HTML(body)
+      row = doc.css("#instalacoes tr").find { |tr| tr.text.include?("Casa B") }
+      expect(row.text).not_to include("Em dia")
+    end
+
+    it "a página do cliente: cada pendência com tipo, situação e dias; todos em dia; nota sem dado" do
+      a, ta = install("Casa A")
+      sign_in
+      report(ta, payload)
+      get "/integrador/#{a.id}"
+      expect(response.body).to include("Segredos", "ainda não conta a situação dos segredos")
+
+      report(ta, payload.merge("schema" => 2, "secrets" => in_day))
+      get "/integrador/#{a.id}"
+      expect(response.body).to include("Todos os segredos em dia", "4 segredos acompanhados")
+
+      report(ta, payload.merge("schema" => 2, "secrets" => pending.merge("expired" => 60)))
+      get "/integrador/#{a.id}"
+      expect(response.body).to include("IA · anthropic", "cofre_novo", "Aparelho · tuya_local", "Vencido", "A vencer", "420 dias", "340 dias",
+                                       "De 9 segredos acompanhados; o mais antigo tem 420 dias.", "E mais 58 na instalação")
+
+      one_day = { "total" => 1, "expired" => 0, "expiring" => 1, "oldest_days" => 1,
+                  "pending" => [ { "kind" => "ai:anthropic", "state" => "expiring", "days" => 1 } ] }
+      report(ta, payload.merge("schema" => 2, "secrets" => one_day))
+      get "/integrador/#{a.id}"
+      expect(response.body).to include("De 1 segredo acompanhado; o mais antigo tem 1 dia.")
+    end
+  end
 end
