@@ -172,6 +172,20 @@ RSpec.describe "F9: Alexa Smart Home" do
       expect(eps["Cinema"]).to include("endpointId" => "scene-#{scene.id}", "displayCategories" => [ "SCENE_TRIGGER" ])
     end
 
+    it "Discovery: nome técnico com nome falado de luz vai como LIGHT, o resto igual (issues#116)" do
+      canal = within(tenant) do
+        create(:point, device: device, name: "Interruptor 1", alexa_name: "luz da cozinha", value: false, writable: true, alexa_exposed: true)
+      end
+      res = directive("Alexa.Discovery", "Discover", token: token)
+      eps = res.dig("event", "payload", "endpoints").index_by { |e| e["friendlyName"] }
+      ep = eps.fetch("luz da cozinha")
+      expect(ep["displayCategories"]).to eq([ "LIGHT" ])
+      expect(ep["capabilities"].map { |c| c["interface"] }).to eq(%w[Alexa Alexa.PowerController Alexa.EndpointHealth])
+      expect(ep["endpointId"]).to eq(eps["Monitor 2"]["endpointId"].sub(lamp.id.to_s, canal.id.to_s))
+      expect(eps["Brilho"]["displayCategories"]).to eq([ "LIGHT" ])
+      expect(eps["portão da garagem"]["displayCategories"]).to eq([ "SMARTLOCK" ])
+    end
+
     it "PowerController liga e desliga com o estado na resposta; ReportState" do
       res = directive("Alexa.PowerController", "TurnOn", token: token, endpoint: lamp.id)
       expect(res.dig("event", "header")).to include("namespace" => "Alexa", "name" => "Response", "correlationToken" => "dFMb0z+PgpgdDmluhJ1LddFvSqZ/jCc8ptlAKulUj90jSqg==")

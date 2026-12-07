@@ -25,13 +25,18 @@ Nada disto é feito pelo sistema na sua conta Amazon/AWS: siga os passos.
 
 | Ponto | Interface | Fala |
 |---|---|---|
-| liga/desliga | PowerController (LIGHT se o nome parece luz, senão SWITCH) | "liga a luz da sala" |
+| liga/desliga | PowerController (LIGHT se o nome, o nome falado ou, sem nome falado, o nome do aparelho parece luz, ou se o ícone é `light-bulb`; senão SWITCH) | "liga a luz da sala" |
 | intensidade | BrightnessController | "põe a luz em 50%" |
 | valor ajustável em % | PercentageController | "põe a persiana em 30%" |
 | valor ajustável em °C | ThermostatController (só a temperatura alvo) | "põe o alvo em 23 graus" |
 | outro valor ajustável (helper Número) | RangeController (`Ponto.Valor`) | "põe minutos de rega em 20" |
 | portão | LockController (trancar = fechar) | "tranca o portão" |
 | cena ou script | SceneController | "liga modo cinema" |
+
+A categoria LIGHT põe o ponto em "Alexa, apaga as luzes" e na seção Luzes do app
+da Alexa. Num interruptor multicanal, dê ao canal um nome falado de luz ("luz da
+cozinha"): ele vence o nome do aparelho. Mudou nome, nome falado ou ícone? A
+Alexa só pega a categoria nova depois de "Alexa, descobrir dispositivos".
 
 **Críticos** (portão, sirene, fechadura, alarme): só são expostos com a caixa
 "Confirmo expor" marcada (vira `AuditEvent`). No portão (LockController) a
