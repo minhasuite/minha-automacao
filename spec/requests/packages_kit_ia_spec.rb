@@ -75,6 +75,15 @@ RSpec.describe "Pacotes: kit com sugestão pela IA" do
       expect(within(tenant) { [ Package.count, Command.count ] }).to eq([ 0, 0 ])
     end
 
+    it "papel points: aceita a lista de refs, descarta o que não é opção e corta em MAX_POINTS" do
+      cams = (1..10).map { |i| create(:point, site: site, device: create(:device, site: site, name: "Canal #{i}"), name: "Canal #{i}", key: "canal_#{i}", capability: "stream") }
+      seen = fake_ai! { |prompt| { "cameras" => cams.reverse.map { |c| ref(prompt, c.name) } + [ "p999", ref(prompt, "Tomada 3") ] } }
+      result = suggest
+      expect(result.picks.keys).to eq(%w[cameras])
+      expect(result.picks["cameras"]).to eq(cams.reverse.first(Packages::Kit::MAX_POINTS).map(&:id))
+      expect(seen.first[:schema][:properties]["cameras"]).to include(type: %w[array null])
+    end
+
     it "descarta ref fora das opções do papel e texto solto; sem escolha válida, avisa" do
       fake_ai! { |prompt| { "portao" => ref(prompt, "Tomada 4"), "bomba" => "p999", "cameras" => [ "x" ] } }
       result = suggest
@@ -167,6 +176,18 @@ RSpec.describe "Pacotes: kit com sugestão pela IA" do
                                                           ai_marks: { portao: sensor.id, bomba: plug3.id } }
       expect(Nokogiri::HTML(response.body).css(".ss-badge").map { |b| b.text.strip }.count("Sugerido pela IA")).to eq(1)
       expect(calls).to eq(%w[ok])
+    end
+
+    it "papel points: o selo continua ao refazer o plano com os checkboxes em outra ordem" do
+      cams = within(tenant) { (1..3).map { |i| create(:point, site: site, device: create(:device, site: site, name: "Canal #{i}"), name: "Canal #{i}", key: "canal_#{i}", capability: "stream") } }
+      fake_ai! { |prompt| { "cameras" => cams.reverse.map { |c| ref(prompt, c.name) } } }
+      post "/locais/#{site.id}/pacotes/previa", params: { url: url, fields_sent: "1", fields: { portao: gate.id, cameras: [ "" ] }, ai_suggest: "1" }
+      mark = Nokogiri::HTML(response.body).at_css("input[name='ai_marks[cameras]']")["value"]
+      expect(mark).to eq(cams.map(&:id).sort.join(","))
+
+      post "/locais/#{site.id}/pacotes/previa", params: { url: url, fields_sent: "1", fields: { portao: gate.id, cameras: cams.map(&:id) },
+                                                          ai_marks: { cameras: cams.reverse.map(&:id).join(",") } }
+      expect(Nokogiri::HTML(response.body).css(".ss-badge").map { |b| b.text.strip }).to include("Sugerido pela IA")
     end
 
     it "falha do provedor: aviso perto do botão, sem erro 500, papéis como estavam" do

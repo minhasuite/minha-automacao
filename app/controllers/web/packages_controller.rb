@@ -109,12 +109,13 @@ module Web
     end
 
     # Papéis com o selo "Sugerido pela IA": os desta volta e os de uma volta anterior que a pessoa não trocou
-    # (`ai_marks` vem do formulário, {papel → ids separados por vírgula}).
+    # (`ai_marks` vem do formulário, {papel → ids separados por vírgula}). Ids ordenados: em `points` a IA pode
+    # devolver numa ordem e os checkboxes voltarem em outra.
     def ai_marked
       marks = params[:ai_marks].respond_to?(:to_unsafe_h) ? params[:ai_marks].to_unsafe_h : {}
       @kit.roles.filter_map do |r|
-        now = Array(@kit.values[r.key]).join(",")
-        r.key if now.present? && (@kit.origin(r) == "ia" || marks[r.key].to_s == now)
+        now = helpers.ai_mark(@kit.values[r.key])
+        r.key if now.present? && (@kit.origin(r) == "ia" || helpers.ai_mark(marks[r.key].to_s.split(",")) == now)
       end
     end
 

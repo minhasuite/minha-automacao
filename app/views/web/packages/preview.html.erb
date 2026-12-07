@@ -37,7 +37,7 @@
                        render(Ss::BadgeComponent.new(label: t("packages.kit.suggested"), css: "ml-2 align-middle"))
                      end %>
           <% label = safe_join([ r.label, (tag.span(" (#{hint})", class: "font-normal") if hint), badge ].compact) %>
-          <% if by_ai %><%= hidden_field_tag "ai_marks[#{r.key}]", Array(@kit.values[r.key]).join(","), id: nil %><% end %>
+          <% if by_ai %><%= hidden_field_tag "ai_marks[#{r.key}]", ai_mark(@kit.values[r.key]), id: nil %><% end %>
           <% wide = r.kind == "points" ? "sm:col-span-2" : nil %>
           <% if opts.empty? %>
             <div class="<%= wide %>">
