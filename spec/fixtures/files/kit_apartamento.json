@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "key": "apartamento",
+  "name": "Apartamento",
+  "version": "1.0.0",
+  "description": "Kit de apartamento: alerta de porta de entrada aberta, cena Saindo de casa que desliga luzes e ar-condicionado e um painel com a porta, as luzes e o ar. Você escolhe os aparelhos de cada papel; nada é acionado ao instalar.",
+  "author": "MinhaSuite",
+  "fields": [
+    { "key": "porta", "label": "Porta de entrada", "hint": "sensor de abertura ou fechadura", "kind": "point", "required": true,
+      "filter": { "capability": "contact" }, "suggest": ["porta", "entrada", "door", "frente"] },
+    { "key": "luzes", "label": "Luzes", "hint": "as que a cena Saindo de casa desliga (até seis)", "kind": "points",
+      "filter": { "capability": "onoff" }, "suggest": ["luz", "luzes", "lâmpada", "lampada", "abajur", "light", "lamp"] },
+    { "key": "ar", "label": "Ar-condicionado", "hint": "o interruptor ou a tomada do ar", "kind": "point",
+      "filter": { "capability": "onoff" }, "suggest": ["ar", "ar-condicionado", "condicionado", "split", "climatizador", "ac"] }
+  ],
+  "items": [
+    {
+      "type": "alert_rule",
+      "key": "alerta-porta",
+      "name": "Porta de entrada aberta há 10 minutos",
+      "point": "{{ fields.porta }}",
+      "operator": "eq",
+      "value": "open",
+      "for_s": 600,
+      "severity": "warning",
+      "auto_resolve": true
+    },
+    {
+      "type": "scene",
+      "key": "saindo-de-casa",
+      "name": "Saindo de casa",
+      "items": [
+        { "point": "{{ fields.luzes.1 }}", "value": false },
+        { "point": "{{ fields.luzes.2 }}", "value": false },
+        { "point": "{{ fields.luzes.3 }}", "value": false },
+        { "point": "{{ fields.luzes.4 }}", "value": false },
+        { "point": "{{ fields.luzes.5 }}", "value": false },
+        { "point": "{{ fields.luzes.6 }}", "value": false },
+        { "point": "{{ fields.ar }}", "value": false }
+      ]
+    },
+    {
+      "type": "dashboard",
+      "key": "painel",
+      "name": "Apartamento",
+      "icon": "home",
+      "definition": {
+        "schema_version": 1,
+        "views": [
+          {
+            "id": "apartamento",
+            "title": "Apartamento",
+            "icon": "home",
+            "sections": [
+              { "id": "entrada", "title": "Entrada", "widgets": [
+                { "id": "porta", "type": "tile", "bind": "{{ fields.porta }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } },
+                { "id": "ar", "type": "tile", "bind": "{{ fields.ar }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } },
+                { "id": "alertas", "type": "alerts", "span": { "mobile": 12, "tablet": 12, "desktop": 4 } }
+              ] },
+              { "id": "luzes", "title": "Luzes", "widgets": [
+                { "id": "luz1", "type": "tile", "bind": "{{ fields.luzes.1 }}", "span": { "mobile": 6, "tablet": 4, "desktop": 4 } },
+                { "id": "luz2", "type": "tile", "bind": "{{ fields.luzes.2 }}", "span": { "mobile": 6, "tablet": 4, "desktop": 4 } },
+                { "id": "luz3", "type": "tile", "bind": "{{ fields.luzes.3 }}", "span": { "mobile": 6, "tablet": 4, "desktop": 4 } },
+                { "id": "luz4", "type": "tile", "bind": "{{ fields.luzes.4 }}", "span": { "mobile": 6, "tablet": 4, "desktop": 4 } },
+                { "id": "luz5", "type": "tile", "bind": "{{ fields.luzes.5 }}", "span": { "mobile": 6, "tablet": 4, "desktop": 4 } },
+                { "id": "luz6", "type": "tile", "bind": "{{ fields.luzes.6 }}", "span": { "mobile": 6, "tablet": 4, "desktop": 4 } }
+              ] }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

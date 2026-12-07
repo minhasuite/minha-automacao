@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "key": "loja-pequena",
+  "name": "Loja pequena",
+  "version": "1.0.0",
+  "description": "Kit de loja: luzes da vitrine por horário, aviso de porta aberta e de movimento fora do horário, alerta de porta esquecida aberta e um painel com porta, vitrine e câmeras. Você escolhe os aparelhos de cada papel; nada é acionado ao instalar.",
+  "author": "MinhaSuite",
+  "fields": [
+    { "key": "porta", "label": "Porta da loja", "hint": "sensor de abertura da porta ou da porta de enrolar", "kind": "point", "required": true,
+      "filter": { "capability": "contact,gate" }, "suggest": ["porta", "entrada", "door", "enrolar", "loja"] },
+    { "key": "vitrine", "label": "Luzes da vitrine", "hint": "o interruptor que liga as luzes da vitrine", "kind": "point", "required": true,
+      "filter": { "capability": "onoff" }, "suggest": ["vitrine", "fachada", "letreiro", "showcase", "window"] },
+    { "key": "movimento", "label": "Sensor de movimento", "hint": "avisa se alguém se mexe na loja fora do horário", "kind": "point",
+      "filter": { "capability": "motion" }, "suggest": ["movimento", "presença", "presenca", "motion", "pir"] },
+    { "key": "cameras", "label": "Câmeras", "hint": "até três aparecem no painel", "kind": "points",
+      "filter": { "capability": "stream" }, "suggest": ["câmera", "camera", "cam"] }
+  ],
+  "items": [
+    {
+      "type": "automation",
+      "key": "horario-vitrine",
+      "name": "Horário da vitrine",
+      "description": "Liga as luzes da vitrine às 18h e desliga às 23h.",
+      "mode": "single",
+      "definition": {
+        "triggers": [ { "type": "time", "at": "18:00", "id": "liga" }, { "type": "time", "at": "23:00", "id": "desliga" } ],
+        "conditions": [],
+        "actions": [
+          { "type": "if", "conditions": [ { "type": "expr", "expr": "trigger.id = 'liga'" } ],
+            "then": [ { "type": "command", "point": "{{ fields.vitrine }}", "command": "on" } ],
+            "else": [ { "type": "command", "point": "{{ fields.vitrine }}", "command": "off" } ] }
+        ]
+      }
+    },
+    {
+      "type": "automation",
+      "key": "porta-fora-do-horario",
+      "name": "Porta aberta fora do horário",
+      "description": "Avisa quando a porta da loja abre entre 20h e 7h.",
+      "mode": "single",
+      "definition": {
+        "triggers": [ { "type": "state", "point": "{{ fields.porta }}", "to": "open" } ],
+        "conditions": [ { "type": "time", "after": "20:00", "before": "07:00" } ],
+        "actions": [ { "type": "notify", "title": "Porta da loja aberta", "message": "A porta da loja abriu fora do horário.", "priority": "high" } ]
+      }
+    },
+    {
+      "type": "automation",
+      "key": "movimento-fora-do-horario",
+      "name": "Movimento fora do horário",
+      "description": "Avisa quando há movimento na loja entre 20h e 7h.",
+      "mode": "single",
+      "definition": {
+        "triggers": [ { "type": "state", "point": "{{ fields.movimento }}", "to": true } ],
+        "conditions": [ { "type": "time", "after": "20:00", "before": "07:00" } ],
+        "actions": [ { "type": "notify", "title": "Movimento na loja", "message": "Houve movimento na loja fora do horário.", "priority": "high" } ]
+      }
+    },
+    {
+      "type": "alert_rule",
+      "key": "alerta-porta",
+      "name": "Porta da loja aberta há 30 minutos",
+      "point": "{{ fields.porta }}",
+      "operator": "eq",
+      "value": "open",
+      "for_s": 1800,
+      "severity": "warning",
+      "auto_resolve": true
+    },
+    {
+      "type": "dashboard",
+      "key": "painel",
+      "name": "Loja",
+      "icon": "shopping-bag",
+      "definition": {
+        "schema_version": 1,
+        "views": [
+          {
+            "id": "loja",
+            "title": "Loja",
+            "icon": "shopping-bag",
+            "sections": [
+              { "id": "agora", "title": "Agora", "widgets": [
+                { "id": "porta", "type": "tile", "bind": "{{ fields.porta }}", "span": { "mobile": 12, "tablet": 6, "desktop": 3 } },
+                { "id": "vitrine", "type": "tile", "bind": "{{ fields.vitrine }}", "span": { "mobile": 12, "tablet": 6, "desktop": 3 } },
+                { "id": "movimento", "type": "tile", "bind": "{{ fields.movimento }}", "span": { "mobile": 12, "tablet": 6, "desktop": 3 } },
+                { "id": "alertas", "type": "alerts", "span": { "mobile": 12, "tablet": 6, "desktop": 3 } }
+              ] },
+              { "id": "cameras", "title": "Câmeras", "widgets": [
+                { "id": "camera1", "type": "camera", "bind": "{{ fields.cameras.1 }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } },
+                { "id": "camera2", "type": "camera", "bind": "{{ fields.cameras.2 }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } },
+                { "id": "camera3", "type": "camera", "bind": "{{ fields.cameras.3 }}", "span": { "mobile": 12, "tablet": 6, "desktop": 4 } }
+              ] }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

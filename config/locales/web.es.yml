@@ -987,6 +987,20 @@ es:
       safe: "Instalar no acciona nada: las automatizaciones entran apagadas (la que toca un aparato crítico queda solo en borrador) y las escenas y los scripts no se ejecutan. Tú las enciendes cuando quieras."
       remove_edited: "También salen las automatizaciones que cambiaste después de instalar: %{names}."
       remove_edited_scripts: "También salen las automatizaciones y los scripts que cambiaste después de instalar: %{names}."
+      ai:
+        button: "Sugerir con IA"
+        busy: "Consultando a la IA…"
+        hint: "La IA de la instalación ve solo el nombre de los aparatos y de las áreas y elige entre las opciones de cada rol. No se instala nada."
+        badge: "Sugerido por la IA"
+        done:
+          one: "La IA sugirió 1 rol. Revisa el marcado antes de instalar."
+          other: "La IA sugirió %{count} roles. Revisa los marcados antes de instalar."
+        no_ai: "Sin IA de texto configurada: los roles quedaron como estaban. Pega la clave en Configuración → IA."
+        nothing: "La IA no encontró un aparato mejor: los roles quedaron como estaban."
+        limit: "Se alcanzó el límite mensual de la IA: los roles quedaron como estaban."
+        shadow: "Lugar en modo sombra: la IA no se llama y los roles quedaron como estaban."
+        failed: "La IA no respondió ahora: los roles quedaron como estaban. Inténtalo de nuevo en un momento."
+        bad_answer: "La respuesta de la IA llegó en un formato inesperado: los roles quedaron como estaban."
       errors:
         fields: "fields debe ser una lista de hasta %{max} papeles."
         field: "papel %{n}: necesita key (minúsculas), kind (%{kinds}) y, si lo tiene, filter como objeto y suggest como lista de textos."
