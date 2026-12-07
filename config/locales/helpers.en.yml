@@ -376,6 +376,7 @@ en:
       voz: "Voice assistant"
       historico: "Ask about the history"
       compor_automacao: "Automation from a sentence"
+      kit: "Kit role suggestion"
     statuses:
       ok: "OK"
       error: "Error"

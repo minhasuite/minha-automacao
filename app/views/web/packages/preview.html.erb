@@ -23,11 +23,21 @@
     <section class="ss-card ss-card-pad mb-4 max-w-3xl" aria-labelledby="kit-roles">
       <h2 id="kit-roles" class="font-bold text-ink"><%= t("packages.kit.title") %></h2>
       <%= render Ss::NoteComponent.new(text: t(@existing ? "packages.kit.intro_update" : "packages.kit.intro"), icon: "information-circle", css: "mt-1 mb-4") %>
-      <div class="grid gap-4 sm:grid-cols-2">
+      <%# sm:items-end: rótulo de 2 linhas ao lado de um de 1 linha não desnivela os selects da mesma linha. %>
+      <div class="grid gap-4 sm:grid-cols-2 sm:items-end">
         <% @kit.roles.each do |r| %>
           <% opts = @kit.candidates(r).map { |rec, _n| [ @kit.option_name(rec), rec.id ] } %>
           <% hint = [ (t("packages.kit.optional") unless r.required), r.hint, (t("packages.kit.new_role") if @existing && @kit.attention?(r) && !@kit.stored_invalid?(r)), (t("packages.kit.invalid_role") if @kit.stored_invalid?(r)) ].compact.join(" · ").presence %>
-          <% label = safe_join([ r.label, (tag.span(" (#{hint})", class: "font-normal") if hint) ].compact) %>
+          <% by_ai = @ai_marked.include?(r.key) %>
+          <%# A origem (IA ou nome) vai no rótulo, nunca embaixo do select: com sm:items-end, ajuda só de um lado desnivelaria a linha. %>
+          <% by_name = !by_ai && r.kind != "points" && @kit.values[r.key].present? && @kit.values[r.key] == @kit.suggestion(r) %>
+          <% badge = if by_ai
+                       render(Ss::BadgeComponent.new(label: t("packages.kit.ai.badge"), tone: :accent, icon: icon("sparkles", "size-3"), css: "ml-2 align-middle"))
+                     elsif by_name
+                       render(Ss::BadgeComponent.new(label: t("packages.kit.suggested"), css: "ml-2 align-middle"))
+                     end %>
+          <% label = safe_join([ r.label, (tag.span(" (#{hint})", class: "font-normal") if hint), badge ].compact) %>
+          <% if by_ai %><%= hidden_field_tag "ai_marks[#{r.key}]", Array(@kit.values[r.key]).join(","), id: nil %><% end %>
           <% wide = r.kind == "points" ? "sm:col-span-2" : nil %>
           <% if opts.empty? %>
             <div class="<%= wide %>">
@@ -43,15 +53,32 @@
               <% end %>
             <% end %>
           <% else %>
-            <%= f.ss_select r.key, opts, label: label, selected: @kit.values[r.key], include_blank: t("packages.kit.blank"),
-                            help: (t("packages.kit.suggested") if @kit.values[r.key].present? && @kit.values[r.key] == @kit.suggestion(r)) %>
+            <%= f.ss_select r.key, opts, label: label, selected: @kit.values[r.key], include_blank: t("packages.kit.blank") %>
           <% end %>
         <% end %>
       </div>
       <% if kit_errors.any? %>
         <%= render Ss::NoteComponent.new(text: kit_errors.first, icon: "exclamation-circle", tone: :danger, css: "mt-4") %>
       <% end %>
-      <div class="mt-4"><%= render Ss::ButtonComponent.new(label: t("packages.kit.replan"), icon: icon("refresh", "size-4"), type: :submit, variant: :outline) %></div>
+      <%# O Refazer vem antes no formulário: é ele que o Enter aciona, nunca a IA. %>
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <%= render Ss::ButtonComponent.new(label: t("packages.kit.replan"), icon: icon("refresh", "size-4"), type: :submit, variant: :outline) %>
+        <% if @ai_available %>
+          <%= render Ss::ButtonComponent.new(label: t("packages.kit.ai.button"), icon: icon("sparkles", "size-4"), type: :submit, variant: :outline,
+                                             name: "ai_suggest", value: "1", busy: t("packages.kit.ai.busy"), data: { testid: "kit-ai" }) %>
+        <% end %>
+      </div>
+      <%# "Sugerir com IA" (issues#151): só com IA de texto na instalação; reenvia este formulário com ai_suggest e não grava nada. %>
+      <% if @ai_available %>
+        <div class="mt-2 grid gap-2" id="kit-ai">
+          <p class="text-xs text-muted"><%= t("packages.kit.ai.hint") %></p>
+          <% if @ai_notice %>
+            <%= render Ss::NoteComponent.new(text: @ai_notice, icon: "exclamation", tone: :warn) %>
+          <% elsif @ai_count %>
+            <%= render Ss::NoteComponent.new(text: t("packages.kit.ai.done", count: @ai_count), icon: "sparkles", tone: :accent) %>
+          <% end %>
+        </div>
+      <% end %>
     </section>
   <% end %>
 

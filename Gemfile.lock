@@ -1,9 +1,9 @@
 GIT
   remote: https://github.com/minhasuite/componentes-ui.git
-  revision: cbed9ce25bda1078e948eca616573e60155569f4
-  tag: v1.27.0
+  revision: fcf52411a0639060617a771f9dc0e98d5dd7692f
+  tag: v1.28.0
   specs:
-    componentes_ui (1.27.0)
+    componentes_ui (1.28.0)
       railties (>= 8.0)
       tailwindcss-rails (>= 4.2)
       view_component (>= 3.9)
