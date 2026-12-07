@@ -11,5 +11,6 @@ class RunSchedulesJob < ApplicationJob
     Automations::Triggers.tick
     Notifications::Digest.tick # resumo diário de quem escolheu a hora
     Notifications::Monthly.tick # relatório mensal (dias 1 a 3) de quem ligou
+    Notifications::Monthly.email_tick # o mesmo por e-mail, com PDF, por instalação (issues#152)
   end
 end

@@ -1,0 +1,5 @@
+<p>Olá.</p>
+<p>O relatório de <%= @month_name %> da instalação <%= @installation %> está no PDF anexo.</p>
+<% if @summary.present? %><p>Resumo do mês: <strong><%= @summary %></strong></p><% end %>
+<p>O PDF mostra energia, alertas, o que a casa fez sozinha, falhas e o que se resolveu, local por local. (<%= @filename %>)</p>
+<p style="color:#6B7280;font-size:12px">Você recebe este e-mail porque o administrador do Minha Automação desta instalação pôs o seu endereço na lista do relatório mensal.</p>

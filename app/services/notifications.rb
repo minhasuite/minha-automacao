@@ -18,7 +18,9 @@ module Notifications
                     "digest" => { "enabled" => false, "at" => "08:00" },
                     "monthly" => { "enabled" => false, "at" => "09:00" },
                     "mute_hours" => 1, "mutes" => {} }.freeze
-  HOUSE_DEFAULTS = { "quiet" => { "enabled" => false, "from" => "22:00", "to" => "07:00" }, "merge_s" => 120 }.freeze
+  HOUSE_DEFAULTS = { "quiet" => { "enabled" => false, "from" => "22:00", "to" => "07:00" }, "merge_s" => 120,
+                     # Relatório mensal por e-mail da instalação (issues#152); `sent` = último mês enviado ("AAAA-MM").
+                     "monthly_email" => { "enabled" => false, "at" => "08:00", "to" => [] } }.freeze
   MUTE_HOURS = [ 1, 2, 4, 8, 24 ].freeze
   MERGE_CHOICES = [ 0, 60, 120, 300, 600, 1800 ].freeze
   LEVELS = %w[normal high critical].freeze

@@ -6,6 +6,10 @@ module Notifications
   # `lines(user, sites, range)`), montadas pelo mesmo `Digest.build` com o intervalo do mês.
   # Parte nova = classe em `app/services/notifications/monthly/` + nome em `SECTIONS`.
   # Consultas só por contagem e agrupamento (o servidor da casa é fraco): nada de carregar o mês.
+  #
+  # E-mail da casa (issues#152): o administrador liga em Notificações → Preferências (`house_prefs["monthly_email"]`:
+  # enabled, at, to, sent) e, dos dias 1 a 3 depois da hora, sai um e-mail por instalação para até 5 endereços, com o
+  # PDF (`Monthly::Pdf`, Prawn) de todos os locais (`build_for_house`), sem passar pelo papel de ninguém.
   module Monthly
     SECTIONS = %w[Energy Alerts Done Failures Resolved].freeze
     # Dias do mês em que o push ainda sai (servidor desligado no dia 1); depois, aquele mês não vai.
@@ -39,6 +43,20 @@ module Notifications
     end
 
     def build(user, month, now = Time.current) = Digest.build(user, now, range: range(user.tenant, month, now), sections: sections)
+
+    # Todos os locais da instalação (o e-mail da casa: quem recebe é o cliente, dono da casa toda).
+    def house_sites = Site.order(:name).to_a
+
+    # As mesmas partes da tela do mês, para todos os locais, sem usuário.
+    def build_for_house(tenant, month, now = Time.current) = Digest.build(nil, now, range: range(tenant, month, now), sections: sections, sites: house_sites)
+
+    def installation_name(tenant) = tenant.trade_name.presence || tenant.name
+
+    # Idioma da instalação: o do dono ativo mais antigo; sem ele (ou sem escolha), o padrão.
+    def house_locale(tenant)
+      owner = User.where(tenant_id: tenant.id, role: "owner", disabled_at: nil).order(:created_at, :id).first
+      Localized.valid(owner&.dashboard_prefs.to_h["locale"]) || I18n.default_locale
+    end
 
     # "Casa: …" quando a pessoa vê mais de um local.
     def site_line(site, text, sites) = sites.size > 1 ? "#{site.name}: #{text}" : text
@@ -83,16 +101,16 @@ module Notifications
         month = now.in_time_zone(zone(user.tenant)).to_date.beginning_of_month.prev_month
         ym = month.strftime("%Y-%m")
         Notifier.notify!(kind: "resumo_mensal", user: user, title: I18n.t("notifications.monthly.push_title", month: month_name(month)),
-                         body: body(user, month, now), dedup_key: dedup_key(user, month),
+                         body: body(Digest.sites_for(user), range(user.tenant, month, now)), dedup_key: dedup_key(user, month),
                          data: { "url" => "/notificacoes/resumo-mensal?mes=#{ym}", "tag" => "resumo-mensal" })
       end
     rescue Shadow::Blocked
       nil
     end
 
-    def body(user, month, now = Time.current)
-      range = range(user.tenant, month, now)
-      sites = Digest.sites_for(user)
+    # Até 3 números do mês nos locais dados: energia (sem medidor, nada), alertas abertos e falhas. O push usa os locais
+    # da pessoa; o e-mail da casa, todos.
+    def body(sites, range)
       ids = sites.map(&:id)
       parts = [ energy_total(sites, range) ]
       parts << I18n.t("notifications.monthly.push_alerts", count: Alert.where(site_id: ids, opened_at: range).count)
@@ -111,6 +129,46 @@ module Notifications
       return I18n.t("notifications.monthly.push_energy", value: money(priced.sum { |r| r["total_cost"].to_f })) if priced.any?
 
       I18n.t("notifications.monthly.push_energy", value: kwh(reports.sum { |r| r["total_kwh"].to_f }))
+    end
+
+    # RunSchedulesJob, a cada minuto: o e-mail mensal das instalações que ligaram, dos dias 1 a 3 depois da hora.
+    # Sem SMTP não tenta nem marca o mês.
+    def email_tick(now = Time.current)
+      return unless ApplicationMailer.deliverable?
+
+      tenants = Tenant.where("tenants.settings->'notifications'->'monthly_email'->>'enabled' = 'true'").to_a
+      tenants.each do |tenant|
+        ActsAsTenant.with_tenant(tenant) { email_if_due(tenant, now) }
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, context: { tenant_id: tenant.id })
+      end
+    end
+
+    # Marca o mês (`sent`) com a instalação travada antes de enfileirar: reinício e ticks seguidos não reenviam, e
+    # falha de SMTP não repete a cada minuto (quem reenvia é o "Enviar agora"). Em sombra não sai nem marca.
+    def email_if_due(tenant, now = Time.current)
+      return if Shadow.global?(tenant)
+
+      local = now.in_time_zone(zone(tenant))
+      return unless SEND_DAYS.cover?(local.day)
+
+      ym = local.to_date.beginning_of_month.prev_month.strftime("%Y-%m")
+      to = nil
+      tenant.with_lock do
+        prefs = Notifications.house_prefs(tenant)
+        email = prefs["monthly_email"]
+        if email_due?(email, local, ym)
+          Notifications.save_house!(tenant, prefs.merge("monthly_email" => email.merge("sent" => ym)))
+          to = email["to"]
+        end
+      end
+      MonthlyReportMailer.report(tenant, ym, to).deliver_later if to
+    end
+
+    def email_due?(email, local, ym)
+      at = email["at"].to_s
+      email["enabled"] == true && Array(email["to"]).any? && Notifications::TIME.match?(at) &&
+        local.strftime("%H:%M") >= at && email["sent"] != ym
     end
   end
 end

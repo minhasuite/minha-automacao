@@ -60,10 +60,15 @@ module Api
       # GET/PATCH /notifications/preferences — silêncio, resumo, "silenciar" (e os da casa, se administrador).
       def preferences = render_data(Notifications::Settings.show(current_user))
 
+      # E-mail mensal da casa (administrador): monthly_email_enabled, monthly_email_at e monthly_email_to (lista ou texto
+      # separado por vírgula). Inválido = 422 com o erro por campo e nada salvo.
       def update_preferences
         Notifications::Settings.update(current_user, params.permit(:quiet_enabled, :quiet_from, :quiet_to, :digest_enabled, :digest_at, :monthly_enabled, :monthly_at, :mute_hours,
-                                                                   :house_quiet_enabled, :house_quiet_from, :house_quiet_to, :merge_s))
+                                                                   :house_quiet_enabled, :house_quiet_from, :house_quiet_to, :merge_s,
+                                                                   :monthly_email_enabled, :monthly_email_at, :monthly_email_to, monthly_email_to: []))
         render_data(Notifications::Settings.show(current_user.reload))
+      rescue Notifications::Settings::Invalid => e
+        render_error(:validation_failed, e.message, status: :unprocessable_content, details: e.errors.to_hash)
       end
 
       # POST /notifications/:id/archive — sai da lista e do sino.

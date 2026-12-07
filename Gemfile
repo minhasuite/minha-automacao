@@ -64,6 +64,8 @@ end
 group :test do
   gem "webmock", "~> 3.24"
   gem "simplecov", require: false
+  # Lê o texto do PDF do relatório mensal nos specs.
+  gem "pdf-reader", "~> 2.14"
 end
 
 # Automações (F6): expressões sem código arbitrário e textos com objetos limitados.
@@ -77,3 +79,5 @@ gem "liquid", "~> 5.14"
 gem "rqrcode", "~> 3.1"
 # Web Push (VAPID) para a PWA: canal "push" sem o app nativo (Lote 1).
 gem "web-push", "~> 3.1"
+# Relatório mensal por e-mail (issues#152): PDF no servidor em Ruby puro, sem navegador nem extensão nativa.
+gem "prawn", "~> 2.5"
