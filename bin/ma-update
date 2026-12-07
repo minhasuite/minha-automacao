@@ -46,7 +46,26 @@ if ! docker compose exec -T db sh -c 'pg_dump -U minha_automacao minha_automacao
 fi
 
 status running pull ""
-docker pull -q "$NEW_IMAGE" >/dev/null || docker image inspect "$NEW_IMAGE" >/dev/null 2>&1 || { status failed pull "Não deu para baixar a imagem nova; nada foi trocado."; exit 1; }
+# Versão ainda sem imagem para este processador (issues#164: a release sai antes do manifesto arm64): "unavailable",
+# que o app não conta como falha (tenta de novo na próxima janela). Nada foi trocado.
+case "$(uname -m)" in x86_64|amd64) ARCH=amd64 ;; aarch64|arm64) ARCH=arm64 ;; *) ARCH=$(uname -m) ;; esac
+if ! PULL_OUT=$(docker pull -q "$NEW_IMAGE" 2>&1); then
+  if ! docker image inspect "$NEW_IMAGE" >/dev/null 2>&1; then
+    if printf '%s' "$PULL_OUT" | grep -qiE 'no matching manifest|no match for platform|does not match the specified platform|no image found in (image index|manifest list) for architecture'; then
+      status unavailable pull ""
+      exit 1
+    fi
+    status failed pull "Não deu para baixar a imagem nova; nada foi trocado."
+    exit 1
+  fi
+fi
+# Imagem de um processador só, que não é o daqui: o Docker baixa, mas ela não roda.
+IMG_ARCH=$(docker image inspect -f '{{.Architecture}}' "$NEW_IMAGE" 2>/dev/null || true)
+if [ -n "$IMG_ARCH" ] && [ "$IMG_ARCH" != "$ARCH" ]; then
+  docker image rm "$NEW_IMAGE" >/dev/null 2>&1 || true
+  status unavailable pull ""
+  exit 1
+fi
 
 # O compose da versão nova vem dentro da imagem; o atual fica guardado para a volta.
 cp docker-compose.yml "backups/docker-compose-$STAMP.yml"

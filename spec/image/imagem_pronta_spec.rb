@@ -40,7 +40,8 @@ RSpec.describe "Imagem pronta (image/)" do
     expect(conf).not_to match(/^(RootPassword|SSH|Ssh)/)
     expect(conf).not_to include("openssh")
     expect(raiz.join("mkosi.postinst.chroot").read).to include("passwd -l root", "systemctl mask systemd-firstboot.service")
-    expect(raiz.join("mkosi.finalize").read).to include("SECRET_KEY_BASE=", "INTEGRATOR_TOKEN=", "gh[pousr]_", "PRIVATE KEY", "exit \"$falha\"")
+    expect(raiz.join("mkosi.finalize").read).to include("conferencia-seguranca.sh", "$BUILDROOT")
+    expect(raiz.join("conferencia-seguranca.sh").read).to include("SECRET_KEY_BASE=", "INTEGRATOR_TOKEN=", "gh[pousr]_", "PRIVATE KEY", "exit \"$falha\"")
     expect(Dir.glob(extra.join("**/*")).map { |f| File.basename(f) }).not_to include(".env")
   end
 

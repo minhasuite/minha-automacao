@@ -404,9 +404,13 @@ en:
       done: Updated to %{to}.
       rolled_back: The update to %{to} failed and rolled back to the previous version.
       failed: The update to %{to} failed.
+      unavailable: Version %{to} is not available for this processor yet; nothing was changed.
     notes: What's new
     confirm: Update to %{tag}? A database backup is made first; if the new version doesn't answer, it rolls back by itself.
     now: Update now
+    unavailable_arch: Not available for this processor yet.
+    unavailable_button: Not available for this processor yet
+    unavailable_hint: Version %{tag} has no image for this processor yet. Automatic updates try again in the next window; the button comes back within 2 hours.
     unsupported: One-click updates only exist on the local server (with the supervisor).
     check: Check now
     how: Before switching, the server backs up the database; if /up doesn't answer within 5 minutes, it rolls back by itself.

@@ -404,9 +404,13 @@ pt-BR:
       done: Atualizado para %{to}.
       rolled_back: A atualização para %{to} não deu certo e voltou para a versão anterior.
       failed: A atualização para %{to} falhou.
+      unavailable: A versão %{to} ainda não está disponível para este processador; nada foi trocado.
     notes: O que mudou
     confirm: Atualizar para %{tag}? Antes sai um backup do banco; se a versão nova não responder, volta sozinho.
     now: Atualizar agora
+    unavailable_arch: Ainda não disponível para este processador.
+    unavailable_button: Ainda não disponível para este processador
+    unavailable_hint: A versão %{tag} ainda não tem imagem para este processador. O Atualizar sozinho tenta de novo na próxima janela; o botão volta em até 2 horas.
     unsupported: A atualização com um clique só existe no servidor local (com o supervisor).
     check: Verificar agora
     how: Antes de trocar, o servidor faz backup do banco; se o /up não responder em 5 minutos, volta para a versão anterior sozinho.

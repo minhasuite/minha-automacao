@@ -27,6 +27,10 @@ module Updates
   WINDOW_HOURS = 2
   AUTO_MIN_AGE = 2.days
   Error = Class.new(StandardError)
+  # Versão sem imagem para o processador desta máquina (issues#164): a release sai no job build, antes do manifesto
+  # arm64. Não é falha: o Atualizar sozinho tenta de novo na próxima janela e o botão volta depois de ARCH_RETRY.
+  Unavailable = Class.new(Error)
+  ARCH_RETRY = WINDOW_HOURS.hours
 
   module_function
 
@@ -121,10 +125,35 @@ module Updates
 
     Apps::Supervisor.request(:post, "/system/update", { image: "#{IMAGE_REPO}:#{tag}" })
   rescue Apps::Supervisor::Error => e
-    raise Error, e.message
+    raise Error, e.message unless e.code == "arch_unavailable"
+
+    mark_unavailable!(tag)
+    raise Unavailable, I18n.t("updates.unavailable_arch")
   end
 
-  # Andamento da última atualização: {"state" (running|done|rolled_back|failed), "step", "from", "to", "at", "message"}.
+  # Anota que a versão `tag` ainda não tem imagem para este processador (pelo supervisor ou pelo bin/ma-update).
+  def mark_unavailable!(tag, at = nil)
+    time = at.respond_to?(:utc) ? at : parse_time(at)
+    save_settings!("unavailable_tag" => tag.to_s, "unavailable_at" => (time || Time.current).utc.iso8601)
+  end
+
+  # A versão `tag` deu "ainda não disponível para este processador" há menos de ARCH_RETRY?
+  def unavailable?(tag, now = Time.current)
+    cfg = settings
+    return false if tag.blank? || cfg["unavailable_tag"] != tag.to_s
+
+    at = parse_time(cfg["unavailable_at"])
+    at.present? && at > now - ARCH_RETRY
+  end
+
+  def parse_time(value)
+    Time.zone.parse(value.to_s)
+  rescue ArgumentError
+    nil
+  end
+
+  # Andamento da última atualização: {"state" (running|done|rolled_back|failed|unavailable), "step", "from", "to", "at",
+  # "message"}. `unavailable` = a imagem nova não é deste processador (bin/ma-update; nada foi trocado).
   def status(file = ENV.fetch("UPDATE_STATUS_FILE", "/backups/update-status.json"))
     File.exist?(file) ? JSON.parse(File.read(file)) : {}
   rescue JSON::ParserError, SystemCallError

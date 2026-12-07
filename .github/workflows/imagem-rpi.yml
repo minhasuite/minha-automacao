@@ -1,0 +1,159 @@
+name: Imagem do sistema (Raspberry Pi)
+
+# Imagem pronta do Minha Automação para Raspberry Pi 4 e Pi 5 (arm64; image/rpi, docs/instalacao.md "Raspberry Pi",
+# issues#164): gera minha-automacao-<tag>-rpi-arm64.img.xz com image/rpi/build.sh (pi-gen), anexa o .img.xz e o
+# .sha256 à release da tag e publica o .img.xz e o JSON do Raspberry Pi Imager em
+# https://downloads.minhasuite.com/minha-automacao/rpi/ (o repo e os anexos são privados: o Imager não baixa deles).
+#
+# - Sozinho: o imagem-arm64.yml chama este workflow depois do manifesto arm64 da tag estável vX.Y.Z. Nunca segura o
+#   build, o deploy-demo nem a imagem x86 (imagem-sistema.yml). Beta, master, develop e PR nunca chegam aqui.
+# - À mão: Actions → Imagem do sistema (Raspberry Pi) → Run, com a tag estável (ex.: v0.9.3). Gerar de novo troca
+#   os anexos de mesmo nome e a pasta da tag no downloads.
+# - downloads: /opt/downloads/minha-automacao/rpi/<tag>/ (o Caddy serve /opt/downloads), as 2 últimas estáveis; o
+#   rpi-imager.json (URL fixa) aponta para a mais nova. Cópia em <tag>.part e depois mv (como o
+#   minha-infra/platform/rustdesk/publicar.sh), pelos secrets VPS_* que o deploy já usa.
+#
+# Pesado (pi-gen por emulação + docker save das imagens): um por vez (concurrency), container com teto de 10 GB e
+# --rm, pela fila do bin/pesado (vars.PESADO_BIN). Pré-requisitos do host do runner: skill runner-ci.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag estável (vX.Y.Z)"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag estável já publicada, com o arm64 no manifesto (ex.: v0.9.3)"
+        required: true
+        type: string
+
+jobs:
+  imagem:
+    runs-on: ${{ vars.RUNNER_LABEL || 'self-hosted' }}
+    timeout-minutes: 300
+    concurrency:
+      group: imagem-rpi
+      cancel-in-progress: false
+    permissions:
+      contents: write # anexos da release
+      packages: read # imagem do app no GHCR (privado)
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      REGISTRY_USER: ${{ github.actor }}
+      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REGISTRY_SCOPE: pull
+      URL_BASE: https://downloads.minhasuite.com/minha-automacao/rpi
+      DIR_VPS: /opt/downloads/minha-automacao/rpi
+    steps:
+      - name: Conferir a tag
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$TAG' não é uma estável vX.Y.Z: a imagem do Raspberry Pi só sai para estável (nunca master, develop, beta ou PR)."; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - name: Release e manifesto arm64 da tag
+        id: rel
+        run: |
+          set -euo pipefail
+          id=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                 "https://api.github.com/repos/$REPO/releases/tags/$TAG" | jq -r .id) \
+            || { echo "::error::A release $TAG não existe (a imagem sai depois da release; publique a estável primeiro)."; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          arches=$(.github/scripts/ghcr-manifesto.sh arquiteturas "$TAG" | tr '\n' ' ')
+          [[ " $arches " == *" arm64 "* ]] || { echo "::error::ghcr.io/minhasuite/minha-automacao:$TAG não tem arm64 ($arches). Rode antes o 'Imagem arm64' na tag."; exit 1; }
+          echo "arquiteturas de $TAG: $arches"
+      - name: Gerar a imagem
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$(printf '%s:%s' "$REGISTRY_USER" "$GH_TOKEN" | base64 -w0)" > "$RUNNER_TEMP/auth-ghcr.json"
+          umask 022
+          fila=()
+          if [ -n "${{ vars.PESADO_BIN }}" ] && [ -x "${{ vars.PESADO_BIN }}" ]; then fila=("${{ vars.PESADO_BIN }}" --); fi
+          mkdir -p "$RUNNER_TEMP/rpi-trab"
+          CONTAINER=podman TMPDIR="$RUNNER_TEMP/rpi-trab" MA_SAIDA="$RUNNER_TEMP/rpi" MA_MEMORIA=10g MA_AUTHFILE="$RUNNER_TEMP/auth-ghcr.json" \
+            "${fila[@]}" image/rpi/build.sh "$TAG"
+      - name: Tamanho (limite de anexo do GitHub)
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/rpi/minha-automacao-$TAG-rpi-arm64.img.xz"
+          tam=$(stat -c %s "$f")
+          echo "$(basename "$f"): $((tam / 1048576)) MiB"
+          [ "$tam" -le 2147483648 ] || { echo "::error::$(basename "$f") tem $((tam / 1048576)) MiB e passa de 2 GiB, o limite de anexo de release do GitHub. Diminua as imagens guardadas (image/rpi/build.sh) antes de publicar."; exit 1; }
+      - name: Anexar à release
+        env:
+          ID: ${{ steps.rel.outputs.id }}
+        run: |
+          set -euo pipefail
+          api() { curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
+          cd "$RUNNER_TEMP/rpi"
+          for f in "minha-automacao-$TAG-rpi-arm64.img.xz" "minha-automacao-$TAG-rpi-arm64.img.xz.sha256"; do
+            # Gerar de novo troca o anexo de mesmo nome.
+            old=$(api "https://api.github.com/repos/$REPO/releases/$ID/assets?per_page=100" | jq -r --arg n "$f" '.[] | select(.name == $n) | .id')
+            [ -z "$old" ] || api -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$old"
+            api -X POST -H "Content-Type: application/octet-stream" -T "$f" \
+              "https://uploads.github.com/repos/$REPO/releases/$ID/assets?name=$f" | jq -r .browser_download_url
+          done
+          cat "minha-automacao-$TAG-rpi-arm64-conferencia-seguranca.txt" 2>/dev/null || true
+      - name: Publicar no downloads (Raspberry Pi Imager)
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          [ -n "$VPS_SSH_KEY" ] && [ -n "$VPS_HOST" ] && [ -n "$VPS_USER" ] || { echo "::error::Faltam os secrets VPS_SSH_KEY, VPS_HOST e VPS_USER."; exit 1; }
+          k="$RUNNER_TEMP/vps-key"; kh="$RUNNER_TEMP/vps-known-hosts"
+          umask 077; printf '%s\n' "$VPS_SSH_KEY" > "$k"; umask 022
+          o=(-i "$k" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$kh" -o BatchMode=yes)
+          alvo="$VPS_USER@$VPS_HOST"
+          trap 'rm -f "$k" "$kh"' EXIT
+          pub="$RUNNER_TEMP/rpi-pub"; rm -rf "$pub"; mkdir -p "$pub/$TAG"
+          nome="minha-automacao-$TAG-rpi-arm64"
+          cp "$RUNNER_TEMP/rpi/$nome.img.xz" "$RUNNER_TEMP/rpi/$nome.img.xz.sha256" "$RUNNER_TEMP/rpi/$nome.os.json" "$pub/$TAG/"
+          cp public/icon-192.png "$pub/icone.png"
+
+          ssh "${o[@]}" "$alvo" "mkdir -p $DIR_VPS && rm -rf $DIR_VPS/$TAG.part && mkdir $DIR_VPS/$TAG.part"
+          scp -q "${o[@]}" "$pub/$TAG"/* "$alvo:$DIR_VPS/$TAG.part/"
+          scp -q "${o[@]}" "$pub/icone.png" "$alvo:$DIR_VPS/.icone.png.novo"
+          ssh "${o[@]}" "$alvo" "set -e; cd $DIR_VPS && rm -rf $TAG && mv $TAG.part $TAG && mv .icone.png.novo icone.png"
+
+          # O JSON aponta sempre para a estável mais nova que está lá (gerar de novo uma antiga não volta o Imager).
+          mais_nova=$(ssh "${o[@]}" "$alvo" "cd $DIR_VPS && ls -1d v*/ 2>/dev/null | tr -d / | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+\$' | sort -V | tail -n1")
+          if [ "$mais_nova" = "$TAG" ]; then
+            jq -n --slurpfile os "$pub/$TAG/$nome.os.json" --arg tag "$TAG" --arg base "$URL_BASE" --arg img "$nome.img.xz" '{
+              os_list: [{
+                name: ("Minha Automação " + $tag),
+                description: "Servidor do Minha Automação para Raspberry Pi 4 e Pi 5 (64 bits). Ligue pelo cabo de rede e abra http://minha-automacao.local.",
+                icon: ($base + "/icone.png"),
+                url: ($base + "/" + $tag + "/" + $img),
+                extract_size: $os[0].extract_size,
+                extract_sha256: $os[0].extract_sha256,
+                image_download_size: $os[0].image_download_size,
+                image_download_sha256: $os[0].image_download_sha256,
+                release_date: $os[0].release_date,
+                devices: ["pi5-64bit", "pi4-64bit"]
+              }]
+            }' > "$pub/rpi-imager.json"
+            jq -e '.os_list[0] | (.extract_size > 0) and (.image_download_size > 0) and (.extract_sha256 | test("^[0-9a-f]{64}$"))' "$pub/rpi-imager.json" >/dev/null \
+              || { echo "::error::rpi-imager.json saiu incompleto."; cat "$pub/rpi-imager.json"; exit 1; }
+            scp -q "${o[@]}" "$pub/rpi-imager.json" "$alvo:$DIR_VPS/.rpi-imager.json.novo"
+            ssh "${o[@]}" "$alvo" "mv $DIR_VPS/.rpi-imager.json.novo $DIR_VPS/rpi-imager.json"
+            echo "rpi-imager.json → $TAG"
+          else
+            echo "::notice::$TAG não é a estável mais nova publicada ($mais_nova): o rpi-imager.json continua apontando para ela."
+          fi
+
+          # Ficam as 2 estáveis mais novas; a mais velha (e restos .part) sai.
+          ssh "${o[@]}" "$alvo" "cd $DIR_VPS && rm -rf -- *.part && ls -1d v*/ 2>/dev/null | tr -d / | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+\$' | sort -V | head -n -2 | xargs -r rm -rf --"
+          ssh "${o[@]}" "$alvo" "ls -1 $DIR_VPS"
+          curl -fsS "$URL_BASE/rpi-imager.json" | jq -r '.os_list[0] | "\(.name): \(.url)"'
+          curl -fsSI "$URL_BASE/rpi-imager.json" | grep -iE '^(HTTP|cache-control|content-type)' | tr -d '\r' | paste -sd' '
+      - name: Limpar
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/rpi" "$RUNNER_TEMP/rpi-trab" "$RUNNER_TEMP/rpi-pub" "$RUNNER_TEMP/auth-ghcr.json" "$RUNNER_TEMP/vps-key"

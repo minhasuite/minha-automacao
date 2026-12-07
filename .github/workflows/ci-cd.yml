@@ -160,6 +160,9 @@ jobs:
           }
           push "$repo"
           push "$bridge"
+      # O arm64 (Raspberry Pi) não sai aqui: o imagem-arm64.yml roda quando este CI/CD termina e junta o arm64 ao
+      # digest amd64 deste build num manifesto multi-arquitetura, sem atrasar o próximo master nem os deploys
+      # (issues#164). Até lá, um Pi não conta a versão nova como falha (Updates::Unavailable).
       # Só depois da imagem no GHCR: a release é o que a tela de atualização consulta.
       # Estável: notas desde a estável anterior. Beta: pré-release (o GitHub cria a
       # tag no commit; tag criada pelo GITHUB_TOKEN não dispara outro workflow).

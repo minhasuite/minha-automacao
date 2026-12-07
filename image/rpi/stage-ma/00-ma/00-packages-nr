@@ -1,0 +1,9 @@
+docker.io
+docker-cli
+docker-compose
+avahi-daemon
+libnss-mdns
+curl
+openssl
+ca-certificates
+unattended-upgrades

@@ -11,7 +11,7 @@ desenvolvedor.
 | Release | Tag `vX.Y.Z` à mão → imagem `:vX.Y.Z` + `:latest-stable` + release. Só existia a `v0.9.0` |
 | Atualizar | Botão em Configurações → Sistema (backup, troca, volta sozinho). Testado |
 | MA Docker | `install.sh` de um comando (Debian, Ubuntu, Raspberry Pi OS) |
-| MAOS / ISO | Só o roteiro em `docs/instalacao.md` (06/12/2026: o `.img.xz` do mini PC saiu, etapa 3) |
+| MAOS / ISO | Só o roteiro em `docs/instalacao.md` (06/12/2026: o `.img.xz` do mini PC saiu, etapa 3; 07/12/2026: o do Raspberry Pi 4/5, etapa 4) |
 
 ## Bloqueios (valem para todas as formas)
 
@@ -23,6 +23,13 @@ desenvolvedor.
    próprio runner da WSL**, por emulação (qemu-user-static + `podman build
    --platform linux/arm64` e `podman manifest`), aceitando o build mais
    lento. Sai num job à parte, depois do amd64, para não atrasar o deploy.
+   **Feito (issues#164, 07/12/2026)**: `imagem-arm64.yml` roda depois do CI/CD
+   (`workflow_run`, concurrency própria), no master e na estável, e junta o
+   arm64 ao digest amd64 que o build publicou num manifesto multi-arquitetura
+   (mesmas tags, pela API do registro, sem rebuild). Pré-requisito do host do
+   runner: binfmt do `qemu-aarch64` com a flag F (skill `runner-ci`). Como a
+   release sai antes do arm64, o Atualizar não conta "sem imagem para este
+   processador" como falha e tenta de novo na próxima janela.
 3. **Imagens `:local`** (`homekit-bridge`, `flasher`, `matter-bridge`): passam
    a ser construídas e publicadas pelo CI em `ghcr.io/minhasuite/…`.
    **Feito para a `matter-bridge`** (issues#117, 05/12/2026): o job `build`
@@ -89,6 +96,21 @@ auxiliares no GHCR.
 ### 4. Raspberry Pi (depende do arm64)
 - `pi-gen` com um estágio do MA, `.img.xz` para Pi 4/5 e um JSON de
   repositório para o Raspberry Pi Imager.
+- **Feito (issues#164, 07/12/2026)**: `image/rpi/build.sh <tag>` (pi-gen,
+  Raspberry Pi OS Lite 64 bits, trixie) gera
+  `minha-automacao-<tag>-rpi-arm64.img.xz` com as imagens arm64 do compose e o
+  mesmo primeiro boot do mini PC (código no `minha-automacao-codigo.txt` da
+  partição `bootfs`, pergunta no tty1 só com teclado e monitor). Disco montado
+  sem loop device (roda no podman sem root). Só na estável: `imagem-rpi.yml`
+  anexa `.img.xz` e `.sha256` à release e publica o `.img.xz` e o
+  `rpi-imager.json` em `downloads.minhasuite.com/minha-automacao/rpi/` (as 2
+  últimas estáveis). Roteiro em `docs/instalacao.md` ("Imagem pronta para
+  Raspberry Pi 4 e Pi 5"). Pi 3 e 32 bits ficam de fora.
+- **Modelos: Pi 4 e Pi 5 a confirmar em hardware** (teste de aceite do usuário
+  num Pi 4 ou 5, depois do merge). A imagem é gerada por emulação na CI; em
+  07/12/2026 só a estrutura foi conferida (specs, disco montado sem loop device
+  num rootfs de teste e o manifesto num registro local): o primeiro build de
+  verdade espera o binfmt do aarch64 no host do runner (skill `runner-ci`).
 
 ### Depois (fora agora)
 - Sistema imutável com duas partições e atualização atômica (Buildroot +

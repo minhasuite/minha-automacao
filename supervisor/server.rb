@@ -407,9 +407,44 @@ module Supervisor
       return json(409, error: "Já existe uma atualização em andamento.") if updater_running?
 
       Supervisor.log("atualizar para #{image}")
-      pull_or_local(image)
+      begin
+        pull_or_local(image)
+      rescue Error => e
+        raise unless e.message.match?(NO_PLATFORM)
+
+        return arch_unavailable(image)
+      end
+      return arch_unavailable(image, remove: true) if other_arch?(image)
+
       detached("ma-update", "NEW_IMAGE=#{image}")
       json(202, data: { image: image })
+    end
+
+    # Versão sem imagem para o processador desta máquina (issues#164: a release sai antes do manifesto arm64): nada
+    # é trocado e a resposta diz o porquê (`code`), para o app não contar como falha e tentar de novo depois.
+    NO_PLATFORM = /no matching manifest|no match for platform|does not match the specified platform|no image found in (?:image index|manifest list) for architecture/i
+    ARCHES = { "x86_64" => "amd64", "amd64" => "amd64", "aarch64" => "arm64", "arm64" => "arm64" }.freeze
+
+    def host_arch
+      arch = @docker.call(:get, "/info").last
+      ARCHES[arch["Architecture"].to_s] if arch.is_a?(Hash)
+    end
+
+    # O Docker baixa sem reclamar uma imagem de um processador só que não é o daqui (ela não roda): confere.
+    def other_arch?(image)
+      code, data = @docker.call(:get, "/images/#{image}/json")
+      img = ARCHES[data["Architecture"].to_s] if code == 200 && data.is_a?(Hash)
+      host = host_arch
+      !img.nil? && !host.nil? && img != host
+    end
+
+    def arch_unavailable(image, remove: false)
+      arch = host_arch
+      Supervisor.log("#{image} ainda sem imagem para #{arch || 'este processador'}")
+      @docker.call(:delete, "/images/#{image}") if remove
+      json(422, error: "Ainda não disponível para este processador#{" (#{arch})" if arch}.", code: "arch_unavailable", arch: arch)
+    rescue Error
+      json(422, error: "Ainda não disponível para este processador.", code: "arch_unavailable", arch: arch)
     end
 
     # ondaA2 A15: restaurar o banco de um backup (bin/ma-restore, à parte como a atualização).

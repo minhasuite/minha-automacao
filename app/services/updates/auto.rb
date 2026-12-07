@@ -25,10 +25,16 @@ module Updates
       release = Updates.latest(force: true)
       return :none unless Updates.available?(release)
       return :failed_before if cfg["failed_tag"] == release["tag"]
+      return :unavailable if Updates.unavailable?(release["tag"], now)
       return :too_new unless old_enough?(release, now)
       return :held if held?(release)
 
-      Updates.start!(release["tag"])
+      begin
+        Updates.start!(release["tag"])
+      rescue Updates::Unavailable
+        Updates.mark_unavailable!(release["tag"], now)
+        return :unavailable
+      end
       Updates.save_settings!("auto_started" => release["tag"], "auto_started_at" => now.iso8601)
       :started
     end
@@ -51,10 +57,12 @@ module Updates
     # Fim de atualização (done/rolled_back/failed) ainda não avisado → um aviso por instalação.
     def notify_result!
       st = Updates.status
-      return unless %w[done rolled_back failed].include?(st["state"]) && st["at"].present?
+      return unless %w[done rolled_back failed unavailable].include?(st["state"]) && st["at"].present?
       return if Updates.settings["notified_at"] == st["at"]
 
       tag = st["to"].to_s.split(":").last
+      return unavailable!(tag, st) if st["state"] == "unavailable"
+
       patch = { "notified_at" => st["at"] }
       patch["failed_tag"] = tag unless st["state"] == "done"
       Updates.save_settings!(patch)
@@ -68,6 +76,12 @@ module Updates
                            dedup_key: "atualizacao:#{tenant.id}:#{st['at']}")
         end
       end
+    end
+
+    # Imagem de outro processador (bin/ma-update): sem failed_tag e sem aviso; tenta de novo na próxima janela.
+    def unavailable!(tag, st)
+      Updates.save_settings!("notified_at" => st["at"])
+      Updates.mark_unavailable!(tag, st["at"])
     end
 
     # Resultado antigo (de antes deste aviso existir) só é marcado, sem push.

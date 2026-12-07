@@ -23,7 +23,7 @@
                                             current_step: now, class: "mt-3") %>
     <p class="text-sm text-muted mt-2"><%= t("updates.running_note") %></p>
   <% elsif up["state"].present? %>
-    <% tone = { "done" => "text-success", "rolled_back" => "text-warn", "failed" => "text-danger" }[up["state"]] %>
+    <% tone = { "done" => "text-success", "rolled_back" => "text-warn", "failed" => "text-danger", "unavailable" => "text-muted" }[up["state"]] %>
     <p class="text-sm mt-3 <%= tone %>" role="status"><%= t("updates.result.#{up['state']}", to: up["to"].to_s.split(":").last, default: up["state"]) %><%= " #{up['message']}" if up["message"].present? %></p>
   <% end %>
 
@@ -34,7 +34,12 @@
 
   <div class="mt-4 flex flex-wrap gap-2">
     <% if owner && Updates.available?(@release) && !running %>
-      <% if Updates.supported? %>
+      <% if Updates.supported? && Updates.unavailable?(@release["tag"]) %>
+        <%# issues#164: a versão ainda não tem imagem para o processador desta máquina (arm64 sai depois da release). %>
+        <%= render Ss::ButtonComponent.new(label: t("updates.unavailable_button"), icon: icon("clock", "size-4"), variant: :ghost, disabled: true,
+                                           class: "max-w-full h-auto py-2 leading-snug whitespace-normal text-left", aria: { describedby: "up-unavailable" }) %>
+        <p id="up-unavailable" class="text-sm text-muted basis-full"><%= t("updates.unavailable_hint", tag: @release["tag"]) %></p>
+      <% elsif Updates.supported? %>
         <%= render Ss::ButtonComponent.new(label: t("updates.now"), icon: icon("download", "size-4"), href: settings_update_path, method: :post, params: { tag: @release["tag"] },
                                            confirm: t("updates.confirm", tag: @release["tag"]), confirm_button: t("updates.now")) %>
       <% else %>
