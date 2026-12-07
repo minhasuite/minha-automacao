@@ -231,7 +231,8 @@ RSpec.describe "Segurança: túnel, acesso remoto e sessão (parte 4)" do
       api_otp("abcde-fghij", "192.0.2.13")
       expect(response).to have_http_status(:too_many_requests)
 
-      notes = within(owner.tenant) { Notification.where(kind: "sistema").pluck(:user_id) }
+      # issues#147: o vigia também avisa as tentativas erradas (tag seguranca:failed_logins); aqui só a trava.
+      notes = within(owner.tenant) { Notification.where(kind: "sistema").where("coalesce(data->>'tag', '') NOT LIKE 'seguranca:%'").pluck(:user_id) }
       expect(notes).to contain_exactly(member.id, owner.id)
     end
 

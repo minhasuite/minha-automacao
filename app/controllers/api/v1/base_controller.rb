@@ -61,7 +61,12 @@ module Api
         elsif (key = request.headers["X-Api-Key"].presence)
           @service_key = ServiceApiKey.find_by_token(key) or return unauthorized!
           @current_api_user = @service_key.user
+          return unauthorized! if @current_api_user.disabled?
+
+          # issues#147: o vigia lê o uso anterior (last_used_at) antes do touch; só avisa, nunca barra.
+          SecurityWatch.api_key_used!(@service_key, ip: request.remote_ip, last_used_at: @service_key.last_used_at)
           @service_key.touch_usage!
+          Current.service_api_key = @service_key
         else
           return unauthorized!
         end

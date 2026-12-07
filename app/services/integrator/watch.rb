@@ -34,7 +34,9 @@ module Integrator
       "queue" => ->(i, _) { (q = i.server["queue_late"].to_i) >= QUEUE_LATE ? I18n.t("integrator.alerts.queue", n: q) : nil },
       "health" => ->(i, _) { Watch.health_errors(i) },
       "version_behind" => ->(i, now) { Watch.version_behind(i, now) },
-      "channel" => ->(i, now) { Watch.channel_off(i, now) }
+      "channel" => ->(i, now) { Watch.channel_off(i, now) },
+      # issues#147: alertas do vigia de acesso incomum nas últimas 24 h (resumo antigo, sem o campo, vale 0). Atenção.
+      "security" => ->(i, _) { (n = i.house["security_24h"].to_i).positive? ? I18n.t("integrator.alerts.security", count: n) : nil }
     }.freeze
 
     module_function

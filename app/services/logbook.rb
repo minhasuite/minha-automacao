@@ -11,7 +11,7 @@
 # ponytail: itens com o mesmo `at` exato na virada da página podem pular um;
 # trocar o cursor por (at, id) se aparecer.
 module Logbook
-  SOURCES = %w[Changes Commands Runs Scenes Alerts Quality Audit Logins Support].freeze
+  SOURCES = %w[Changes Commands Runs Scenes Alerts Quality Audit Logins Support Security].freeze
   PAGE = 40
   PERIODS = { "24h" => 24.hours, "7d" => 7.days, "30d" => 30.days, "365d" => 365.days }.freeze
   PERIOD_LABELS = LocalizedLabel.for("labels.periods", %w[24h 7d 30d 365d])
@@ -327,6 +327,53 @@ module Logbook
         names = users.pluck(:id, :name).to_h
         AuditEvent.where(action: "login", user_id: names.keys, created_at: f.window).order(created_at: :desc).limit(f.limit).map do |e|
           item(at: e.created_at, title: names[e.user_id].to_s, state: text(:entered), detail: (text("via.#{e.details['via']}") if e.details["via"].present?))
+        end
+      end
+    end
+
+    # Alertas do vigia de acesso incomum (issues#147, SecurityWatch): são da instalação, então aparecem no Diário de
+    # qualquer local dela, só para dono e administradores. O IP e o aparelho estão no detalhe (dado pessoal: a IA
+    # não vê esta fonte, Ai::Ask::Tools::HIDDEN).
+    class Security < Base
+      describe key: "security", label: "Segurança", icon: "shield-check", role: :admin
+      texts "pt-BR" => { rules: { new_login: "Entrada de aparelho novo", failed_logins: "Tentativas erradas de entrar",
+                                  api_key: "Chave fora do padrão", command_burst: "Rajada de comandos críticos" },
+                         reasons: { network: "rede nova", idle: "parada há %{days} dias" }, burst: "%{n} em %{s} s", fails: "%{n} em %{min} min",
+                         key: "chave %{name}" },
+            en: { label: "Security",
+                  rules: { new_login: "Sign-in from a new device", failed_logins: "Wrong sign-in attempts",
+                           api_key: "Unusual key use", command_burst: "Burst of critical commands" },
+                  reasons: { network: "new network", idle: "idle for %{days} days" }, burst: "%{n} in %{s} s", fails: "%{n} in %{min} min",
+                  key: "key %{name}" },
+            es: { label: "Seguridad",
+                  rules: { new_login: "Ingreso desde dispositivo nuevo", failed_logins: "Intentos erróneos de ingreso",
+                           api_key: "Clave fuera de lo habitual", command_burst: "Ráfaga de comandos críticos" },
+                  reasons: { network: "red nueva", idle: "sin uso hace %{days} días" }, burst: "%{n} en %{s} s", fails: "%{n} en %{min} min",
+                  key: "clave %{name}" }
+
+      def self.fetch(f)
+        return [] if f.narrowed?
+
+        scope = AuditEvent.where(tenant_id: f.site.tenant_id, created_at: f.window).where("action LIKE 'security.%'")
+        scope = scope.where(user_id: f.user_id) if f.user_id
+        events = scope.order(created_at: :desc).limit(f.limit).to_a
+        users = User.where(id: events.filter_map(&:user_id)).index_by(&:id)
+        events.map do |e|
+          rule = e.action.delete_prefix("security.")
+          item(at: e.created_at, title: text("rules.#{rule}", default: rule), tone: "warn", user: users[e.user_id]&.name, detail: detail(rule, e.details))
+        end
+      end
+
+      def self.detail(rule, d)
+        (extra(rule, d) + [ (Logbook::Sources::Logins.text("via.#{d['via']}") if d["via"].present?), (d["ip"].presence && "IP #{d['ip']}") ]).compact_blank.join(" · ").presence
+      end
+
+      def self.extra(rule, d)
+        case rule
+        when "api_key" then [ text(:key, name: d["key"]), (d["reason"] == "idle" ? text("reasons.idle", days: d["days"]) : text("reasons.network")) ]
+        when "command_burst" then [ (text(:key, name: d["key"]) if d["key"]), text(:burst, n: d["count"], s: d["window_s"]) ]
+        when "failed_logins" then [ text(:fails, n: d["count"], min: d["window_min"]) ]
+        else [ d["device"] ]
         end
       end
     end

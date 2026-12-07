@@ -17,7 +17,7 @@ module Api
           tenant = Tenant.create!(name: "Casa de #{params[:name].to_s.split.first || 'você'}")
           user = User.create!(tenant: tenant, name: params[:name], email: params[:email], password: params[:password].to_s)
         end
-        issue(user, :created)
+        issue(user, :created, method: "signup")
       end
 
       # POST /auth/login { email, password, otp?, device_name? } — com duas etapas
@@ -27,9 +27,10 @@ module Api
         if user&.password_digest.present? && user.authenticate(params[:password].to_s) && !user.disabled? # bcrypt antes: conta desativada leva o mesmo tempo
           return if mfa_refused?(user)
 
-          issue(user, :created)
+          issue(user, :created, method: "password")
         else
           BCrypt::Password.create("timing") unless user&.password_digest.present? # iguala o tempo de resposta
+          SecurityWatch.failed_login!(email: params[:email], ip: request.remote_ip, via: "app")
           render_error(:invalid_credentials, "E-mail ou senha inválidos.", status: :unauthorized)
         end
       end
@@ -53,7 +54,7 @@ module Api
         return render_error(:account_disabled, "Esta conta está desativada.", status: :forbidden) if user.disabled?
         return if mfa_refused?(user)
 
-        issue(user, :created)
+        issue(user, :created, method: "google")
       rescue GoogleLogin::Error
         render_error(:invalid_token, "Token do Google inválido.", status: :unauthorized)
       rescue Signup::Closed
@@ -115,7 +116,7 @@ module Api
         key = Passkeys.authenticate!(Passkeys.from_credential(params[:credential]), challenge: challenge, origin: Passkeys.android_origins, rp_id: request.host)
         return render_error(:account_disabled, "Esta conta está desativada.", status: :forbidden) if key.user.disabled?
 
-        issue(key.user, :created)
+        issue(key.user, :created, method: "passkey")
       rescue Passkeys::Error
         render_error(:invalid_credentials, I18n.t("security.passkeys.failed"), status: :unauthorized)
       end
@@ -144,6 +145,7 @@ module Api
         # Trava por pessoa (Mfa::Attempts): o mesmo 429 do Rack::Attack, para o contrato do app não mudar.
         return mfa_locked! if Mfa::Attempts.locked?(user)
         return false if Mfa.verify(user, params[:otp])
+        SecurityWatch.failed_login!(email: user.email, ip: request.remote_ip, via: "app")
         return mfa_locked! if Mfa::Attempts.failed!(user)
 
         render_error(:invalid_otp, "Código de verificação inválido.", status: :unauthorized)
@@ -155,9 +157,12 @@ module Api
         true
       end
 
-      def issue(user, status)
+      # Toda entrada pela API passa aqui (o refresh não: não é entrada nova). Aparelho ou rede novos avisam
+      # (SecurityWatch::login!, pelo device_name do app).
+      def issue(user, status, method:)
         token, access, refresh = ApiToken.issue(user, device_name: params[:device_name])
         AuditEvent.login!(user, "app")
+        SecurityWatch.login!(user, ip: request.remote_ip, user_agent: request.user_agent, via: "app", method: method, device: params[:device_name])
         render_tokens(token, access, refresh, status: status)
       end
 

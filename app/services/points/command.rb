@@ -52,6 +52,7 @@ module Points
       skipped = skip_dead(point, source, attrs)
       return skipped if skipped
       record = ::Command.create!(attrs)
+      SecurityWatch.command!(point, source: source, user: user) # issues#147: rajada em ponto crítico avisa, nunca barra
       point.device.virtual? ? ExecuteCommandJob.perform_now(record.id) : ExecuteCommandJob.perform_later(record.id)
       record.reload
     end
@@ -78,6 +79,7 @@ module Points
         rows.drop(1).each { |attrs| ::Command.create!(attrs.merge(batch_id: first.id)) }
         first
       end
+      rows.each { |attrs| SecurityWatch.command!(attrs[:point], source: source, user: user) }
       ExecuteCommandJob.perform_later(lead.id)
       lead
     end

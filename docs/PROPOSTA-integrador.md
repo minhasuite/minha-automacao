@@ -27,7 +27,8 @@ integrador (`POST` https, um token por instalação):
   (o envio que não saiu fica guardado e vai quando a rede volta).
 - **Casa**: as verificações de Saúde que já existem (só o status e quantos problemas por verificação), contagem de
   aparelhos e de pontos sem sinal, comandos que falharam e automações com erro nas últimas 24 h, chamadas de IA com
-  erro. **Só contagens**: nome de aparelho fica de fora (na casa piloto, "Echo Suíte Eva" carrega o nome de uma pessoa).
+  erro, e quantos alertas de segurança o vigia de acesso incomum deu nas últimas 24 h (`house.security_24h`, issues#147;
+  resumo antigo sem o campo vale 0). **Só contagens**: nome de aparelho fica de fora (na casa piloto, "Echo Suíte Eva" carrega o nome de uma pessoa).
 - **Backup**: último dump local, última cópia fora, último teste de restauração e o resultado.
 
 **Fica de fora, de propósito (LGPD e confiança do cliente)**: imagem de câmera, nome de pessoa, localização,
@@ -68,6 +69,8 @@ Lista Clara e o app. Nada de produto novo. A tela só aparece onde `INTEGRATOR_H
     que a frota usa; a central não consulta as releases);
   - cliente fora do canal Estável ou piloto fora do Beta (issues#144; atenção, depois de 15 min, para a troca de
     grupo não avisar e "voltar" no resumo seguinte);
+  - alertas de segurança nas últimas 24 h (issues#147, regra `security`, atenção: "N alertas de segurança nas
+    últimas 24 h"; o detalhe fica no Diário da instalação, fonte "Segurança", que a central não vê);
   - ficou sem rede (com a duração).
 - O acesso de cada instalação nasce na central: "Nova instalação" mostra um código de registro (uso único, 7 dias)
   que a instalação troca por um token novo (`POST /api/v1/integrador/registro`); as linhas do `.env` ficam como

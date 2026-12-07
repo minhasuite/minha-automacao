@@ -17,7 +17,7 @@ module Ai
       ENERGY_ROWS = 10
       LINE = 120
       SIMILAR = 5
-      HIDDEN = %w[logins].freeze
+      HIDDEN = %w[logins security].freeze
       CONNECTION = %w[quality commands].freeze
 
       attr_reader :site, :role, :now, :zone

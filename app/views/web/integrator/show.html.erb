@@ -30,7 +30,8 @@
                   t("integrator.backup_offsite") => render("web/integrator/offsite", installation: i),
                   t("integrator.restore") => (b["restored_at"] ? "#{l(Time.zone.parse(b['restored_at']), format: :short)} · #{b['restore_ok'] ? t('integrator.ok') : t('integrator.failed')}" : t("integrator.never")),
                   t("integrator.devices") => t("integrator.devices_value", n: h["devices"].to_i, off: h["points_unavailable"].to_i),
-                  t("integrator.failures") => t("integrator.failures_value", commands: h["commands_failed_24h"].to_i, total: h["commands_24h"].to_i, runs: h["runs_failed_24h"].to_i) } %>
+                  t("integrator.failures") => t("integrator.failures_value", commands: h["commands_failed_24h"].to_i, total: h["commands_24h"].to_i, runs: h["runs_failed_24h"].to_i),
+                  t("integrator.security_24h") => h["security_24h"].to_i } %>
       <% rows.each do |k, v| %><div class="flex justify-between gap-3 border-b border-line py-1"><dt class="text-muted"><%= k %></dt><dd class="text-ink font-semibold text-right"><%= v %></dd></div><% end %>
     </dl>
   </section>
