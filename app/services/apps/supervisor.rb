@@ -4,12 +4,14 @@ module Apps
   # Sem SUPERVISOR_URL (VPS) a tela mostra só o catálogo.
   module Supervisor
     # `status` = código HTTP da resposta do supervisor (nil = fora do ar/sem resposta), para a API repassar o 409.
+    # `code`: o motivo que o supervisor mandou (ex.: "arch_unavailable" na atualização, issues#164).
     class Error < StandardError
-      attr_reader :status
+      attr_reader :status, :code
 
-      def initialize(message = nil, status: nil)
+      def initialize(message = nil, status: nil, code: nil)
         super(message)
         @status = status
+        @code = code
       end
     end
 
@@ -40,7 +42,7 @@ module Apps
       return data if res.is_a?(Net::HTTPSuccess)
 
       raise Error.new([ data["error"], data["errors"]&.map { |k, v| "#{k}: #{v}" }&.join(", ") ].compact.join(" ").presence || "Supervisor respondeu #{res.code}.",
-                      status: res.code.to_i)
+                      status: res.code.to_i, code: data["code"].presence)
     rescue SystemCallError, Net::OpenTimeout, Net::ReadTimeout, SocketError, JSON::ParserError, IOError
       raise Error, "Supervisor dos aplicativos fora do ar."
     end

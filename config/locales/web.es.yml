@@ -404,9 +404,13 @@ es:
       done: Actualizado a %{to}.
       rolled_back: La actualización a %{to} falló y volvió a la versión anterior.
       failed: La actualización a %{to} falló.
+      unavailable: La versión %{to} todavía no está disponible para este procesador; no se cambió nada.
     notes: Qué cambió
     confirm: ¿Actualizar a %{tag}? Antes se hace una copia de la base; si la versión nueva no responde, vuelve sola.
     now: Actualizar ahora
+    unavailable_arch: Todavía no disponible para este procesador.
+    unavailable_button: Todavía no disponible para este procesador
+    unavailable_hint: La versión %{tag} todavía no tiene imagen para este procesador. La actualización automática lo intenta de nuevo en la próxima ventana; el botón vuelve en hasta 2 horas.
     unsupported: La actualización con un clic solo existe en el servidor local (con el supervisor).
     check: Verificar ahora
     how: Antes de cambiar, el servidor hace una copia de la base; si /up no responde en 5 minutos, vuelve solo a la versión anterior.
