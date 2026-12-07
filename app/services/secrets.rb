@@ -21,11 +21,12 @@ module Secrets
   # Uma linha do inventário. `key` = "<origem>-<id>"; `action` = { label:, url: } ou nil; `guided` = tem troca guiada.
   # `kind` = o tipo fixo do segredo ("<origem>" ou "<origem>:<driver/plugin/provedor/variável>", ex.: "ai:anthropic",
   # "device:tuya_local", "server:DB_PASSWORD"), nunca o rótulo livre: é o que vai no resumo do integrador (issues#161).
-  Entry = Data.define(:key, :name, :source, :owner, :rotated_at, :age_from, :status, :tail, :action, :guided, :no_expiry, :kind) do
-    def initialize(key:, name:, source:, status:, owner: nil, rotated_at: nil, age_from: nil, tail: nil, action: nil, guided: false, no_expiry: false, kind: nil)
+  # `auto` = variável do servidor com "Trocar agora" pelo supervisor (issues#160).
+  Entry = Data.define(:key, :name, :source, :owner, :rotated_at, :age_from, :status, :tail, :action, :guided, :no_expiry, :kind, :auto) do
+    def initialize(key:, name:, source:, status:, owner: nil, rotated_at: nil, age_from: nil, tail: nil, action: nil, guided: false, no_expiry: false, kind: nil, auto: false)
       raise ArgumentError, "situação inválida: #{status}" unless STATUSES.include?(status)
 
-      super(key:, name:, source:, status:, owner:, rotated_at:, age_from:, tail:, action:, guided:, no_expiry:, kind: kind.presence || source)
+      super(key:, name:, source:, status:, owner:, rotated_at:, age_from:, tail:, action:, guided:, no_expiry:, kind: kind.presence || source, auto:)
     end
 
     def age_days(now = Time.current) = age_from && ((now - age_from) / 1.day).floor
@@ -36,7 +37,7 @@ module Secrets
     def as_api(now = Time.current)
       { key: key, name: name, source: source, source_label: Secrets.source_label(source), owner: owner,
         age_days: age_days(now), rotated_at: rotated_at&.iso8601,
-        status: status, status_label: Secrets.status_label(status), guided: guided, no_expiry: no_expiry }
+        status: status, status_label: Secrets.status_label(status), guided: guided, no_expiry: no_expiry, auto: auto }
     end
   end
 
@@ -74,9 +75,13 @@ module Secrets
     date = Date.iso8601(date.to_s) rescue raise(ArgumentError, I18n.t("secrets.errors.date"))
     raise ArgumentError, I18n.t("secrets.errors.date") if date > Time.zone.today
 
-    marked = (settings(tenant)["server"] || {}).merge(name.to_s => date.iso8601)
-    patch!(tenant, "server" => marked)
+    record_server_date!(tenant, name, date)
     audit!(tenant, user, "secret.marked", "env-#{name}")
+  end
+
+  # Data da troca de uma variável do servidor: a do "Troquei" e a da troca automática (Secrets::ServerRotation).
+  def record_server_date!(tenant, name, date)
+    patch!(tenant, "server" => (settings(tenant)["server"] || {}).merge(name.to_s => date.iso8601))
   end
 
   def patch!(tenant, changes)

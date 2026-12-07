@@ -12,7 +12,9 @@ require "json"
 require "net/http"
 require "socket"
 require "rack"
+require "securerandom"
 require_relative "../lib/app_catalog"
+require_relative "../lib/server_env_list"
 
 module Supervisor
   Error = Class.new(StandardError)
@@ -182,6 +184,7 @@ module Supervisor
       case "#{req.request_method} #{req.path_info}"
       when "POST /system/update" then update_server(body["image"].to_s)
       when "POST /system/restore" then restore_db(body["file"].to_s, body["source"].to_s)
+      when "POST /system/secrets/rotate" then rotate_secret(body)
       when "GET /system/remote" then json(200, data: remote_status)
       when "POST /system/remote" then remote_on(body["provider"].to_s, body["token"].to_s)
       when "DELETE /system/remote" then remote_off
@@ -421,6 +424,54 @@ module Supervisor
       json(202, data: { file: file })
     end
 
+    # issues#160: troca automática de uma variável do servidor (bin/ma-rotate, à parte como a atualização: o compose
+    # recria este supervisor no meio). Só as marcadas `auto` em config/secrets/server_env.list e uma por pedido. O
+    # valor nasce no script; a exceção é a chave de serviço (`service_key`), que o Rails cria e manda em `value` e só
+    # vai no Env do container do script (nunca em argumento, log ou resposta). O log leva só o nome.
+    OP_ID = /\A[A-Za-z0-9-]{8,64}\z/
+    USER_ID = /\A[\w-]{1,64}\z/
+    SERVICE_KEY = /\Asvc_[A-Za-z0-9_-]{20,100}\z/
+
+    def rotate_secret(body)
+      names = body["names"]
+      return json(422, error: "Uma variável por vez.") unless names.is_a?(Array) && names.size == 1
+
+      var = ServerEnvList.find_auto(names.first.to_s) or return json(422, error: "Variável sem troca automática.")
+      value = body["value"].to_s
+      return json(422, error: "Chave do serviço inválida.") if var.service_key && !value.match?(SERVICE_KEY)
+      return json(409, error: "Já existe uma atualização, restauração ou troca em andamento.") if updater_running?
+
+      id = body["id"].to_s.match?(OP_ID) ? body["id"].to_s : SecureRandom.uuid
+      user = body["user_id"].to_s.match?(USER_ID) ? body["user_id"].to_s : ""
+      apps = AppCatalog::SERVER_ENV.include?(var.name) ? "1" : "0"
+      Supervisor.log("trocar segredo #{var.name}")
+      detached("ma-rotate", "NAME=#{var.name}", "OP_ID=#{id}", "USER_ID=#{user}", "APPS=#{apps}", *("NEW_VALUE=#{value}" if var.service_key))
+      json(202, data: { id: id, name: var.name, state: "running", step: "queued" })
+    end
+
+    # Chamado pelo bin/ma-rotate (`docker compose exec -T supervisor ... recreate-apps NOME`) depois que o supervisor
+    # novo subiu: recria os apps instalados que recebem a variável (server_env do manifesto) com o valor que este
+    # processo leu do ambiente. Devolve só as chaves dos apps; falha de um não para os outros.
+    def recreate_server_env!(name)
+      result = { "recreated" => [], "failed" => [] }
+      return result unless AppCatalog::SERVER_ENV.include?(name)
+
+      @docker.containers([ AppCatalog::LABEL ]).each do |c|
+        info = @docker.inspect(c["Id"])
+        app = AppCatalog.find(info.dig("Config", "Labels", AppCatalog::LABEL).to_s)
+        next unless app && !app.system? && app.data.fetch("server_env", {}).value?(name)
+
+        begin
+          recreate!(app, info, current_env_options(app, info), info.dig("HostConfig", "RestartPolicy", "Name"))
+          result["recreated"] << app.key
+        rescue StandardError => e
+          Supervisor.log("recriar #{app.key} falhou: #{e.class}")
+          result["failed"] << app.key
+        end
+      end
+      result
+    end
+
     def updater_running? = @docker.containers([ UPDATER_LABEL ]).any? { |c| @docker.inspect(c["Id"]).dig("State", "Running") }
 
     # Script de bin/ num container docker:cli com o socket e a pasta do compose (sobrevive ao compose subir de novo).
@@ -431,7 +482,8 @@ module Supervisor
       body = { "Image" => UPDATER_IMAGE, "Cmd" => [ "sh", "-c", script ], "WorkingDir" => dir,
                "Env" => [ "DIR=#{dir}", *env ], "Labels" => { UPDATER_LABEL => "1" },
                "HostConfig" => { "Binds" => [ "/var/run/docker.sock:/var/run/docker.sock", "#{dir}:#{dir}" ], "AutoRemove" => true } }
-      _, created = @docker.call(:post, "/containers/create", body: body, query: { name: "minha-automacao-#{script_name == 'ma-update' ? 'updater' : 'restore'}-#{Time.now.to_i}" })
+      kind = { "ma-update" => "updater", "ma-restore" => "restore", "ma-rotate" => "rotate" }.fetch(script_name)
+      _, created = @docker.call(:post, "/containers/create", body: body, query: { name: "minha-automacao-#{kind}-#{Time.now.to_i}" })
       @docker.call(:post, "/containers/#{created['Id']}/start")
     end
 
@@ -722,7 +774,13 @@ module Supervisor
   end
 end
 
-if $PROGRAM_NAME == __FILE__
+if $PROGRAM_NAME == __FILE__ && ARGV.first == "recreate-apps"
+  # bin/ma-rotate: recria os apps que recebem a variável trocada, com o ambiente deste container (já o novo).
+  app = Supervisor::App.new(docker: Supervisor::Docker.new, token: ENV.fetch("SUPERVISOR_TOKEN", ""),
+                            network: ENV.fetch("APPS_NETWORK", "minha-automacao-apps"),
+                            project: ENV.fetch("APPS_PROJECT", "minha-automacao"))
+  puts JSON.generate(app.recreate_server_env!(ARGV[1].to_s))
+elsif $PROGRAM_NAME == __FILE__
   require "puma"
   require "puma/server"
   token = ENV.fetch("SUPERVISOR_TOKEN", "")

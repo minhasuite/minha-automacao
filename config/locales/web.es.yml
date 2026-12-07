@@ -1202,6 +1202,7 @@ es:
       owner: Servidor
       title: Servidor (.env)
       text: Estos están en el .env de la instalación y no se cambian aquí. Cámbialos con los pasos de abajo y marca la fecha en que lo hiciste.
+      text_auto: "Estos están en el .env de la instalación. Los que tienen \"Cambiar ahora\" los cambia el servidor solo: genera el valor, reinicia y, si la instalación no vuelve, lo deshace. Los demás cámbialos con los pasos de abajo y marca la fecha en que lo hiciste."
       no_expiry: Sin plazo
       dont_touch: No cambiar a mano
       changed_on: Cambiado el
@@ -1214,6 +1215,33 @@ es:
         step4: Vuelve aquí y marca "Lo cambié" en la variable.
         docs: La guía de cada variable está en docs/segredos.md del repositorio del producto.
         never: 'Nunca uses env, printenv o docker inspect para revisar: muestran los valores. SECRET_KEY_BASE y AR_ENCRYPTION_* no se cambian a mano: cierran las sesiones y dejan ilegible todo lo cifrado.'
+    auto:
+      button: "Cambiar ahora"
+      button_for: "Cambiar %{name} ahora"
+      confirm: "¿Cambiar %{name} ahora? El servidor genera un valor nuevo, lo graba en el .env y reinicia la instalación, que queda fuera de línea cerca de 1 minuto. Si no vuelve, el cambio se deshace solo."
+      confirm_button: "Cambiar"
+      running: "Cambiando %{name}"
+      running_note: "La instalación se reinicia durante el cambio y esta página puede quedar fuera de línea cerca de 1 minuto. Se actualiza sola."
+      steps:
+        queued: "Pedido enviado"
+        backup: "Copia de seguridad"
+        apply: "Grabando el valor nuevo"
+        restart: "Reiniciando y esperando respuesta"
+        apps: "Recreando las aplicaciones"
+        rollback: "Deshaciendo el cambio"
+      result:
+        done: "%{name} cambiada."
+        rolled_back: "%{name} no se cambió: la instalación no respondió con el valor nuevo y el cambio se deshizo."
+        failed: "El cambio de %{name} falló y no volvió solo. Sigue la sección \"Troca automática\" de docs/segredos.md."
+      apps_failed: "No se pudieron recrear estas aplicaciones con el valor nuevo: %{apps}. Recréalas en Configuración → Aplicaciones."
+      never_started: "El servidor no empezó el cambio."
+      flash:
+        started: "Cambio de %{name} iniciado. La instalación se reinicia en instantes."
+      errors:
+        not_auto: "Esta variable no tiene cambio automático."
+        unavailable: "El cambio automático solo funciona en el servidor local, con el supervisor."
+        busy: "Ya hay un cambio en curso."
+        no_key: "Esta clave no está ligada a una clave de integración de la instalación."
     max_age:
       title: Plazo de cambio
       text: Un secreto más antiguo que el plazo queda vencido; con %{days} días o menos, por vencer. Vale para todos menos los sin plazo.

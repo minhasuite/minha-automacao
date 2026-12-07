@@ -1202,6 +1202,7 @@ en:
       owner: Server
       title: Server (.env)
       text: These live in the installation's .env and are not changed here. Change them with the steps below and mark the date you did it.
+      text_auto: "These live in the installation's .env. The server changes the ones with \"Change now\" by itself: it generates the value, restarts and, if the installation does not come back, undoes it. Change the others with the steps below and mark the date you did it."
       no_expiry: No time limit
       dont_touch: Don't change by hand
       changed_on: Changed on
@@ -1214,6 +1215,33 @@ en:
         step4: Come back here and mark "I changed it" on the variable.
         docs: The guide for each variable is in docs/segredos.md in the product repository.
         never: 'Never use env, printenv or docker inspect to check: they print the values. SECRET_KEY_BASE and AR_ENCRYPTION_* are not changed by hand: it logs everyone out and makes everything encrypted unreadable.'
+    auto:
+      button: "Change now"
+      button_for: "Change %{name} now"
+      confirm: "Change %{name} now? The server generates a new value, writes it to .env and restarts the installation, which is offline for about 1 minute. If it does not come back, the change is undone automatically."
+      confirm_button: "Change"
+      running: "Changing %{name}"
+      running_note: "The installation restarts during the change and this page may be offline for about 1 minute. It refreshes by itself."
+      steps:
+        queued: "Request sent"
+        backup: "Backup"
+        apply: "Writing the new value"
+        restart: "Restarting and waiting for it to respond"
+        apps: "Recreating the apps"
+        rollback: "Undoing the change"
+      result:
+        done: "%{name} changed."
+        rolled_back: "%{name} was not changed: the installation did not respond with the new value and the change was undone."
+        failed: "Changing %{name} failed and did not recover by itself. Follow the \"Automatic change\" section of docs/segredos.md."
+      apps_failed: "These apps could not be recreated with the new value: %{apps}. Recreate them in Settings → Apps."
+      never_started: "The server did not start the change."
+      flash:
+        started: "Change of %{name} started. The installation restarts shortly."
+      errors:
+        not_auto: "This variable has no automatic change."
+        unavailable: "Automatic change only works on the local server, with the supervisor."
+        busy: "A change is already in progress."
+        no_key: "This key is not linked to an integration key of the installation."
     max_age:
       title: Change interval
       text: A secret older than the limit is expired; with %{days} days or fewer left, expiring. Applies to all except the ones with no time limit.
