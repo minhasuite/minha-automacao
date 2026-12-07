@@ -1231,8 +1231,8 @@ es:
         rollback: "Deshaciendo el cambio"
       result:
         done: "%{name} cambiada."
-        rolled_back: "%{name} no se cambió: la instalación no respondió con el valor nuevo y el cambio se deshizo."
-        failed: "El cambio de %{name} falló y no volvió solo. Sigue la sección \"Troca automática\" de docs/segredos.md."
+        rolled_back: "%{name} no se cambió."
+        failed: "El cambio de %{name} falló."
       apps_failed: "No se pudieron recrear estas aplicaciones con el valor nuevo: %{apps}. Recréalas en Configuración → Aplicaciones."
       never_started: "El servidor no empezó el cambio."
       flash:

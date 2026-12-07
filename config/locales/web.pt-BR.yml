@@ -1231,8 +1231,8 @@ pt-BR:
         rollback: "Desfazendo a troca"
       result:
         done: "%{name} trocada."
-        rolled_back: "%{name} não foi trocada: a instalação não respondeu com o valor novo e a troca foi desfeita."
-        failed: "A troca de %{name} falhou e não voltou sozinha. Siga a seção \"Troca automática\" de docs/segredos.md."
+        rolled_back: "%{name} não foi trocada."
+        failed: "A troca de %{name} falhou."
       apps_failed: "Não deu para recriar estes aplicativos com o valor novo: %{apps}. Recrie-os em Configurações → Aplicativos."
       never_started: "O servidor não começou a troca."
       flash:

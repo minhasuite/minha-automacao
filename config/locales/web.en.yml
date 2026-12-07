@@ -1231,8 +1231,8 @@ en:
         rollback: "Undoing the change"
       result:
         done: "%{name} changed."
-        rolled_back: "%{name} was not changed: the installation did not respond with the new value and the change was undone."
-        failed: "Changing %{name} failed and did not recover by itself. Follow the \"Automatic change\" section of docs/segredos.md."
+        rolled_back: "%{name} was not changed."
+        failed: "Changing %{name} failed."
       apps_failed: "These apps could not be recreated with the new value: %{apps}. Recreate them in Settings → Apps."
       never_started: "The server did not start the change."
       flash:
