@@ -65,7 +65,16 @@ module Alexa
         LIGHT = /luz|l[aâ]mpada|ilumina|spot|pendente|abajur|led|monitor/i
 
         def self.applies?(t) = point?(t) && t.capability == "onoff"
-        def self.category_for(t) = t.name.match?(LIGHT) || t.icon == "light-bulb" ? "LIGHT" : "SWITCH"
+        def self.category_for(t) = light?(t) ? "LIGHT" : "SWITCH"
+
+        # Luz pelo nome, pelo nome falado, pelo ícone ou, só quando o ponto não
+        # tem nome falado, pelo nome do aparelho (no multicanal o nome do
+        # aparelho vale para todos os canais; o nome falado é o do canal).
+        def self.light?(t)
+          names = [ t.name, t.alexa_name ]
+          names << t.device&.name if t.alexa_name.blank?
+          t.icon == "light-bulb" || names.any? { |n| n.to_s.match?(LIGHT) }
+        end
         def self.capability(_t) = interface(properties: props("powerState"))
         def self.properties(_p, v) = [ [ "powerState", v ? "ON" : "OFF" ] ]
 
