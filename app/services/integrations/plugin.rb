@@ -145,6 +145,20 @@ module Integrations
 
       def diagnostics_extra(_integration) = {}
 
+      # issues#149: reinícios do aparelho lidos do log do fabricante, desde `since` →
+      # [{at: Time, cause: (Integrations::REBOOT_CAUSES), text: linha original (até 200)}]. Padrão: nenhum.
+      # Só leitura (nunca reinicia nem comanda o aparelho); quem chama é só o RebootLogReadJob (fila slow),
+      # e a Saúde lê o cache dele (RebootLogs). Falha de rede ou de login → [] (o plugin não deixa escapar).
+      def reboot_log(_device, since:) = [] # rubocop:disable Lint/UnusedMethodArgument
+
+      # O plugin implementa o `reboot_log` (sem ele, a Saúde nem põe leitura na fila).
+      def reboot_log? = singleton_class.instance_method(:reboot_log).owner != Plugin.singleton_class
+
+      # Entrada do `reboot_log` com a causa conferida e o texto cortado.
+      def reboot_entry(at, cause, text)
+        { at: at, cause: Integrations::REBOOT_CAUSES.include?(cause.to_s) ? cause.to_s : "unknown", text: text.to_s.squish.truncate(200, omission: "") }
+      end
+
       # resto (7.7): linha no log de depuração da integração (só grava com ele ligado).
       def debug(integration, message) = DebugLog.log(integration, message)
 

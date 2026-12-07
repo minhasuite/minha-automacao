@@ -144,9 +144,10 @@ module Diagnostics
           key = "saude-aparelhos:#{f.ref}:#{now.to_date.cweek}-#{now.to_date.cwyear}"
           next if Notification.exists?(dedup_key: key)
 
+          # O aviso vai para todos do local: IP, MAC e URL (ex.: a linha do log do roteador, issues#149) saem mascarados.
           # Regra que sabe o motivo na hora (DVR com o log, issues#148) monta o próprio detalhe.
           detail = f.rule.respond_to?(:notice_detail) && f.device ? f.rule.notice_detail(f, now) : f.detail
-          Notifier.notify!(kind: "sistema", title: "#{f.rule.label}: #{f.name}", body: [ f.reason, detail ].compact.join(" · "),
+          Notifier.notify!(kind: "sistema", title: "#{f.rule.label}: #{f.name}", body: Sensitive.scrub([ f.reason, detail ].compact.join(" · ")),
                            data: { "url" => Rails.application.routes.url_helpers.device_health_path(site_id: site.id), "tag" => "saude-aparelhos:#{f.ref}" },
                            dedup_key: key)
         end

@@ -132,6 +132,23 @@ module Diagnostics
     def drops = @drops ||= Drops.drops(self, unstable_range)
     def reboots = @reboots ||= Drops.reboots(self, unstable_range)
 
+    # Reinícios do log do fabricante na janela (issues#149), do mais novo ao mais antigo. Só lê o cache
+    # (RebootLogs): sem leitura guardada, põe uma na fila (job da fila slow) e devolve [] nesta passada.
+    # Falha do gancho = [] (o achado fica com o texto de sempre).
+    def reboot_log(device)
+      @reboot_log ||= {}
+      @reboot_log[device.id] ||= begin
+        list = RebootLogs.cached(device)
+        RebootLogs.request!(device, since: unstable_range.begin) if list.nil?
+        list.to_a.select { |e| unstable_range.cover?(e[:at]) }
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, context: { device_id: device.id })
+        []
+      end
+    end
+
+    def zone = @zone ||= ActiveSupport::TimeZone[site.timezone.to_s] || Time.zone
+
     private
 
     def jump_rows(wanted)

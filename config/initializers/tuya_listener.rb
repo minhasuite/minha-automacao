@@ -30,6 +30,9 @@ Rails.application.config.after_initialize do
   SolidQueue.on_start { SystemStartedJob.perform_later } if defined?(SolidQueue)
   # ondaA1 (A5): gatilho "Sistema vai desligar" (na hora, antes de o processo sair).
   SolidQueue.on_stop { Automations::Triggers.system_stopping! } if defined?(SolidQueue)
+  # issues#149: reinício do servidor (Sistema): a marca de desligamento limpo ao parar e o boot comparado ao subir.
+  SolidQueue.on_start { Integrations::SystemPlugin.boot_started! } if defined?(SolidQueue)
+  SolidQueue.on_stop { Integrations::SystemPlugin.boot_stopping! } if defined?(SolidQueue)
   # Respostas de botão do Telegram sem webhook (Pacote 4); TELEGRAM_LISTENER=off desliga.
   SolidQueue.on_worker_start { Integrations::TelegramPlugin.listen } if defined?(SolidQueue) && ENV["TELEGRAM_LISTENER"] != "off"
 end

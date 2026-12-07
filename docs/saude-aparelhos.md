@@ -22,6 +22,7 @@ conta, mudar cadastro (IP, área, nome do canal), apagar cadastro órfão ou lev
 | Registro de reparos | `Diagnostics::FIXES`, classes em `app/services/diagnostics/fixes.rb` |
 | O que as regras olham | `Diagnostics::Context` (aparelhos, pontos, hub de cada filho, inventário da conta, duplicados, pulos de leitura, quedas e reinícios: cada um numa consulta só) |
 | Quedas e reinícios | `Diagnostics::Drops` (`drops`/`reboots`): a contagem das regras `unstable` e `rebooted` e da parte "Aparelhos instáveis" do resumo diário |
+| Motivo do reinício | `Plugin.reboot_log` do plugin da integração, lido em job (`RebootLogReadJob`) e guardado no cache (`RebootLogs`); a regra `rebooted` só lê o cache |
 | Limiares | `config/device_diagnostics.yml`; o local muda por cima em `sites.settings["device_health"]["values"]` (formulário "Ajustes deste local") |
 | Silenciar | `sites.settings["device_health"]["snoozed"]` = `{ref → até}`; AuditEvent `device_health.snooze` |
 | Saúde do sistema | verificação `device_health` em `Health::CHECKS` (`Health::Checks::DeviceHealth`, uma linha por local com a contagem; só informa, `alerts: false`) |
@@ -51,7 +52,7 @@ Informação (`info`, ex.: sem área) aparece na tela mas não conta na Saúde.
 | `zero_reading` | ponto | medida ≤ 0 há ≥ `zero_hours` da classe (umidade do solo 0% = fora da terra) | reconectar |
 | `value_stuck` | ponto | medida igual há ≥ `stuck_hours` da classe com o aparelho online | reconectar |
 | `value_jump` | ponto | duas leituras seguidas (`readings`, últimas `jump_lookback_hours`) com diferença ≥ `jump` em ≤ `jump_minutes` | reconectar |
-| `rebooted` ("Reiniciou") | aparelho | ponto de tempo ligado (`uptime_points`) voltou a zero ≥ `unstable_drops` vezes em `unstable_days` dias; erro no dobro. Motivo: watchdog, superaquecimento ou falta de energia; avisa (`unstable_notify`) | reconectar, editar |
+| `rebooted` ("Reiniciou") | aparelho | ponto de tempo ligado (`uptime_points`) voltou a zero ≥ `unstable_drops` vezes em `unstable_days` dias; erro no dobro. Motivo: o do log do fabricante quando há (`reboot_log`), senão watchdog, superaquecimento ou falta de energia; avisa (`unstable_notify`) | reconectar, editar |
 | `unstable` ("Cai e volta") | aparelho | caiu e voltou ≥ `unstable_drops` vezes em `unstable_days` dias; erro no dobro. Não vale sem sinal agora (fica `offline`), coberto por hub/integração fora, removido nem com `rebooted` (um achado por aparelho). Motivo: energia, rede ou superaquecimento; avisa (`unstable_notify`) | reconectar, editar |
 
 ## Cai e volta e Reiniciou (issues#123)
@@ -85,9 +86,60 @@ aconteceu na janela (`Diagnostics::Drops`, uma consulta por local cada):
   da janela (no máximo 24 h) por até 15 s para trazer "· última: <motivo> às HH:MM"; sem conta, com falha ou
   demora, o aviso sai igual. A volta do DVR também põe a leitura na fila (limite de 5 min, pausa de 1 h depois
   de um 401).
+- **Motivo pelo log do fabricante** (issues#149): ver "Motivo do reinício pelo log (reboot_log)" logo abaixo.
 - O resumo diário (`Notifications::Digest::Unstable`, docs/push.md) usa a mesma
   contagem nas últimas 24 h, com 1 ou mais ocorrências: "DVR caiu 3 vezes,
   Roteador reiniciou 1 vez", até 4 nomes e "e mais N".
+
+### Motivo do reinício pelo log (`reboot_log`, issues#149)
+
+O tempo ligado conta os reinícios, mas não diz por quê. O roteador e o servidor guardam o motivo, e cada
+fabricante o expõe de um jeito; por isso o motivo é um **gancho do plugin da integração** (aberto/fechado):
+
+- **Gancho**: `Integrations::Plugin.reboot_log(device, since:)` → `[{at:, cause:, text:}]`, padrão `[]`
+  (plugin sem o gancho fica como sempre). `text` = a linha original, cortada em 200 caracteres
+  (`Plugin.reboot_entry` confere a causa e corta). Só leitura: nunca reinicia nem comanda o aparelho.
+- **Causas** (lista fechada, `Integrations::REBOOT_CAUSES`): `power` (falta de energia), `firmware`
+  (atualização), `manual` (pela pessoa ou pelo painel), `watchdog` (travou e se reiniciou), `crash` (falha do
+  sistema), `unclean` (desligou sem aviso: a fonte não sabe se foi energia ou travamento) e `unknown`
+  (reinício que o plugin não soube classificar; o texto aparece no detalhe).
+- **Cache e job** (`RebootLogs`): a tela, o AppScreen e o `HealthCheckJob` **não chamam a rede**.
+  `Diagnostics::Context#reboot_log` só lê `Rails.cache` (chave `reboot_log:v1:<aparelho>`, 10 min). Com o
+  cache vazio ou vencido e a regra achando reinício, põe um `RebootLogReadJob` (`include SlowJob`, fila
+  `slow`) na fila, sem repetir (marca `:queued` no cache por 10 min), e a passada segue com o texto de sempre.
+  O job chama o plugin e guarda o resultado, mesmo vazio; erro de rede ou de login vira `[]` guardado (não
+  insiste até vencer) e uma linha no log de depuração da integração (`Plugin.debug`).
+- **No achado**: o log explica, não conta (a contagem segue o `Diagnostics::Drops`). Com entradas na janela
+  da regra, o motivo vira "Reiniciou 3 vezes em 7 dias: 2 por falta de energia, 1 por atualização." (causa
+  mais frequente primeiro) e, com `power` ou `unclean`, a dica do nobreak. O detalhe ganha "no log:" com até 5
+  entradas (data no fuso do local, causa e, em `unknown`, o texto). Sem entradas ou com o gancho falhando, o
+  texto é o de sempre. Na "Cai e volta" o log não entra.
+- **Dados sensíveis**: o texto do log pode ter IP e MAC; a tela e o AppScreen passam tudo por
+  `Sensitive.scrub` (fora quem cadastra, `reveal_sensitive?`) e o aviso do `HealthCheckJob` sai sempre
+  mascarado. O log fica só no cache (e, no servidor, no arquivo em `storage/`), **nunca em tabela**.
+
+Quem já implementa:
+
+| Plugin | De onde vem | Como vira causa |
+|---|---|---|
+| FRITZ!Box (`FritzPlugin`) | TR-064 `DeviceInfo:1` → `GetDeviceLog` (`NewDeviceLog`), só no aparelho com `address.router`; abrir ≤ 3 s, ler ≤ 5 s | linha `dd.mm.yy hh:mm:ss texto` no fuso do local; tabela `REBOOT_PATTERNS` (regex por causa, alemão e inglês). Linha de reinício (`REBOOT`) que nenhum padrão reconhece = `unknown`; o resto do log fica de fora. 401 → `[]` |
+| UniFi (`UnifiPlugin`) | `stat/event` da controladora (`within` = janela), só no aparelho com `address.device`, filtrado pelo MAC (`ap`/`sw`/`gw`) | `EVT_*_Upgraded` → `firmware`, `EVT_*_Restarted` → `manual`, `EVT_*_RestartedUnknown` → `unclean`, outra chave com Restart → `unknown`. `Lost_Contact` e reconexões ficam de fora (são quedas) |
+| Sistema (`SystemPlugin`) | arquivo `storage/server-boots.json` (`SERVER_BOOTS_FILE`) | o supervisor do Solid Queue grava a marca de desligamento limpo ao parar (`on_stop`, SIGTERM) e, ao subir (`on_start`), compara `booted_at` com o guardado (folga de 2 min): igual = só o Minha Automação reiniciou (não entra); mudou = reinício `manual` com a marca, `unclean` sem ela. Histórico de até 50 entradas ou 90 dias; arquivo ausente ou corrompido = `[]`. Sem montar o journal do host |
+
+**Limitação do UniFi**: a controladora nova (UniFi Network 9+/UniFi OS mais recente) pode não ter mais o
+`stat/event` (404 ou lista vazia); aí o gancho devolve `[]` e o achado fica com o texto de sempre.
+
+**Fabricante novo** (Synology, MikroTik, TP-Link Deco...):
+
+1. No plugin da integração (`app/services/integrations/<x>_plugin.rb`), implemente
+   `def self.reboot_log(device, since:)`: leia o log pela conexão que o plugin já tem, só no aparelho que é o
+   roteador/servidor (pelo `address`), com timeout curto.
+2. Transforme cada linha de reinício com `reboot_entry(at, cause, linha)`, numa tabela de regex ou de-para por
+   causa (no plugin, como `FritzPlugin::REBOOT_PATTERNS`); reinício sem causa reconhecida = `unknown`; o que
+   não é reinício fica de fora; a hora no fuso do local (`device.site.timezone`) quando o log não tem fuso.
+3. Erro de rede ou login: `rescue Integrations::Error` → `debug(integração, msg)` e `[]`.
+4. Spec com uma resposta de exemplo por causa, uma linha desconhecida e a falha de login. Nada mais: o
+   `RebootLogs` acha o plugin pelo `reboot_log?` e a regra "Reiniciou" usa sozinha.
 
 Ajustes (`config/device_diagnostics.yml`):
 
