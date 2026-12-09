@@ -67,7 +67,7 @@ RSpec.describe "Perguntar à casa: histórico" do
       out = seen.last[:user]
       expect(out).to include("Ferramenta diario", "2 registros de 05/12 18:00 a 06/12 06:00", "05/12 22:15 · Luz da sala", "06/12 02:10 · Portão")
       expect(out).not_to include("05/12 12:00")
-      expect(AiCall.order(:created_at).pluck(:source)).to eq(%w[pergunta historico])
+      expect(AiCall.pluck(:source)).to match_array(%w[pergunta historico])
       expect(AiCall.pluck(:error, :detail).flatten.compact.join).not_to include("Luz da sala", "aconteceu")
     end
 
@@ -117,7 +117,8 @@ RSpec.describe "Perguntar à casa: histórico" do
       expect(seen.last[:user].scan("Ferramenta diario").size).to eq(10)
       expect(seen.last[:user]).to include("Última volta")
       expect(res.data).to eq(I18n.t("ask.history_incomplete"))
-      expect(AiCall.order(:created_at).pluck(:source)).to eq(%w[pergunta historico historico])
+      # Relógio parado (travel_to) e id uuid: o created_at empata, então a ordem não conta.
+      expect(AiCall.pluck(:source)).to match_array(%w[pergunta historico historico])
     end
 
     it "só leitura: as ferramentas não comandam nem gravam nada" do
@@ -129,7 +130,7 @@ RSpec.describe "Perguntar à casa: histórico" do
     it "a primeira volta mantém a origem de quem chama (voz)" do
       fake!({ "say" => "", "calls" => [ call("diario", period: "24h") ] }, { "say" => "Nada de novo.", "calls" => [] })
       Ai::Ask.response(site: site, question: "novidades?", role: "owner", source: "voz")
-      expect(AiCall.order(:created_at).pluck(:source)).to eq(%w[voz historico])
+      expect(AiCall.pluck(:source)).to match_array(%w[voz historico])
     end
 
     it "idioma da tela: a resposta é pedida em inglês ou espanhol" do
@@ -156,7 +157,7 @@ RSpec.describe "Perguntar à casa: histórico" do
       seen = fake!(bad, "Tudo calmo.")
       expect(ask.data).to eq("Tudo calmo.")
       expect(seen.map { |s| s[:schema] }).to eq([ Ai::Client.closed(Ai::Ask::SCHEMA), nil ])
-      expect(AiCall.order(:created_at).pluck(:status)).to eq(%w[error ok])
+      expect(AiCall.pluck(:status)).to match_array(%w[error ok])
     end
 
     it "resposta estruturada fora do formato (sem say, calls que não são objetos): refaz no caminho só texto" do
@@ -184,7 +185,7 @@ RSpec.describe "Perguntar à casa: histórico" do
       fake!({ "say" => "", "calls" => [ call("diario", period: "24h") ] })
       site.tenant.update!(settings: { "ai" => { "limit_calls" => 1 } })
       expect { ask }.to raise_error(Ai::Request::LimitReached)
-      expect(AiCall.order(:created_at).pluck(:source, :status)).to eq([ %w[pergunta ok], %w[historico blocked] ])
+      expect(AiCall.pluck(:source, :status)).to contain_exactly(%w[pergunta ok], %w[historico blocked])
     end
   end
 
