@@ -139,7 +139,10 @@ docker compose -f .devcontainer/docker-compose.yml exec -T app bash -c \
 
 `bash -c`, não `bash -lc`. Detalhes em `docs/DEV_ENV.md`. Seeds:
 `bin/rails db:seed` (matriz de IA, flags e, só em dev, `teste@teste.com` /
-`12345678`). Web: `bin/rails tailwindcss:build` antes de abrir a tela ou
+`12345678`). Casa de demonstração (a mesma da VPS e dos vídeos da skill
+`gravar-video`): `bin/rails runner db/seeds/demo.rb teste@teste.com` (4 áreas,
+10 aparelhos virtuais e a zona Trabalho no tenant de um dono que já existe;
+o `seeds.rb` não a carrega). Web: `bin/rails tailwindcss:build` antes de abrir a tela ou
 rodar spec que renderiza layout. Cobertura mínima 90%.
 
 ## Decisões que não se deduzem do código
