@@ -73,6 +73,7 @@ RSpec.describe Portal::News do
     allow(Rails.logger).to receive(:warn)
     stub_portal_manifest(status: 500)
     expect(described_class.items).to eq([])
+    expect(Rails.logger).to have_received(:warn).with(/\[portal\] manifesto indisponível .*HTTP 500/)
     stub_request(:get, PortalStub::MANIFEST).to_timeout
     expect(described_class.dialog_for(user, platform: "web")).to include(items: [], total: 0)
     expect(described_class.summary_for(user)).to include(news_url: nil, unseen_news: 0)

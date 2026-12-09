@@ -131,7 +131,10 @@ module Portal
       res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 2, read_timeout: 3) do |h|
         h.request(Net::HTTP::Get.new(uri, "Accept" => "application/json"))
       end
-      return nil unless res.is_a?(Net::HTTPSuccess)
+      unless res.is_a?(Net::HTTPSuccess)
+        Rails.logger.warn("[portal] manifesto indisponível (#{manifest_url}): HTTP #{res.code}")
+        return nil
+      end
 
       list = Array(JSON.parse(res.body)["novidades"]).each_with_index.filter_map do |n, i|
         next unless n.is_a?(Hash) && n["video"].present? && n["slug"].present?
