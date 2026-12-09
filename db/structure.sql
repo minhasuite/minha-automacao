@@ -2006,7 +2006,9 @@ CREATE TABLE public.users (
     otp_enabled_at timestamp(6) without time zone,
     otp_last_step bigint,
     otp_recovery jsonb DEFAULT '[]'::jsonb NOT NULL,
-    security_marks jsonb DEFAULT '[]'::jsonb NOT NULL
+    security_marks jsonb DEFAULT '[]'::jsonb NOT NULL,
+    news_seen_on date,
+    news_seen_ids character varying[] DEFAULT '{}'::character varying[] NOT NULL
 );
 
 
@@ -5899,6 +5901,7 @@ ALTER TABLE ONLY public.support_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261209120000'),
 ('20261207100000'),
 ('20261206230000'),
 ('20261206220000'),

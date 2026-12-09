@@ -95,6 +95,7 @@ class ApplicationController < ActionController::Base
     session[:pwd] = data["p"]
     session[:sid] = token
     remember!(user, token)
+    news_after_login! # a PWA do iPhone quase sempre entra por aqui
     user
   end
 
@@ -114,6 +115,11 @@ class ApplicationController < ActionController::Base
     AuditEvent.login!(user, "web")
     SecurityWatch.login!(user, ip: request.remote_ip, user_agent: request.user_agent, via: "web", method: method) if watch
   end
+
+  # Novidades depois de entrar (NewsHelper, issues#166): liga só nos pontos de entrada de quem entrou de fato (senha,
+  # Google, segunda etapa, passkey e a volta pelo cookie), nunca dentro do sign_in! (criar conta, convite, ponte do
+  # app e primeira configuração não mostram o modal).
+  def news_after_login! = session[:news_after_login] = true
 
   # Sessão nova deste navegador (sessão em cookie refeita contra fixação + registro no servidor + lembrado).
   def start_web_session!(user)

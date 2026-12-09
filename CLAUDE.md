@@ -991,10 +991,19 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   `docs/acessibilidade.md`. Telas do cliente (entrar, Início, aparelho, ponto, Avisos) auditadas por
   `spec/requests/acessibilidade_spec.rb`; anúncio sem tirar o foco pelas regiões de `web/shared/_live` e o
   `a11y_live_controller` (comando em `/comando`, sino). Chave com estado tem o **nome** no rótulo (a ação no `title`).
+- **Novidades e Aprenda** (issues#166, porte do meu-gestor): as novidades vêm do manifesto do site
+  (`Portal::News`, `SITE = "automacao"` → `www.minhasuite.com/automacao/videos.json`, `PORTAL_URL` opcional; cache de
+  30 min e 5 min na falha, timeouts de 2 s + 3 s; `MA_OFFLINE=1` não busca e a lista fica vazia). Filtro por
+  `plataforma` (web/app) e `papeis` = `User::ROLES` comparados com `users.role` (sem Membership). O visto é da conta:
+  `users.news_seen_on` (base; nula = dia em que a conta nasceu) e `users.news_seen_ids` (slugs). Web: o "?" da barra
+  (`Ss::HelpMenuComponent`, `/aprenda` e `/novidades`) e o modal `Ss::NewsDialogComponent` depois de entrar
+  (`NewsHelper`, `session[:news_after_login]`: senha, Google, segunda etapa, passkey e a volta pelo `ma_remember`; não
+  em criar conta, convite, ponte do app nem primeira configuração; nunca no quiosque, no embed, no convidado nem nas
+  telas lidas pelo app). API do app: `GET /portal` + `POST /portal/news_seen` e `GET /news` + `POST /news/seen`, só com
+  token do app (chave de integração = 403).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
-- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.9.1`; nos branches `onda7` e
-  `mobile-ajustes`, temporariamente o branch `onda7` da gem, v0.25 pendente de tag):
+- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.28.0`; o app usa o pacote na `v1.27.1`):
   tokens, `.ss-*`, `Ss::*Component` e os controllers `ss-*` (`controllers/index.js`
   carrega os da gem). **Componente primeiro**: tela nova ou mexida usa o
   `Ss::*Component` (exemplos na vitrine da gem, `rails/sample/app/views/vitrine/`);
