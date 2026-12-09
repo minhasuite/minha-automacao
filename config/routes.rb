@@ -76,6 +76,10 @@ Rails.application.routes.draw do
     get "convidado/:token", to: "guest#show", as: :guest, constraints: { token: /[A-Za-z0-9_-]{20,80}/ }
     post "convidado/:token/comando", to: "guest#command", as: :guest_command, constraints: { token: /[A-Za-z0-9_-]{20,80}/ }
 
+    # Ajuda da moldura (issues#166): portal de aulas do site (Novidades grava o visto antes de seguir).
+    get "aprenda", to: "portal#learn", as: :portal_learn
+    get "novidades", to: "portal#news", as: :portal_news
+
     resources :notifications, only: :index, path: "notificacoes" do
       patch :read, on: :member, path: "lida"
       patch :respond, on: :member, path: "responder"
@@ -534,6 +538,11 @@ Rails.application.routes.draw do
       get "integrador/promocao", to: "integrator_promotions#show", as: :integrator_promotion
       # Registro por código (issues#142): a instalação troca o código de uso único por um token novo.
       post "integrador/registro", to: "integrator_registrations#create", as: :integrator_registration
+      # Portal de aulas e novidades do site (issues#166): só com o token do app.
+      get "portal", to: "portal#show"
+      post "portal/news_seen", to: "portal#news_seen"
+      get "news", to: "news#index"
+      post "news/seen", to: "news#seen"
       post "auth/signup", to: "auth#signup"
       post "auth/login", to: "auth#login"
       get "auth/providers", to: "auth#providers"

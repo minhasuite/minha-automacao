@@ -63,6 +63,7 @@ module Web
 
       to = session[:mfa]["to"]
       sign_in!(user, method: session[:mfa]["m"].presence || "password")
+      news_after_login!
       redirect_to to || root_path
     end
 
@@ -80,6 +81,7 @@ module Web
       return render(json: { error: t("flash.google_disabled") }, status: :forbidden) if key.user.disabled?
 
       sign_in!(key.user, method: "passkey")
+      news_after_login!
       render json: { redirect: safe_return_to || root_path }
     rescue Passkeys::Error
       render json: { error: t("security.passkeys.failed") }, status: :unauthorized
@@ -124,6 +126,7 @@ module Web
     def finish_login(user, method: "password")
       unless Mfa.required?(user)
         sign_in!(user, method: method)
+        news_after_login!
         return redirect_to(safe_return_to || root_path)
       end
 

@@ -34,6 +34,8 @@
       data-controller="ss-theme ss-privacy" data-ss-privacy-key-value="privacy" data-action="keydown.p@window->ss-privacy#key">
   <%= ss_skip_link("#conteudo", t("layout.skip")) %>
   <% if person_theme && person_theme["dark"] %><%= render "web/dashboards/force_dark" %><% end %>
+  <%# Novidades depois de entrar: decidido antes da moldura (o selo do "?" já sai sem as que o modal mostra). %>
+  <% news_dialog = news_after_login_dialog %>
   <% if kiosk %>
     <main id="conteudo" tabindex="-1" class="outline-none min-w-0 px-4 py-6 lg:px-8 lg:py-8 <%= content_for?(:wide) ? "" : "max-w-7xl" %> mx-auto"><%= yield %></main>
   <% else %>
@@ -46,6 +48,8 @@
       <% s.with_mark do %><img src="/icon-192.png" alt=""><% end %>
       <% s.with_top do %><%= render "web/shared/privacy_button", css: "ss-btn ss-btn-ghost ss-btn-sm lg:hidden" %><% end %>
       <%# Avisos: o sino no canto direito da barra de cima (shell-sino), não mais no menu. %>
+      <%# Ajuda: o "?" com Aprenda e Novidades do portal de aulas (issues#166). %>
+      <% if current_user %><% s.with_help do %><%= portal_help %><% end %><% end %>
       <% if current_user %><% s.with_bell do %><%= render "web/notifications/bell" %><% end %><% end %>
       <% s.with_side_footer do %><%= render "web/shared/side_footer" %><% end %>
       <%= render "web/shared/support_banner" if current_user %>
@@ -58,6 +62,7 @@
   <%= render "web/shared/flash" %>
   <%= render "web/shared/live" if current_user %>
   <%= render "web/shared/palette" if current_user %>
+  <%= render(news_dialog) if news_dialog %>
   <%# Confirmação da suíte no lugar do confirm() do navegador: com global, todo data-turbo-confirm
       abre esta caixa. Por elemento: data-turbo-confirm-title, -button (verbo do OK) e
       -tone="danger" (botão vermelho, para excluir/remover/apagar). %>

@@ -13,7 +13,8 @@ module Accounts
       ActsAsTenant.with_tenant(@tenant) do
         {
           exported_at: Time.current.iso8601,
-          user: { name: @user.name, email: @user.email, role: @user.role, created_at: @user.created_at.iso8601 },
+          user: { name: @user.name, email: @user.email, role: @user.role, created_at: @user.created_at.iso8601,
+                  news_seen_on: @user.news_seen_on&.iso8601, news_seen_ids: Array(@user.news_seen_ids) },
           company: CompanySerializer.new(@tenant).to_h,
           members: @tenant.users.order(:name).map { |u| { name: u.name, email: u.email, role: u.role, joined_at: u.created_at.iso8601 } },
           notifications: Notification.order(:created_at).map { |n| n.slice(:kind, :title, :body, :read_at, :created_at) },

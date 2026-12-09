@@ -26,13 +26,15 @@ RSpec.describe "Pacotes: kits com de-para" do
   it "o kit oficial é válido, sugere os aparelhos pelo nome e instala sem acionar nada" do
     k = Packages.kit(site, kit)
     expect(Packages.errors(kit, site, k)).to eq([])
-    expect(k.values).to eq("portao" => gate.id, "bomba" => pump.id, "cameras" => [ cam1.id, cam2.id ])
+    # As duas câmeras empatam no nome ("Ao vivo"): a ordem entre elas segue o id (UUID), aleatória no teste.
+    expect(k.values).to match("portao" => gate.id, "bomba" => pump.id, "cameras" => contain_exactly(cam1.id, cam2.id))
     expect(k.payload.find { |f| f["key"] == "bomba" }).to include("kind" => "point", "required" => true, "suggestion" => pump.id)
     expect(k.payload.find { |f| f["key"] == "bomba" }["options"].pluck("id")).to eq([ pump.id, lamp.id ]) # só onoff, o provável primeiro
 
     package = nil
     expect { package = Packages.install!(site, kit, url) }.not_to change(Command, :count)
-    expect(package.field_values).to eq("portao" => gate.id, "bomba" => pump.id, "cameras" => [ cam1.id, cam2.id ])
+    # As duas câmeras empatam no nome ("Ao vivo"): a ordem entre elas segue o id (UUID), aleatória no teste.
+    expect(package.field_values).to match("portao" => gate.id, "bomba" => pump.id, "cameras" => contain_exactly(cam1.id, cam2.id))
     expect(package.installed.pluck("type")).to eq(%w[blueprint dashboard automation automation alert_rule scene])
 
     autos = site.automations.where(id: package.installed.select { |r| r["type"] == "automation" }.pluck("id"))
