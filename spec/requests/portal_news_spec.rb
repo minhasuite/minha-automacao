@@ -189,6 +189,28 @@ RSpec.describe "Portal de aulas e novidades" do
       expect(data["total"]).to eq(3)
     end
 
+    it "modo cliente (morador) também usa o portal e as novidades, na web e na API" do
+      morador = create(:user, tenant: user.tenant, role: "member")
+      morador.update_columns(created_at: 10.days.ago)
+      within(user.tenant) { create(:site_membership, site: site, user: morador, role: "resident") }
+      expect(morador.reload).to be_client_mode
+      get "/api/v1/portal", params: { platform: "web" }, headers: auth_headers(morador)
+      expect(response).to have_http_status(:ok)
+      expect(data["unseen_news"]).to eq(3)
+      get "/api/v1/news", params: { platform: "web" }, headers: auth_headers(morador)
+      expect(data["items"].pluck("id")).to eq(%w[w1 w2 w3])
+      post "/api/v1/news/seen", params: { platform: "web" }, headers: auth_headers(morador), as: :json
+      expect(response).to have_http_status(:ok)
+      post "/api/v1/portal/news_seen", headers: auth_headers(morador)
+      expect(response).to have_http_status(:ok)
+
+      post "/entrar", params: { email: morador.email, password: "12345678" }
+      get "/aprenda"
+      expect(response).to redirect_to("https://www.minhasuite.com/automacao/aprenda/")
+      get "/novidades"
+      expect(response).to redirect_to("https://www.minhasuite.com/automacao/novidades/")
+    end
+
     it "sem login, 401; chave de integração, 403" do
       %w[/api/v1/portal /api/v1/news].each do |path|
         get path
