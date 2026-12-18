@@ -1,0 +1,139 @@
+<%# Grupos da Alexa (issues#305): prévia, "Sincronizar agora" e a automática. Só o dono do local. -%>
+<%= render "web/shared/header", title: t("alexa_groups.title"), subtitle: "#{@site.name} · #{@integration.name}", back: site_integrations_path(@site) %>
+<% plan = @plan %>
+<% row_list = lambda do |items, &label|
+     tag.ul(class: "grid gap-2 text-sm") { safe_join(items.map { |i| tag.li(class: "min-w-0 break-words") { label.call(i) } }) }
+   end %>
+
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start" <%= tag.attributes(data: { controller: "ss-reload", ss_reload_every_value: 4000 }) if @running %>>
+  <div class="grid gap-4 min-w-0">
+    <% if !@matter_on && @session_ok %>
+      <%= render Ss::CalloutComponent.new(tone: :warn, title: t("alexa_groups.matter_off")) do |c| %>
+        <%= t("alexa_groups.matter_off_text") %>
+        <% c.with_action { link_to t("alexa_groups.open_matter"), site_bridge_path(@site, "matter"), class: "ss-btn ss-btn-outline ss-btn-sm" } %>
+      <% end %>
+    <% end %>
+
+    <% if !@session_ok %>
+      <%= render Ss::CalloutComponent.new(tone: :danger, title: t("alexa_groups.no_session")) do |c| %>
+        <%= t("alexa_groups.no_session_text") %>
+        <% c.with_action { link_to t("integrations.common.reconfigure"), connect_integration_path(@integration), class: "ss-btn ss-btn-outline ss-btn-sm" } %>
+      <% end %>
+    <% elsif @running %>
+      <%= render Ss::CalloutComponent.new(tone: :info, title: t("alexa_groups.running")) do %><%= t("alexa_groups.running_text") %><% end %>
+    <% elsif @error %>
+      <%= render Ss::CalloutComponent.new(tone: :danger, title: t("alexa_groups.read_error")) do |c| %>
+        <%= Sensitive.scrub(@error) %>
+        <% c.with_action { render Ss::ButtonComponent.new(label: t("alexa_groups.try_again"), icon: "refresh", variant: :outline, size: :sm, href: alexa_groups_integration_path(@integration, previa: 1)) } %>
+      <% end %>
+    <% elsif plan.nil? %>
+      <section class="ss-card ss-card-pad grid gap-3" aria-labelledby="ag-intro">
+        <h2 id="ag-intro" class="font-bold"><%= t("alexa_groups.intro_title") %></h2>
+        <p class="text-sm text-muted"><%= t("alexa_groups.intro") %></p>
+        <div><%= render Ss::ButtonComponent.new(label: t("alexa_groups.preview"), icon: "eye", href: alexa_groups_integration_path(@integration, previa: 1)) %></div>
+      </section>
+    <% else %>
+      <% if plan.changes? %>
+        <section class="ss-card" aria-labelledby="ag-plan">
+          <div class="ss-card-pad flex flex-wrap items-center justify-between gap-2 border-b border-line">
+            <div>
+              <h2 id="ag-plan" class="font-bold"><%= t("alexa_groups.plan_title") %></h2>
+              <p class="text-sm text-muted"><%= t("alexa_groups.plan_hint") %></p>
+            </div>
+            <%= render Ss::ButtonComponent.new(label: t("alexa_groups.apply"), icon: "refresh", href: alexa_groups_integration_path(@integration), method: :post,
+                                               params: { digest: plan.digest }, confirm: t("alexa_groups.apply_confirm"), confirm_button: t("alexa_groups.apply"),
+                                               submitting: t("alexa_groups.sending")) %>
+          </div>
+          <div class="ss-card-pad grid gap-6">
+            <% if plan.creates.any? %>
+              <div><h3 class="text-sm font-bold mb-2"><%= t("alexa_groups.creates", count: plan.creates.size) %></h3>
+                <%= row_list.call(plan.creates) { |c| safe_join([ tag.b(c[:name], class: "text-ink"), " · ", c[:members].map(&:name).to_sentence ]) } %></div>
+            <% end %>
+            <% if plan.renames.any? %>
+              <div><h3 class="text-sm font-bold mb-2"><%= t("alexa_groups.renames", count: plan.renames.size) %></h3>
+                <%= row_list.call(plan.renames) { |u| t("alexa_groups.rename_row", from: u[:group]["name"], to: u[:rename]) } %></div>
+            <% end %>
+            <% if (adds = plan.updates.flat_map { |u| u[:add].map { |m| [ m.name, u[:rename] || u[:group]["name"] ] } }).any? %>
+              <div><h3 class="text-sm font-bold mb-2"><%= t("alexa_groups.adds", count: adds.size) %></h3>
+                <%= row_list.call(adds) { |name, group| t("alexa_groups.add_row", name: name, group: group) } %></div>
+            <% end %>
+            <% if plan.removals.any? %>
+              <div><h3 class="text-sm font-bold mb-2"><%= t("alexa_groups.removes", count: plan.removals.size) %></h3>
+                <%= row_list.call(plan.removals) { |name, group| t("alexa_groups.remove_row", name: name, group: group) } %></div>
+            <% end %>
+            <% if plan.deletes.any? %>
+              <div><h3 class="text-sm font-bold mb-2"><%= t("alexa_groups.deletes", count: plan.deletes.size) %></h3>
+                <%= row_list.call(plan.deletes) { |d| d[:group]["name"] } %>
+                <p class="mt-2 text-xs text-muted"><%= t("alexa_groups.deletes_hint") %></p></div>
+            <% end %>
+            <% if plan.unlinks.any? %>
+              <div><h3 class="text-sm font-bold mb-2"><%= t("alexa_groups.unlinks", count: plan.unlinks.size) %></h3>
+                <%= row_list.call(plan.unlinks) { |d| d[:group]["name"] } %>
+                <p class="mt-2 text-xs text-muted"><%= t("alexa_groups.unlinks_hint") %></p></div>
+            <% end %>
+          </div>
+        </section>
+      <% else %>
+        <%= render Ss::EmptyStateComponent.new(title: t("alexa_groups.nothing"), text: t("alexa_groups.nothing_text"), css: "ss-card", compact: true) %>
+      <% end %>
+
+      <% if plan.conflicts.any? %>
+        <%= render Ss::CalloutComponent.new(tone: :warn, title: t("alexa_groups.conflicts", count: plan.conflicts.size)) do %>
+          <%= row_list.call(plan.conflicts) { |c| t("alexa_groups.conflict_row", area: c[:area], group: c[:group]) } %>
+        <% end %>
+      <% end %>
+      <% if plan.not_found.any? || plan.no_area.any? %>
+        <section class="ss-card ss-card-pad grid gap-4" aria-labelledby="ag-out">
+          <h2 id="ag-out" class="font-bold"><%= t("alexa_groups.left_out") %></h2>
+          <% if plan.not_found.any? %>
+            <div><h3 class="text-sm font-bold mb-2"><%= t("alexa_groups.not_found", count: plan.not_found.size) %></h3>
+              <%= row_list.call(plan.not_found) { |m| m.name } %>
+              <p class="mt-2 text-xs text-muted"><%= t("alexa_groups.not_found_hint") %></p></div>
+          <% end %>
+          <% if plan.no_area.any? %>
+            <div><h3 class="text-sm font-bold mb-2"><%= t("alexa_groups.no_area", count: plan.no_area.size) %></h3>
+              <%= row_list.call(plan.no_area) { |m| m.name } %>
+              <p class="mt-2 text-xs text-muted"><%= t("alexa_groups.no_area_hint") %></p></div>
+          <% end %>
+        </section>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="grid gap-4">
+    <section class="ss-card ss-card-pad" aria-labelledby="ag-last">
+      <h2 id="ag-last" class="font-bold"><%= t("alexa_groups.last") %></h2>
+      <% if @last.blank? %>
+        <p class="mt-2 text-sm text-muted"><%= t("alexa_groups.never") %></p>
+      <% else %>
+        <% at = Time.zone.parse(@last["at"].to_s) %>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <%= render Ss::BadgeComponent.new(label: t(@last["ok"] ? "alexa_groups.ok" : "alexa_groups.failed"), tone: @last["ok"] ? :success : :danger) %>
+          <span class="text-sm text-muted"><%= t("alexa_groups.source_#{@last['source'] == 'auto' ? 'auto' : 'manual'}") %></span>
+        </div>
+        <% if at %><p class="mt-2 text-sm"><time datetime="<%= at.iso8601 %>" title="<%= l(at, format: :short) %>"><%= ago_text(at) %></time></p><% end %>
+        <% if @last["ok"] %>
+          <% c = @last["counts"].to_h %>
+          <p class="mt-1 text-sm text-muted"><%= t("alexa_groups.summary", created: c["created"].to_i, renamed: c["renamed"].to_i, deleted: c["deleted"].to_i, added: c["added"].to_i, removed: c["removed"].to_i) %></p>
+        <% else %>
+          <p class="mt-1 text-sm text-danger" role="status"><%= Sensitive.scrub(@last["error"].to_s) %></p>
+        <% end %>
+      <% end %>
+    </section>
+
+    <%= ss_form_with url: alexa_groups_integration_path(@integration), method: :patch, class: "ss-card ss-card-pad grid gap-3", aria: { label: t("alexa_groups.auto_title") } do |f| %>
+      <h2 class="font-bold"><%= t("alexa_groups.auto_title") %></h2>
+      <%= f.ss_check_box :auto, id: "ag-auto", checked: @auto, label: t("alexa_groups.auto_label"), help: t("alexa_groups.auto_help") %>
+      <div><%= f.ss_submit t("integrations.common.save"), variant: :outline, small: true %></div>
+    <% end %>
+
+    <section class="ss-card ss-card-pad" aria-labelledby="ag-rules">
+      <h2 id="ag-rules" class="font-bold"><%= t("alexa_groups.rules_title") %></h2>
+      <ul class="mt-2 grid gap-1 text-sm text-muted list-disc pl-5">
+        <li><%= t("alexa_groups.rule_manual") %></li>
+        <li><%= t("alexa_groups.rule_delete") %></li>
+        <li><%= t("alexa_groups.rule_unofficial") %></li>
+      </ul>
+    </section>
+  </div>
+</div>

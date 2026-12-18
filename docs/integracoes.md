@@ -713,6 +713,61 @@ desenho sai da capacidade do ponto.
   medição no hdx-ma, com a Echo real, é do card de validação no piloto (parte 3),
   que atualiza este parágrafo.
 
+#### Grupos da Alexa (issues#305)
+
+"Alexa, ligue a luz" só acerta o cômodo quando a Echo e a luz estão no mesmo
+grupo da Alexa. A página **Grupos** da integração Alexa
+(`/integracoes/:id/grupos-alexa`, botão no card da integração; só o **dono do
+local**, na web e no app pelo AppScreen) monta esses grupos a partir das áreas.
+
+- **O que sincroniza** (`Alexa::GroupsSync`): cada área do local com ponto
+  exposto na ponte Matter ou com Echo da integração vira um grupo com o mesmo
+  nome; cada ponto exposto entra no grupo da área dele (`Point#effective_area_id`:
+  a do ponto ou, sem ela, a do aparelho) e cada Echo (aparelho `alexa` com o
+  ponto `speaker`) no da área do aparelho. Quem trocou de área sai do grupo
+  antigo e entra no novo. Grupo que já existe com o mesmo nome (sem caixa nem
+  acento, `BridgeExposure.name_key`) é reusado; o que falta é criado. Área
+  renomeada renomeia o grupo vinculado; se já há outro grupo com o nome novo,
+  não renomeia e a prévia mostra o conflito. Área sem nada para pôr não vira
+  grupo.
+- **Como acha o aparelho**: a ponte publica `serialNumber`/`uniqueId` =
+  `String(point.id).slice(0, 32)` (`matter-bridge/index.js`); o MA procura esse
+  valor nos detalhes do aparelho na conta (`additionalApplianceDetails`). A Echo
+  pelo número de série (`alexaDeviceIdentifierList`). Ponto que a Alexa ainda não
+  achou (ponte não pareada, falta "descobrir dispositivos") fica de fora como
+  "não achado na Alexa"; ponto ou Echo sem área, como "sem área".
+- **Vínculo**: `integration.settings["groups"]` = `{area_id => {id, name,
+  created_by_ma}}` (jsonb, sem migration); a última vez em `groups_sync`
+  (hora, origem, contagens ou o erro) e a automática em `groups_auto`.
+- **O que nunca faz**: apagar grupo que não criou; tirar de um grupo aparelho
+  que não é dele (só sai endpoint da ponte com o id de um ponto deste local ou
+  Echo desta integração); mexer em grupo que não está vinculado. Grupo **criado
+  pelo MA** que ficou sem nenhum membro (nem manual) é apagado e sai do vínculo;
+  grupo reusado que ficou vazio só é solto (continua na Alexa).
+- **Prévia e aplicar**: "Ver prévia" só lê a conta (nada gravado) e lista o que
+  vai criar, renomear, apagar, pôr e tirar, os conflitos e o que ficou de fora.
+  "Sincronizar agora" (com confirmação) leva o digest da prévia ao
+  `AlexaGroupsSyncJob` (fila lenta); se a conta ou as áreas mudaram, não aplica e
+  pede a prévia de novo. Aplicar grava o `AuditEvent` `alexa.groups_sync` (só
+  contagens), `integration.ok!` no sucesso e `error!` no erro, salvo recusa
+  passageira (`Transient.retryable?`). Local em sombra: a prévia funciona e a
+  escrita é segurada (`Shadow.block!`).
+- **Automática**: chave na mesma tela, **desligada por padrão** (o dono liga
+  depois de conferir a primeira prévia). Ligada, criar/renomear/apagar área,
+  trocar a área de ponto ou aparelho, expor ou tirar ponto da ponte Matter e a
+  varredura das Echo chamam `Alexa::GroupsSync.touch` (debounce de 60 s por
+  local) → job. Não roda com a conta com erro de credencial nem com a ponte
+  Matter desligada. Ritmo por conta pelo `Alexa::Throttle`; 429/5xx volta para a
+  fila depois do Retry-After.
+- **API não oficial**: a mesma do app Alexa que o alexa-remote e o alexapy usam
+  (`GET /api/phoenix` para os aparelhos, `GET/POST /api/phoenix/group`,
+  `PUT/DELETE /api/phoenix/group/<id>`), sem documentação: o caminho e o formato
+  podem mudar sem aviso, e aí a prévia mostra o erro. Os specs
+  (`spec/services/alexa_groups_sync_spec.rb`, fixtures `alexa_phoenix.json` e
+  `alexa_groups.json`) usam só WebMock; nunca chamam a Amazon.
+- **Fora (parte 2)**: renomear na Alexa o aparelho da ponte quando o nome muda
+  no MA (a Alexa guarda o nome do pareamento).
+
 #### Validado com Echo (issues#119, piloto da casa, 13 a 18/12/2026)
 
 - **Ambiente**: servidor da casa (hdx-ma) na `v0.9.5-beta.51`, ponte ligada pelo

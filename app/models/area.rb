@@ -22,6 +22,10 @@ class Area < ApplicationRecord
 
   audited_attributes :name
 
+  # Grupos da Alexa (issues#305): área nova, renomeada ou apagada sincroniza, se a automática estiver ligada.
+  after_commit(on: %i[create destroy]) { Alexa::GroupsSync.touch(site_id) }
+  after_update_commit(if: :saved_change_to_name?) { Alexa::GroupsSync.touch(site_id) }
+
   def kind_label = KINDS.fetch(kind, kind)
   def floor? = kind == "floor"
 

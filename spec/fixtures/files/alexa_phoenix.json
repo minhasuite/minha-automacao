@@ -1,0 +1,43 @@
+{
+  "_comentario": "Formato do GET /api/phoenix (networkDetail vem como texto JSON), como o alexapy/alexa-remote leem. Sintético: {{...}} vira o id do ponto no spec.",
+  "locationDetails": {
+    "Default_Location": {
+      "locationName": "Default location",
+      "amazonBridgeDetails": {
+        "amazonBridgeDetails": {
+          "LambdaBridge_SKILL": {
+            "applianceDetails": {
+              "applianceDetails": {
+                "AAA_SonarCloudService_luz_sala": {
+                  "applianceId": "AAA_SonarCloudService_luz_sala", "friendlyName": "Luz da sala", "manufacturerName": "Tuya",
+                  "modelName": "Minha Automação", "friendlyDescription": "Matter",
+                  "additionalApplianceDetails": { "additionalApplianceDetails": { "serialNumber": "{{LUZ_SALA}}", "uniqueId": "{{LUZ_SALA}}" } }
+                },
+                "AAA_SonarCloudService_luz_quarto": {
+                  "applianceId": "AAA_SonarCloudService_luz_quarto", "friendlyName": "Abajur", "manufacturerName": "Minha Automação",
+                  "modelName": "Minha Automação", "additionalApplianceDetails": { "additionalApplianceDetails": { "uniqueId": "{{LUZ_QUARTO}}" } }
+                },
+                "AAA_SonarCloudService_sem_area": {
+                  "applianceId": "AAA_SonarCloudService_sem_area", "friendlyName": "Luz solta", "manufacturerName": "Minha Automação",
+                  "modelName": "Minha Automação", "additionalApplianceDetails": { "additionalApplianceDetails": { "serialNumber": "{{SEM_AREA}}" } }
+                },
+                "AAA_SonarCloudService_tomada": {
+                  "applianceId": "AAA_SonarCloudService_tomada", "friendlyName": "Tomada da TV", "manufacturerName": "Outra marca",
+                  "modelName": "Plug", "additionalApplianceDetails": { "additionalApplianceDetails": { "serialNumber": "XYZ-1" } }
+                },
+                "AlexaBridge_G0C@A3EH_G0C": {
+                  "applianceId": "AlexaBridge_G0C@A3EH_G0C", "friendlyName": "Echo da sala", "manufacturerName": "Amazon",
+                  "alexaDeviceIdentifierList": [ { "dmsDeviceSerialNumber": "G0C", "dmsDeviceTypeId": "A3EH" } ]
+                },
+                "AlexaBridge_OUTRA@A3EH_OUTRA": {
+                  "applianceId": "AlexaBridge_OUTRA@A3EH_OUTRA", "friendlyName": "Echo de outra casa", "manufacturerName": "Amazon",
+                  "alexaDeviceIdentifierList": [ { "dmsDeviceSerialNumber": "OUTRA", "dmsDeviceTypeId": "A3EH" } ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

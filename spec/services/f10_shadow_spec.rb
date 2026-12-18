@@ -138,6 +138,24 @@ RSpec.describe "F10: modo sombra e comparador" do
       expect(ShadowAction.find_by(scene_id: scene.id).effects).to eq([ { "point_id" => lamp.id, "command" => "on", "value" => nil } ])
     end
 
+    it "grupos da Alexa (issues#305): local em sombra lê a prévia mas não escreve na conta" do
+      integration = site.integrations.create!(driver: "alexa", name: "Alexa", status: "ok", settings: { "host" => "alexa.amazon.com.br" },
+                                              credentials: { "cookies" => { "csrf" => "C1" } }.to_json)
+      area = create(:area, site: site, name: "Sala")
+      echo = create(:device, site: site, area: area, name: "Echo", driver: "alexa", external_id: "G0C", integration: integration)
+      create(:point, device: echo, site: site, name: "Falar", capability: "speaker", history: "none")
+      detail = { "locationDetails" => { "L" => { "amazonBridgeDetails" => { "amazonBridgeDetails" => { "B" => { "applianceDetails" => { "applianceDetails" => {
+        "E" => { "applianceId" => "E", "alexaDeviceIdentifierList" => [ { "dmsDeviceSerialNumber" => "G0C" } ] } } } } } } } } }
+      stub_request(:get, "https://alexa.amazon.com.br/api/phoenix").to_return(body: { "networkDetail" => detail.to_json }.to_json)
+      stub_request(:get, "https://alexa.amazon.com.br/api/phoenix/group").to_return(body: { "applianceGroups" => [] }.to_json)
+      site.update!(shadow: true)
+      sync = Alexa::GroupsSync.new(integration)
+      expect(sync.plan.creates.size).to eq(1)
+      expect { sync.apply! }.to raise_error(Shadow::Blocked)
+      expect(a_request(:post, /alexa/)).not_to have_been_made
+      expect(ShadowAction.where(action: "blocked").pluck(:title)).to include(a_string_including("Grupos da Alexa"))
+    end
+
     it "primitivas do local em sombra (espelho, agenda) ficam marcadas" do
       site.update!(shadow: true)
       seen = nil

@@ -56,6 +56,9 @@ class Integration < ApplicationRecord
 
   def auth_error? = settings["auth_error"] == true
 
+  # Grava só as chaves dadas em `settings` (no banco, sem regravar o resto; ver ok!/error!).
+  def merge_settings!(values) = patch_settings!("settings = settings || ?::jsonb", values.deep_stringify_keys.to_json)
+
   # Aparelhos da conta que a pessoa mandou ignorar (ids do inventário): saem
   # dos pendentes e do aviso, e continuam na tela de encontrados com o selo.
   def ignored_ids = Array(settings["ignored"]).map(&:to_s)

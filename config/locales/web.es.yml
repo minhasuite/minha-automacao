@@ -1357,3 +1357,80 @@ es:
         who: "¿Quién cambió qué?"
         energy: "¿Cómo fue el consumo de energía?"
         term: "¿Cuándo %{term} se cayó y volvió?"
+  alexa_groups:
+    open: Grupos
+    title: Grupos de Alexa
+    intro_title: Las áreas de Minha Automação se vuelven grupos en Alexa
+    intro: 'Cada área con una luz expuesta en el puente Matter o con un Echo se vuelve un grupo en Alexa con el mismo nombre, y cada aparato entra en el grupo de su área. Así "Alexa, enciende la luz" en el Echo de la Suite enciende la luz de la Suite. Mira la vista previa antes: nada cambia en Alexa hasta que confirmes.'
+    preview: Ver vista previa
+    plan_title: Lo que va a cambiar en Alexa
+    plan_hint: Todavía no se guardó nada. Revisa y toca Sincronizar ahora.
+    apply: Sincronizar ahora
+    apply_confirm: ¿Aplicar estos cambios en los grupos de tu cuenta de Alexa?
+    sending: Enviando…
+    creates:
+      one: Crear 1 grupo
+      other: Crear %{count} grupos
+    renames:
+      one: Renombrar 1 grupo
+      other: Renombrar %{count} grupos
+    rename_row: "%{from} → %{to}"
+    adds:
+      one: Poner 1 aparato en un grupo
+      other: Poner %{count} aparatos en grupos
+    add_row: "%{name} → %{group}"
+    removes:
+      one: Quitar 1 aparato de un grupo
+      other: Quitar %{count} aparatos de grupos
+    remove_row: "%{name} sale de %{group}"
+    deletes:
+      one: Borrar 1 grupo
+      other: Borrar %{count} grupos
+    deletes_hint: Solo grupos creados por Minha Automação que quedaron sin ningún aparato.
+    unlinks:
+      one: Soltar 1 grupo
+      other: Soltar %{count} grupos
+    unlinks_hint: Grupos que ya existían en Alexa quedaron vacíos. Siguen en Alexa; solo dejan de seguirse.
+    nothing: Nada para sincronizar
+    nothing_text: Los grupos de Alexa ya coinciden con las áreas de Minha Automação.
+    conflicts:
+      one: 1 grupo no se renombró
+      other: "%{count} grupos no se renombraron"
+    conflict_row: 'El grupo "%{group}" no pasó a "%{area}": ya existe otro grupo con ese nombre en Alexa. Renombra o borra uno de ellos en la app de Alexa.'
+    left_out: Fuera de la sincronización
+    not_found:
+      one: 1 aparato no encontrado en Alexa
+      other: "%{count} aparatos no encontrados en Alexa"
+    not_found_hint: Empareja el puente Matter en la app de Alexa (o di "Alexa, descubre dispositivos") y mira la vista previa de nuevo.
+    no_area:
+      one: 1 aparato sin área
+      other: "%{count} aparatos sin área"
+    no_area_hint: Elige el área del aparato (o del punto) en Minha Automação para que entre en un grupo.
+    read_error: No se pudo leer la cuenta de Alexa
+    try_again: Intentar de nuevo
+    no_session: La cuenta de Alexa no tiene sesión
+    no_session_text: Entra de nuevo con la cuenta de Amazon para ver y sincronizar los grupos.
+    matter_off: El puente Matter está apagado
+    matter_off_text: Sin el puente, las luces no llegan a Alexa y la sincronización automática no corre. Los Echo todavía se pueden agrupar desde la vista previa.
+    open_matter: Abrir el puente Matter
+    running: Sincronizando
+    running_text: Los cambios se están enviando a Alexa, uno a la vez. Esta pantalla se actualiza sola.
+    last: Última sincronización
+    never: Todavía no se sincronizó.
+    ok: Terminada
+    failed: Con error
+    source_auto: Automática
+    source_manual: Por el botón
+    summary: "%{created} creados, %{renamed} renombrados, %{deleted} borrados, %{added} aparatos puestos y %{removed} quitados."
+    auto_title: Sincronización automática
+    auto_label: Sincronizar solo cuando cambien las áreas, los aparatos del puente o los Echo
+    auto_help: Apagada por defecto. Enciéndela después de revisar la primera vista previa. No corre con el puente Matter apagado ni con la cuenta sin sesión.
+    rules_title: Lo que nunca cambia
+    rule_manual: Los grupos y aparatos que creaste en la app de Alexa quedan como están.
+    rule_delete: Solo se borra un grupo creado aquí que quedó sin ningún aparato.
+    rule_unofficial: Usa la misma conexión de la app de Alexa, que Amazon puede cambiar sin aviso.
+    flash:
+      started: Sincronización enviada. Síguela en esta pantalla.
+      stale: La cuenta o las áreas cambiaron después de la vista previa. Mira la vista previa de nuevo.
+      auto_on: Sincronización automática encendida.
+      auto_off: Sincronización automática apagada.

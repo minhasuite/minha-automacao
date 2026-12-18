@@ -1357,3 +1357,80 @@ en:
         who: "Who changed what?"
         energy: "How was the energy use?"
         term: "When did %{term} go down and come back?"
+  alexa_groups:
+    open: Groups
+    title: Alexa groups
+    intro_title: Minha Automação areas become Alexa groups
+    intro: 'Each area with a light exposed on the Matter bridge or with an Echo becomes an Alexa group with the same name, and each device joins the group of its area. Then "Alexa, turn on the light" on the Suite Echo turns on the Suite light. Check the preview first: nothing changes in Alexa until you confirm.'
+    preview: See preview
+    plan_title: What will change in Alexa
+    plan_hint: Nothing was saved yet. Check it and tap Sync now.
+    apply: Sync now
+    apply_confirm: Apply these changes to the groups in your Alexa account?
+    sending: Sending…
+    creates:
+      one: Create 1 group
+      other: Create %{count} groups
+    renames:
+      one: Rename 1 group
+      other: Rename %{count} groups
+    rename_row: "%{from} → %{to}"
+    adds:
+      one: Add 1 device to a group
+      other: Add %{count} devices to groups
+    add_row: "%{name} → %{group}"
+    removes:
+      one: Remove 1 device from a group
+      other: Remove %{count} devices from groups
+    remove_row: "%{name} leaves %{group}"
+    deletes:
+      one: Delete 1 group
+      other: Delete %{count} groups
+    deletes_hint: Only groups created by Minha Automação that ended up with no devices.
+    unlinks:
+      one: Release 1 group
+      other: Release %{count} groups
+    unlinks_hint: Groups that already existed in Alexa ended up empty. They stay in Alexa; they are just no longer tracked.
+    nothing: Nothing to sync
+    nothing_text: The Alexa groups already match the Minha Automação areas.
+    conflicts:
+      one: 1 group was not renamed
+      other: "%{count} groups were not renamed"
+    conflict_row: 'Group "%{group}" did not become "%{area}": another Alexa group already has that name. Rename or delete one of them in the Alexa app.'
+    left_out: Left out of the sync
+    not_found:
+      one: 1 device not found in Alexa
+      other: "%{count} devices not found in Alexa"
+    not_found_hint: Pair the Matter bridge in the Alexa app (or say "Alexa, discover devices") and see the preview again.
+    no_area:
+      one: 1 device without an area
+      other: "%{count} devices without an area"
+    no_area_hint: Choose the area of the device (or of the point) in Minha Automação so it joins a group.
+    read_error: Couldn't read the Alexa account
+    try_again: Try again
+    no_session: The Alexa account has no session
+    no_session_text: Sign in again with the Amazon account to see and sync the groups.
+    matter_off: The Matter bridge is off
+    matter_off_text: Without the bridge, lights don't reach Alexa and the automatic sync doesn't run. Echo devices can still be grouped from the preview.
+    open_matter: Open the Matter bridge
+    running: Syncing
+    running_text: The changes are being sent to Alexa, one at a time. This page refreshes on its own.
+    last: Last sync
+    never: Not synced yet.
+    ok: Done
+    failed: Failed
+    source_auto: Automatic
+    source_manual: From the button
+    summary: "%{created} created, %{renamed} renamed, %{deleted} deleted, %{added} devices added and %{removed} removed."
+    auto_title: Automatic sync
+    auto_label: Sync on its own when areas, bridge devices or Echo devices change
+    auto_help: Off by default. Turn it on after checking the first preview. It doesn't run with the Matter bridge off or with the account signed out.
+    rules_title: What never changes
+    rule_manual: Groups and devices you created in the Alexa app stay as they are.
+    rule_delete: Only a group created here that ended up with no devices is deleted.
+    rule_unofficial: Uses the same connection as the Alexa app, which Amazon may change without notice.
+    flash:
+      started: Sync sent. Follow it on this page.
+      stale: The account or the areas changed after the preview. See the preview again.
+      auto_on: Automatic sync turned on.
+      auto_off: Automatic sync turned off.

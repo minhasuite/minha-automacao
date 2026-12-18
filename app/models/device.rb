@@ -57,6 +57,8 @@ class Device < ApplicationRecord
   before_save -> { self.log_state = DvrLogs.unpause(log_state) }, if: :log_account_changed?
 
   after_update_commit :rename_on_bridge, if: -> { saved_change_to_name? && !bridge_naming }
+  # Grupos da Alexa (issues#305): aparelho (ou Echo) trocou de área.
+  after_update_commit(if: :saved_change_to_area_id?) { Alexa::GroupsSync.touch(site_id) }
 
   def virtual? = driver == "virtual"
   def tuya_local? = driver == "tuya_local"

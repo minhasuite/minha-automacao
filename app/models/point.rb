@@ -45,6 +45,8 @@ class Point < ApplicationRecord
   has_many :schedules, dependent: nil
 
   before_validation :fill_defaults, on: :create
+  # Grupos da Alexa (issues#305): ponto trocou de área (a própria, Point#effective_area_id).
+  after_update_commit(if: :saved_change_to_area_id?) { Alexa::GroupsSync.touch(site_id) }
 
   validates :name, :key, presence: true
   validates :key, uniqueness: { scope: :site_id }, format: { with: /\A[a-z0-9_]+(\.[a-z0-9_]+)*\z/ }

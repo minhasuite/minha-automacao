@@ -59,6 +59,7 @@ module Integrations
     def self.sync!(integration)
       r = Alexa::Import.discover!(integration)
       Alexa::State.refresh!(integration)
+      Alexa::GroupsSync.touch(integration.site_id) # issues#305: Echo nova ou que mudou entra no grupo (só com a automática ligada)
       { found: r[:echos], fresh: r[:devices], removed: 0, keys: 0 }
     end
   end

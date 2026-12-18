@@ -1,0 +1,7 @@
+{
+  "_comentario": "Formato do GET /api/phoenix/group (applianceGroups). Sintético.",
+  "applianceGroups": [
+    { "groupId": "amzn1.HomeAutomation.ApplianceGroup.SALA", "name": "sala", "groupType": "SPACE", "applianceIds": [ "AAA_SonarCloudService_tomada" ] },
+    { "groupId": "amzn1.HomeAutomation.ApplianceGroup.ESCRITORIO", "name": "Escritório", "applianceIds": [ "AAA_SonarCloudService_luz_quarto" ] }
+  ]
+}
