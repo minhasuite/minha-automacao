@@ -264,6 +264,10 @@ Rails.application.routes.draw do
           # ondaC1: tela "Gerenciar" do plugin (Z-Wave, Matter, Thread, Bluetooth…).
           get :panel, path: "gerenciar"
           post "gerenciar/:acao", action: :panel_action, as: :panel_action, constraints: { acao: /[a-z_]+/ }
+          # issues#305: áreas do MA → grupos da Alexa (prévia, sincronizar, automática; dono do local).
+          get "grupos-alexa", to: "alexa_groups#show", as: :alexa_groups
+          post "grupos-alexa", to: "alexa_groups#create"
+          patch "grupos-alexa", to: "alexa_groups#update"
         end
       end
       # ondaC2 (C8/C9): mídia do local (players, falar, navegador das fontes).

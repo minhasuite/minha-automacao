@@ -6,7 +6,7 @@ module Alexa
   # com os cookies da sessão (login próprio em Alexa::Auth, Lote 3, ou
   # cookies colados): lista as Echo, manda fala/anúncio por "sequência"
   # (POST /api/behaviors/preview, com o cabeçalho csrf = cookie csrf) e roda
-  # rotinas da conta.
+  # rotinas da conta; lê e grava os grupos de casa inteligente (issues#305).
   class Client
     class Error < StandardError; end
     # Recusa sem efeito (429/5xx): repetível (Transient), com o Retry-After.
@@ -132,6 +132,40 @@ module Alexa
       Array(request(req, www)["customerHistoryRecords"]).filter_map { |r| voice_record(r) }.sort_by { |r| -r[:at].to_f }
     end
 
+    # issues#305: grupos de casa inteligente (os "cômodos" do app Alexa) e os
+    # aparelhos da conta, pela mesma API do app que o alexa-remote (Apollon77,
+    # `getSmarthomeDevices`/`getSmarthomeGroups`/`deleteSmarthomeGroup`) e o
+    # alexapy (`get_network_details`) usam: `/api/phoenix` e `/api/phoenix/group`.
+    # Não oficial: o formato pode mudar sem aviso (docs/integracoes.md).
+
+    # Aparelhos de casa inteligente da conta (ponte Matter, Echo...):
+    # [{"applianceId", "friendlyName", "manufacturerName", "modelName",
+    #   "alexaDeviceIdentifierList", "additionalApplianceDetails", ...}].
+    def appliances
+      detail = get("/api/phoenix")["networkDetail"]
+      detail = JSON.parse(detail) if detail.is_a?(String)
+      collect_appliances(detail.to_h)
+    end
+
+    # [{"groupId", "name", "applianceIds" => [...]}]
+    def groups = Array(get("/api/phoenix/group")["applianceGroups"])
+
+    # Cria o grupo e devolve o id (a resposta nem sempre traz: aí relê a lista pelo nome).
+    def create_group(name, appliance_ids = [])
+      res = post("/api/phoenix/group", { "name" => name, "applianceIds" => Array(appliance_ids) })
+      res["groupId"].presence || groups.find { |g| g["name"] == name }&.dig("groupId") or raise Error, "A Alexa não devolveu o grupo criado."
+    end
+
+    # Troca nome e/ou membros de uma vez (o recurso do grupo é gravado inteiro).
+    def update_group(group, name: group["name"], appliance_ids: group["applianceIds"])
+      put("/api/phoenix/group/#{ERB::Util.url_encode(group["groupId"])}",
+          group.slice("groupId", "entityId", "groupType").merge("name" => name, "applianceIds" => Array(appliance_ids)))
+    end
+
+    def rename_group(group, name) = update_group(group, name: name)
+    def set_group_members(group, appliance_ids) = update_group(group, appliance_ids: appliance_ids)
+    def delete_group(group_id) = request(Net::HTTP::Delete.new("/api/phoenix/group/#{ERB::Util.url_encode(group_id)}"))
+
     # Corpo do POST da sequência (público para os specs conferirem a montagem).
     def self.sequence_body(start_node)
       { "behaviorId" => "PREVIEW", "status" => "ENABLED",
@@ -147,6 +181,14 @@ module Alexa
 
       text = Array(r["voiceHistoryRecordItems"]).find { |i| VOICE_TEXT.include?(i["recordItemType"]) }&.dig("transcriptText")
       { serial: serial, at: Time.zone.at(r["timestamp"].to_i / 1000.0), text: text.to_s }
+    end
+
+    # networkDetail → locationDetails → amazonBridgeDetails → applianceDetails (aninhados com o mesmo nome).
+    def collect_appliances(detail)
+      detail.fetch("locationDetails", {}).values.flat_map do |location|
+        bridges = location.dig("amazonBridgeDetails", "amazonBridgeDetails").to_h.values
+        bridges.flat_map { |b| b.dig("applianceDetails", "applianceDetails").to_h.values }
+      end.select { |a| a.is_a?(Hash) && a["applianceId"].present? }
     end
 
     def device_query(device) = URI.encode_www_form("deviceSerialNumber" => device[:serial], "deviceType" => device[:type])
@@ -182,7 +224,7 @@ module Alexa
     # `host`: o site da Alexa (padrão) ou o da loja (`www.`, histórico de voz); `json` falso = texto da página.
     def request(req, host = @host, json: true)
       req["Cookie"] = @cookies.map { |k, v| "#{k}=#{v}" }.join("; ")
-      req["csrf"] = @cookies["csrf"].to_s if req.request_body_permitted?
+      req["csrf"] = @cookies["csrf"].to_s if req.request_body_permitted? || req.is_a?(Net::HTTP::Delete)
       req["User-Agent"] = USER_AGENT
       req["Accept"] ||= "application/json"
       req["Referer"] = "https://#{@host}/spa/index.html" if host == @host # no site da loja, Referer da Alexa = 403

@@ -1357,3 +1357,80 @@ pt-BR:
         who: "Quem mexeu em quê?"
         energy: "Como foi o consumo de energia?"
         term: "Quando %{term} caiu e voltou?"
+  alexa_groups:
+    open: Grupos
+    title: Grupos da Alexa
+    intro_title: Áreas do Minha Automação viram grupos na Alexa
+    intro: 'Cada área com luz exposta na ponte Matter ou com Echo vira um grupo na Alexa com o mesmo nome, e cada aparelho entra no grupo da sua área. Assim "Alexa, ligue a luz" na Echo da Suíte liga a luz da Suíte. Veja a prévia antes: nada muda na Alexa até você confirmar.'
+    preview: Ver prévia
+    plan_title: O que vai mudar na Alexa
+    plan_hint: Nada foi gravado ainda. Confira e toque em Sincronizar agora.
+    apply: Sincronizar agora
+    apply_confirm: Aplicar estas mudanças nos grupos da sua conta Alexa?
+    sending: Enviando…
+    creates:
+      one: Criar 1 grupo
+      other: Criar %{count} grupos
+    renames:
+      one: Renomear 1 grupo
+      other: Renomear %{count} grupos
+    rename_row: "%{from} → %{to}"
+    adds:
+      one: Pôr 1 aparelho em grupo
+      other: Pôr %{count} aparelhos em grupos
+    add_row: "%{name} → %{group}"
+    removes:
+      one: Tirar 1 aparelho de grupo
+      other: Tirar %{count} aparelhos de grupos
+    remove_row: "%{name} sai de %{group}"
+    deletes:
+      one: Apagar 1 grupo
+      other: Apagar %{count} grupos
+    deletes_hint: Só grupos criados pelo Minha Automação que ficaram sem nenhum aparelho.
+    unlinks:
+      one: Soltar 1 grupo
+      other: Soltar %{count} grupos
+    unlinks_hint: Grupos que já existiam na Alexa ficaram vazios. Eles continuam na Alexa; só deixam de ser acompanhados.
+    nothing: Nada para sincronizar
+    nothing_text: Os grupos da Alexa já estão como as áreas do Minha Automação.
+    conflicts:
+      one: 1 grupo não foi renomeado
+      other: "%{count} grupos não foram renomeados"
+    conflict_row: 'O grupo "%{group}" não virou "%{area}": já existe outro grupo com esse nome na Alexa. Renomeie ou apague um deles no app Alexa.'
+    left_out: Fora da sincronização
+    not_found:
+      one: 1 aparelho não achado na Alexa
+      other: "%{count} aparelhos não achados na Alexa"
+    not_found_hint: Pareie a ponte Matter no app Alexa (ou diga "Alexa, descobrir dispositivos") e veja a prévia de novo.
+    no_area:
+      one: 1 aparelho sem área
+      other: "%{count} aparelhos sem área"
+    no_area_hint: Escolha a área do aparelho (ou do ponto) no Minha Automação para ele entrar num grupo.
+    read_error: Não deu para ler a conta Alexa
+    try_again: Tentar de novo
+    no_session: A conta Alexa está sem sessão
+    no_session_text: Entre de novo com a conta Amazon para ver e sincronizar os grupos.
+    matter_off: A ponte Matter está desligada
+    matter_off_text: Sem a ponte, as luzes não chegam à Alexa e a sincronização automática não roda. As Echo ainda podem ser agrupadas pela prévia.
+    open_matter: Abrir a ponte Matter
+    running: Sincronizando
+    running_text: As mudanças estão sendo enviadas para a Alexa, uma de cada vez. Esta tela se atualiza sozinha.
+    last: Última sincronização
+    never: Ainda não sincronizou.
+    ok: Concluída
+    failed: Com erro
+    source_auto: Automática
+    source_manual: Pelo botão
+    summary: "%{created} criados, %{renamed} renomeados, %{deleted} apagados, %{added} aparelhos postos e %{removed} tirados."
+    auto_title: Sincronização automática
+    auto_label: Sincronizar sozinho quando áreas, aparelhos da ponte ou Echo mudarem
+    auto_help: Desligada por padrão. Ligue depois de conferir a primeira prévia. Não roda com a ponte Matter desligada nem com a conta sem sessão.
+    rules_title: O que nunca muda
+    rule_manual: Grupos e aparelhos que você criou no app Alexa ficam como estão.
+    rule_delete: Só é apagado grupo criado aqui que ficou sem nenhum aparelho.
+    rule_unofficial: Usa a mesma conexão do app Alexa, que a Amazon pode mudar sem aviso.
+    flash:
+      started: Sincronização enviada. Acompanhe nesta tela.
+      stale: A conta ou as áreas mudaram depois da prévia. Veja a prévia de novo.
+      auto_on: Sincronização automática ligada.
+      auto_off: Sincronização automática desligada.

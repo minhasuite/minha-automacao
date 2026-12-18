@@ -670,6 +670,9 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   (nunca 20202021). Ponte nova que o MA sobe = `runner` no plugin (`Bridges::Base`). Quem aceita cada
   tipo = `ecosystems` no `TYPES`. Saúde: `Health::Checks::Bridges` (só ponte ligada ou com exposição).
   QR para o app = elemento com `data-qr` (bloco `qr` do `AppScreen`). `docs/integracoes.md`.
+  Grupos da Alexa (issues#305): áreas → grupos pela sessão da conta (`Alexa::GroupsSync`, prévia antes,
+  vínculo em `integration.settings["groups"]`, nunca apaga nem tira o que não é do MA, automática desligada
+  por padrão); `docs/integracoes.md`, "Grupos da Alexa".
 - **Alexa Smart Home (F9)**: o vínculo é um `ApiToken` com `client: "alexa"` e
   `site_id`; o código de autorização é o próprio registro antes do primeiro
   uso (5 min; a rotação o consome). `ApiToken.find_by_access` só aceita

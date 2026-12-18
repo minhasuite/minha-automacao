@@ -20,6 +20,9 @@ class BridgeExposure < ApplicationRecord
   validate :critical_confirmed, on: :create
   validate :label_unique
 
+  # Grupos da Alexa (issues#305): entrou ou saiu da ponte Matter.
+  after_commit(on: %i[create destroy]) { Alexa::GroupsSync.touch(site_id) if bridge == Alexa::GroupsSync::BRIDGE }
+
   def self.name_key(name) = I18n.transliterate(name.to_s).downcase.squish
 
   def label = name.presence || point.name
