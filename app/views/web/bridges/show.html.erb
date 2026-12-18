@@ -40,6 +40,7 @@
               <%= f.ss_text_field "items[#{p.id}][name]", id: "brn-#{p.id}", value: e&.name || (@names[p.id] if admin), label: t("bridges.name_of", name: p.name), hide_label: true, placeholder: t("bridges.name_in_app", name: p.name),
                                   maxlength: 60, disabled: !admin, class: "text-sm sm:w-56" %>
             </div>
+            <% if e && @bridge.key == "matter" %><%= render "web/bridges/alexa_name", exposure: e %><% end %>
             <% if p.alexa_exposed %>
               <%= render Ss::NoteComponent.new(text: t("bridges.in_alexa_note"), icon: icon("exclamation-circle", ""), tone: :warn, css: "w-full text-sm") %>
             <% end %>

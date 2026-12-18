@@ -673,6 +673,9 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   Grupos da Alexa (issues#305): áreas → grupos pela sessão da conta (`Alexa::GroupsSync`, prévia antes,
   vínculo em `integration.settings["groups"]`, nunca apaga nem tira o que não é do MA, automática desligada
   por padrão); `docs/integracoes.md`, "Grupos da Alexa".
+  Nome na Alexa (issues#306): mudar o nome publicado (`BridgeExposure#label`) renomeia o aparelho casado
+  pela sessão da conta (`Alexa::BridgeRename` → `AlexaBridgeRenameJob`, só pela mudança, nunca periódico;
+  situação em `bridge_exposures.alexa_name`); `docs/integracoes.md`, "Validado com Echo", item "Nome".
 - **Alexa Smart Home (F9)**: o vínculo é um `ApiToken` com `client: "alexa"` e
   `site_id`; o código de autorização é o próprio registro antes do primeiro
   uso (5 min; a rotação o consome). `ApiToken.find_by_access` só aceita

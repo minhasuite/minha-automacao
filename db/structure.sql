@@ -468,7 +468,8 @@ CREATE TABLE public.bridge_exposures (
     bridge character varying NOT NULL,
     name character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    alexa_name jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
 
@@ -5901,6 +5902,7 @@ ALTER TABLE ONLY public.support_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218120000'),
 ('20261209120000'),
 ('20261207100000'),
 ('20261206230000'),

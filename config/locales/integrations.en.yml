@@ -158,6 +158,16 @@ en:
     version: Version
     watchdog_hint: Restarts the app if it crashes or stops responding.
   bridges:
+    alexa_name:
+      failed: 'Could not rename it on Alexa: rename it in the Alexa app'
+      ok: Name updated on Alexa
+      pending: Updating the name on Alexa
+      reason:
+        account_error: The Alexa account of this place has an error; sign in again with the Amazon account.
+        error: 'Reason: %{reason}'
+        no_account: No Alexa account linked to this place.
+        not_found: Alexa has not found this device yet (pair the bridge and ask it to discover devices).
+        shadow: Place in shadow mode, the rename was held.
     apps: '%{n} app(s)'
     clear: Clear search
     confirm: 'I confirm exposing %{name}: anyone with access to the home in the paired app will be able to operate it.'

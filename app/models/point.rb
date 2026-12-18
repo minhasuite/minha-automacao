@@ -47,6 +47,10 @@ class Point < ApplicationRecord
   before_validation :fill_defaults, on: :create
   # Grupos da Alexa (issues#305): ponto trocou de área (a própria, Point#effective_area_id).
   after_update_commit(if: :saved_change_to_area_id?) { Alexa::GroupsSync.touch(site_id) }
+  # Renomear na Alexa (issues#306): o nome do ponto é o publicado na ponte Matter quando a exposição não tem nome próprio.
+  after_update_commit(if: :saved_change_to_name?) do
+    BridgeExposure.where(point_id: id, bridge: Alexa::BridgeRename::BRIDGE, name: nil).find_each { |e| Alexa::BridgeRename.changed(e) }
+  end
 
   validates :name, :key, presence: true
   validates :key, uniqueness: { scope: :site_id }, format: { with: /\A[a-z0-9_]+(\.[a-z0-9_]+)*\z/ }

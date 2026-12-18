@@ -166,6 +166,17 @@ module Alexa
     def set_group_members(group, appliance_ids) = update_group(group, appliance_ids: appliance_ids)
     def delete_group(group_id) = request(Net::HTTP::Delete.new("/api/phoenix/group/#{ERB::Util.url_encode(group_id)}"))
 
+    # issues#306: troca o nome (friendlyName) de um aparelho de casa inteligente
+    # da conta (o da ponte Matter), como o "Editar nome" do app Alexa. Mesmo
+    # recurso `/api/phoenix/appliance/<applianceId>` que o alexa-remote usa para
+    # apagar aparelho. Não oficial e **a confirmar no piloto**: 400/404 = o
+    # caminho mudou (erro sem nova tentativa; a aba pede para renomear no app).
+    def rename_appliance(appliance, name)
+      id = appliance["applianceId"].presence or raise Error, "Aparelho da Alexa sem id."
+      put("/api/phoenix/appliance/#{ERB::Util.url_encode(id)}",
+          appliance.slice("applianceId", "entityId").merge("friendlyName" => name.to_s.squish))
+    end
+
     # Corpo do POST da sequência (público para os specs conferirem a montagem).
     def self.sequence_body(start_node)
       { "behaviorId" => "PREVIEW", "status" => "ENABLED",

@@ -1,0 +1,13 @@
+<%# Renomear na Alexa (issues#306): a situação da última troca de nome do ponto na ponte Matter, numa linha
+    inteira embaixo do ponto (selo quando foi ou está indo; nota quando é para renomear no app Alexa). %>
+<% state = exposure&.alexa_name.to_h %>
+<% case state["status"] %>
+<% when "ok" %>
+  <div class="w-full"><%= render Ss::BadgeComponent.new(label: t("bridges.alexa_name.ok"), tone: :success, icon: "check-circle") %></div>
+<% when "pending" %>
+  <div class="w-full"><%= render Ss::BadgeComponent.new(label: t("bridges.alexa_name.pending"), tone: :muted, icon: "arrow-path") %></div>
+<% when "error", "manual" %>
+  <% reason = state["reason"].presence %>
+  <% detail = if reason.in?(Alexa::BridgeRename::REASONS) then t("bridges.alexa_name.reason.#{reason}") elsif reason then t("bridges.alexa_name.reason.error", reason: reason) end %>
+  <%= render Ss::NoteComponent.new(text: [ t("bridges.alexa_name.failed"), detail ].compact.join(". "), icon: icon("exclamation-circle", ""), tone: :warn, css: "w-full text-sm") %>
+<% end %>

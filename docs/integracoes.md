@@ -788,9 +788,39 @@ local**, na web e no app pelo AppScreen) monta esses grupos a partir das áreas.
   supervisor, fora do compose: `docker compose restart` não o alcança) volta com
   o pareamento do volume ("restoring resumption record ... Alexa-1") e a Echo
   segue comandando sem parear de novo.
-- **Nome**: a Alexa guarda o nome do momento do pareamento. Trocar o nome na
-  aba Matter atualiza o `nodeLabel`, mas no app Alexa o nome antigo fica até
-  renomear lá também.
+- **Nome** (regra desde issues#306): a Alexa guarda o nome do momento do
+  pareamento e não relê o `nodeLabel`. Por isso, quando o nome publicado muda no
+  MA (`BridgeExposure#label`: o nome da exposição na aba Matter ou, sem ele, o
+  nome do ponto pela web ou por `PATCH /api/v1/points/:id`), o MA renomeia o
+  aparelho na Alexa pela sessão da conta (`Alexa::BridgeRename`):
+  - **Quando**: só a mudança do nome no MA dispara (callback `after_update_commit`
+    da exposição e do ponto). Salvar sem trocar, criar ou tirar a exposição,
+    sincronizar grupos, varrer integrações e jobs recorrentes nunca comparam nem
+    reenviam o nome: um nome dado depois no app Alexa não é desfeito.
+  - **Como**: `AlexaBridgeRenameJob` (fila lenta) lê o nome atual na hora (várias
+    trocas seguidas mandam só o último; o que já foi aceito não sai de novo), corta
+    em 32 caracteres como o `nodeLabel`, acha o aparelho casado como nos grupos
+    (`serialNumber`/`uniqueId` = id do ponto, `GroupsSync.bridge_serial`, só
+    leitura em `GET /api/phoenix`) e manda `PUT /api/phoenix/appliance/<applianceId>`
+    com `{applianceId, entityId, friendlyName}` (`Alexa::Client#rename_appliance`;
+    API não oficial, **caminho e corpo a confirmar no piloto**). Ritmo pelo
+    `Alexa::Throttle`; 401/403 renova a sessão uma vez; 429/5xx tentam de novo pelo
+    `Transient` (5 s, 30 s, 2 min ou o Retry-After); 400/404 (caminho mudou) é erro
+    sem nova tentativa.
+  - **Sem chamada**: sem conta Alexa no local, conta com erro de credencial ou
+    aparelho que a Alexa ainda não achou (ponte não pareada, falta "descobrir
+    dispositivos"). Local ou instalação em sombra: segura (`Shadow.block!` dentro
+    de `Shadow.for_site`, fica um `ShadowAction` `blocked`).
+  - **Na tela**: a aba Matter (web e app pelo AppScreen) mostra por ponto
+    "Atualizando o nome na Alexa", "Nome atualizado na Alexa" ou "Não deu para
+    renomear na Alexa: renomeie no app Alexa" com o motivo curto. Situação em
+    `bridge_exposures.alexa_name` (`{status: pending|ok|error|manual, sent,
+    reason, at}`; nunca cookie, token nem corpo da resposta).
+  - **Quando falha**: o nome no MA fica (nada é desfeito); renomeie à mão no app
+    Alexa (Dispositivos → o aparelho → engrenagem → Editar nome). Se o erro for
+    "A Alexa respondeu 404/400", o caminho não oficial mudou: conferir no piloto e
+    trocar só o `rename_appliance`. Google Home e Apple Casa não têm sessão de conta
+    no MA: lá o nome continua sendo trocado no app deles.
 - **Consumo no hdx-ma**: ~85 MB de 192 MB e ~2% de um núcleo com um ponto
   exposto; a temperatura não mudou de faixa.
 - **Não testado com a Echo**: intensidade, cor, cortina, termostato, fechadura,
