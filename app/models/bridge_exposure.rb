@@ -22,12 +22,18 @@ class BridgeExposure < ApplicationRecord
 
   # Grupos da Alexa (issues#305): entrou ou saiu da ponte Matter.
   after_commit(on: %i[create destroy]) { Alexa::GroupsSync.touch(site_id) if bridge == Alexa::GroupsSync::BRIDGE }
+  # Renomear na Alexa (issues#306): só quando o nome publicado muda (criar ou tirar não renomeia).
+  after_update_commit(if: :label_changed?) { Alexa::BridgeRename.changed(self) }
 
   def self.name_key(name) = I18n.transliterate(name.to_s).downcase.squish
 
   def label = name.presence || point.name
 
   private
+
+  def label_changed?
+    saved_change_to_name? && (name_before_last_save.presence || point.name) != label
+  end
 
   def critical_confirmed
     return unless point&.risk == "critical"

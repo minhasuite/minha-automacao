@@ -158,6 +158,16 @@ es:
     version: Versión
     watchdog_hint: Reinicia la app si se cae o deja de responder.
   bridges:
+    alexa_name:
+      failed: 'No se pudo renombrar en Alexa: renómbralo en la app Alexa'
+      ok: Nombre actualizado en Alexa
+      pending: Actualizando el nombre en Alexa
+      reason:
+        account_error: La cuenta Alexa del lugar tiene un error; vuelve a entrar con la cuenta Amazon.
+        error: 'Motivo: %{reason}'
+        no_account: Ninguna cuenta Alexa vinculada a este lugar.
+        not_found: Alexa aún no encontró este dispositivo (vincula el puente y pide que busque dispositivos).
+        shadow: Lugar en modo sombra, el cambio de nombre quedó retenido.
     apps: '%{n} app(s)'
     clear: Limpiar búsqueda
     confirm: 'Confirmo exponer %{name}: quien tenga acceso a la casa en la app vinculada podrá accionarlo.'

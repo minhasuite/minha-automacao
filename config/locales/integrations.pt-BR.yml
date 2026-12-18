@@ -158,6 +158,16 @@ pt-BR:
     version: Versão
     watchdog_hint: Reinicia se o app cair ou ficar sem responder.
   bridges:
+    alexa_name:
+      failed: 'Não deu para renomear na Alexa: renomeie no app Alexa'
+      ok: Nome atualizado na Alexa
+      pending: Atualizando o nome na Alexa
+      reason:
+        account_error: A conta Alexa do local está com erro; entre de novo pela conta Amazon.
+        error: 'Motivo: %{reason}'
+        no_account: Nenhuma conta Alexa ligada neste local.
+        not_found: A Alexa ainda não achou este aparelho (pareie a ponte e peça para descobrir dispositivos).
+        shadow: Local em sombra, a renomeação foi segurada.
     apps: '%{n} app(s)'
     clear: Limpar busca
     confirm: 'Confirmo expor %{name}: quem tiver acesso à casa no app pareado poderá acionar.'

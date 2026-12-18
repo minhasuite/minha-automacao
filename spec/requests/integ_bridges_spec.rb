@@ -65,6 +65,40 @@ RSpec.describe "Ponte Matter (integ)" do
     expect(response).to have_http_status(:not_found)
   end
 
+  # issues#306: trocar o nome publicado enfileira a renomeação na Alexa; o pedido não espera a Amazon.
+  describe "renomear na Alexa (issues#306)" do
+    include ActiveJob::TestHelper
+
+    let!(:alexa) do
+      within(tenant) do
+        site.integrations.create!(driver: "alexa", name: "Alexa", status: "ok", credentials: { "cookies" => { "session-id" => "S1", "csrf" => "C1" } }.to_json)
+      end
+    end
+    let!(:exposure) { within(tenant) { BridgeExposure.create!(site: site, point: light, bridge: "matter", name: "Luz") } }
+
+    def rename_jobs = enqueued_jobs.select { |j| j["job_class"] == "AlexaBridgeRenameJob" }
+
+    it "web: salvar com nome novo enfileira e responde sem chamar a Alexa; nome igual não enfileira" do
+      sign_in
+      patch "/locais/#{site.id}/pontes/matter", params: { items: { light.id => { exposed: "1", name: "Luz" } } }
+      expect(rename_jobs).to be_empty
+      patch "/locais/#{site.id}/pontes/matter", params: { items: { light.id => { exposed: "1", name: "Luz principal" } } }
+      expect(response).to redirect_to("/locais/#{site.id}/pontes/matter")
+      expect(rename_jobs.map { |j| j["arguments"] }).to eq([ [ exposure.id ] ])
+      expect(WebMock).not_to have_requested(:any, /amazon/)
+      follow_redirect!
+      expect(response.body).to include("Atualizando o nome na Alexa")
+    end
+
+    it "API: PATCH do nome do ponto sem nome próprio na ponte enfileira e responde sem chamar a Alexa" do
+      within(tenant) { exposure.update_columns(name: nil) }
+      patch "/api/v1/points/#{light.id}", params: { name: "Luz do teto" }, headers: auth_headers(user)
+      expect(response).to have_http_status(:ok)
+      expect(rename_jobs.map { |j| j["arguments"] }).to eq([ [ exposure.id ] ])
+      expect(WebMock).not_to have_requested(:any, /amazon/)
+    end
+  end
+
   describe "sugestões e cópia da skill da Alexa (issues#118)" do
     def page = Nokogiri::HTML(response.body)
     def checked?(point) = page.at_css("#br-#{point.id}").key?("checked")

@@ -232,6 +232,24 @@ RSpec.describe "Telas do servidor no app (appweb)" do
     ENV["SUPERVISOR_URL"], ENV["SUPERVISOR_TOKEN"] = old
   end
 
+  # issues#306: a situação do nome na Alexa chega ao app pela mesma aba Matter (sem código Flutter).
+  it "ponte Matter: situação da renomeação na Alexa por ponto" do
+    allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+    ok, falhou = within(tenant) do
+      d = create(:device, site: site, name: "Teste Sala", driver: "virtual")
+      [ "Luz da sala", "Abajur" ].map do |n|
+        BridgeExposure.create!(site: site, point: create(:point, device: d, site: site, name: n, capability: "onoff"), bridge: "matter", name: n)
+      end
+    end
+    ok.update_column(:alexa_name, { "status" => "ok", "sent" => "Luz da sala" })
+    falhou.update_column(:alexa_name, { "status" => "manual", "reason" => "no_account" })
+    screen("/locais/#{site.id}/pontes/matter")
+    expect(response.parsed_body.dig("meta", "status")).to eq(200)
+    texts = all_blocks.map { |b| b["s"].to_s + Array(b["runs"]).sum("") { |r| r["s"].to_s } } # selo (s) e nota (para com runs)
+    expect(texts).to include("Nome atualizado na Alexa")
+    expect(texts).to include(a_string_including("Não deu para renomear na Alexa: renomeie no app Alexa", "Nenhuma conta Alexa ligada"))
+  end
+
   # issues#118: a ponte com sugeridos marcados (?sugerir=1), um ponto já na skill da Alexa e o botão de
   # copiar com a confirmação. APPWEB_DUMP grava a fixture ponte_matter_sugestoes.json.
   it "ponte Matter: marcar sugeridos, selo e aviso da skill e copiar com confirmação" do
