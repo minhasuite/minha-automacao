@@ -713,6 +713,40 @@ desenho sai da capacidade do ponto.
   medição no hdx-ma, com a Echo real, é do card de validação no piloto (parte 3),
   que atualiza este parágrafo.
 
+#### Validado com Echo (issues#119, piloto da casa, 13 a 18/12/2026)
+
+- **Ambiente**: servidor da casa (hdx-ma) na `v0.9.5-beta.51`, ponte ligada pelo
+  botão **Ligar a ponte** (container `minha-automacao-matter-bridge`, matter.js
+  0.17.9), Echo 4ª e 5ª geração. Um ponto exposto: um interruptor Zigbee de luz
+  (risco normal) como `on_off_light`.
+- **Pareamento**: app Alexa → Dispositivos → + → Matter → código da aba. Do
+  primeiro contato (sessão PASE) ao "Commissioned" ~40 s, sem erro. A Alexa
+  aceitou a ponte com VID de teste (aggregator) e entrou como a fabric
+  "Alexa-1" (vendor 0x1217); as outras Echo da casa abrem sessão nela sozinhas.
+- **Comando**: liga/desliga pela voz e pelo app Alexa viram `Command` com origem
+  `bridge` e status `confirmed`; mudar a luz no painel do MA aparece no app
+  Alexa. A única falha do piloto foi do Zigbee (o interruptor não respondeu em
+  10 s), não da ponte: o `Command` fica `failed` com o motivo, como qualquer
+  outro comando. Repetir um "desligar" com a luz já desligada não gera comando
+  (o atributo Matter não muda), o que é o esperado.
+- **Reinício**: `docker restart minha-automacao-matter-bridge` (o container é do
+  supervisor, fora do compose: `docker compose restart` não o alcança) volta com
+  o pareamento do volume ("restoring resumption record ... Alexa-1") e a Echo
+  segue comandando sem parear de novo.
+- **Nome**: a Alexa guarda o nome do momento do pareamento. Trocar o nome na
+  aba Matter atualiza o `nodeLabel`, mas no app Alexa o nome antigo fica até
+  renomear lá também.
+- **Consumo no hdx-ma**: ~85 MB de 192 MB e ~2% de um núcleo com um ponto
+  exposto; a temperatura não mudou de faixa.
+- **Não testado com a Echo**: intensidade, cor, cortina, termostato, fechadura,
+  sensores (abertura, presença, temperatura, umidade); seguem como estão em
+  `ecosystems` no `Bridges::MatterBridge::TYPES`. Também não foi testado o
+  Google Home nem o Apple Casa.
+- **Na casa** a Alexa vai pela skill Smart Home (decisão de 05/12): o mesmo
+  ponto na ponte e na skill aparece duas vezes na Alexa com o mesmo nome. Depois
+  da validação, descomissionar (tirar o ponto da ponte, remover a ponte no app
+  Alexa e desligar pela aba) ou manter só o que não está na skill.
+
 ### Câmeras com IA (capacidade `detection`)
 
 - Capacidade genérica `detection` (json, só leitura, conta a cada aviso como
