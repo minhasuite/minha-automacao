@@ -114,7 +114,10 @@ RSpec.describe "Integrações e dispositivos do local (F8c)" do
     within(tenant) { expect { Integrations.sync!(integration.reload) }.to raise_error(Integrations::AuthError) }
     get "/integracoes/#{integration.id}/encontrados"
     expect(response.body).to include("expirou", "Reconfigurar", "Voltar às integrações")
-    expect(response.body).not_to include("Tentar de novo")
+    # O "Tentar de novo" da varredura (o da moldura, para erro de rede do Turbo, existe em toda página desde a v1.40 da gem).
+    callout = Nokogiri::HTML(response.body).css(".ss-callout").map(&:text).join(" ")
+    expect(callout).to include("Reconfigurar")
+    expect(callout).not_to include("Tentar de novo")
     within(tenant) { integration.reload.ok! }
     expect(within(tenant) { integration.reload.auth_error? }).to be false
   end

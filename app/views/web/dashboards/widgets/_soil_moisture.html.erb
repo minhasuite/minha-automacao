@@ -1,0 +1,13 @@
+<%# locals: (w:, points:, dashboard:, live:) -%>
+<%# Umidade do solo com planta (issues#310): o ss_soil_moisture da gem com a faixa que o servidor decidiu (seco,
+    atenção, ok ou sem leitura) e o nome do sensor; dado velho esmaece o desenho (o selo é o do _widget). O toque
+    abre a página do ponto. %>
+<% d = w["data"] %>
+<% p = points[d["point_ids"].first] %>
+<% label = p ? dw_label(w, p) : (w["label"].presence || t("dashboards.w.soil_moisture")) %>
+<% piece = ss_soil_moisture(d["ratio"], label: label, band: d["band"], stale: w["stale"].present?) %>
+<% if p %>
+  <%= link_to piece, point_path(p["id"]), class: "ss-card ss-card-pad grid h-full content-center justify-items-center rounded-[var(--r-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]", data: { turbo_frame: "_top" } %>
+<% else %>
+  <div class="ss-card ss-card-pad grid h-full content-center justify-items-center"><%= piece %></div>
+<% end %>

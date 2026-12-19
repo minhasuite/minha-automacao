@@ -7,10 +7,11 @@ module Dashboards
   # `settings.dashboard_defaults.stale_after_min`, chave = `device_class`, a
   # capacidade ou `default`). Ponto sem sinal já mostra a qualidade; só o "bom"
   # parado entra aqui. O padrão vale para medidas que reportam sozinhas
-  # (temperatura e umidade); sensor que só fala quando muda (porta, movimento)
+  # (temperatura e umidade, 4 h; umidade do solo, 6 h: o AY-303Z manda de hora em hora e `moisture` não entra
+  # porque também é a classe do sensor de vazamento); sensor que só fala quando muda (porta, movimento)
   # ficaria "velho" sem estar.
   module Staleness
-    DEFAULTS = { "temperature" => 240, "humidity" => 240 }.freeze
+    DEFAULTS = { "temperature" => 240, "humidity" => 240, "soil_moisture" => 360 }.freeze
     MAX_MIN = 60 * 24 * 30
 
     module_function

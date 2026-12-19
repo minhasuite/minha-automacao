@@ -261,6 +261,10 @@ es:
       web_only: Esta tarjeta solo funciona en la web (código de terceros en un iframe aislado). La app muestra un aviso con el botón "Abrir en la web".
       label: Etiqueta
       label_hint: Usa el nombre del punto
+      soil_dry: "Seco por debajo de (%)"
+      soil_dry_hint: "Por defecto 15. Por debajo, la planta aparece marchita."
+      soil_ok: "Bien desde (%)"
+      soil_ok_hint: "Por defecto 30. Entre los dos, atención."
       point: Punto
       pick_point: Elige un punto
       points: Puntos
@@ -552,6 +556,7 @@ es:
       compare: Comparación de consumo
       no_compare: sin comparación
       gauge: Indicador
+      soil_moisture: Humedad del suelo
       weather: Clima
       pick_weather: Elige el punto de clima (integración Clima).
       no_recent: Sin lectura reciente

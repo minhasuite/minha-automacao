@@ -261,6 +261,10 @@ en:
       web_only: This card only runs on the web (third-party code in an isolated iframe). The app shows a notice with an "Open on the web" button.
       label: Label
       label_hint: Uses the point name
+      soil_dry: "Dry below (%)"
+      soil_dry_hint: "Default 15. Below it the plant shows wilted."
+      soil_ok: "OK from (%)"
+      soil_ok_hint: "Default 30. In between, check."
       point: Point
       pick_point: Pick a point
       points: Points
@@ -552,6 +556,7 @@ en:
       compare: Usage comparison
       no_compare: no comparison
       gauge: Gauge
+      soil_moisture: Soil moisture
       weather: Weather
       pick_weather: Pick the weather point (Weather integration).
       no_recent: No recent reading

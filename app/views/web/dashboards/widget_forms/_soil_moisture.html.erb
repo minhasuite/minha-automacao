@@ -1,0 +1,5 @@
+<%# locals: (w:, uid:, types:, **) -%>
+<div data-ss-reveal-for="<%= types %>"><%= ss_fields do |f| %><div class="grid grid-cols-2 gap-2">
+  <%= f.ss_text_field "widget[dry]", label: t("dashboards.wf.soil_dry"), help: t("dashboards.wf.soil_dry_hint"), value: w["dry"], placeholder: "15", class: "num", id: "sd-#{uid}", inputmode: "decimal" %>
+  <%= f.ss_text_field "widget[ok]", label: t("dashboards.wf.soil_ok"), help: t("dashboards.wf.soil_ok_hint"), value: w["ok"], placeholder: "30", class: "num", id: "so-#{uid}", inputmode: "decimal" %>
+</div><% end %></div>
