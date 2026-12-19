@@ -1,11 +1,12 @@
-<%# locals: (dashboard:, w:, op:, target:, view_id:, point_options:, areas:, scenes:, back: nil) -%>
+<%# locals: (dashboard:, w:, op:, target:, view_id:, point_options:, areas:, scenes:, back: nil, top: false) -%>
 <% span = DashboardsHelper::DEFAULT_SPAN.merge(w["span"] || {}) %>
 <% roles = Array(w.dig("visible_if", "role")) %>
 <% screens = Array(w.dig("visible_if", "screen")) %>
 <% plugins = Dashboards::Widgets.plugins %>
 <% uid = "#{op}-#{target}" %>
-<%# `back`: "painel" = a gaveta da edição na própria tela (ideia 1); a resposta é a página toda. %>
-<%= ss_form_with url: draft_dashboard_path(dashboard), method: :patch, multipart: true, class: "grid gap-3 sm:grid-cols-2 pt-3", data: { controller: "ss-reveal", turbo_frame: ("_top" if back) }.compact do |f| %>
+<%# `back`: "painel" = a gaveta da edição na própria tela (ideia 1); a resposta é a página toda. `top`: o frame do
+    editor leve (issues#311): salvar navega a página toda, e o erro volta só no frame (turbo-stream 422). %>
+<%= ss_form_with url: draft_dashboard_path(dashboard), method: :patch, multipart: true, class: "grid gap-3 sm:grid-cols-2 pt-3", data: { controller: "ss-reveal", turbo_frame: ("_top" if back || top) }.compact do |f| %>
   <% if back %><%= hidden_field_tag :back, back, id: nil %><% end %>
   <%= hidden_field_tag :op, op, id: nil %><%= hidden_field_tag :target, target, id: nil %><%= hidden_field_tag :view_id, view_id, id: nil %>
   <%= f.ss_select "widget[type]", Dashboards::Schema.labels.invert, label: t("dashboards.kind"), selected: w["type"] || "tile", id: "t-#{uid}",

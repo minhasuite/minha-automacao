@@ -196,8 +196,8 @@ RSpec.describe "Beleza dos painéis" do
         r = Dashboards::Resolver.new(dashboard, role: "owner")
         expect(Dashboards::Widgets["custom_card"].data(r, { "card" => "nao/existe" }, []).first).to eq("missing" => true, "web_only" => true)
       end
-      get "/paineis/#{dashboard.id}/editar"
-      expect(response.body).to include("Este card roda só na web")
+      editor_body = editor_page_with_forms(dashboard)
+      expect(editor_body).to include("Este card roda só na web")
     end
   end
 

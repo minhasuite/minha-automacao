@@ -118,8 +118,7 @@ RSpec.describe "Câmeras: proxy do go2rtc com autorização do local" do
       sign_in
       d = painel({ "id" => "c1", "type" => "camera", "bind" => camera.id, "snapshot_interval" => 30 })
       within(tenant) { d.update!(draft: d.definition) }
-      get "/paineis/#{d.id}/editar"
-      expect(response.body).to include("Ao vivo automático")
+      expect(editor_page_with_forms(d)).to include("Ao vivo automático")
       patch "/paineis/#{d.id}/rascunho", params: { op: "update_widget", target: "c1", view_id: "v", widget: { type: "camera", bind: camera.id, autoplay: "1" } }
       w = within(tenant) { d.reload.draft["views"].first["sections"].first["widgets"].first }
       expect(w).to include("autoplay" => true, "live" => true, "snapshot_interval" => 30)

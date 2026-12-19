@@ -5,7 +5,10 @@
 module DashboardEditing
   extend ActiveSupport::Concern
 
-  included { helper_method :editor_path }
+  included { helper_method :editor_path, :settings_tab }
+
+  # Abas da gaveta de ajustes do editor (issues#311); `?ajustes=<aba>` abre a gaveta nela.
+  SETTINGS_TABS = %w[painel visao aparencia versoes].freeze
 
   # Rótulo do passo na pilha de desfazer, pela op do editor.
   OPS = %w[add_view update_view add_section update_section add_widget update_widget move place theme resize remove duplicate paste paste_style
@@ -24,8 +27,11 @@ module DashboardEditing
   def editor_path(view: params[:view_id], w: nil, anchor: nil)
     return dashboard_path(@dashboard, editar: 1, view: view.presence) if params[:back] == "painel"
 
-    edit_dashboard_path(@dashboard, view: view.presence, w: w, anchor: anchor)
+    edit_dashboard_path(@dashboard, view: view.presence, w: w, ajustes: settings_tab, anchor: anchor)
   end
+
+  # A aba da gaveta de ajustes para onde a tela volta depois de salvar (nil = gaveta fechada).
+  def settings_tab = params[:ajustes].presence_in(SETTINGS_TABS)
 
   def store_draft(definition, op)
     @dashboard.save_draft!(definition, label: (I18n.t("dashboards.history.ops.#{op}") if OPS.include?(op.to_s)))

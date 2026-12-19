@@ -304,6 +304,19 @@ abas rolam na horizontal no celular (`.dw-tabs`).
   dono): views, seções e widgets por formulário, setas para reordenar, largura
   por tela, quem vê, pré-visualizar, publicar, descartar, versões; e
   `/paineis/:id/json` (JSON avançado validado).
+- Editor leve (issues#311): o `/editar` resolve só a visão aberta no layout ao
+  vivo (`Resolver` com `only_view:`) e traz de cada widget só o resumo. O
+  formulário dele chega por frame lazy quando a linha abre
+  (`GET .../w/:wid/ajustes?modo=editor`, frame `dw-wf-<id>`), e o "adicionar
+  widget" da seção ou do container também (`GET .../novo-widget?target=`,
+  frame `dw-add-<alvo>`); `?w=` abre a linha com o frame já carregando. Erro
+  ao salvar o widget volta no frame dele (turbo-stream 422, com o digitado).
+  Ajustes do painel e da visão ficam na gaveta `dw-settings` com abas (Painel,
+  Visão, Aparência, Versões); `?ajustes=<aba>` abre nela, e cada formulário de
+  lá manda `ajustes` para a volta cair na mesma aba. O resto do painel fica no
+  menu "Mais" do cabeçalho, e as ferramentas de cada visão, seção e widget no
+  menu do item (`_tools`). Medição (Casa Perf): 9,1 s / 115 MB → 0,34 s /
+  2,3 MB.
 - `/configuracoes/paineis`: lista da instalação (ver acima).
 
 ## Vitrine (uiweb, 2026-11)

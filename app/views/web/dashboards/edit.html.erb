@@ -1,13 +1,36 @@
-<% views = @draft["views"] %>
-<% view = views.find { |v| v["id"] == params[:view] } || views.first %>
+<%# Editor de painel leve (issues#311). À vista: as abas da visão, o layout ao vivo e a lista de seções e widgets (só o
+    resumo; o formulário de cada widget e o "adicionar widget" chegam por frame quando abrem). Ajustes do painel e da visão
+    na gaveta com abas (Painel, Visão, Aparência, Versões); o resto do painel no menu "Mais" do cabeçalho. %>
+<% views = Array(@draft["views"]) %>
+<% view = @view %>
+<% tab = settings_tab || "painel" %>
 <% @body_theme = view && (th = Dashboards::Themes.resolve(@draft, view, @site)) && dw_theme_attrs(th) %>
 <% if th && th["dark"] %><%= render "web/dashboards/force_dark" %><% end %>
-<% point_options = @points.group_by { |p| p.device.name }.sort.map { |dev, ps| [ dev, ps.map { |p| [ "#{p.name}#{t("dashboards.ed.hidden_suffix") if p.hidden}", p.id ] } ] } %>
-<% names = @points.index_by(&:id) %>
-<% scenes = @site.scenes.order(:name).to_a %>
 <%= render "web/shared/header", title: t("dashboards.ed.title", name: @dashboard.name), subtitle: [ @site.name, (@dashboard.auto? ? t("dashboards.ed.auto_note") : t("dashboards.ed.published", n: @dashboard.version)), (t("dashboards.ed.draft_changed") if @dashboard.draft?) ].compact.join(" · "), back: dashboard_path(@dashboard) do %>
   <%= render "web/dashboards/history_buttons", dashboard: @dashboard, history: @history %>
-  <%= link_to dashboard_path(@dashboard, editar: 1, view: view&.dig("id")), class: "ss-btn ss-btn-outline", title: t("dashboards.here.hint") do %><%= icon("cursor-click", "size-4") %><%= t("dashboards.here.open") %><% end %>
+  <%# Menu "Mais" (.ss-menu da gem): o que não é do dia a dia do editor. Descartar e excluir confirmam com o tom de perigo. %>
+  <details class="ss-menu is-end" id="dw-more" data-controller="ss-menu" data-action="toggle->ss-menu#toggled focusout->ss-menu#left">
+    <summary class="ss-menu-btn" data-ss-menu-target="trigger"><%= icon("dots-horizontal", "") %><span><%= t("dashboards.edl.more") %></span><%= icon("chevron-down", "") %></summary>
+    <div class="min-w-64" data-ss-menu-target="panel">
+      <%= link_to dashboard_path(@dashboard, editar: 1, view: view&.dig("id")), title: t("dashboards.here.hint") do %><%= icon("cursor-click", "size-4") %><span><%= t("dashboards.here.open") %></span><% end %>
+      <%= link_to compare_dashboard_path(@dashboard) do %><%= icon("switch-horizontal", "size-4") %><span><%= t("dashboards.cmp.title") %></span><% end %>
+      <%= link_to json_dashboard_path(@dashboard) do %><%= icon("document-text", "size-4") %><span><%= t("dashboards.ed.json") %></span><% end %>
+      <%= render Ss::ButtonComponent.new(label: t("dashboards.ed.duplicate"), icon: "duplicate", variant: :item, href: duplicate_dashboard_path(@dashboard), method: :post) %>
+      <% if current_user.dashboard_prefs[@site.id] == @dashboard.id %>
+        <%= render Ss::ButtonComponent.new(label: t("dashboards.mine"), icon: "home", variant: :item, disabled: true) %>
+      <% else %>
+        <%= render Ss::ButtonComponent.new(label: t("dashboards.prefer"), icon: "home", variant: :item, href: prefer_dashboard_path(@dashboard), method: :post) %>
+      <% end %>
+      <hr>
+      <% if @dashboard.draft? %>
+        <%= render Ss::ButtonComponent.new(label: t("dashboards.ed.discard"), icon: "x-circle", variant: :item, tone: :danger, href: discard_dashboard_path(@dashboard), method: :post,
+                                           confirm: t("dashboards.ed.discard_confirm"), confirm_tone: :danger, confirm_button: t("dashboards.ed.discard")) %>
+      <% end %>
+      <%= render Ss::ButtonComponent.new(label: t("dashboards.ed.delete"), icon: "trash", variant: :item, tone: :danger, href: dashboard_path(@dashboard), method: :delete,
+                                         confirm: t("dashboards.ed.delete_confirm", name: @dashboard.name), confirm_tone: :danger, confirm_button: t("shared.confirm.delete")) %>
+    </div>
+  </details>
+  <%= render Ss::ButtonComponent.new(label: t("dashboards.edl.settings"), icon: "adjustments", variant: :outline, aria: { haspopup: "dialog" }, data: { ss_drawer_open: "dw-settings" }) %>
   <%# Ideias 24 e 25: publicar passa pela revisão (prévia em todos os tamanhos e temas + avisos que não bloqueiam). %>
   <% why = (t("dashboards.ed.nothing_to_publish") unless @dashboard.draft? || @dashboard.auto?) %>
   <% if why %>
@@ -32,216 +55,92 @@
   <% end %>
 <% end %>
 
-<div class="grid gap-6 lg:grid-cols-3 items-start">
-  <div class="lg:col-span-2 flex flex-col gap-4 min-w-0">
-    <div class="flex items-start gap-2">
+<div class="flex flex-col gap-4 min-w-0">
+  <%# Painel › visão: a faixa de abas, o menu da visão aberta e "Nova visão". %>
+  <div class="flex items-start gap-2">
     <nav class="ss-chips is-solid flex-1 min-w-0" data-controller="ss-scroll-current" aria-label="<%= t("dashboards.ed.draft_views") %>">
       <% views.each do |v| %>
         <%= link_to edit_dashboard_path(@dashboard, view: v["id"]), class: "ss-chip no-underline", "aria-current": (v == view ? "true" : nil) do %><%= icon(v["icon"].presence || "view-boards", "size-4") %><%= v["title"] %><% end %>
       <% end %>
     </nav>
-      <%# Nova vista: .ss-menu da gem com botão de texto; o painel é o próprio formulário. %>
-      <details class="ss-menu is-end shrink-0" id="dw-new-view" <%= "open" if params[:nova_visao].present? %>>
-        <summary class="ss-menu-btn" aria-label="<%= t("dashboards.ed.new_view") %>"><%= icon("plus", "size-4") %><span class="max-sm:sr-only"><%= t("dashboards.ed.new_view") %></span></summary>
-        <%= ss_form_with url: draft_dashboard_path(@dashboard), method: :patch, class: "!flex items-start gap-2 p-3 w-[min(20rem,calc(100vw-2rem))]" do |f| %>
-          <%= hidden_field_tag :op, "add_view", id: nil %>
-          <%= f.ss_text_field :title, label: t("dashboards.ed.view_name"), hide_label: true, id: "nv-title", wrapper_class: "flex-1 min-w-0", placeholder: t("dashboards.ed.view_placeholder"),
-                                      required: true, maxlength: 60, autofocus: params[:nova_visao].present? %>
-          <%= f.ss_submit t("dashboards.ed.create") %>
-        <% end %>
-      </details>
-    </div>
-
     <% if view %>
-      <section class="ss-card ss-card-pad" aria-label="<%= t("dashboards.ed.view_label", name: view['title']) %>">
-        <div class="flex flex-wrap items-end gap-3">
-          <%= ss_form_with url: draft_dashboard_path(@dashboard), method: :patch, class: "flex flex-wrap items-end gap-2 flex-1 min-w-64" do |f| %>
-            <%= hidden_field_tag :op, "update_view", id: nil %><%= hidden_field_tag :target, view["id"], id: nil %><%= hidden_field_tag :view_id, view["id"], id: nil %>
-            <%= f.ss_text_field :title, label: t("dashboards.ed.view_name"), value: view["title"], id: "vt", maxlength: 60, wrapper_class: "flex-1 min-w-40" %>
-            <div class="basis-full"><%= render "web/shared/icon_picker", name: "icon", selected: view["icon"], icons: Dashboard::ICONS, id: "vi", label: t("dashboards.ed.view_icon") %></div>
-            <details class="basis-full" <%= "open" if view["path"].present? %>>
-              <summary class="ss-summary text-sm font-semibold text-ink-2 w-fit"><%= t("dashboards.ed.view_path") %></summary>
-              <%= f.ss_text_field :path, label: safe_join([t("dashboards.ed.link_name"), " ", tag.span(t("dashboards.ed.optional"), class: "font-normal")]), value: view["path"], class: "num",
-                                         id: "vp", maxlength: 40, placeholder: t("dashboards.ed.path_placeholder"), pattern: "[a-z0-9][a-z0-9-]*", title: t("dashboards.ed.path_title"),
-                                         help: t("dashboards.ed.path_hint"), wrapper_class: "mt-2 max-w-xs" %>
-            </details>
-            <%# mobile-ajustes: aba-link (atalho para uma tela da instalação, como /energia). %>
-            <details class="basis-full" <%= "open" if view["link"].present? %>>
-              <summary class="ss-summary text-sm font-semibold text-ink-2 w-fit"><%= t("dashboards.ed.view_link") %></summary>
-              <%= f.ss_text_field :view_link, label: safe_join([t("dashboards.ed.view_link_name"), " ", tag.span(t("dashboards.ed.optional"), class: "font-normal")]), value: view["link"].to_s,
-                                              class: "num", id: "vlk", maxlength: 200, placeholder: "/energia", help: t("dashboards.ed.view_link_hint"), wrapper_class: "mt-2 max-w-xs" %>
-            </details>
-            <%# ondaB2 (B8): tipo da visão e subvisão (fora das abas, com "voltar"). %>
-            <div class="basis-full grid gap-3 sm:grid-cols-3 items-end">
-              <%= f.ss_select :view_type, Dashboards::ViewTypes.plugins.map { |x| [ x.label, x.key, { title: x.description } ] }, label: t("dashboards.vt.form.type"),
-                                          selected: view["type"] || "sections", id: "vty" %>
-              <%= f.ss_check_box :subview, label: t("dashboards.vt.form.subview"), checked: view["subview"] == true, unchecked_value: nil, id: "vsub", wrapper_class: "pb-2" %>
-              <%# Beleza (ideia 17): visão inicial do painel (ex.: a planta como visão principal). %>
-              <%= f.ss_check_box :start_view, label: t("dashboards.vt.form.start"), checked: @draft["start_view"] == view["id"], id: "vstart", wrapper_class: "pb-2" %>
-              <%= f.ss_select :back_path, Array(@draft["views"]).reject { |x| x["id"] == view["id"] }.map { |x| [ x["title"], x["path"].presence || x["id"] ] },
-                              label: t("dashboards.vt.form.back"), selected: view["back_path"], include_blank: t("dashboards.vt.form.back_first"), id: "vbk" %>
-            </div>
-            <%# visao-entrega: a visão só em algumas telas (ex.: só no celular) e para alguns papéis (`visible_if` da visão). %>
-            <% vscreens = Dashboards.view_screens(view) %>
-            <% vroles = Array(view.dig("visible_if", "role")) %>
-            <%= hidden_field_tag "view_visible[present]", "1", id: nil %>
-            <fieldset class="basis-full">
-              <legend class="ss-label"><%= t("dashboards.wf.show_on") %> <span class="font-normal"><%= t("dashboards.view_visible.screens_hint") %></span></legend>
-              <div class="flex flex-wrap gap-3">
-                <% Dashboards::Schema::SCREENS.each do |screen| %>
-                  <%= f.ss_check_box "view_visible[screens]", multiple: true, label: t("dashboards.screens.#{screen}"), checked_value: screen, unchecked_value: nil,
-                                                              checked: vscreens.include?(screen), id: "vsc-#{screen}" %>
-                <% end %>
-              </div>
-            </fieldset>
-            <fieldset class="basis-full">
-              <legend class="ss-label"><%= t("dashboards.ed.who_sees") %> <span class="font-normal"><%= t("dashboards.view_visible.roles_hint") %></span></legend>
-              <div class="flex flex-wrap gap-3">
-                <% SiteMembership::ROLES.each do |r| %>
-                  <%= f.ss_check_box "view_visible[roles]", multiple: true, label: SiteMembership.role_label(r), checked_value: r, unchecked_value: nil,
-                                                            checked: vroles.include?(r), id: "vro-#{r}" %>
-                <% end %>
-              </div>
-            </fieldset>
-            <%# P1.4: o topo da visão (Dashboards::Hero): título e linha de cima com Liquid, saudação e esconder. %>
-            <% hero = view["hero"].is_a?(Hash) ? view["hero"] : {} %>
-            <details class="basis-full" <%= "open" if hero.any? %>>
-              <summary class="ss-summary text-sm font-semibold text-ink-2 w-fit"><%= t("dashboards.hero.form.title") %></summary>
-              <%= hidden_field_tag "hero[present]", "1", id: nil %>
-              <div class="mt-2 grid gap-3 sm:grid-cols-2">
-                <% opt = tag.span(t("dashboards.ed.optional"), class: "font-normal") %>
-                <%= f.ss_text_field "hero[title]", label: safe_join([t("dashboards.hero.form.text"), " ", opt]), value: hero["title"], id: "vht", maxlength: Dashboards::Hero::MAX,
-                                                   placeholder: t("dashboards.hero.form.text_placeholder") %>
-                <%= f.ss_text_field "hero[kicker]", label: safe_join([t("dashboards.hero.form.kicker"), " ", opt]), value: hero["kicker"], id: "vhk", maxlength: Dashboards::Hero::MAX,
-                                                    placeholder: t("dashboards.hero.form.kicker_placeholder") %>
-                <%= f.ss_select "hero[greeting]", [ [ t("dashboards.hero.form.greeting_auto"), "" ], [ t("dashboards.hero.form.greeting_on"), "1" ], [ t("dashboards.hero.form.greeting_off"), "0" ] ],
-                                label: t("dashboards.hero.form.greeting"), selected: { true => "1", false => "0" }.fetch(hero["greeting"], ""), id: "vhg" %>
-                <%= f.ss_check_box "hero[hide]", label: t("dashboards.hero.form.hide"), checked: hero["hide"] == true, unchecked_value: nil, id: "vhh", wrapper_class: "self-end pb-2" %>
-                <p class="sm:col-span-2 text-xs text-muted"><%= t("dashboards.hero.form.hint") %></p>
-              </div>
-            </details>
-            <%= f.ss_submit t("dashboards.save"), variant: :ghost %>
-          <% end %>
-          <%= render "web/dashboards/tools", dashboard: @dashboard, kind: "view", target: view["id"], view_id: view["id"], name: t("dashboards.ed.the_view", name: view["title"]), clipboard: @clipboard %>
-        </div>
-        <details class="mt-3" <%= "open" if view["theme"].present? %>>
-          <summary class="ss-summary text-sm font-semibold text-ink-2 w-fit"><%= t("dashboards.ed.view_theme") %></summary>
-          <div class="mt-3"><%= render "web/dashboards/theme_form", dashboard: @dashboard, target: view["id"], theme: view["theme"], view_id: view["id"], inherit: true %></div>
-        </details>
-      </section>
-
-      <%= render "web/dashboards/layout_editor", dashboard: @dashboard, view: view, live: @live %>
-      <%= render "web/dashboards/arrange_tools", dashboard: @dashboard, view: view, areas: @areas %>
-
-      <% sections = Array(view["sections"]) %>
-      <% sections.each do |s| %>
-        <%# Seções recolhidas quando são muitas (editor curto no celular); a que tem o widget em edição abre. %>
-        <% fold_open = sections.size <= 2 || Array(s["widgets"]).any? { |w| w["id"] == @editing } %>
-        <section class="ss-card ss-card-pad" aria-label="<%= t("dashboards.ed.section_label", name: s['title']) %>" data-dw-section="<%= s['id'] %>">
-          <details <%= "open" if fold_open %>>
-          <summary class="ss-summary cursor-pointer font-bold text-ink flex items-center gap-2">
-            <span class="min-w-0 flex-1 truncate"><%= s["title"].presence || t("dashboards.ed.untitled") %></span>
-            <span class="text-xs font-semibold text-muted shrink-0"><%= t("dashboards.ed.widgets", count: Array(s["widgets"]).size) %></span>
-          </summary>
-          <div class="flex flex-wrap items-end gap-3 mt-3">
-            <%= ss_form_with url: draft_dashboard_path(@dashboard), method: :patch, class: "flex flex-wrap items-end gap-2 flex-1 min-w-64" do |f| %>
-              <%= hidden_field_tag :op, "update_section", id: nil %><%= hidden_field_tag :target, s["id"], id: nil %><%= hidden_field_tag :view_id, view["id"], id: nil %>
-              <%= f.ss_text_field :title, label: t("dashboards.section"), value: s["title"], id: "st-#{s['id']}", maxlength: 60, placeholder: t("dashboards.ed.untitled"), wrapper_class: "flex-1 min-w-40" %>
-              <%= f.ss_select "span[desktop]", [ [ t("dashboards.ed.width.full"), 12 ], [ t("dashboards.ed.width.two_thirds"), 8 ], [ t("dashboards.ed.width.half"), 6 ], [ t("dashboards.ed.width.third"), 4 ] ],
-                              label: t("dashboards.ed.desktop_width"), selected: s.dig("span", "desktop") || 12, id: "sw-#{s['id']}", wrapper_class: "w-44" %>
-              <%= hidden_field_tag "span[mobile]", 12, id: nil %><%= hidden_field_tag "span[tablet]", (s.dig("span", "desktop") || 12) == 12 ? 12 : 6, id: nil %>
-              <% if view["type"] == "sidebar" %><%= f.ss_check_box :position, label: t("dashboards.vt.form.in_sidebar"), checked_value: "sidebar", unchecked_value: nil, checked: s["position"] == "sidebar", id: "spo-#{s['id']}", wrapper_class: "pb-2" %><% end %>
-              <%= f.ss_submit t("dashboards.save"), variant: :ghost %>
-            <% end %>
-            <%= render "web/dashboards/tools", dashboard: @dashboard, kind: "section", target: s["id"], view_id: view["id"], name: t("dashboards.ed.the_section", name: s["title"]), clipboard: @clipboard %>
-          </div>
-
-          <ul class="mt-4 divide-y divide-line">
-            <% Array(s["widgets"]).each do |w| %>
-              <%= render "web/dashboards/editor_widget", w: w, view: view, names: names, point_options: point_options, scenes: scenes %>
-            <% end %>
-          </ul>
-          <% if Array(s["widgets"]).empty? %><p class="text-sm text-muted mt-3"><%= t("dashboards.ed.empty_section") %></p><% end %>
-          <%= render Ss::CollapsibleComponent.new(title: t("dashboards.ed.add_widget"), icon: icon("plus", ""), css: "mt-3") do %>
-            <%= render "web/dashboards/widget_form", dashboard: @dashboard, w: {}, op: "add_widget", target: s["id"], view_id: view["id"], point_options: point_options, areas: @areas, scenes: scenes %>
-          <% end %>
-          </details>
-        </section>
+      <%= render "web/dashboards/tools", dashboard: @dashboard, kind: "view", target: view["id"], view_id: view["id"], name: t("dashboards.ed.the_view", name: view["title"]), clipboard: @clipboard,
+                                         extra: link_to(safe_join([ icon("adjustments", "size-4"), tag.span(t("dashboards.edl.view_settings")) ]), edit_dashboard_path(@dashboard, view: view["id"], ajustes: "visao")) %>
+    <% end %>
+    <%# Nova visão: .ss-menu da gem com botão de texto; o painel é o próprio formulário. %>
+    <details class="ss-menu is-end shrink-0" id="dw-new-view" <%= "open" if params[:nova_visao].present? %>>
+      <summary class="ss-menu-btn" aria-label="<%= t("dashboards.ed.new_view") %>"><%= icon("plus", "size-4") %><span class="max-sm:sr-only"><%= t("dashboards.ed.new_view") %></span></summary>
+      <%= ss_form_with url: draft_dashboard_path(@dashboard), method: :patch, class: "!flex items-start gap-2 p-3 w-[min(20rem,calc(100vw-2rem))]" do |f| %>
+        <%= hidden_field_tag :op, "add_view", id: nil %>
+        <%= f.ss_text_field :title, label: t("dashboards.ed.view_name"), hide_label: true, id: "nv-title", wrapper_class: "flex-1 min-w-0", placeholder: t("dashboards.ed.view_placeholder"),
+                                    required: true, maxlength: 60, autofocus: params[:nova_visao].present? %>
+        <%= f.ss_submit t("dashboards.ed.create") %>
       <% end %>
+    </details>
+  </div>
 
-      <%= ss_form_with url: draft_dashboard_path(@dashboard), method: :patch, class: "ss-card p-3 flex items-start gap-2" do |f| %>
+  <% if view.nil? %>
+    <%= render Ss::EmptyStateComponent.new(title: t("dashboards.edl.no_views"), text: t("dashboards.edl.no_views_hint"), css: "ss-card",
+                                           primary: { label: t("dashboards.ed.new_view"), url: edit_dashboard_path(@dashboard, nova_visao: 1) }) %>
+  <% else %>
+    <%= render "web/dashboards/layout_editor", dashboard: @dashboard, view: view, live: @live %>
+    <%= render "web/dashboards/arrange_tools", dashboard: @dashboard, view: view, areas: @areas %>
+
+    <% sections = Array(view["sections"]) %>
+    <% add_section = capture do %>
+      <%= ss_form_with url: draft_dashboard_path(@dashboard), method: :patch, class: "flex items-start gap-2 w-full max-w-xl" do |f| %>
         <%= hidden_field_tag :op, "add_section", id: nil %><%= hidden_field_tag :view_id, view["id"], id: nil %>
         <%= f.ss_text_field :title, label: t("dashboards.ed.new_section_name"), hide_label: true, id: "ns-title", placeholder: t("dashboards.ed.new_section_placeholder"), maxlength: 60, wrapper_class: "flex-1 min-w-0" %>
         <%= f.ss_submit t("dashboards.ed.add_section"), variant: :outline %>
       <% end %>
     <% end %>
-  </div>
-
-  <aside class="flex flex-col gap-4">
-    <%= ss_form_with model: @dashboard, url: dashboard_path(@dashboard), class: "ss-card ss-card-pad grid gap-3" do |f| %>
-      <h2><%= t("dashboards.ed.dashboard") %></h2>
-      <%= f.ss_text_field :name, label: t("dashboards.ed.name"), required: true %>
-      <%= render "web/shared/icon_picker", name: "dashboard[icon]", selected: @dashboard.icon, icons: Dashboard::ICONS, id: "dashboard_icon" %>
-      <%= f.ss_check_box :sidebar, label: t("dashboards.ed.sidebar") %>
-      <%= f.ss_select :show_in, dashboard_show_in_options(@dashboard), label: t("dashboards.show_in.label"), selected: @dashboard.show_in.to_s,
-                                help: t("dashboards.show_in.hint"), id: "dashboard_show_in" %>
-      <fieldset><legend class="ss-label"><%= t("dashboards.ed.who_sees") %> <span class="font-normal"><%= t("dashboards.ed.none_all") %></span></legend>
-        <div class="flex flex-wrap gap-3">
-          <% SiteMembership::ROLES.each do |r| %><%= f.ss_check_box :roles, label: SiteMembership.role_label(r), multiple: true, checked_value: r, unchecked_value: nil,
-                                                                  checked: @dashboard.roles.include?(r), id: "dr-#{r}" %><% end %>
-          <%= hidden_field_tag "dashboard[roles][]", "", id: nil %>
-        </div></fieldset>
-      <%= f.ss_check_box :site_default, label: t("dashboards.site_default") %>
-      <div><%= f.ss_submit t("dashboards.ed.save_dashboard"), variant: :ghost %></div>
+    <% if sections.empty? %>
+      <%= render Ss::EmptyStateComponent.new(title: t("dashboards.edl.no_sections"), text: t("dashboards.edl.no_sections_hint"), css: "ss-card") do %><%= add_section %><% end %>
     <% end %>
-    <section class="ss-card ss-card-pad" aria-labelledby="theme-title">
-      <h2 id="theme-title" class="flex items-center gap-2"><%= icon("color-swatch", "size-5 text-accent") %><%= t("dashboards.ed.appearance") %></h2>
-      <p class="text-sm text-muted mt-0.5 mb-3"><%= t("dashboards.ed.appearance_hint") %></p>
-      <%= render "web/dashboards/theme_form", dashboard: @dashboard, target: nil, theme: @draft["theme"], view_id: view&.dig("id") %>
-    </section>
-    <%= render "web/dashboards/card_styles", dashboard: @dashboard, current: @draft["card_style"] %>
-    <% if current_user.dashboard_prefs[@site.id] == @dashboard.id %>
-      <p class="ss-badge ss-badge-success w-fit"><%= t("dashboards.mine") %></p>
-    <% else %>
-      <%= render Ss::ButtonComponent.new(label: t("dashboards.prefer"), icon: "home", variant: :ghost, block: true, href: prefer_dashboard_path(@dashboard), method: :post) %>
-    <% end %>
-    <%= render Ss::ButtonComponent.new(label: t("dashboards.ed.duplicate"), icon: "duplicate", variant: :ghost, block: true, href: duplicate_dashboard_path(@dashboard), method: :post) %>
-
-    <section class="ss-card ss-card-pad">
-      <h2><%= t("dashboards.ed.draft") %></h2>
-      <p class="text-sm text-muted mt-1"><%= t("dashboards.ed.draft_hint") %></p>
-      <div class="flex flex-wrap gap-2 mt-3">
-        <%= link_to json_dashboard_path(@dashboard), class: "ss-btn ss-btn-ghost ss-btn-sm" do %><%= icon("document-text", "size-4") %><%= t("dashboards.ed.json") %><% end %>
-        <% if @dashboard.draft? %><%= render Ss::ButtonComponent.new(label: t("dashboards.ed.discard"), variant: :danger, size: :sm, href: discard_dashboard_path(@dashboard), method: :post, confirm: t("dashboards.ed.discard_confirm")) %><% end %>
-      </div>
-    </section>
-
-    <section class="ss-card ss-card-pad" aria-labelledby="versions-title">
-      <div class="flex items-center gap-2">
-        <h2 id="versions-title" class="flex-1"><%= t("dashboards.ed.versions") %></h2>
-        <%= link_to compare_dashboard_path(@dashboard), class: "ss-btn ss-btn-ghost ss-btn-sm" do %><%= icon("switch-horizontal", "size-4") %><%= t("dashboards.cmp.short") %><% end %>
-      </div>
-      <% versions = @dashboard.versions.includes(:author).limit(15) %>
-      <% if versions.empty? %>
-        <p class="text-sm text-muted mt-1"><%= @dashboard.auto? ? t("dashboards.ed.no_versions_auto") : t("dashboards.ed.no_versions") %></p>
-      <% else %>
-        <ul class="mt-2 divide-y divide-line">
-          <% versions.each do |v| %>
-            <li class="py-2 flex items-center gap-2">
-              <span class="min-w-0 flex-1"><span class="font-semibold text-ink num">v<%= v.version %></span> <span class="text-xs text-muted"><%= l(v.created_at, format: :short) %><%= " · #{v.author.name.split.first}" if v.author %></span></span>
-              <% if v.version == @dashboard.version %>
-                <span class="ss-badge ss-badge-success"><%= t("dashboards.ed.live") %></span>
-              <% else %>
-                <%= render Ss::ButtonComponent.new(label: t("dashboards.ed.revert"), variant: :ghost, size: :sm, href: revert_dashboard_path(@dashboard), method: :post, params: { version: v.version },
-                                                   confirm: t("dashboards.ed.revert_confirm", n: v.version), confirm_button: t("dashboards.publish")) %>
+    <% sections.each do |s| %>
+      <%# Seções recolhidas quando são muitas (editor curto no celular); a que tem o widget em edição abre. O menu da
+          seção (nome, largura e ferramentas) fica por cima do canto do cabeçalho, fora do <summary>. %>
+      <% widgets = Array(s["widgets"]) %>
+      <% fold_open = sections.size <= 2 || @editing.present? && s.to_json.include?(%("id":#{@editing.to_json})) %>
+      <% sname = t("dashboards.ed.the_section", name: s["title"].presence || t("dashboards.ed.untitled")) %>
+      <section class="ss-card ss-card-pad grid grid-cols-[minmax(0,1fr)_auto]" aria-label="<%= t("dashboards.ed.section_label", name: s['title']) %>" data-dw-section="<%= s['id'] %>">
+        <details class="col-span-2 row-start-1 col-start-1 min-w-0" <%= "open" if fold_open %>>
+          <summary class="ss-summary cursor-pointer font-bold text-ink flex items-center gap-2 min-h-10 pr-12">
+            <span class="min-w-0 flex-1 truncate"><%= s["title"].presence || t("dashboards.ed.untitled") %></span>
+            <span class="text-xs font-semibold text-muted shrink-0"><%= t("dashboards.ed.widgets", count: widgets.size) %></span>
+          </summary>
+          <% if widgets.empty? %>
+            <%= render Ss::EmptyStateComponent.new(title: t("dashboards.ed.empty_section"), text: t("dashboards.edl.empty_section_hint"), compact: true, art: false, css: "mt-3") %>
+          <% else %>
+            <ul class="mt-3 divide-y divide-line">
+              <% widgets.each do |w| %>
+                <%= render "web/dashboards/editor_widget", w: w, view: view, names: @names %>
               <% end %>
-            </li>
+            </ul>
           <% end %>
-        </ul>
-      <% end %>
-    </section>
+          <%= render "web/dashboards/add_widget", target: s["id"], view_id: view["id"], title: t("dashboards.ed.add_widget") %>
+        </details>
+        <div class="row-start-1 col-start-2 self-start">
+          <% section_form = capture do %>
+            <%= ss_form_with url: draft_dashboard_path(@dashboard), method: :patch, class: "grid gap-3 p-2" do |f| %>
+              <%= hidden_field_tag :op, "update_section", id: nil %><%= hidden_field_tag :target, s["id"], id: nil %><%= hidden_field_tag :view_id, view["id"], id: nil %>
+              <%= f.ss_text_field :title, label: t("dashboards.section"), value: s["title"], id: "st-#{s['id']}", maxlength: 60, placeholder: t("dashboards.ed.untitled") %>
+              <%= f.ss_select "span[desktop]", [ [ t("dashboards.ed.width.full"), 12 ], [ t("dashboards.ed.width.two_thirds"), 8 ], [ t("dashboards.ed.width.half"), 6 ], [ t("dashboards.ed.width.third"), 4 ] ],
+                              label: t("dashboards.ed.desktop_width"), selected: s.dig("span", "desktop") || 12, id: "sw-#{s['id']}", wrapper_class: "w-44" %>
+              <%= hidden_field_tag "span[mobile]", 12, id: nil %><%= hidden_field_tag "span[tablet]", (s.dig("span", "desktop") || 12) == 12 ? 12 : 6, id: nil %>
+              <% if view["type"] == "sidebar" %><%= f.ss_check_box :position, label: t("dashboards.vt.form.in_sidebar"), checked_value: "sidebar", unchecked_value: nil, checked: s["position"] == "sidebar", id: "spo-#{s['id']}" %><% end %>
+              <div><%= f.ss_submit t("dashboards.save"), variant: :outline, small: true %></div>
+            <% end %>
+          <% end %>
+          <%= render "web/dashboards/tools", dashboard: @dashboard, kind: "section", target: s["id"], view_id: view["id"], name: sname, clipboard: @clipboard, extra: section_form, wide: true %>
+        </div>
+      </section>
+    <% end %>
 
-    <%= render Ss::ButtonComponent.new(label: t("dashboards.ed.delete"), icon: "trash", variant: :danger, block: true, href: dashboard_path(@dashboard), method: :delete,
-                                       confirm: t("dashboards.ed.delete_confirm", name: @dashboard.name), confirm_tone: :danger, confirm_button: t("shared.confirm.delete")) %>
-  </aside>
+    <% if sections.any? %>
+      <div class="ss-card p-3"><%= add_section %></div>
+    <% end %>
+  <% end %>
 </div>
+
+<%= render "web/dashboards/settings_drawer", view: view, tab: tab %>

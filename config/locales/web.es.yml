@@ -356,6 +356,38 @@ es:
       save: Guardar aparato
       cancel: Cancelar
   dashboards:
+    # Editor de painel leve (issues#311).
+    edl:
+      save_failed: 'No se pudo guardar el widget'
+      loading_form: 'Cargando los ajustes del widget…'
+      load_failed: 'Los ajustes no cargaron'
+      load_failed_hint: 'Revisa la conexión con el servidor e inténtalo de nuevo.'
+      retry: 'Intentar de nuevo'
+      the_widget: 'el widget %{name}'
+      more: 'Más'
+      settings: 'Ajustes'
+      settings_tabs: 'Ajustes del panel'
+      view_settings: 'Ajustes de la vista'
+      save_view: 'Guardar la vista'
+      no_views: 'Este panel todavía no tiene vista'
+      no_views_hint: 'La vista es una pestaña del panel. Crea la primera para empezar a armarlo.'
+      no_sections: 'Esta vista todavía no tiene sección'
+      no_sections_hint: 'Las secciones agrupan los widgets. Ponle nombre a la primera.'
+      empty_section_hint: 'Agrega el primer widget justo abajo.'
+      tab:
+        painel: 'Panel'
+        visao: 'Vista'
+        aparencia: 'Apariencia'
+        versoes: 'Versiones'
+      menu:
+        more: 'Más acciones'
+        actions: 'Más acciones para %{name}'
+        up: 'Subir'
+        down: 'Bajar'
+        copy: 'Copiar'
+        duplicate: 'Duplicar'
+        json: 'Editar el JSON'
+        remove: 'Quitar'
     title: Paneles
     subtitle: '%{site} · elige lo que abre en tu Inicio.'
     new: Nuevo panel

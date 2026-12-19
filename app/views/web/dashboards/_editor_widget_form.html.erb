@@ -1,0 +1,14 @@
+<%# locals: (dashboard:, w:, op:, target:, view_id:, errors: []) -%>
+<%# Editor leve (issues#311): o formulário de um widget (editar) ou o "adicionar widget" de uma seção/container, dentro
+    do frame da linha. Chega por frame (DashboardWidgetsController#form com modo=editor e #new_form) e volta aqui, com
+    422 e o que foi digitado, quando o rascunho não aceita (DashboardsController#widget_error). %>
+<% point_options = @points.group_by { |p| p.device.name }.sort.map { |dev, ps| [ dev, ps.map { |p| [ "#{p.name}#{t("dashboards.ed.hidden_suffix") if p.hidden}", p.id ] } ] } %>
+<%= turbo_frame_tag dw_form_frame_id(op, target) do %>
+  <% if errors.any? %>
+    <%= render Ss::CalloutComponent.new(tone: :danger, title: t("dashboards.edl.save_failed"), css: "mt-3", id: "#{dw_form_frame_id(op, target)}-err") do %>
+      <ul class="list-disc pl-5"><% errors.each do |e| %><li><%= e %></li><% end %></ul>
+    <% end %>
+  <% end %>
+  <%= render "web/dashboards/widget_form", dashboard: dashboard, w: w, op: op, target: target, view_id: view_id, point_options: point_options,
+                                           areas: @areas, scenes: @scenes, top: true %>
+<% end %>

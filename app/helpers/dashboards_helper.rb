@@ -4,6 +4,9 @@ module DashboardsHelper
   SECTION_SPAN = { "mobile" => 12, "tablet" => 12, "desktop" => 12 }.freeze
   AREA_ARTS = 6
 
+  # Editor leve (issues#311): o frame do formulário de um widget (editar) ou do "adicionar" de uma seção/container.
+  def dw_form_frame_id(op, target) = "#{op.to_s == 'add_widget' ? 'dw-add' : 'dw-wf'}-#{target}"
+
   # mobile-ajustes: "Mostrar em" do painel (o efetivo; sem marca, com "(automático)").
   def dashboard_show_in_label(dashboard)
     label = t("dashboards.show_in.#{dashboard.show_in_effective}")
