@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/minhasuite/componentes-ui.git
-  revision: c7ce893f73c4d24e7e6bb4ae557c64b613ecbddb
+  revision: 26a0926d0ce7f7d278b4ba8608e636760b106d81
   branch: esteira/issues-310
   specs:
     componentes_ui (1.80.0)
