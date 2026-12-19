@@ -60,7 +60,7 @@ RSpec.describe "Widget soil_moisture" do
       expect(ok.({ "dry" => 0, "ok" => 100 })).to eq([])
       [ { "dry" => -1 }, { "ok" => 101 }, { "dry" => 30, "ok" => 30 }, { "dry" => 50, "ok" => 20 }, { "dry" => 31 },
         { "ok" => 15 }, { "dry" => "x" } ].each do |w|
-        expect(ok.(w)).to eq([ "dry e ok são números de 0 a 100, com dry menor que ok" ]), w.inspect
+        expect(ok.(w)).to eq([ "“Seco abaixo de” e “Ok a partir de” são números de 0 a 100, com “Seco abaixo de” menor" ]), w.inspect
       end
       expect(plugin.attrs({ bind: "p", dry: "12,5", ok: "35" })).to include("dry" => 12.5, "ok" => 35)
     end
@@ -120,14 +120,15 @@ RSpec.describe "Widget soil_moisture" do
     end
 
     it "o editor oferece o tipo e salva as faixas pelo formulário" do
-      get "/paineis/#{dashboard.id}/editar"
+      # Editor leve (issues#311): o formulário de adicionar chega pelo frame do novo-widget.
+      get "/paineis/#{dashboard.id}/novo-widget", params: { target: "s1", view_id: "jardim" }
       expect(response.body).to include(%(<option value="soil_moisture">Umidade do solo</option>), "Seco abaixo de (%)")
       patch "/paineis/#{dashboard.id}/rascunho", params: { op: "add_widget", target: "s1", view_id: "jardim", widget: { type: "soil_moisture", bind: bom.id, dry: "20", ok: "45" } }
       expect(flash[:alert]).to be_nil
       w = within(tenant) { dashboard.reload.draft["views"][0]["sections"][0]["widgets"].last }
       expect(w).to include("type" => "soil_moisture", "bind" => bom.id, "dry" => 20, "ok" => 45)
       patch "/paineis/#{dashboard.id}/rascunho", params: { op: "add_widget", target: "s1", view_id: "jardim", widget: { type: "soil_moisture", bind: bom.id, dry: "50", ok: "45" } }
-      expect(flash[:alert]).to include("dry e ok são números de 0 a 100")
+      expect(flash[:alert]).to include("“Seco abaixo de” e “Ok a partir de” são números de 0 a 100")
     end
   end
 end

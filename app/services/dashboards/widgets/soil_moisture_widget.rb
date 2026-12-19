@@ -8,9 +8,9 @@ module Dashboards
       DRY = 15
       OK = 30
       describe type: "soil_moisture", label: "Umidade do solo", icon: "beaker", required: %w[bind], params: %w[dry ok], bind: true
-      texts en: { label: "Soil moisture", bad: "dry and ok are numbers from 0 to 100, with dry below ok" },
-            es: { label: "Humedad del suelo", bad: "dry y ok son números de 0 a 100, con dry menor que ok" },
-            "pt-BR" => { bad: "dry e ok são números de 0 a 100, com dry menor que ok" }
+      texts en: { label: "Soil moisture", bad: "“Dry below” and “OK from” are numbers from 0 to 100, with “Dry below” the smaller one" },
+            es: { label: "Humedad del suelo", bad: "“Seco por debajo de” y “Bien desde” son números de 0 a 100, con “Seco por debajo de” menor" },
+            "pt-BR" => { bad: "“Seco abaixo de” e “Ok a partir de” são números de 0 a 100, com “Seco abaixo de” menor" }
 
       def self.errors(w)
         given = w.slice("dry", "ok")
