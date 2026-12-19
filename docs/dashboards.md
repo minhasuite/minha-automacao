@@ -116,6 +116,7 @@ ou `key` do ponto.
 | `group` | `binds` (até 8) | lista de pontos com interruptor |
 | `stat` | `bind` ou `query`, `aggregate` (`count`/`sum`/`avg`/`min`/`max`/`last`), `attribute?`, `labels?` (`{zero, one, other}`, `%{count}` = o número) | contador ("3 ligados") ou número; também é o tipo dos `badges`. Com `bind` e `attribute` (Lote 5), mostra o atributo do ponto (`points.attrs`, escrito pelo sensor calculado) no lugar do valor |
 | `gauge` | `bind`, `min`, `max` (padrão: do ponto, senão 0–100) | medidor em arco |
+| `soil_moisture` (plugin) | `bind`, `dry?` (padrão 15), `ok?` (padrão 30), de 0 a 100 com `dry` < `ok` | umidade do solo com planta (`ss_soil_moisture`/`SsSoilMoisture` do componentes-ui, v1.80.0): água no vaso até o valor e a planta viçosa (a partir de `ok`), meio caída (entre os dois) ou murcha (abaixo de `dry`); sem leitura (valor não numérico ou qualidade ≠ `good`) = "—" e planta neutra. `data`: `point_ids`, `ratio` (valor/100, 0..1; nil sem leitura), `band` (`dry`/`warn`/`ok`/`unknown`), `dry`, `ok`. Toque abre o ponto. Feito para o AY-303Z (`device_class` `soil_moisture`, selo de dado velho em 6 h) |
 | `chart` | `binds`, `range` (`24h`/`7d`/`30d`) | linhas na mesma escala (booleano: faixas ligado) |
 | `query_list` | `query`, `empty_text`, `or?` (outras consultas somadas, até 30), `display?` (`rows`/`tiles`), `labels?` ({id do ponto → nome}) | lista automática (até 24), em lista ou grade de tiles; `empty_text` `" "` = some quando vazia. `or` e `labels` vêm do auto-entities do HA e ficam ao editar pelo formulário (`QueryListWidget.keep`) |
 | `ask` (plugin) | `placeholder?` | "Perguntar à casa" no painel: a pergunta vai para `Ai::Ask` (só leitura; a tela `/perguntar` saiu em 14/11/2026) e a resposta aparece no card (web `POST /perguntar/painel`, no frame do widget; API `POST /api/v1/sites/:id/ask` → `{answer, provider, model}`). Sem provedor de IA ligado, o card leva a Configurações → IA |
@@ -212,7 +213,7 @@ A definição publicada (ou o rascunho com `?draft=1`, para quem edita) com:
   qualidade, hora agora), `data` e `deps`;
 - `data` por tipo: `tile`/`group`/`chart`/`camera` → `point_ids`, `missing`; `vacuum` → `point_ids`,
   `rooms`, `actions`, `detail`, `battery`, `fault`, `settings` ({papel → id}), `parts`; `stat` →
-  `value`, `unit`, `text`, `point_ids`; `gauge` → `min`, `max`, `ratio`;
+  `value`, `unit`, `text`, `point_ids`; `gauge` → `min`, `max`, `ratio`; `soil_moisture` → `ratio`, `band`, `dry`, `ok`;
   `query_list` → `point_ids`, `count`; `energy` → `kwh`, `cost`, `projection_kwh`,
   `projection_cost`, `tariff`, `goal`, `goal_ratio`, `previous_kwh`, `delta_pct`, `bars`
   ([{at, label, kwh}]), `period_label`, `point_ids`, `missing`; `area_card` → `area`, `view_id`, `facts`
@@ -619,7 +620,8 @@ há mais que o limite ganha `stale` `{since, text, point_ids}`. Limite:
 `stale_after_min` do widget (0 desliga), senão o do local por `device_class`,
 capacidade ou `default` (`settings.dashboard_defaults.stale_after_min`,
 editável nos Padrões), senão `Staleness::DEFAULTS` (temperatura e umidade,
-240 min; sensor que só fala quando muda ficaria "velho" sem estar).
+240 min; umidade do solo `soil_moisture`, 360 min: o AY-303Z manda de hora em hora;
+`moisture` fica fora porque também é vazamento; sensor que só fala quando muda ficaria "velho" sem estar).
 
 ### Pontos de extensão
 

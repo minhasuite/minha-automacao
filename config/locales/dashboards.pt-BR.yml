@@ -261,6 +261,10 @@ pt-BR:
       web_only: Este card roda só na web (código de terceiros no iframe isolado). No app aparece um aviso com o botão "Abrir na web".
       label: Rótulo
       label_hint: Usa o nome do ponto
+      soil_dry: "Seco abaixo de (%)"
+      soil_dry_hint: "Padrão 15. Abaixo disso a planta aparece murcha."
+      soil_ok: "Ok a partir de (%)"
+      soil_ok_hint: "Padrão 30. Entre os dois, atenção."
       point: Ponto
       pick_point: Escolha um ponto
       points: Pontos
@@ -552,6 +556,7 @@ pt-BR:
       compare: Comparação de consumo
       no_compare: sem comparação
       gauge: Medidor
+      soil_moisture: Umidade do solo
       weather: Clima
       pick_weather: Escolha o ponto de clima (integração Clima).
       no_recent: Sem leitura recente

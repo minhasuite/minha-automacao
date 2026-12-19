@@ -157,7 +157,7 @@ module AppScreen
       # Moldura da gem (Ss::AppShellComponent): menu em #ss-shell-side, a tela em main#conteudo.
       menu = @doc.css("#ss-shell-side nav a[href]").map { |a| { label: squish(a.at_css(".ss-shell-label")&.text || a.text), href: a["href"], icon: icon_of(a) } }
       root = @doc.at_css("main#conteudo") || @doc.at_css("main") || @doc.at_css("body") || @doc
-      @doc.css("label[for]").each { |l| @labels[l["for"]] = squish(l.text) }
+      @doc.css("label[for]").each { |l| @labels[l["for"]] = squish(l.dup.tap { |c| c.css(".ss-req").remove }.text) } # o * do obrigatório vai no `required`
       # Avisos na pilha da gem (Ss::ToastStackComponent, fora do main).
       flash = @doc.css("#ss-toasts .ss-toast").map { |f| { tone: f["class"].to_s.include?("is-bad") ? "danger" : "success", text: squish(f.at_css(".ss-toast-msg")&.text || f.text) } }
       page = { path: @path, title: squish(@doc.at_css("title")&.text.to_s.split(" — ").first), flash: flash, menu: menu }
