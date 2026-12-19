@@ -1,0 +1,6 @@
+<%# locals: (target:, view_id:, title:, css: "mt-3") -%>
+<%# Editor leve (issues#311): "Adicionar widget" (seção ou container) é só o botão; o formulário vazio (com a lista de
+    pontos) chega por frame quando abre. `name` agrupa os <details>: abrir um fecha o outro (um formulário por vez). %>
+<%= render Ss::CollapsibleComponent.new(title: title, icon: icon("plus", ""), css: css, name: "dw-add", id: "dw-add-row-#{target}") do %>
+  <%= render "web/dashboards/lazy_form_frame", id: dw_form_frame_id("add_widget", target), src: widget_new_dashboard_path(@dashboard, target: target, view_id: view_id) %>
+<% end %>

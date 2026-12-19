@@ -25,8 +25,8 @@ RSpec.describe "F9: telas (energia, agenda, ação HTTP, saída HTTP)" do
 
   it "painel: adiciona o widget de energia pelo editor e mostra consumo e custo" do
     d = within(tenant) { Dashboard.ensure_for(site).first }
-    get "/paineis/#{d.id}/editar"
-    expect(response.body).to include("Consumo e custo", "Dia de corte", "Tarifa fixa", "Comparar com o período anterior")
+    editor_body = editor_page_with_forms(d)
+    expect(editor_body).to include("Consumo e custo", "Dia de corte", "Tarifa fixa", "Comparar com o período anterior")
     patch "/paineis/#{d.id}/rascunho", params: { op: "add_view", title: "Energia" }
     view = within(tenant) { d.reload.draft["views"].last["id"] }
     patch "/paineis/#{d.id}/rascunho", params: { op: "add_section", view_id: view, title: "Conta de luz" }

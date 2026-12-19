@@ -35,8 +35,8 @@ RSpec.describe "Widgets do painel por registro" do
     expect(Dashboards::Schema.types).to include("contador_falso" => %w[bind])
 
     d = within(tenant) { Dashboard.ensure_for(site).first }
-    get "/paineis/#{d.id}/editar"
-    expect(response.body).to include(%(<option value="contador_falso">Contador falso</option>),
+    editor_body = editor_page_with_forms(d)
+    expect(editor_body).to include(%(<option value="contador_falso">Contador falso</option>),
                                      %(data-ss-reveal-target="source"), %(data-ss-reveal-for="heading contador_falso"))
     patch "/paineis/#{d.id}/rascunho", params: { op: "add_view", title: "Teste" }
     v = within(tenant) { d.reload.draft["views"].last["id"] }

@@ -62,8 +62,8 @@ RSpec.describe "Planta baixa (widget floorplan)" do
     get "/paineis/#{dashboard.id}", params: { view: view }
     expect(response.body).to include('data-controller="floorplan"', "bg-[var(--glow,var(--warn))]", "--glow: #ff0000", "Desligar Luz", "Abrir Teste Sala", layer["image"])
 
-    get "/paineis/#{dashboard.id}/editar", params: { view: view }
-    expect(response.body).to include('data-controller="floorplan-editor"', "Arraste os pontos", 'multipart/form-data')
+    editor_body = editor_page_with_forms(dashboard, view: view)
+    expect(editor_body).to include('data-controller="floorplan-editor"', "Arraste os pontos", 'multipart/form-data')
   end
 
   it "recusa arquivo que não é imagem (pelo conteúdo, não pelo nome)" do

@@ -133,8 +133,8 @@ RSpec.describe "Painel de Energia" do
 
   it "widgets novos aparecem no editor com o formulário próprio" do
     d = within(tenant) { Dashboard.ensure_for(site).first }
-    get "/paineis/#{d.id}/editar"
-    expect(response.body).to include(">Fluxo de energia</option>", ">Consumo por aparelho</option>", ">Comparação de consumo</option>",
+    editor_body = editor_page_with_forms(d)
+    expect(editor_body).to include(">Fluxo de energia</option>", ">Consumo por aparelho</option>", ">Comparação de consumo</option>",
                                      "widget[grid_invert]", "widget[limit]")
   end
 end

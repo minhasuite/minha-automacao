@@ -1,9 +1,10 @@
-<%# locals: (dashboard:, target:, theme:, view_id:, inherit: false) -%>
+<%# locals: (dashboard:, target:, theme:, view_id:, inherit: false, ajustes: nil) -%>
 <%# Galeria de temas (uiweb, registro Dashboards::Themes): do painel ou de uma visão. %>
 <% theme ||= {} %>
 <% uid = target.presence || "painel" %>
 <%= ss_form_with url: draft_dashboard_path(dashboard), method: :patch, multipart: true, class: "grid gap-3" do |f| %>
   <%= hidden_field_tag :op, "theme", id: nil %><%= hidden_field_tag :target, target, id: nil %><%= hidden_field_tag :view_id, view_id, id: nil %>
+  <% if ajustes %><%= hidden_field_tag :ajustes, ajustes, id: nil %><% end %>
   <fieldset>
     <legend class="ss-label"><%= t("dashboards.theme.theme") %> <%= tag.span(t("dashboards.theme.empty_inherit"), class: "font-normal") if inherit %></legend>
     <div class="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">

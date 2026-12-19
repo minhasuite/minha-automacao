@@ -169,8 +169,8 @@ RSpec.describe "Modelos de card e painéis prontos como dado" do
       expect(response).to have_http_status(:unprocessable_content)
 
       d = board({ "id" => "h", "type" => "heading", "title" => "Oi" })
-      get "/paineis/#{d.id}/editar"
-      expect(response.body).to include("widget[template]", "widget[vars][luz]")
+      editor_body = editor_page_with_forms(d)
+      expect(editor_body).to include("widget[template]", "widget[vars][luz]")
       patch "/paineis/#{d.id}/rascunho", params: { op: "add_widget", target: "s1", view_id: "home", widget: { type: "template", template: "luz-x", vars: { luz: luz.id, area: "" } } }
       w = d.reload.draft["views"][0]["sections"][0]["widgets"].last
       expect(w).to include("type" => "template", "template" => "luz-x", "vars" => { "luz" => luz.id })

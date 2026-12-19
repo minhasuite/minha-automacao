@@ -27,12 +27,27 @@ module Web
       render :json, status: :unprocessable_content
     end
 
-    # Ideia 1: os ajustes do widget na gaveta (frame `dw-drawer`).
+    # Ideia 1: os ajustes do widget na gaveta (frame `dw-drawer`). Com `modo=editor` (issues#311), o frame da
+    # linha do widget no /editar, que só carrega quando a linha abre; salvar volta ao /editar com ele aberto.
     def form
       load_widget
       load_form_options
       @clipboard = Dashboards::Clipboard.read(current_user)
-      render layout: false
+      return render(layout: false) unless params[:modo] == "editor"
+
+      render partial: "web/dashboards/editor_widget_form",
+             locals: { dashboard: @dashboard, w: @widget, op: "update_widget", target: @widget["id"], view_id: @view_id.to_s, errors: [] }
+    end
+
+    # Editor leve (issues#311): o formulário vazio de "adicionar widget" numa seção ou container (`target`).
+    def new_form
+      load_dashboard(:manage)
+      target = params[:target].to_s
+      raise ActiveRecord::RecordNotFound unless holder?(target)
+
+      load_form_options
+      render partial: "web/dashboards/editor_widget_form",
+             locals: { dashboard: @dashboard, w: {}, op: "add_widget", target: target, view_id: params[:view_id].to_s, errors: [] }
     end
 
     def copy
@@ -48,6 +63,19 @@ module Web
     end
 
     private
+
+    # Onde um widget novo pode entrar: uma seção ou um container (pilha/grade) do rascunho.
+    def holder?(target)
+      editor = Dashboards::Editor.new(@dashboard.working_draft)
+      editor.item("section", target)
+      true
+    rescue KeyError
+      begin
+        Dashboards::Widgets[editor.item("widget", target)["type"]]&.container? || false
+      rescue KeyError
+        false
+      end
+    end
 
     def load_widget
       load_dashboard(:manage)

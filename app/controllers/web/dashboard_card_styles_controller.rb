@@ -14,7 +14,11 @@ module Web
       dashboard.publish!(apply.(dashboard.published))
       dashboard.save_draft!(draft, label: t("dashboards.card_styles.title")) if draft
       label = key ? Dashboards::CardStyles.label(Dashboards::CardStyles[key]) : t("dashboards.card_styles.none")
-      redirect_back_or_to edit_dashboard_path(dashboard), notice: t("dashboards.card_styles.applied", name: label)
+      notice = t("dashboards.card_styles.applied", name: label)
+      # A aba Aparência da gaveta do editor (issues#311) volta aberta nela.
+      return redirect_to(edit_dashboard_path(dashboard, ajustes: "aparencia"), notice: notice) if params[:ajustes] == "aparencia"
+
+      redirect_back_or_to edit_dashboard_path(dashboard), notice: notice
     end
   end
 end

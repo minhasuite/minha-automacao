@@ -86,14 +86,19 @@ module Web
       redirect_to edit_dashboard_path(@dashboard), notice: t("dashboards.flash.created")
     end
 
+    # Editor leve (issues#311): só a visão aberta resolvida no layout ao vivo, o resumo de cada widget e os
+    # ajustes na gaveta. Os formulários de widget (com a lista de pontos) chegam por frame quando a linha abre
+    # (DashboardWidgetsController#form e #new_form).
     def edit
       load_dashboard(:manage)
       @draft = @dashboard.working_draft
-      load_form_options
+      @view = Array(@draft["views"]).find { |v| v["id"] == params[:view] } || Array(@draft["views"]).first
+      @areas = @site.areas.order(:position, :name).to_a
+      @names = bound_names(@view)
       @editing = params[:w]
       @clipboard = Dashboards::Clipboard.read(current_user)
       @history = Dashboards::History.state(@dashboard)
-      @live = Dashboards::Resolver.new(@dashboard, role: @site_role, definition: @draft).call # o layout ao vivo
+      @live = Dashboards::Resolver.new(@dashboard, role: @site_role, definition: @draft, only_view: @view&.dig("id")).call if @view # o layout ao vivo
     end
 
     # Nome, papéis e padrão do local.
@@ -102,7 +107,7 @@ module Web
       @dashboard.assign_attributes(dashboard_params)
       @site.dashboards.where.not(id: @dashboard.id).update_all(site_default: false) if @dashboard.site_default && @dashboard.valid?
       @dashboard.save!
-      redirect_to edit_dashboard_path(@dashboard), notice: t("dashboards.flash.saved")
+      redirect_to edit_dashboard_path(@dashboard, view: params[:view_id].presence, ajustes: settings_tab), notice: t("dashboards.flash.saved")
     end
 
     # mobile-ajustes: "Mostrar em" pela lista de Configurações → Painéis ("" = automático, pelo nome).
@@ -156,7 +161,7 @@ module Web
     def revert
       load_dashboard(:manage)
       @dashboard.revert!(params[:version].to_i)
-      redirect_to edit_dashboard_path(@dashboard), notice: t("dashboards.flash.reverted", from: params[:version], n: @dashboard.version)
+      redirect_to edit_dashboard_path(@dashboard, ajustes: settings_tab), notice: t("dashboards.flash.reverted", from: params[:version], n: @dashboard.version)
     end
 
     def json
@@ -237,6 +242,20 @@ module Web
       node[:image] = rails_blob_path(blob, only_path: true)
     end
 
+    # Nomes dos pontos ligados aos widgets da visão aberta (o resumo da lista), sem carregar todos os pontos.
+    def bound_names(view)
+      ids = []
+      walk = lambda do |list|
+        Array(list).each do |w|
+          ids.push(w["bind"], *Array(w["binds"]))
+          walk.(w["widgets"])
+        end
+      end
+      Array(view&.dig("sections")).each { |s| walk.(s["widgets"]) }
+      ids = ids.compact.select { |id| id.is_a?(String) }.uniq
+      ids.empty? ? {} : @site.points.where(id: ids).pluck(:id, :name).to_h
+    end
+
     def pick_view(resolved)
       Dashboards.pick_view(resolved, params[:view])
     end
@@ -262,7 +281,9 @@ module Web
       when "add_section" then editor.add_section(params[:view_id], title: params[:title])
       when "update_section" then editor.update_section(t, title: params[:title], span: span_param, position: params[:position])
       when "add_widget" then focus[:w] = editor.add_widget(t, widget_attrs)
-      when "update_widget" then editor.update_widget(t, widget_attrs)
+      when "update_widget" # issues#311: a tela volta com o mesmo widget aberto
+        editor.update_widget(t, widget_attrs)
+        focus[:w] = t
       when "move" then editor.move(params[:kind], t, params[:dir])
       when "place" then editor.place(params[:kind], t, params[:index], parent: params[:parent])
       when "theme" then editor.set_theme(t, theme_param)
@@ -299,10 +320,26 @@ module Web
         store_draft(definition, params[:op])
         return head(:no_content)
       end
+      return widget_error(errors) if errors.any? && widget_frame_error?
       return redirect_to(editor_path(view: focus[:view], w: focus[:w]), alert: errors.first(3).to_sentence) if errors.any?
 
       store_draft(definition, params[:op])
       redirect_to editor_path(view: focus[:view].presence || params[:view_id], w: focus[:w], anchor: focus[:w]), notice: t("dashboards.flash.draft_saved")
+    end
+
+    # Erro ao salvar o formulário de widget do editor (issues#311): volta dentro do frame dele, com 422, a
+    # mensagem e o que foi digitado. A edição na própria tela (`back=painel`) e as outras ops ficam no alert.
+    def widget_frame_error?
+      params[:op].in?(%w[add_widget update_widget]) && params[:back].blank? && request.format.turbo_stream?
+    end
+
+    def widget_error(errors)
+      typed = widget_attrs.merge("id" => (params[:target] if params[:op] == "update_widget")).compact
+      load_form_options
+      html = render_to_string(partial: "web/dashboards/editor_widget_form", formats: [ :html ],
+                              locals: { dashboard: @dashboard, w: typed, op: params[:op], target: params[:target].to_s, view_id: params[:view_id].to_s,
+                                        errors: errors.first(3) })
+      render turbo_stream: turbo_stream.update(helpers.dw_form_frame_id(params[:op], params[:target]), html), status: :unprocessable_content
     end
 
     # Ideia 24: o painel dentro da prévia (iframe da revisão), sem moldura, no tema pedido.

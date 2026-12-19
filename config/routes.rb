@@ -207,6 +207,8 @@ Rails.application.routes.draw do
           get "w/:widget_id/json", to: "dashboard_widgets#json", as: :widget_json
           patch "w/:widget_id/json", to: "dashboard_widgets#update_json"
           get "w/:widget_id/ajustes", to: "dashboard_widgets#form", as: :widget_form
+          # Editor leve (issues#311): o formulário de "adicionar widget" (seção ou container) só quando abre.
+          get "novo-widget", to: "dashboard_widgets#new_form", as: :widget_new
           post "copiar", to: "dashboard_widgets#copy", as: :copy
           post "desfazer", to: "dashboard_versions#undo", as: :undo
           post "refazer", to: "dashboard_versions#redo", as: :redo

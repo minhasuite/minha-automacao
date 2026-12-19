@@ -45,8 +45,8 @@ RSpec.describe "Lote 4: telas de clima e painel" do
   it "editor do painel: widget Clima e Texto com Liquid, Mostrar em, e o visible_if do JSON fica ao editar" do
     post "/locais/#{site.id}/integracoes", params: { tipo: "weather", integration: { provider: "open_meteo" } }
     d = within(tenant) { Dashboard.ensure_for(site).first }
-    get "/paineis/#{d.id}/editar"
-    expect(response.body).to include(%(<option value="weather">Clima</option>), %(data-ss-reveal-target="source"), "weather", "Mostrar em")
+    editor_body = editor_page_with_forms(d)
+    expect(editor_body).to include(%(<option value="weather">Clima</option>), %(data-ss-reveal-target="source"), "weather", "Mostrar em")
     patch "/paineis/#{d.id}/rascunho", params: { op: "add_view", title: "Tempo" }
     v = within(tenant) { d.reload.draft["views"].last["id"] }
     patch "/paineis/#{d.id}/rascunho", params: { op: "add_section", view_id: v, title: "Tempo" }
@@ -88,8 +88,8 @@ RSpec.describe "Lote 4: telas de clima e painel" do
                                                  widget: { type: "query_list", query: { capability: "onoff", unchanged_min: "30", exclude: "teste", sort: "-changed_at", tag: "" } } }
     w = within(tenant) { d.reload.draft["views"].last["sections"].last["widgets"].last }
     expect(w["query"]).to eq("capability" => "onoff", "unchanged_min" => "30", "exclude" => "teste", "sort" => "-changed_at")
-    get "/paineis/#{d.id}/editar", params: { view: v }
-    expect(response.body).to include("Sem mudar há (min)", "Deixar de fora nomes com", "Mudou por último")
+    editor_body = editor_page_with_forms(d, view: v)
+    expect(editor_body).to include("Sem mudar há (min)", "Deixar de fora nomes com", "Mudou por último")
   end
 
   it "importar automations.yaml do HA cria um blueprint por automação e o Criar automação pede os pontos (G32)" do

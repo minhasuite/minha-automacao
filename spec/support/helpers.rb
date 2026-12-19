@@ -15,6 +15,15 @@ module ApiHelpers
   # Executa o bloco dentro da empresa (factories de dado tenant-scoped).
   def within(tenant, &) = ActsAsTenant.with_tenant(tenant, &)
 
+  # Editor de painel leve (issues#311): o /editar só traz o resumo de cada widget; o formulário dele e o de
+  # "adicionar widget" chegam por frame. Devolve a tela mais esses formulários (o que o editor mostra ao abrir tudo).
+  def editor_page_with_forms(dashboard, **params)
+    get "/paineis/#{dashboard.id}/editar", params: params
+    page = response.body
+    srcs = Nokogiri::HTML(page).css("turbo-frame[src]").pluck("src").select { |src| src.include?("modo=editor") || src.include?("/novo-widget") }
+    [ page, *srcs.map { |src| get(src) && response.body } ].join("\n")
+  end
+
   # issues#126: técnico num local à parte ("Zz Oficina", último pelo nome) tira a pessoa do modo cliente
   # (User#client_mode?), para o spec conferir o papel dela NO local (abaixo de técnico) nas telas técnicas.
   def modo_completo!(user)

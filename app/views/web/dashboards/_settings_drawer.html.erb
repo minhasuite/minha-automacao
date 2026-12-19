@@ -1,0 +1,141 @@
+<%# locals: (view:, tab:) -%>
+<%# Editor leve (issues#311): os ajustes do painel e da visão aberta numa gaveta (Ss::DrawerComponent) com abas
+    (Ss::TabsComponent): Painel, Visão, Aparência e Versões. Abre fechada (o botão "Ajustes" do cabeçalho abre) ou já
+    aberta na aba de `?ajustes=`, que cada formulário daqui manda de volta para a tela voltar no mesmo lugar. %>
+<%= render Ss::DrawerComponent.new(id: "dw-settings", title: t("dashboards.edl.settings"), open: settings_tab.present?, width: "38rem") do %>
+  <%= render Ss::TabsComponent.new(label: t("dashboards.edl.settings_tabs"), id: "dw-aj") do |tabs| %>
+    <% tabs.with_tab(label: t("dashboards.edl.tab.painel"), id: "painel", selected: tab == "painel") do %>
+      <%= ss_form_with model: @dashboard, url: dashboard_path(@dashboard), class: "grid gap-3 pt-4" do |f| %>
+        <%= hidden_field_tag :ajustes, "painel", id: nil %><%= hidden_field_tag :view_id, view&.dig("id"), id: nil %>
+        <%= f.ss_text_field :name, label: t("dashboards.ed.name"), required: true, wrapper_class: "max-w-md" %>
+        <%= render "web/shared/icon_picker", name: "dashboard[icon]", selected: @dashboard.icon, icons: Dashboard::ICONS, id: "dashboard_icon" %>
+        <%= f.ss_check_box :sidebar, label: t("dashboards.ed.sidebar") %>
+        <%= f.ss_select :show_in, dashboard_show_in_options(@dashboard), label: t("dashboards.show_in.label"), selected: @dashboard.show_in.to_s,
+                                  help: t("dashboards.show_in.hint"), id: "dashboard_show_in", wrapper_class: "max-w-xs" %>
+        <fieldset><legend class="ss-label"><%= t("dashboards.ed.who_sees") %> <span class="font-normal"><%= t("dashboards.ed.none_all") %></span></legend>
+          <div class="flex flex-wrap gap-3">
+            <% SiteMembership::ROLES.each do |r| %><%= f.ss_check_box :roles, label: SiteMembership.role_label(r), multiple: true, checked_value: r, unchecked_value: nil,
+                                                                    checked: @dashboard.roles.include?(r), id: "dr-#{r}" %><% end %>
+            <%= hidden_field_tag "dashboard[roles][]", "", id: nil %>
+          </div></fieldset>
+        <%= f.ss_check_box :site_default, label: t("dashboards.site_default") %>
+        <div><%= f.ss_submit t("dashboards.ed.save_dashboard") %></div>
+      <% end %>
+    <% end %>
+
+    <% tabs.with_tab(label: t("dashboards.edl.tab.visao"), id: "visao", selected: tab == "visao") do %>
+      <% if view.nil? %>
+        <%= render Ss::EmptyStateComponent.new(title: t("dashboards.edl.no_views"), text: t("dashboards.edl.no_views_hint"), compact: true,
+                                               primary: { label: t("dashboards.ed.new_view"), url: edit_dashboard_path(@dashboard, nova_visao: 1) }) %>
+      <% else %>
+        <%= ss_form_with url: draft_dashboard_path(@dashboard), method: :patch, class: "grid gap-3 pt-4", aria: { label: t("dashboards.ed.view_label", name: view["title"]) } do |f| %>
+          <%= hidden_field_tag :op, "update_view", id: nil %><%= hidden_field_tag :target, view["id"], id: nil %><%= hidden_field_tag :view_id, view["id"], id: nil %>
+          <%= hidden_field_tag :ajustes, "visao", id: nil %>
+          <%= f.ss_text_field :title, label: t("dashboards.ed.view_name"), value: view["title"], id: "vt", maxlength: 60, wrapper_class: "max-w-md" %>
+          <%= render "web/shared/icon_picker", name: "icon", selected: view["icon"], icons: Dashboard::ICONS, id: "vi", label: t("dashboards.ed.view_icon") %>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <%= f.ss_text_field :path, label: safe_join([ t("dashboards.ed.view_path"), " ", tag.span(t("dashboards.ed.optional"), class: "font-normal") ]), value: view["path"], class: "num",
+                                       id: "vp", maxlength: 40, placeholder: t("dashboards.ed.path_placeholder"), pattern: "[a-z0-9][a-z0-9-]*", title: t("dashboards.ed.path_title"),
+                                       help: t("dashboards.ed.path_hint") %>
+            <%# mobile-ajustes: aba-link (atalho para uma tela da instalação, como /energia). %>
+            <%= f.ss_text_field :view_link, label: safe_join([ t("dashboards.ed.view_link"), " ", tag.span(t("dashboards.ed.optional"), class: "font-normal") ]), value: view["link"].to_s,
+                                            class: "num", id: "vlk", maxlength: 200, placeholder: "/energia", help: t("dashboards.ed.view_link_hint") %>
+          </div>
+          <%# ondaB2 (B8): tipo da visão e subvisão (fora das abas, com "voltar"). Beleza (ideia 17): visão inicial. %>
+          <div class="grid gap-3 sm:grid-cols-2 items-end">
+            <%= f.ss_select :view_type, Dashboards::ViewTypes.plugins.map { |x| [ x.label, x.key, { title: x.description } ] }, label: t("dashboards.vt.form.type"),
+                                        selected: view["type"] || "sections", id: "vty" %>
+            <%= f.ss_select :back_path, Array(@draft["views"]).reject { |x| x["id"] == view["id"] }.map { |x| [ x["title"], x["path"].presence || x["id"] ] }, label: t("dashboards.vt.form.back"), selected: view["back_path"], include_blank: t("dashboards.vt.form.back_first"), id: "vbk" %>
+          </div>
+          <div class="flex flex-wrap gap-x-6 gap-y-2">
+            <%= f.ss_check_box :subview, label: t("dashboards.vt.form.subview"), checked: view["subview"] == true, unchecked_value: nil, id: "vsub" %>
+            <%= f.ss_check_box :start_view, label: t("dashboards.vt.form.start"), checked: @draft["start_view"] == view["id"], id: "vstart" %>
+          </div>
+          <%# visao-entrega: a visão só em algumas telas (ex.: só no celular) e para alguns papéis (`visible_if` da visão). %>
+          <% vscreens = Dashboards.view_screens(view) %>
+          <% vroles = Array(view.dig("visible_if", "role")) %>
+          <%= hidden_field_tag "view_visible[present]", "1", id: nil %>
+          <fieldset>
+            <legend class="ss-label"><%= t("dashboards.wf.show_on") %> <span class="font-normal"><%= t("dashboards.view_visible.screens_hint") %></span></legend>
+            <div class="flex flex-wrap gap-3">
+              <% Dashboards::Schema::SCREENS.each do |screen| %>
+                <%= f.ss_check_box "view_visible[screens]", multiple: true, label: t("dashboards.screens.#{screen}"), checked_value: screen, unchecked_value: nil,
+                                                            checked: vscreens.include?(screen), id: "vsc-#{screen}" %>
+              <% end %>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="ss-label"><%= t("dashboards.ed.who_sees") %> <span class="font-normal"><%= t("dashboards.view_visible.roles_hint") %></span></legend>
+            <div class="flex flex-wrap gap-3">
+              <% SiteMembership::ROLES.each do |r| %>
+                <%= f.ss_check_box "view_visible[roles]", multiple: true, label: SiteMembership.role_label(r), checked_value: r, unchecked_value: nil,
+                                                          checked: vroles.include?(r), id: "vro-#{r}" %>
+              <% end %>
+            </div>
+          </fieldset>
+          <%# P1.4: o topo da visão (Dashboards::Hero): título e linha de cima com Liquid, saudação e esconder. %>
+          <% hero = view["hero"].is_a?(Hash) ? view["hero"] : {} %>
+          <%= render Ss::CollapsibleComponent.new(title: t("dashboards.hero.form.title"), open: hero.any?) do %>
+            <%= hidden_field_tag "hero[present]", "1", id: nil %>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <% opt = tag.span(t("dashboards.ed.optional"), class: "font-normal") %>
+              <%= f.ss_text_field "hero[title]", label: safe_join([ t("dashboards.hero.form.text"), " ", opt ]), value: hero["title"], id: "vht", maxlength: Dashboards::Hero::MAX,
+                                                 placeholder: t("dashboards.hero.form.text_placeholder") %>
+              <%= f.ss_text_field "hero[kicker]", label: safe_join([ t("dashboards.hero.form.kicker"), " ", opt ]), value: hero["kicker"], id: "vhk", maxlength: Dashboards::Hero::MAX,
+                                                  placeholder: t("dashboards.hero.form.kicker_placeholder") %>
+              <%= f.ss_select "hero[greeting]", [ [ t("dashboards.hero.form.greeting_auto"), "" ], [ t("dashboards.hero.form.greeting_on"), "1" ], [ t("dashboards.hero.form.greeting_off"), "0" ] ],
+                              label: t("dashboards.hero.form.greeting"), selected: { true => "1", false => "0" }.fetch(hero["greeting"], ""), id: "vhg" %>
+              <%= f.ss_check_box "hero[hide]", label: t("dashboards.hero.form.hide"), checked: hero["hide"] == true, unchecked_value: nil, id: "vhh", wrapper_class: "self-end pb-2" %>
+              <p class="sm:col-span-2 text-xs text-muted"><%= t("dashboards.hero.form.hint") %></p>
+            </div>
+          <% end %>
+          <div><%= f.ss_submit t("dashboards.edl.save_view") %></div>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% tabs.with_tab(label: t("dashboards.edl.tab.aparencia"), id: "aparencia", selected: tab == "aparencia") do %>
+      <div class="grid gap-6 pt-4">
+        <section class="grid gap-3" aria-labelledby="theme-title">
+          <h3 id="theme-title" class="flex items-center gap-2 font-bold text-ink"><%= icon("color-swatch", "size-5 text-accent") %><%= t("dashboards.ed.appearance") %></h3>
+          <p class="text-sm text-muted -mt-2"><%= t("dashboards.ed.appearance_hint") %></p>
+          <%= render "web/dashboards/theme_form", dashboard: @dashboard, target: nil, theme: @draft["theme"], view_id: view&.dig("id"), ajustes: "aparencia" %>
+        </section>
+        <% if view %>
+          <section class="grid gap-3" aria-labelledby="view-theme-title">
+            <h3 id="view-theme-title" class="flex items-center gap-2 font-bold text-ink"><%= icon("view-boards", "size-5 text-accent") %><%= t("dashboards.ed.view_theme") %></h3>
+            <%= render "web/dashboards/theme_form", dashboard: @dashboard, target: view["id"], theme: view["theme"], view_id: view["id"], inherit: true, ajustes: "aparencia" %>
+          </section>
+        <% end %>
+        <%= render "web/dashboards/card_styles", dashboard: @dashboard, current: @draft["card_style"], ajustes: "aparencia" %>
+      </div>
+    <% end %>
+
+    <% tabs.with_tab(label: t("dashboards.edl.tab.versoes"), id: "versoes", selected: tab == "versoes") do %>
+      <section class="pt-4" aria-labelledby="versions-title">
+        <div class="flex items-center gap-2">
+          <h3 id="versions-title" class="flex-1 font-bold text-ink"><%= t("dashboards.ed.versions") %></h3>
+          <%= link_to compare_dashboard_path(@dashboard), class: "ss-btn ss-btn-ghost ss-btn-sm" do %><%= icon("switch-horizontal", "size-4") %><%= t("dashboards.cmp.short") %><% end %>
+        </div>
+        <% versions = @dashboard.versions.includes(:author).limit(15) %>
+        <% if versions.empty? %>
+          <p class="text-sm text-muted mt-1"><%= @dashboard.auto? ? t("dashboards.ed.no_versions_auto") : t("dashboards.ed.no_versions") %></p>
+        <% else %>
+          <ul class="mt-2 divide-y divide-line">
+            <% versions.each do |v| %>
+              <li class="py-2 flex items-center gap-2">
+                <span class="min-w-0 flex-1"><span class="font-semibold text-ink num">v<%= v.version %></span> <span class="text-xs text-muted"><%= l(v.created_at, format: :short) %><%= " · #{v.author.name.split.first}" if v.author %></span></span>
+                <% if v.version == @dashboard.version %>
+                  <span class="ss-badge ss-badge-success"><%= t("dashboards.ed.live") %></span>
+                <% else %>
+                  <%= render Ss::ButtonComponent.new(label: t("dashboards.ed.revert"), variant: :ghost, size: :sm, href: revert_dashboard_path(@dashboard), method: :post, params: { version: v.version, ajustes: "versoes" },
+                                                     confirm: t("dashboards.ed.revert_confirm", n: v.version), confirm_button: t("dashboards.publish")) %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </section>
+    <% end %>
+  <% end %>
+<% end %>

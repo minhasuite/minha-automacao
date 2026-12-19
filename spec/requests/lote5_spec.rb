@@ -50,7 +50,7 @@ RSpec.describe "Lote 5: telas" do
     expect(response.body).to include("frase: Luz")
 
     dash = within(tenant) { Dashboard.create!(site: site, name: "P", kind: "home", definition: { "schema_version" => 1, "views" => [ { "id" => "v", "title" => "V", "sections" => [ { "id" => "s", "widgets" => [] } ] } ] }) }
-    get "/paineis/#{dash.id}/editar"
-    expect(response.body).to include("widget[attribute]")
+    editor_body = editor_page_with_forms(dash)
+    expect(editor_body).to include("widget[attribute]")
   end
 end

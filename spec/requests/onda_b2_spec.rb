@@ -82,8 +82,8 @@ RSpec.describe "ondaB2: painéis" do
       expect(first_widget(d).dig("data", "features", 0)).to include("type" => "reiniciar_falso", "point_id" => power.id, "extra" => "ar.power")
       get "/paineis/#{d.id}"
       expect(response.body).to include("Desligar já")
-      get "/paineis/#{d.id}/editar"
-      expect(response.body).to include(%(value="reiniciar_falso"))
+      editor_body = editor_page_with_forms(d)
+      expect(editor_body).to include(%(value="reiniciar_falso"))
     end
   end
 
@@ -418,8 +418,8 @@ RSpec.describe "ondaB2: painéis" do
       d = board([ { "id" => "w1", "type" => "tile", "bind" => power.id, "tap_action" => { "action" => "piscar_falso", "url" => "abc" } } ])
       expect(Dashboards::Schema.errors(d.definition)).to eq([])
       expect(first_widget(d)["gestures"]["tap"]).to eq("action" => "piscar_falso", "vezes" => 3)
-      get "/paineis/#{d.id}/editar"
-      expect(response.body).to include(%(<option value="piscar_falso">Piscar (teste)</option>))
+      editor_body = editor_page_with_forms(d)
+      expect(editor_body).to include(%(<option value="piscar_falso">Piscar (teste)</option>))
     end
   end
 end

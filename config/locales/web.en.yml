@@ -356,6 +356,38 @@ en:
       save: Save device
       cancel: Cancel
   dashboards:
+    # Editor de painel leve (issues#311).
+    edl:
+      save_failed: 'Couldn''t save the widget'
+      loading_form: 'Loading the widget settings…'
+      load_failed: 'The settings didn''t load'
+      load_failed_hint: 'Check the connection to the server and try again.'
+      retry: 'Try again'
+      the_widget: 'the widget %{name}'
+      more: 'More'
+      settings: 'Settings'
+      settings_tabs: 'Dashboard settings'
+      view_settings: 'View settings'
+      save_view: 'Save the view'
+      no_views: 'This dashboard has no view yet'
+      no_views_hint: 'A view is a tab of the dashboard. Create the first one to start building.'
+      no_sections: 'This view has no section yet'
+      no_sections_hint: 'Sections group the widgets. Name the first one.'
+      empty_section_hint: 'Add the first widget right below.'
+      tab:
+        painel: 'Dashboard'
+        visao: 'View'
+        aparencia: 'Appearance'
+        versoes: 'Versions'
+      menu:
+        more: 'More actions'
+        actions: 'More actions for %{name}'
+        up: 'Move up'
+        down: 'Move down'
+        copy: 'Copy'
+        duplicate: 'Duplicate'
+        json: 'Edit the JSON'
+        remove: 'Remove'
     title: Dashboards
     subtitle: '%{site} · choose what opens on your Home.'
     new: New dashboard

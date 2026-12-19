@@ -51,8 +51,8 @@ RSpec.describe "Dashboards: web e API" do
 
     it "edita o rascunho sem JSON, pré-visualiza, publica e volta versão" do
       d = dashboard
-      get "/paineis/#{d.id}/editar"
-      expect(response.body).to include("Adicionar widget", "Nova visão", "Versões")
+      editor_body = editor_page_with_forms(d)
+      expect(editor_body).to include("Adicionar widget", "Nova visão", "Versões")
 
       patch "/paineis/#{d.id}/rascunho", params: { op: "add_view", title: "Cozinha" }
       d.reload
@@ -91,8 +91,7 @@ RSpec.describe "Dashboards: web e API" do
       get "/paineis/#{d.id}", params: { rascunho: 1, view: v }
       expect(response.body).to include("Pré-visualização do rascunho", "Luzes da cozinha", "Teto", "Oi")
       expect(response.body).not_to include("Bem-vindo")
-      get "/paineis/#{d.id}/editar", params: { view: v, w: w["id"] }
-      expect(response.body).to include("Cozinha nova", "Salvar widget")
+      expect(editor_page_with_forms(d, view: v, w: w["id"])).to include("Cozinha nova", "Salvar widget")
 
       post "/paineis/#{d.id}/publicar"
       expect(d.reload).to have_attributes(version: 1, auto: false, draft: nil)
