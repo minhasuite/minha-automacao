@@ -209,7 +209,8 @@ module PointsHelper
     [ ("Ligado" if v["power"]), v["mode"], c.call(v["target"]), (a = c.call(v["current"])) && "ambiente #{a}" ].compact.join(" · ")
   end
 
-  def point_value_label(point, value) = point_value_text(point.dup.tap { |p| p.value = value })
+  # Sem a hora do show_changed_at: aqui o valor é hipotético (regra, condição), não o atual.
+  def point_value_label(point, value) = point_value_base_text(point.dup.tap { |p| p.value = value })
 
   # Confirmação antes de acionar ponto sensível, crítico ou com texto próprio.
   def point_confirm_data(point)

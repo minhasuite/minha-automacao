@@ -138,6 +138,8 @@ RSpec.describe "OpenEPaperLink" do
     text = ApplicationController.helpers.point_value_text(applied)
     expect(text).to eq("Aplicada · #{I18n.l(Time.current, format: "%H:%M")}")
     expect(Dashboards::Resolver.point_json(applied, "owner")).to include("text" => text, "can_command" => false)
+    # Em regra e condição o valor é hipotético: sem a hora da última confirmação.
+    expect(ApplicationController.helpers.point_value_label(applied, false)).to eq("Aguardando a etiqueta")
   end
 
   it "etiqueta que o AP não vê há mais de offline_after_s fica fora" do

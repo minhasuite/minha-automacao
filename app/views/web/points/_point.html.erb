@@ -1,6 +1,7 @@
 <%# locals: (point:, error: nil, target: nil) -%>
-<%# Duas por linha no celular; ponto com campo (número, lista, texto, helper) ocupa a linha toda. %>
-<% wide = point.writable && (point.helper_type || !point.capability.in?(%w[onoff gate command])) %>
+<%# Duas por linha no celular; ponto com campo (número, lista, texto, helper) ou com a hora junto do valor
+    (show_changed_at, issues#317) ocupa a linha toda. %>
+<% wide = (point.writable && (point.helper_type || !point.capability.in?(%w[onoff gate command]))) || point.address.to_h["show_changed_at"] %>
 <% wp = Dashboards::Widgets.for_capability(point.capability) %>
 <%= turbo_frame_tag point, class: "block #{'max-sm:col-span-2' if wide || wp}", target: target do %>
   <% if wp %>
