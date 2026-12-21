@@ -595,6 +595,8 @@ en:
         template_hint: Meta only accepts free-form messages up to 24 h after your last message to the number. With an approved template (text with parameter 1), the alert always goes out, but without photo or buttons.
         to: Receiving number (with country and area code)
         token: Access token
+      open_epaper_link:
+        note: "Enter the IP of the OpenEPaperLink access point. Each label it lists becomes a device with Name, Price, Old price, Sale, Applied and Battery. Labels wake up at intervals: after a price change, Applied shows \"Waiting for the label\" for a few minutes. The AP is read every minute."
       wled:
         note: On/off, brightness (0 to 255), main segment color and the device effects. State is read every 30 s and right after each command.
       xiaomi:

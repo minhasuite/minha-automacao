@@ -389,6 +389,7 @@ pt-BR:
       every: leitura a cada %{time}
     value:
       fired: Acionado %{at}
+      since: "%{value} · %{at}"
       ready: Pronto
       none: Sem valor
       white: Branco %{k} K

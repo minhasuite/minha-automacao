@@ -16,7 +16,9 @@ module Drivers
               # ondaC1: Bluetooth do próprio servidor.
               "bluetooth" => "Drivers::Bluetooth", "homekit" => "Drivers::Homekit",
               # ondaC2: reprodutor DLNA e câmeras do go2rtc (PTZ, gravar, falar).
-              "dlna" => "Drivers::Dlna", "go2rtc" => "Drivers::Camera" }.freeze
+              "dlna" => "Drivers::Dlna", "go2rtc" => "Drivers::Camera",
+              # issues#317: etiqueta e-ink de gôndola (access point OpenEPaperLink).
+              "open_epaper_link" => "Drivers::OpenEpaperLink" }.freeze
 
   # catalogo: driver de plugin de integração (`Integrations.device_driver`) vale sem linha aqui.
   def self.klass(driver) = REGISTRY[driver.to_s]&.constantize || Integrations.device_driver(driver)
