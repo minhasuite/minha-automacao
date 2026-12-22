@@ -16,6 +16,7 @@ module Integrations
     CODE = /\A[A-Z0-9]{6}\z/
     SUBJECT = /\A[a-z0-9_]+\z/
     PUBLIC_HOST = /\A(?:[a-z0-9-]+\.)+minhasuite\.com\z/
+    LINK_MAX = 500 # validates :link, length: { maximum: 500 } do Evento na Eva
     TITLE_MAX = 120
     TEXT_MAX = 500
 
@@ -100,7 +101,7 @@ module Integrations
       # Alta: alerta (regra de alerta, kind "alerta") ou aviso crítico (data["priority"] = "critical").
       def urgency(n) = n.kind == "alerta" || n.data.to_h["alert_id"].present? || n.critical? ? "alta" : "normal"
 
-      # Link absoluto https da tela, só sob *.minhasuite.com (a Eva recusa outro link); fora disso, sem link.
+      # Link absoluto https da tela, só sob *.minhasuite.com e até 500 caracteres (a Eva recusa outro link); fora disso, sem link.
       def link(n, tenant)
         url = n.open_url or return nil
         if url.start_with?("/")
@@ -108,7 +109,7 @@ module Integrations
           url = "#{base}#{url}"
         end
         uri = URI.parse(url)
-        url if uri.scheme == "https" && uri.userinfo.nil? && uri.host.to_s.downcase.match?(PUBLIC_HOST) && uri.port == 443
+        url if url.length <= LINK_MAX && uri.scheme == "https" && uri.userinfo.nil? && uri.host.to_s.downcase.match?(PUBLIC_HOST) && uri.port == 443
       rescue URI::InvalidURIError
         nil
       end
