@@ -45,9 +45,13 @@
                               disabled: !can.("price"), wrapper_class: "sm:w-36" %>
           <%= f.ss_text_field :old_price, label: t("e_paper_tags.old_price"), inputmode: "decimal", autocomplete: "off", align: :end,
                               disabled: !can.("old_price"), wrapper_class: "sm:w-36" %>
-          <div class="col-span-2 flex items-center gap-3 sm:self-end">
-            <%= f.ss_check_box :promo, label: t("e_paper_tags.promo"), disabled: !can.("promo") %>
-            <%= f.ss_submit t("e_paper_tags.save"), variant: :outline %>
+          <%# No desktop, uma linha vazia da altura do rótulo põe Promoção e Salvar na altura das caixas, mesmo com erro embaixo delas. %>
+          <div class="col-span-2 sm:grid sm:gap-[calc(var(--ss-gap)*.45)]">
+            <span class="invisible hidden text-[.78rem] font-bold sm:block" aria-hidden="true" data-app="skip">&nbsp;</span>
+            <div class="flex items-center gap-3">
+              <%= f.ss_check_box :promo, label: t("e_paper_tags.promo"), disabled: !can.("promo") %>
+              <%= f.ss_submit t("e_paper_tags.save"), variant: :outline %>
+            </div>
           </div>
         <% end %>
       <% else %>
