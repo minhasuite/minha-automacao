@@ -92,6 +92,18 @@ module PointsHelper
   end
 
   def point_value_text(point)
+    text = point_value_base_text(point)
+    # issues#317: ponto que mostra desde quando está no valor (Aplicada da etiqueta e-ink: hora da confirmação).
+    return text unless point.address.to_h["show_changed_at"] && point.changed_at && !point.value.nil?
+
+    at = point.changed_at.in_time_zone
+    I18n.t("points.value.since", value: text, at: l(at, format: at.to_date == Time.zone.today ? "%H:%M" : "%d/%m %H:%M"))
+  end
+
+  # Sim/não com rótulos próprios (`options` com dois textos: Aplicada · Aguardando a etiqueta); o rótulo já diz o que é.
+  def point_own_labels?(point) = point.bool? && point.option_values.size == 2
+
+  def point_value_base_text(point)
     v = point.value
     if (text = point.helper_type&.value_text(point))
       text
@@ -109,6 +121,8 @@ module PointsHelper
       when_at.is_a?(Date) && !when_at.is_a?(DateTime) ? l(when_at, format: :long) : l(when_at, format: :short)
     elsif point.capability == "color" && v.is_a?(Hash)
       v["mode"] == "temp" ? I18n.t("points.value.white", k: v["kelvin"]) : Points::Color.hex_of(v).upcase # Lote 8
+    elsif point_own_labels?(point) && [ true, false ].include?(v)
+      point.option_values[v ? 0 : 1] # issues#317: sim/não com rótulos próprios (Aplicada · Aguardando a etiqueta)
     elsif BOOL_TEXT.key?(point.capability)
       BOOL_TEXT[point.capability][v ? 0 : 1].to_s
     elsif STATE_TEXT.key?(point.capability)
@@ -195,7 +209,8 @@ module PointsHelper
     [ ("Ligado" if v["power"]), v["mode"], c.call(v["target"]), (a = c.call(v["current"])) && "ambiente #{a}" ].compact.join(" · ")
   end
 
-  def point_value_label(point, value) = point_value_text(point.dup.tap { |p| p.value = value })
+  # Sem a hora do show_changed_at: aqui o valor é hipotético (regra, condição), não o atual.
+  def point_value_label(point, value) = point_value_base_text(point.dup.tap { |p| p.value = value })
 
   # Confirmação antes de acionar ponto sensível, crítico ou com texto próprio.
   def point_confirm_data(point)

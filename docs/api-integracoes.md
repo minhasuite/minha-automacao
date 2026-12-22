@@ -16,10 +16,11 @@ Base: `https://casa-automacao.minhasuite.com/api/v1` (na rede de casa,
 `http://192.168.68.199/api/v1`). Respostas no envelope `{data, meta}`; erro
 `{error: {code, message}}`.
 
-### minhas-vendas muda o preço de um e-ink (escrever valor)
+### minhas-vendas escreve um valor num helper
 
-Crie um helper **Texto** ou **Número** ("Preço do café", chave
-`helpers.preco_cafe`) e aponte o e-ink/painel para ele. O sistema escreve:
+Para guardar um valor vindo de fora (preço, meta, recado), crie um helper
+**Texto** ou **Número** ("Preço do café", chave `helpers.preco_cafe`). O
+sistema escreve:
 
 ```bash
 curl -X POST "$BASE/points/<id do ponto>/value" \
@@ -27,12 +28,65 @@ curl -X POST "$BASE/points/<id do ponto>/value" \
   -d '{"value": "12,90"}'
 ```
 
-Permissão `write`. Só ponto de dispositivo virtual (helpers) aceita valor de
-fora; o helper valida (mínimo/máximo/passo, opções da lista). O id sai de
-`GET /sites/<local>/devices` → pontos, ou da página do helper.
+Permissão `write`. `POST /points/:id/value` vale **só para ponto de
+dispositivo virtual** (helpers); o helper valida (mínimo/máximo/passo, opções
+da lista). O id sai de `GET /sites/<local>/devices` → pontos, ou da página do
+helper. Mudou o valor = o ponto mudou: automações com gatilho nesse ponto
+disparam e o painel atualiza na hora. Para levar o valor a um aparelho (a
+etiqueta e-ink, abaixo), comande o ponto do aparelho.
 
-Mudou o valor = o ponto mudou: automações com gatilho nesse ponto disparam
-e o painel atualiza na hora.
+### Preço na etiqueta e-ink de gôndola (OpenEPaperLink)
+
+A integração **Etiquetas e-ink (OpenEPaperLink)** (`docs/integracoes.md`)
+transforma cada etiqueta do access point num aparelho com os pontos **Nome**,
+**Preço** e **Preço antigo** (texto, comando `set`), **Promoção** (liga/
+desliga), **Reenviar** (botão), **Aplicada** (só leitura) e **Bateria** (só
+leitura, quando o AP informa). Mudar Nome, Preço, Preço antigo ou Promoção
+redesenha a etiqueta: nome no topo, preço em destaque ("R$" menor ao lado do
+valor, na cor da etiqueta) e, com Promoção ligada, o selo "Promoção" e o Preço
+antigo riscado. A imagem é desenhada no servidor (texto com acento, "R$" e
+vírgula). **Aplicada** fica em "Aguardando a etiqueta" até a etiqueta acordar e
+receber a imagem (pode levar minutos) e mostra a hora da confirmação.
+
+**Vários comandos seguidos viram um redesenho só.** Cada comando grava o valor
+na hora; o envio para a etiqueta espera cerca de 2 s e leva os valores do
+momento. Mandar Preço antigo, Preço e Promoção um atrás do outro (como no
+exemplo abaixo) gasta uma transferência por Bluetooth, não três, e a etiqueta
+não mostra um estado intermediário. Dois jeitos de mudar o preço:
+
+**(a) Automação a partir do helper de preço** (sem código): o sistema escreve
+no helper como acima, e uma automação leva o valor para a etiqueta.
+Gatilho **Estado** no helper "Preço do café"; ação **Comandar ponto** no
+ponto Preço da etiqueta, comando **Ajustar** (`set`) e valor
+`{{ trigger.value }}` (Liquid). Em JSON da DSL:
+
+```json
+{ "triggers": [ { "type": "state", "point": "<id do helper Preço do café>" } ],
+  "actions": [ { "type": "command", "point": "<id do ponto Preço da etiqueta>", "command": "set", "value": "{{ trigger.value }}" } ] }
+```
+
+**(b) Direto pela API**, no ponto Preço da etiqueta:
+
+```bash
+curl -X POST "$BASE/points/<id do ponto Preço da etiqueta>/commands" \
+  -H "X-Api-Key: $CHAVE" -H "Content-Type: application/json" \
+  -d '{"command": "set", "value": "12,90"}'
+```
+
+Permissão `command`; resposta **202** com o comando, que termina `confirmed`
+quando o access point respondeu e o valor foi gravado, ou `failed` (AP fora do
+ar ou sem a etiqueta). Promoção com preço antigo, num redesenho só:
+
+```bash
+curl -X POST "$BASE/points/<id do Preço antigo>/commands" -H "X-Api-Key: $CHAVE" -H "Content-Type: application/json" -d '{"command": "set", "value": "15,90"}'
+curl -X POST "$BASE/points/<id do Preço>/commands"        -H "X-Api-Key: $CHAVE" -H "Content-Type: application/json" -d '{"command": "set", "value": "12,90"}'
+curl -X POST "$BASE/points/<id da Promoção>/commands"     -H "X-Api-Key: $CHAVE" -H "Content-Type: application/json" -d '{"command": "on"}'
+```
+
+"Confirmado" não é "aplicado": confira o ponto Aplicada (`GET /points/<id>`),
+que vira verdadeiro quando a etiqueta recebeu a imagem enviada depois da sua
+mudança. Etiqueta que não atualizou: `{"command": "press"}` no ponto Reenviar
+pede ao AP para mandar a imagem atual de novo.
 
 ### meu-gestor aciona um script
 

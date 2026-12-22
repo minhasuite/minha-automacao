@@ -859,6 +859,24 @@ local**, na web e no app pelo AppScreen) monta esses grupos a partir das áreas.
   movimento e temperatura; leitura a cada 15 s.
 - **WLED** (`WledPlugin`, `Drivers::Wled`): JSON API, mDNS `_wled._tcp`; liga,
   brilho 0–255, cor e efeito.
+- **Etiquetas e-ink (OpenEPaperLink)** (`OpenEpaperLinkPlugin`, `Drivers::OpenEpaperLink`, issues#317):
+  um access point OpenEPaperLink (IP no formulário comum da rede) com várias etiquetas de gôndola. Diferente dos
+  outros da rede, o `inventory` traz **uma entrada por etiqueta** (`GET /get_db`, todas as páginas; `external_id`
+  = MAC; nome = alias do AP ou o MAC; tipo e tamanho por `GET /tagtypes/<hwType>.json`, senão a tabela do driver;
+  resolução em `address.width`/`height`). Pontos: Nome, Preço e Preço antigo (`text`, `set`), Promoção (`onoff`),
+  Aplicada (`onoff` só leitura, rótulos "Aplicada"/"Aguardando a etiqueta" e a hora pelo `address.show_changed_at`)
+  e Bateria (V, só se o AP informar `batteryMv`); Reenviar (`command`, `press` → `POST /tag_cmd` `cmd=refresh`).
+  Comando grava o valor (o AP precisa responder) e agenda o redesenho (`OpenEpaperLinkRedrawJob`, espera de 2 s,
+  um por etiqueta na fila: comandos seguidos viram uma imagem só). A imagem é desenhada no servidor
+  (`Drivers::OpenEpaperLink::Picture`, ruby-vips + DejaVu Sans Bold, já na imagem de produção) na resolução da
+  etiqueta, com cada pixel em branco, preto ou na cor de destaque da `colortable` do tipo (máscara suavizada
+  cortada em 50%, sem cinza), e vai por `POST /imgupload` (multipart `mac`, `dither=0`, `file` = JPEG qualidade 100
+  sem subamostragem). As fontes do próprio AP (desenho por `/jsonupload`) não servem: `bahnschrift70` só tem
+  dígitos, ponto e sinal, e nenhuma tem "R$", vírgula ou acento (conferido no AP 3.04 em 21/12/2026). Leitura a
+  cada 60 s (`GET /get_db?mac=`): Aplicada = sem `pending` **e** recebida depois do envio (`updatelast` ≥ hora do
+  envio ou `updatecount` maior que no envio; AP que reinicia zera o `pending` sem entregar); `lastseen` → visto
+  por último; sem ser vista há mais de `address.offline_after_s` (3600) ou AP sem resposta = fora. Preço vindo de
+  fora: `docs/api-integracoes.md`.
 - **Yeelight** (`YeelightPlugin`, `Drivers::Yeelight`): TCP 55443 (Controle
   pela LAN); liga, brilho e cor.
 - **SwitchBot** (`SwitchbotPlugin`, `Drivers::Switchbot`): API de nuvem v1.1

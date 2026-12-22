@@ -595,6 +595,8 @@ pt-BR:
         template_hint: A Meta só aceita mensagem livre até 24 h depois da sua última mensagem para o número. Com um modelo aprovado (texto com o parâmetro 1), o aviso sai sempre, mas sem foto nem botões.
         to: Número que recebe (com DDI e DDD)
         token: Token de acesso
+      open_epaper_link:
+        note: "Informe o IP do access point OpenEPaperLink. Cada etiqueta que ele lista vira um aparelho com Nome, Preço, Preço antigo, Promoção, Reenviar, Aplicada e Bateria. A etiqueta acorda em intervalos: depois de mudar o preço, Aplicada fica em \"Aguardando a etiqueta\" por alguns minutos. O AP é lido a cada minuto."
       wled:
         note: Liga, brilho (0 a 255), cor do segmento principal e os efeitos do aparelho. O estado é lido a cada 30 s e logo depois de cada comando.
       xiaomi:

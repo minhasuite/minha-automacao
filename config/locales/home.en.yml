@@ -389,6 +389,7 @@ en:
       every: reads every %{time}
     value:
       fired: Triggered %{at}
+      since: "%{value} · %{at}"
       ready: Ready
       none: No value
       white: White %{k} K

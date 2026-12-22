@@ -389,6 +389,7 @@ es:
       every: lectura cada %{time}
     value:
       fired: Accionado %{at}
+      since: "%{value} · %{at}"
       ready: Listo
       none: Sin valor
       white: Blanco %{k} K
