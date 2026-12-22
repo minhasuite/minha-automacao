@@ -68,9 +68,13 @@ module Integrations
         outcome(:connect, integration: integration, alert: I18n.t("meu_gestor_hours.flash.test_failed", error: e.message))
       end
 
-      # Com loja: cria o aparelho e já lê o horário, para a tela mostrar a situação.
+      # Com loja: cria o aparelho e já lê o horário, para a tela mostrar a situação. Sem loja (desmarcada), o ponto que
+      # já existe fica indisponível na hora, sem esperar o tick.
       def first_read(integration, notice)
-        return outcome(:connect, integration: integration, notice: notice) unless ready?(integration)
+        unless ready?(integration)
+          apply!(integration)
+          return outcome(:connect, integration: integration, notice: notice)
+        end
 
         device_for(integration)
         read!(integration)

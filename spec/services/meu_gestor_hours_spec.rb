@@ -98,6 +98,12 @@ RSpec.describe "Meu Gestor: horário da loja" do
       o = within(tenant) { plugin.login(i.reload, params(url: "", api_key: "", store_id: store_id)) }
       expect(o.notice).to eq(I18n.t("meu_gestor_hours.flash.saved"))
       expect(i.reload.settings["opening"]["intervals"].size).to eq(5)
+      expect(open_point(i)).to have_attributes(value: true, quality: "good")
+
+      # Desmarcar a loja: o ponto fica indisponível na hora, sem esperar o tick.
+      within(tenant) { plugin.login(i.reload, params(url: "", api_key: "", store_id: "")) }
+      expect(i.reload.settings).not_to include("opening")
+      expect(open_point(i)).to have_attributes(value: nil, quality: "unavailable")
 
       stub_request(:get, %r{/stores/outra/opening}).to_return(status: 200, body: { data: opening(configured: false) }.to_json)
       within(tenant) { plugin.login(i.reload, params(url: "", api_key: "", store_id: "outra")) }
