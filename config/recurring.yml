@@ -92,6 +92,10 @@ production:
   update_auto:
     class: UpdateAutoJob
     schedule: every 15 minutes
+  # Caixa da Minha Eva (issues#328): reenvia os alertas abertos e os avisos com botões (até 50 por Eva ligada).
+  eva_inbox_sync:
+    class: EvaInboxSyncJob
+    schedule: every day at 6:10am America/Sao_Paulo
   # --- confiabilidade (docs/confiabilidade.md) — bloco próprio, não misturar ---
   # Execuções de automação sem dono (rodando > 15 min, espera vencida, fila parada).
   automation_sweep:

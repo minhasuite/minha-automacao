@@ -874,6 +874,11 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   credencial, sem repetir. **Título e texto nunca vão para argumento de job, log, meulog nem `last_error`.** Ligar e
   desligar só dono/administrador: `manage_action :admin` no plugin (o `IntegrationsController` pergunta ao plugin;
   os outros seguem `:manage`). Remover no MA não avisa a Eva.
+  **Caixa da Eva (issues#328, `docs/push.md` "Caixa da Minha Eva")**: `EvaInbox` manda alerta aberto (`alerta:<id>`)
+  e aviso com `pending_actions` não arquivado (`aviso:<id>`) por `POST /api/v1/caixa/itens` (`abrir`/`resolver`), só
+  o que o dono do vínculo vê; gancho no model (Alert, Notification; `respond!`/`evaluate!` chamam à mão porque gravam
+  com `update_all`); o `EvaInboxJob` recebe só ids e lê o estado na hora; retry ~24 h; reenvio ao ligar e diário
+  (`EvaInboxSyncJob`, até 50). `SafeHttp.request` aceita `open_timeout:` (3 s aqui, leitura 5 s).
 - **Corte (aberto/fechado)**: verificação de saúde = classe `< Health::Check`
   (`describe key:, label:, icon:`, `items(tenant)` → `Health::Item`) + nome em
   `Health::CHECKS` (tela Configurações → Saúde, só administradores; erro vira

@@ -158,6 +158,44 @@ app da Minha Eva (a assistente da suíte). É um mensageiro como os outros
 - Specs: `spec/services/eva_plugin_spec.rb` e `spec/requests/eva_integration_spec.rb`
   (WebMock; nunca chamam a Eva de verdade).
 
+### Caixa da Minha Eva (issues#328)
+
+A Eva não alcança a casa, então a instalação manda à Caixa única da Eva o que pede
+ação e avisa quando foi resolvido (`EvaInbox`, `EvaInboxJob`, `EvaInboxSyncJob`;
+contrato em `minha-eva/docs/INTEGRACAO.md` §7.4).
+
+- **O que vai**: alerta aberto (sem ciente e sem resolução), chave `alerta:<id>`;
+  aviso com botões ainda não respondidos ou avaliação pendente (`pending_actions`)
+  e não arquivado, chave `aviso:<id>`, de qualquer nível. Só o que o dono do
+  vínculo (quem ligou a Eva, `settings["user_id"]`) vê: `Notification.for_user`
+  (aviso sem pessoa entra se ele é admin) e alerta de local em que ele tem papel.
+- **Corpo**: `POST {MINHA_EVA_URL}/api/v1/caixa/itens` com a mesma chave da
+  instalação, `{chave, acao: abrir|resolver, titulo, tipo: alerta|aviso, criado_em,
+  link?}`. Título = nome da regra (alerta) ou título do aviso, até 200; `link` =
+  `/alertas` ou `/notificacoes` no endereço público sob `*.minhasuite.com` (fora
+  disso, sem link: o app da Eva diz "Resolva no Minha Automação"). Nada de corpo,
+  dado, ponto, aparelho ou imagem.
+- **Quando**: o gancho é no model, então web, app, API e push dão o mesmo efeito.
+  Alerta criado → abrir; ciente (`ack!`) ou resolvido (`resolve!`, auto_resolve) →
+  resolver. Aviso criado com botões → abrir; respondido (`respond!`), avaliado
+  (`evaluate!`) sem botão restante ou arquivado → resolver; desarquivado com botões →
+  abrir com `criado_em` = hora da mudança (a Eva só reabre o resolvido com
+  `criado_em` mais novo); título mudado (agrupado pelo `Notifications::Merge`) →
+  abrir de novo com a mesma chave. Só marcar lido (tag, `ma-read`) não muda nada.
+- **O job lê o estado na hora** (recebe só ids) e manda `abrir` ou `resolver`: a
+  fila atrasada nunca reabre o que já foi resolvido. Registro apagado → resolver.
+- **Falhas**: conexão 3 s, leitura 5 s. Rede, 429 e 5xx: nova tentativa em 30 s,
+  2 min, 10 min, 30 min, 1 h, 2 h, 4 h, 8 h e 8 h (~24 h). 401/403: erro de
+  credencial na integração, sem nova tentativa (e os próximos nem chamam). Outro
+  4xx: só o status no log. Sem Eva ligada ou em sombra (local ou instalação;
+  `Shadow.block!`): não chama.
+- **Reenvio**: ao ligar (troca do código) e todo dia às 06:10
+  (`eva_inbox_sync` no `config/recurring.yml`), até 50 abertos dos mais novos por
+  Eva ligada. Mantém vivo na Eva o que segue aberto (ela apaga o aberto parado depois
+  de 7 dias) e recupera a abertura perdida com a casa sem internet.
+- Responder os botões ou dar ciente pela Eva fica de fora (a Eva não alcança a casa).
+- Spec: `spec/jobs/eva_inbox_job_spec.rb`.
+
 ## Resposta aos botões
 
 A primeira resposta vale (`responded_at`/`response`) e vira o evento

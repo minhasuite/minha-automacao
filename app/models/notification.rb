@@ -47,6 +47,18 @@ class Notification < ApplicationRecord
   scope :evaluation_pending, -> { where("notifications.data->>'evaluate' = 'true' AND notifications.data->'evaluation' IS NULL") }
   scope :evaluation_requested, -> { where("notifications.data->>'evaluate' = 'true'") }
 
+  # Caixa da Minha Eva (issues#328, EvaInbox): aviso com botões pendentes vira item; respondido, avaliado sem botão
+  # restante ou arquivado sai; desarquivado volta; agrupado (Notifications::Merge) manda o título novo. Só marcar lido
+  # (tag, ma-read) não muda nada, igual à lista do produto. respond!/evaluate! gravam com update_all e chamam à mão.
+  EVA_INBOX_FIELDS = %w[archived_at title data created_at responded_at].freeze
+  after_create_commit { EvaInbox.enqueue(self) if EvaInbox.candidate?(self) && EvaInbox.open?(self) }
+  after_update_commit do
+    next unless EvaInbox.candidate?(self) && saved_changes.keys.intersect?(EVA_INBOX_FIELDS)
+
+    EvaInbox.enqueue(self, reopen: saved_change_to_archived_at? && archived_at.nil?)
+  end
+  after_destroy_commit { EvaInbox.enqueue(self) if EvaInbox.candidate?(self) }
+
   def archive! = archived_at.present? || update!(archived_at: Time.current)
 
   # Visto pelo push (`ma-read`): só `read_at`, uma vez; não conta como resposta nem dispara automação.
@@ -143,6 +155,7 @@ class Notification < ApplicationRecord
     return false unless taken == 1
 
     reload
+    EvaInbox.enqueue(self)
     run_command(action, user)
     run_integration(action, user)
     site_id = data["site_id"]
@@ -165,6 +178,7 @@ class Notification < ApplicationRecord
     return false unless taken == 1
 
     reload
+    EvaInbox.enqueue(self)
     Notifications::Evaluation.record(self)
     site_id = data["site_id"]
     action = evaluation_buttons.find { |a| a["id"] == action_id.to_s }
