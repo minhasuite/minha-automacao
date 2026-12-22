@@ -162,6 +162,7 @@ RSpec.describe "Telas do servidor no app (appweb)" do
     dev = within(tenant) { create(:device, site: site, area: sala, name: "Teste Luminária", driver: "virtual") }
     pt = within(tenant) { create(:point, device: dev, site: site, name: "Luz", capability: "onoff") }
     auto = within(tenant) { site.automations.create!(name: "Teste Luz ao anoitecer") }
+    cena = within(tenant) { site.scenes.create!(name: "Teste Noite", items: [ { "point_id" => pt.id, "command" => "off" } ]) }
     paths = {
       "configuracoes" => "/configuracoes", "sistema" => "/configuracoes/sistema", "saude" => "/configuracoes/saude",
       "seguranca" => "/configuracoes/seguranca", "pessoas" => "/configuracoes/pessoas", "backups" => "/configuracoes/backups",
@@ -178,7 +179,7 @@ RSpec.describe "Telas do servidor no app (appweb)" do
       "assistente" => "/locais/#{site.id}/assistente", "expor" => "/locais/#{site.id}/expor", "listas" => "/locais/#{site.id}/listas",
       "agenda" => "/locais/#{site.id}/agenda", "pacotes" => "/locais/#{site.id}/pacotes", "ferramentas" => "/locais/#{site.id}/ferramentas",
       "prontos" => "/locais/#{site.id}/paineis/prontos", "busca" => "/busca?q=luz",
-      "avisos_preferencias" => "/notificacoes/preferencias"
+      "avisos_preferencias" => "/notificacoes/preferencias", "cena" => "/cenas/#{cena.id}/editar"
     }
     dir = ENV["APPWEB_DUMP"].presence
     FileUtils.mkdir_p(dir) if dir

@@ -1580,3 +1580,9 @@ es:
     invalid_money: "Use el formato %{example}."
     no_refresh: "Esta etiqueta no tiene el punto Reenviar."
     time_format: "%d/%m a las %H:%M"
+  # Segurar para confirmar (issues#364): excluir cena/automação e acionar ponto crítico.
+  hold_confirm:
+    delete: "Mantén pulsado para eliminar"
+    delete_named: "Mantén pulsado para eliminar %{name}"
+    deleted: "Eliminado"
+    fire: "Mantén pulsado para accionar"
