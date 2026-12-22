@@ -2,17 +2,21 @@
 <% layers = Array(w.dig("data", "layers")) %>
 <% uid = w["id"] %>
 <div class="ss-card ss-card-pad h-full <%= FloorplanHelper::FP_ROOT %>" data-controller="floorplan" data-floorplan-key-value="<%= uid %>">
-  <%# Cabeçalho padrão de card da gem; à direita, os andares (abas da planta) e o modo noite (botão de ícone da gem). %>
+  <%# Cabeçalho padrão de card da gem com o modo noite (botão de ícone da gem) à direita. Os andares (abas da planta)
+      ficam em linha própria embaixo: o slot de ação da gem não encolhe (flex: none), e ali a faixa vazava do card;
+      fora dele, o .ss-seg.is-scroll fica no limite da largura do card e rola por dentro. %>
   <%= render Ss::CardHeaderComponent.new(title: w["label"].presence || t("dashboards.w.floorplan"), css: "mb-2.5") do |h| %>
     <% h.with_action do %>
-      <% if layers.size > 1 %>
-        <%= render Ss::SegmentedComponent.new(label: t("dashboards.w.floors"), scroll: true, role: "tablist", items: layers.each_with_index.map { |l, i|
-              { label: l["title"], id: "fpt-#{uid}-#{i}", role: "tab", aria: { controls: "fpl-#{uid}-#{i}", selected: i.zero?.to_s },
-                data: { floorplan_target: "tab", action: "floorplan#show", floorplan_index_param: i } } }) %>
-      <% end %>
       <%= render Ss::IconButtonComponent.new(icon: icon("moon", "size-4"), label: t("dashboards.w.night_mode"), variant: :tonal, size: :sm, pressed: false,
                                              data: { action: "floorplan#night", floorplan_target: "nightButton" }) %>
     <% end %>
+  <% end %>
+  <% if layers.size > 1 %>
+    <div class="mb-2.5 min-w-0">
+      <%= render Ss::SegmentedComponent.new(label: t("dashboards.w.floors"), scroll: true, role: "tablist", items: layers.each_with_index.map { |l, i|
+            { label: l["title"], id: "fpt-#{uid}-#{i}", role: "tab", aria: { controls: "fpl-#{uid}-#{i}", selected: i.zero?.to_s },
+              data: { floorplan_target: "tab", action: "floorplan#show", floorplan_index_param: i } } }) %>
+    </div>
   <% end %>
   <% if layers.empty? %>
     <%= render "web/shared/empty_art", art: "plan", title: t("dashboards.w.fp_empty"), text: t("dashboards.w.fp_empty_hint") %>
