@@ -145,7 +145,10 @@ module Drivers
         device.update_columns(address: device.address.except("redraw_at"))
         count = tag!(device)["updatecount"].to_i
         upload(device, picture(device).jpeg)
-        device.update_columns(status: "online", address: device.address.merge("sent_at" => Time.current.to_i, "sent_count" => count))
+        # Relê o address sob trava: um `redraw_at` agendado durante o upload fica (o job dele desenha de novo).
+        device.with_lock do
+          device.update_columns(status: "online", address: device.address.merge("sent_at" => Time.current.to_i, "sent_count" => count))
+        end
         applied_point(device)&.report!(false)
       rescue Integrations::Error
         Drivers.offline!(device)

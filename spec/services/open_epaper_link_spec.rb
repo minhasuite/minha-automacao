@@ -93,7 +93,7 @@ RSpec.describe "OpenEPaperLink" do
     upload = stub_request(:post, "#{base}/imgupload").to_return(status: 200, body: "Ok, saved")
 
     run(pts["Preço"], "set", "12,90")
-    expect(Command.last.status).to eq("confirmed")
+    expect(Command.order(:created_at).last.status).to eq("confirmed") # id é UUID: a ordem vem da hora
     expect(pts["Preço"].reload.value).to eq("12,90")
     expect(pts["Aplicada"].reload.value).to be false
     expect(upload).not_to have_been_requested # espera os outros comandos que chegam juntos
@@ -155,6 +155,14 @@ RSpec.describe "OpenEPaperLink" do
     small.image
     expect(big.texts.find { |t| t.text == "5,49" }.height).to be > small.texts.find { |t| t.text == "5,49" }.height
     expect(big.texts.find { |t| t.text == "Arroz" }.size).to be > small.texts.find { |t| t.text == "Arroz" }.size
+
+    # Etiqueta estreita com preço antigo longo: o preço antigo não passa por cima da data.
+    narrow = Drivers::OpenEpaperLink::Picture.new(200, 128, { "name" => "Arroz", "price" => "5,49", "promo" => true, "old_price" => "1.234,90" },
+                                                  accent: [ 255, 0, 0 ], date: Date.new(2026, 12, 21))
+    narrow.image
+    date = narrow.texts.find { |t| t.text == "21/12" }
+    old = narrow.texts.find { |t| t.text.start_with?("R$") && t.color == 1 }
+    expect(old.x + old.width).to be < date.x
   end
 
   it "Reenviar pede ao AP para mandar a imagem atual de novo" do
@@ -162,7 +170,7 @@ RSpec.describe "OpenEPaperLink" do
     d = site.devices.find_by!(external_id: cafe["mac"])
     cmd = stub_request(:post, "#{base}/tag_cmd").with(body: { "mac" => cafe["mac"], "cmd" => "refresh" }).to_return(status: 200, body: "OK")
     run(d.points.find_by!(name: "Reenviar"), "press")
-    expect(Command.last.status).to eq("confirmed")
+    expect(Command.order(:created_at).last.status).to eq("confirmed") # id é UUID: a ordem vem da hora
     expect(cmd).to have_been_requested
     expect(d.points.find_by!(name: "Aplicada").value).to be false
   end
@@ -246,7 +254,7 @@ RSpec.describe "OpenEPaperLink" do
     stub_db(cafe)
     upload = stub_request(:post, "#{base}/imgupload").to_raise(Net::ReadTimeout)
     run(d.points.find_by!(name: "Preço"), "set", "9,99")
-    expect(Command.last.status).to eq("confirmed")
+    expect(Command.order(:created_at).last.status).to eq("confirmed") # id é UUID: a ordem vem da hora
     redraw
     expect(upload).to have_been_requested.once
     expect(d.reload.status).to eq("offline")

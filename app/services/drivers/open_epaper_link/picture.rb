@@ -61,8 +61,6 @@ module Drivers
 
       private
 
-      def big? = @width >= 360 && @height >= 200
-
       def layout
         pad = (@height * 0.06).round.clamp(4, 16)
         bottom = [ BOTTOM, pad ].max
@@ -114,7 +112,8 @@ module Drivers
       # Rodapé: selo "Promoção" (fundo no destaque, letra branca) e o preço antigo riscado; data à direita.
       def footer(y, h, size, pad)
         date = text(I18n.l(@date, format: "%d/%m"), (size * 0.8).round)
-        put(date, @width - pad - date[:mask].width, y + (h - date[:mask].height) / 2, 1)
+        date_x = @width - pad - date[:mask].width
+        put(date, date_x, y + (h - date[:mask].height) / 2, 1)
         return unless @values["promo"] == true
 
         seal = text("Promoção", size)
@@ -124,8 +123,12 @@ module Drivers
         cur, num = self.class.money(@values["old_price"])
         return if num.nil?
 
-        old = text([ cur, num ].compact.join(" "), size)
         x = seal_w + pad
+        room = date_x - pad - x
+        return if room < size
+
+        # Até a data: em etiqueta estreita ou com preço antigo longo, diminui (e no limite corta) para não sobrepor.
+        old = fit_text([ cur, num ].compact.join(" "), size, room, min: (size * 0.7).round)
         oy = y + (h - old[:mask].height) / 2
         put(old, x, oy, 1)
         thick = [ 2, size / 8 ].max
