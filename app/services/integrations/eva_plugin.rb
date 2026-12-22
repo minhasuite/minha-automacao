@@ -108,7 +108,7 @@ module Integrations
           url = "#{base}#{url}"
         end
         uri = URI.parse(url)
-        url if uri.scheme == "https" && uri.host.to_s.downcase.match?(PUBLIC_HOST) && uri.port == 443
+        url if uri.scheme == "https" && uri.userinfo.nil? && uri.host.to_s.downcase.match?(PUBLIC_HOST) && uri.port == 443
       rescue URI::InvalidURIError
         nil
       end

@@ -173,6 +173,7 @@ RSpec.describe Integrations::EvaPlugin do
         expect(described_class.event(i.reload, n)).not_to have_key(:link)
         expect(described_class.event(i, notification(data: { "url" => "https://minhasuite.com.golpe.io/x" }))).not_to have_key(:link)
         expect(described_class.event(i, notification(data: { "url" => "http://ma-silva.minhasuite.com/x" }))).not_to have_key(:link)
+        expect(described_class.event(i, notification(data: { "url" => "https://user:x@ma-silva.minhasuite.com/x" }))).not_to have_key(:link)
       end
     end
 
