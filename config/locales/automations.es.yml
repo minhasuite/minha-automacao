@@ -703,6 +703,7 @@ es:
         other: "%{count} puntos"
       activate_confirm: "¿Activar la escena %{name}? Los dispositivos van a cambiar."
       activate: "Activar"
+      carousel: "Activar una escena"
       name_ph: "Llegada, Cine, Buenas noches"
       shadow: "En sombra: activarla solo registra lo que haría, no se envía nada"
       site_shadow: "Todo el lugar está en modo sombra: aplica aunque esté desmarcado."

@@ -16,6 +16,26 @@
   <% if @scenes.empty? %>
     <%= render Ss::EmptyStateComponent.new(title: t("automations.scenes.no_match"), variant: :busca, css: "ss-card") do %><%= link_to t("automations.scripts_page.clear"), site_scenes_path(@site), class: "ss-btn ss-btn-ghost" %><% end %>
   <% else %>
+    <%# Atalho de acionar (issues#360): carrossel com profundidade só com as cenas que a pessoa pode acionar, na ordem da
+        lista. Some na busca/rótulo e na tela do servidor (o app tem a aba Cenas nativa; o AppScreen desmontaria o
+        carrossel em botões soltos). Bolinhas até 7 cenas, "2/20" acima; com 1 cena, sem indicador. %>
+    <% carousel = params[:q].blank? && params[:rotulo].blank? && !request.env.key?(AppScreen::ENV_KEY) ? @scenes.select { |s| can?(:command, risk: s.risk) } : [] %>
+    <% if carousel.any? %>
+      <%= render Ss::SnapCarouselComponent.new(label: t("automations.scenes.carousel"), height: 216, peek: 0.62, depth: true, css: "mx-auto mb-6 max-w-2xl",
+                                               indicator: carousel.size == 1 ? :none : (carousel.size > 7 ? :counter : :dots)) do |c| %>
+        <% carousel.each do |s| %>
+          <% c.with_slide do %>
+            <div class="ss-card flex h-full flex-col items-center justify-center gap-2 p-4 text-center" id="scene-slide-<%= s.id %>">
+              <span class="ss-icon-tile is-accent"><%= icon(s.icon.presence_in(HelperTypes::ICONS) || "sparkles") %></span>
+              <p class="line-clamp-2 font-bold text-ink break-words"><%= s.name %></p>
+              <p class="text-sm text-muted"><%= t("automations.scenes.points", count: s.items.size) %></p>
+              <%= render Ss::ButtonComponent.new(label: t("automations.scenes.activate"), icon: icon("lightning-bolt", ""), href: activate_scene_path(s), method: :post, params: { back: request.fullpath }, size: :sm,
+                                                 form: { class: "contents" }, confirm: t("automations.scenes.activate_confirm", name: s.name), confirm_button: t("automations.scenes.activate")) %>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
     <% groups = category_groups(@scenes) %>
     <% groups.each do |category, items| %>
     <%= render layout: "web/shared/category_group", locals: { name: category, count: items.size, grouped: groups.size > 1 || category } do %>

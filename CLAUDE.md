@@ -1046,7 +1046,7 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   token do app (chave de integração = 403).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
-- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.89.1`, a lista de arrastar refinada, minhasuite/issues#356; o app usa o pacote na mesma `v1.89.1`):
+- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.98.0`, com o carrossel com profundidade nas cenas, minhasuite/issues#360; o app usa o pacote na mesma `v1.98.0`):
   tokens, `.ss-*`, `Ss::*Component` e os controllers `ss-*` (`controllers/index.js`
   carrega os da gem). **Componente primeiro**: tela nova ou mexida usa o
   `Ss::*Component` (exemplos na vitrine da gem, `rails/sample/app/views/vitrine/`);
