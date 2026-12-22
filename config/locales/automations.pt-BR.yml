@@ -765,6 +765,12 @@ pt-BR:
       resolved: "Resolvidos"
       nothing: "Nada por aqui ainda."
       range: "de %{from} a %{to}"
+      gestor:
+        closed: "Fechado pelo Meu Gestor (%{outcome})"
+        done: "concluído"
+        done_by: "concluído por %{name}"
+        cancelled: "cancelado"
+        cancelled_by: "cancelado por %{name}"
       push_body: "%{name}: %{value} há %{minutes} min"
     notifications:
       title: "Notificações"

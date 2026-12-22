@@ -239,12 +239,15 @@ module Logbook
         list = []
         unless f.user_id
           list += base.where(opened_at: f.window).order(opened_at: :desc).limit(f.limit).map { |a| row(a, a.opened_at, text(:opened), "danger") }
-          list += base.where(resolved_at: f.window).order(resolved_at: :desc).limit(f.limit).map { |a| row(a, a.resolved_at, text(:closed), "success") }
+          list += base.where(resolved_at: f.window).order(resolved_at: :desc).limit(f.limit).map { |a| row(a, a.resolved_at, text(:closed), "success", gestor(a)) }
         end
         acked = base.where(acked_at: f.window)
         acked = acked.where(acked_by_id: f.user_id) if f.user_id
-        list + acked.order(acked_at: :desc).limit(f.limit).map { |a| row(a, a.acked_at, text(:acked), "warn", a.acked_by&.name) }
+        list + acked.order(acked_at: :desc).limit(f.limit).map { |a| row(a, a.acked_at, text(:acked), "warn", a.acked_by&.name || gestor(a)) }
       end
+
+      # Fechado pelo Meu Gestor (issues#327): ele é o autor do ciente e do fechamento que vieram de lá.
+      def self.gestor(a) = (Integrations::MeuGestorPlugin.title if a.closed_by_gestor?)
 
       def self.row(a, at, state, tone, user = nil)
         item(at: at, title: a.alert_rule.name, state: state, tone: tone, user: user, detail: Logbook.point_title(a.point), point_id: a.point_id, ref: { type: "point", id: a.point_id })

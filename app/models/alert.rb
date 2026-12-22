@@ -18,9 +18,12 @@ class Alert < ApplicationRecord
 
   # Chamado no Meu Gestor (issues#319), só com a opção na regra e a integração conectada no local. Ciente que
   # também fecha (regra sem auto_resolve) manda só o ciente; encerrado sem ciente no mesmo update manda "resolved".
+  # Fechado pelo próprio Gestor (issues#327, closed_source = "meu_gestor"): não devolve evento (sem eco).
   after_create_commit { MeuGestorCallJob.enqueue_for(self, "open") }
   after_update_commit do
-    if saved_change_to_acked_at? && acked_at
+    if saved_change_to_closed_source? && closed_by_gestor?
+      nil
+    elsif saved_change_to_acked_at? && acked_at
       MeuGestorCallJob.enqueue_for(self, "ack")
     elsif saved_change_to_resolved_at? && resolved_at
       MeuGestorCallJob.enqueue_for(self, "resolved")
@@ -75,4 +78,28 @@ class Alert < ApplicationRecord
   end
 
   def resolve! = update!(resolved_at: Time.current)
+
+  # Fechamento que veio do Meu Gestor (chamado concluído ou cancelado, MeuGestorLookupJob). Sem ciente: grava o
+  # ciente junto (sem quem, que foi lá); com ciente no MA, mantém quem deu e só fecha. Fecha mesmo com auto_resolve.
+  # Só se continuar aberto na hora (sem pisar num ciente ou fechamento feito aqui durante a consulta).
+  GESTOR = "meu_gestor".freeze
+  OUTCOMES = %w[done cancelled].freeze
+
+  def close_from_gestor!(outcome:, by: nil)
+    return false unless OUTCOMES.include?(outcome)
+
+    with_lock do
+      next false if resolved?
+
+      now = Time.current
+      update!(resolved_at: now, acked_at: acked_at || now, closed_source: GESTOR, closed_outcome: outcome,
+              closed_by_name: by.to_s.squish.first(120).presence)
+      true
+    end
+  end
+
+  def closed_by_gestor? = closed_source == GESTOR
+
+  # Ciente dado de verdade no MA (o que veio do Gestor grava acked_at no mesmo instante do resolved_at).
+  def acked_here? = acked? && !(closed_by_gestor? && acked_at == resolved_at)
 end

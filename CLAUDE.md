@@ -165,6 +165,9 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   suíte (o **Meu Gestor**, `MeuGestorPlugin`) só se conecta, edita e desconecta com `User#owner?`; o `:manage` do
   local não basta (checado no `Web::IntegrationsController#owner_only!`). O chamado sai pelo `MeuGestorCallJob`,
   à parte do aviso do alerta, e só na regra com `maintenance_call` ligado (ver `docs/integracoes.md`, "Meu Gestor").
+  A volta (issues#327) é por consulta: o `MeuGestorLookupJob` (5 em 5 min) fecha o alerta do chamado concluído ou
+  cancelado lá por `Alert#close_from_gestor!` (`closed_source = "meu_gestor"`, `closed_outcome`, `closed_by_name`),
+  e o callback do `Alert` não devolve evento ao Gestor nesse caso.
 - **Papel por local** (`SiteMembership::ROLES`, crescente): guest < operator <
   resident < technician < owner. Ver: qualquer; cadastro: technician+; local e
   membros: owner; comando conforme o risco do ponto (normal guest+, sensitive

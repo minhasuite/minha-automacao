@@ -155,7 +155,10 @@ CREATE TABLE public.alerts (
     acked_at timestamp(6) without time zone,
     resolved_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    closed_source character varying,
+    closed_outcome character varying,
+    closed_by_name character varying
 );
 
 
@@ -5903,6 +5906,7 @@ ALTER TABLE ONLY public.support_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222120000'),
 ('20261221120000'),
 ('20261218120000'),
 ('20261209120000'),

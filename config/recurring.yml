@@ -51,6 +51,11 @@ production:
   integrator_report:
     class: IntegratorReportJob
     schedule: every 5 minutes
+  # Meu Gestor (issues#327): a volta do chamado. Concluído ou cancelado lá fecha o alerta aqui (só com a integração
+  # conectada no local e alerta ativo de regra que abre chamado; sem isso não chama o Gestor).
+  meu_gestor_lookup:
+    class: MeuGestorLookupJob
+    schedule: every 5 minutes
   integrator_watch:
     class: IntegratorWatchJob
     schedule: every minute

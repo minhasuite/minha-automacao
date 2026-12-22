@@ -765,6 +765,12 @@ en:
       resolved: "Resolved"
       nothing: "Nothing here yet."
       range: "from %{from} to %{to}"
+      gestor:
+        closed: "Closed by Meu Gestor (%{outcome})"
+        done: "completed"
+        done_by: "completed by %{name}"
+        cancelled: "cancelled"
+        cancelled_by: "cancelled by %{name}"
       push_body: "%{name}: %{value} for %{minutes} min"
     notifications:
       title: "Notifications"

@@ -1085,5 +1085,31 @@ chamado que o Gestor não conhece (404) só não repete.
 **Sombra:** local ou instalação em sombra não envia (`Shadow.for_site` + `Shadow.block!`; vira "teria feito" no
 relatório da sombra).
 
-**Ainda não:** concluir ou cancelar o chamado no Gestor não volta para cá (parte 2: o MA consultará o Gestor a cada
-5 min com a mesma chave, sem webhook do Gestor para a casa).
+**A volta: chamado concluído ou cancelado fecha o alerta** (issues#327). O MA roda na casa e não recebe chamada de
+fora, então é ele que pergunta: o `MeuGestorLookupJob` (`config/recurring.yml`, a cada 5 min) percorre os locais com a
+integração conectada e, se houver alerta ativo de regra com "Abrir chamado no Meu Gestor", manda as refs pela mesma
+chave em `POST /api/v1/maintenance_calls/lookup { refs: [...] }` (lotes de até 100; sem alerta elegível não chama o
+Gestor). O Gestor responde a situação de cada chamado que conhece (`closed`, `outcome` done|cancelled pela kind da
+fase, `closed_by`).
+
+- **Fecha:** chamado concluído ou cancelado. Alerta sem ciente ganha o ciente e o fechamento juntos (`acked_at` =
+  `resolved_at`, sem `acked_by`); alerta que já tinha ciente aqui (regra com `auto_resolve`) mantém quem deu ciente e
+  só fecha. Fecha mesmo com `auto_resolve`. Grava a origem em `alerts.closed_source = "meu_gestor"`,
+  `closed_outcome` (done|cancelled) e `closed_by_name` (quem concluiu ou cancelou lá; vazio se foi automação). O
+  escalonamento para (o `AlertStepJob` pendente não avisa alerta com ciente ou fechado).
+- **Não fecha:** chamado ainda aberto (Aberto, Em andamento) ou que o Gestor não conhece; alerta que alguém fechou
+  aqui durante a consulta (só atualiza o que continua aberto na hora).
+- **Sem eco:** o fechamento vindo do Gestor não devolve `ack` nem `resolved` (o callback do `Alert` olha o
+  `closed_source`); o ciente manual aqui continua mandando `ack`. Os gatilhos de automação "alerta: ciente" e
+  "alerta: fechou" disparam normalmente.
+- **Onde aparece:** a central de alertas mostra "Fechado pelo Meu Gestor (concluído por Fulano)" ou "(cancelado)",
+  além do "ciente por" de quem deu ciente aqui; no Diário, o Meu Gestor é o autor do ciente e do fechamento que vieram
+  de lá; a API (`/api/v1/alerts`) traz os três campos. O app mostra o alerta como ciente e fechado, sem a origem.
+- **O problema continua:** se o ponto segue fora do normal depois de concluído, a regra abre um **alerta novo** na
+  próxima leitura (como no ciente manual de uma regra sem `auto_resolve`), e ele abre um **chamado novo** no Gestor.
+  O chamado antigo não reabre.
+- **Falhas:** Gestor fora do ar, conexão, 429 ou 5xx não marcam erro nem reenfileiram: tenta no próximo ciclo. 401,
+  403 e 404 (fluxo não adotado) marcam a integração "Com erro" com a mensagem nossa (sem o corpo nem a chave); a
+  consulta que dá certo volta para "OK". Um local com erro não impede os outros.
+- **Sombra:** local ou instalação em sombra não consulta (nem registra "teria feito", para não encher o relatório a
+  cada 5 min).
