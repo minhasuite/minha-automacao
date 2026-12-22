@@ -12,7 +12,7 @@
       <% p = points[a["point_id"]] %>
       <% if p && a["can_command"] %>
         <%= render Ss::ButtonComponent.new(href: command_point_path(p["id"]), method: :post, params: { command: a["command"], value: a["value"] }.compact, variant: :outline, size: :sm,
-                                           disabled: !live, form: { data: { turbo_frame: "_top", turbo_confirm: a["confirm"] }.compact.merge(a["confirm"] && p["risk"] == "critical" ? critical_hold_data : {}) }) do %><%= label %><% end %>
+                                           disabled: !live, form: { data: { turbo_frame: "_top", turbo_confirm: a["confirm"] }.compact }) do %><%= label %><% end %>
       <% end %>
     <% elsif a["action"] == "navigate" %>
       <%= link_to dw_quick_path(dashboard, a), class: "ss-btn ss-btn-ghost ss-btn-sm", data: { turbo_frame: "_top" } do %><%= label %><% end %>

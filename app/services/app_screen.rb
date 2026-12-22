@@ -327,7 +327,7 @@ module AppScreen
 
       cls = classes(n)
       out = { t: "link", href: href, s: squish(n.text), icon: icon_of(n), kind: btn_kind(cls),
-              method: n["data-turbo-method"], confirm: n["data-turbo-confirm"], hold: hold?(n),
+              method: n["data-turbo-method"], confirm: n["data-turbo-confirm"],
               ext: (true if href.match?(%r{\Ahttps?://})), bridge: (true if href.include?("redirect_uri=")),
               current: (true if n["aria-current"] == "page") }.compact
       out[:c] = blocks(n) unless out[:kind] || inline_only?(n)
@@ -347,14 +347,13 @@ module AppScreen
       method = n.at_css("input[name=_method]")&.[]("value") || n["method"].presence || "get"
       hidden = n.css("input[type=hidden]").reject { |i| i["name"].blank? || i["name"] == "authenticity_token" || i["name"] == "_method" }.map { |i| [ i["name"], i["value"].to_s ] }
       confirm = n["data-turbo-confirm"] || n.at_css("[data-turbo-confirm]")&.[]("data-turbo-confirm")
-      hold = hold?(n) || hold?(n.at_css("[data-turbo-confirm]"))
-      out = { t: "form", action: n["action"].presence || @path, method: method.downcase, hidden: hidden, confirm: confirm, hold: hold, c: blocks(n) }.compact
+      out = { t: "form", action: n["action"].presence || @path, method: method.downcase, hidden: hidden, confirm: confirm, c: blocks(n) }.compact
       classes(n).include?("ss-card") ? [ { t: "card", c: [ out ] } ] : [ out ]
     end
 
     def field(n)
       type = n.name == "input" ? (n["type"].presence || "text").downcase : n.name
-      return [ { t: "submit", s: n["value"].to_s, name: n["name"], value: n["value"], kind: btn_kind(classes(n)) || "primary", confirm: n["data-turbo-confirm"], hold: hold?(n) }.compact ] if type == "submit"
+      return [ { t: "submit", s: n["value"].to_s, name: n["name"], value: n["value"], kind: btn_kind(classes(n)) || "primary", confirm: n["data-turbo-confirm"] }.compact ] if type == "submit"
       return [] if type == "hidden" || n["name"].blank? || %w[button image reset].include?(type)
 
       out = { t: "field", kind: type, name: n["name"], label: @labels[n["id"]], placeholder: n["placeholder"],
@@ -397,29 +396,12 @@ module AppScreen
     end
 
     def button(n)
-      return hold_submit(n) if classes(n).include?("ss-hold-confirm")
-
       type = (n["type"].presence || "submit").downcase
       return [] unless type == "submit"
 
       [ { t: "submit", s: squish(n.text), icon: icon_of(n), name: n["name"], value: n["value"], kind: btn_kind(classes(n)) || "primary",
-          confirm: n["data-turbo-confirm"], hold: hold?(n) }.compact ]
+          confirm: n["data-turbo-confirm"] }.compact ]
     end
-
-    # Segurar para confirmar (issues#364): o Ss::HoldToConfirmComponent num form (.ss-hold-form) vira o submit de
-    # sempre com o confirm preenchido (o data-app-confirm do botão, senão o rótulo) e hold: true. O app que conhece a
-    # flag desenha o segurar; o antigo ignora e cai no diálogo de confirmar: nunca um botão que apaga com um toque.
-    # Fora de form (evento JS) não há o que o app fazer: some.
-    def hold_submit(n)
-      return [] unless n.ancestors("form").first
-      label = n["data-ss-hold-confirm-label-value"].presence || squish(n.at_css("[data-ss-hold-confirm-target=name]")&.text)
-
-      [ { t: "submit", s: label, icon: icon_of(n), kind: (classes(n).include?("is-danger") ? "danger" : "primary"),
-          confirm: n["data-app-confirm"].presence || label, hold: true }.compact ]
-    end
-
-    # data-turbo-confirm-hold (componentes-ui v1.88.0): a caixa confirma pelo segurar.
-    def hold?(el) = (true if el && el["data-turbo-confirm"].present? && el["data-turbo-confirm-hold"].present? && el["data-turbo-confirm-hold"] != "false")
 
     def list(n)
       items = n.element_children.select { |c| c.name == "li" && !hidden?(c) }.map { |li| { t: "item", c: content(li) } }.reject { |i| i[:c].empty? }

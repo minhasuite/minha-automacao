@@ -212,24 +212,11 @@ module PointsHelper
   # Sem a hora do show_changed_at: aqui o valor é hipotético (regra, condição), não o atual.
   def point_value_label(point, value) = point_value_base_text(point.dup.tap { |p| p.value = value })
 
-  # Confirmação antes de acionar ponto sensível, crítico ou com texto próprio. Crítico (issues#364): a caixa confirma
-  # pelo segurar (data-turbo-confirm-hold), também com o texto próprio do ponto (que vira a mensagem).
+  # Confirmação antes de acionar ponto sensível, crítico ou com texto próprio.
   def point_confirm_data(point)
     return {} if point.confirm.blank? && point.risk == "normal"
 
-    data = { turbo_confirm: point.confirm.presence || I18n.t("points.confirm", name: point.name), turbo_confirm_title: point.risk_label.to_s }
-    point.risk == "critical" ? data.merge(critical_hold_data) : data
-  end
-
-  # O segurar do diálogo para o ponto crítico: rótulo "Segure para acionar" e o tom de aviso (triângulo; o segurar
-  # fica vermelho). O de perigo traria a lixeira, que é de excluir.
-  def critical_hold_data = { turbo_confirm_hold: "true", turbo_confirm_tone: "warn", turbo_confirm_button: t("hold_confirm.fire") }
-
-  # confirm_hold:/confirm_tone: do Ss::DeviceTileComponent e do Ss::SwitchComponent a partir do data acima.
-  def confirm_hold_opts(data)
-    return {} unless data[:turbo_confirm_hold]
-
-    { confirm_hold: data[:turbo_confirm_button], confirm_tone: :warn }
+    { turbo_confirm: point.confirm.presence || I18n.t("points.confirm", name: point.name), turbo_confirm_title: point.risk_label.to_s }
   end
 
   # "Por que isso aconteceu?" (issues#125): itens do Points::Why → linhas do Ss::LogbookComponent.

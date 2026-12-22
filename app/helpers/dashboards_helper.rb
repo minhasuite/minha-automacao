@@ -308,8 +308,7 @@ module DashboardsHelper
   def dw_confirm(p)
     return {} if p["confirm"].blank? && p["risk"] == "normal"
 
-    data = { turbo_confirm: p["confirm"].presence || t("points.confirm", name: p["name"]), turbo_confirm_title: Point::RISKS.fetch(p["risk"], t("shared.confirm.ok")).to_s }
-    p["risk"] == "critical" ? data.merge(critical_hold_data) : data # issues#364: crítico segura
+    { turbo_confirm: p["confirm"].presence || t("points.confirm", name: p["name"]), turbo_confirm_title: Point::RISKS.fetch(p["risk"], t("shared.confirm.ok")).to_s }
   end
 
   def dw_number(v, unit = nil)
@@ -343,8 +342,7 @@ module DashboardsHelper
 
         params = { command: a["command"], value: a["value"] }.compact
         params.merge!(dashboard_id: dashboard.id, widget_id: w["id"]) if live
-        # Texto próprio do gesto, mas ponto crítico segura do mesmo jeito (issues#364).
-        confirm = a["confirm"] ? { turbo_confirm: a["confirm"] }.merge(p["risk"] == "critical" ? critical_hold_data : {}) : dw_confirm(p)
+        confirm = a["confirm"] ? { turbo_confirm: a["confirm"] } : dw_confirm(p)
         dw_hidden_button(command_point_path(p["id"]), params, confirm.merge(gesture: g, turbo_frame: live ? nil : "_top").compact)
       when "command_query" # ideia 12: lote (a consulta fica no servidor; aqui só o lugar tocado)
         next unless a["can_command"]

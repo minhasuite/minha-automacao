@@ -3,7 +3,7 @@
   <span class="ss-label mb-0 min-w-0"><%= icon(f["icon"], "") %><%= f["label"] %></span>
   <% if p["can_command"] && p["quality"] == "good" %>
     <%= render Ss::SwitchComponent.new(url: command_point_path(p["id"]), on: p["on"], label: f["label"],
-                                       params: dw_command_params("toggle", w: w, dashboard: dashboard, live: live), confirm: dw_confirm_text(p), confirm_title: dw_confirm(p)[:turbo_confirm_title], **confirm_hold_opts(dw_confirm(p))) %>
+                                       params: dw_command_params("toggle", w: w, dashboard: dashboard, live: live), confirm: dw_confirm_text(p), confirm_title: dw_confirm(p)[:turbo_confirm_title]) %>
   <% else %>
     <span class="text-sm font-bold text-ink"><%= p["text"] %></span>
   <% end %>
