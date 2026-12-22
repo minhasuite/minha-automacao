@@ -30,6 +30,10 @@ class Alert < ApplicationRecord
     end
   end
 
+  # Caixa da Minha Eva (issues#328, EvaInbox): aberto vira item; ciente ou resolvido sai de lá.
+  after_create_commit { EvaInbox.enqueue(self) }
+  after_update_commit { EvaInbox.enqueue(self) if saved_change_to_acked_at? || saved_change_to_resolved_at? }
+
   # Nível do aviso pela gravidade: crítico fura o horário de silêncio; a tag
   # faz a etapa seguinte substituir a anterior no aparelho.
   PRIORITY = { "info" => "normal", "warning" => "high", "critical" => "critical" }.freeze
