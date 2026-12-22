@@ -81,7 +81,7 @@ module Eva
     def fora?(p)
       p.risk == "critical" || p.helper == "alarm_panel" || p.capability == "gate" ||
         FORA_CLASSES.include?(p.device_class.to_s) ||
-        (p.helper == "switch_as_x" && p.address.to_h["kind"] == "siren")
+        (p.helper == "switch_as_x" && FORA_CLASSES.include?(p.address.to_h["kind"].to_s))
     end
 
     private
