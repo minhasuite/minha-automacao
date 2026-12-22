@@ -229,12 +229,22 @@ tela fixa por tipo no app, e plugin novo aparece no app sem versão nova.
   tela: elemento da web com `data-qr`, ex. o QR de pareamento da ponte Matter;
   o SVG do QR em si é descartado e o app desenha com `SsQrCard` +
   `QrImageView`), `card`, `row`/`col`, `list`/`item`, `table`, `details`,
-  `code`, `divider`, `link` (`kind` de botão, `method`, `confirm`, `ext`,
-  `bridge`), `form` (`action`, `method`, `hidden`, `confirm`), `field`
+  `code`, `divider`, `link` (`kind` de botão, `method`, `confirm`, `hold`, `ext`,
+  `bridge`), `form` (`action`, `method`, `hidden`, `confirm`, `hold`), `field`
   (`kind` = tipo do input, `name`, `label`, `hint`, `options`, `value`,
-  `checked`, `required`), `submit`, `subnav`, `frame` (turbo-frame com src),
-  `poll` e `reload` (o que a web faz por JS). Tipo desconhecido: o app desenha
-  os filhos.
+  `checked`, `required`), `submit` (`s`, `kind`, `confirm`, `hold`), `subnav`,
+  `frame` (turbo-frame com src), `poll` e `reload` (o que a web faz por JS).
+  Tipo desconhecido: o app desenha os filhos.
+- **Segurar para confirmar** (issues#364, componentes-ui v1.88.0): `hold: true`
+  vem sempre **junto** de um `confirm` preenchido. O `Ss::HoldToConfirmComponent`
+  da web (excluir automação, script, cena, agenda, aviso) vira o `submit` de
+  sempre com `s` = o rótulo do segurar ("Segure para excluir …"), `kind`
+  `danger`, `confirm` = o texto da pergunta (`data-app-confirm` do botão) e
+  `hold: true`; a caixa da web com `data-turbo-confirm-hold` (ponto crítico)
+  põe `hold: true` no `form`/`link`/`submit` dela. O app que conhece a flag
+  confirma pelo segurar (`showSsConfirm(hold: true)`: um toque não confirma); o
+  app antigo ignora a flag e cai no diálogo de confirmar de um toque. Nunca um
+  botão que apaga com um toque, nunca o botão sumir.
 - Troca de local (Diário, Histórico, Mapa): na web fica no menu da moldura
   (`tenants:` do `Ss::AppShellComponent`, fora do `main`); o `page` traz ela
   como o primeiro bloco, um `subnav` com o local atual em `current`.
