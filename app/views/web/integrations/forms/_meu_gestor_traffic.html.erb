@@ -1,0 +1,38 @@
+<%# locals: (f:, integration:) -%>
+<%# Meu Gestor · Movimento da loja (issues#325): endereço (já com o do Meu Gestor) e a chave foot_traffic:write; depois
+    de conectar, a loja de destino (lida do Gestor) e os pontos que contam entrada. A chave nunca volta para a tela. -%>
+<% s = integration&.settings || {} %>
+<div>
+  <%= f.ss_url_field :url, label: t("meu_gestor.form.url"), value: s["url"].presence || Integrations::MeuGestorTrafficPlugin::DEFAULT_URL, required: true,
+                           autocomplete: "off", inputmode: "url", wrapper_class: "max-w-md" %>
+  <p class="text-xs text-muted mt-1"><%= t("meu_gestor.form.url_hint") %></p>
+</div>
+<div>
+  <%= f.ss_password_field :api_key, label: t("meu_gestor.form.api_key"), autocomplete: "off", value: nil, required: integration.nil?,
+                                    placeholder: integration ? t("meu_gestor.form.keep") : "svc_...", wrapper_class: "max-w-md" %>
+  <p class="text-xs text-muted mt-1"><%= t("meu_gestor_traffic.form.api_key_hint") %></p>
+</div>
+<% if integration %>
+  <% stores = Integrations::MeuGestorTrafficPlugin.stores(integration) %>
+  <% if stores.empty? %>
+    <%= render Ss::NoteComponent.new(text: t("meu_gestor_traffic.form.no_stores"), icon: icon("exclamation-circle", ""), tone: :warn) %>
+  <% else %>
+    <%= f.ss_select :store_id, stores.map { [ _1["name"], _1["id"] ] }, label: t("meu_gestor_traffic.form.store"), selected: s["store_id"],
+                    include_blank: t("meu_gestor_traffic.form.store_blank"), help: t("meu_gestor_traffic.form.store_hint"), wrapper_class: "max-w-sm" %>
+  <% end %>
+  <% candidates = FootTraffic.candidates(integration.site) %>
+  <% chosen = Integrations::MeuGestorTrafficPlugin.point_ids(integration) %>
+  <%= f.ss_fieldset legend: t("meu_gestor_traffic.form.points"), help: t("meu_gestor_traffic.form.points_hint") do %>
+    <%= hidden_field_tag "integration[point_ids][]", "", id: nil %>
+    <% if candidates.empty? %>
+      <p class="text-sm text-muted"><%= t("meu_gestor_traffic.form.no_points") %></p>
+    <% end %>
+    <% candidates.each do |point, kind| %>
+      <% kind_text = t("meu_gestor_traffic.kinds.#{kind}") %>
+      <% name = [ point.device&.name, point.name ].compact_blank.uniq.join(" · ") %>
+      <%= f.ss_check_box :"point_#{point.id}", name: "integration[point_ids][]", id: "traffic-point-#{point.id}", checked_value: point.id, unchecked_value: nil,
+                         checked: chosen.include?(point.id), label: (name.downcase.include?(kind_text.downcase) ? name : "#{name} (#{kind_text})"),
+                         help: (t("meu_gestor_traffic.form.motion_warning") if kind == "motion") %>
+    <% end %>
+  <% end %>
+<% end %>

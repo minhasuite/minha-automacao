@@ -34,6 +34,8 @@ module Automations
     safely { Triggers.on_change(point, value_was, fresh: fresh) }
     # ondaC1 (C6): estado aos ecossistemas de fora (Google Home…), numa tarefa.
     safely { StateReport.changed(point) }
+    # Entradas da loja para o Meu Gestor (issues#325): só valor fresco conta.
+    safely { FootTraffic.record(point, value_was) } if fresh
   end
 
   def self.safely

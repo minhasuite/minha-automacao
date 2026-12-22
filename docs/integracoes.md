@@ -1113,3 +1113,21 @@ fase, `closed_by`).
   consulta que dá certo volta para "OK". Um local com erro não impede os outros.
 - **Sombra:** local ou instalação em sombra não consulta (nem registra "teria feito", para não encher o relatório a
   cada 5 min).
+
+## Meu Gestor: movimento da loja (issues#325, 12/2026)
+
+Plugin `Integrations::MeuGestorTrafficPlugin` (`meu_gestor_traffic`), à parte do dos chamados. A câmera da porta conta
+as entradas e o Meu Gestor mostra as entradas por hora em Equipe › Movimento da loja.
+
+**Como ligar** (técnico ou dono do local): no Meu Gestor, crie a chave em Configurações › Integrações com a permissão
+"Enviar o movimento da loja" (`foot_traffic:write`). Aqui, em Integrações › Meu Gestor · Movimento da loja, o endereço já
+vem preenchido; cole a chave e conecte. A tela seguinte lista as lojas do Gestor (sem loja cadastrada lá: "Cadastre a
+loja no Meu Gestor") e os pontos que contam: cruzamento de linha (ONVIF), pessoa (ONVIF ou o "Pessoa · <câmera>" do DVR)
+ou um helper Contador. Movimento comum também serve, com o aviso de que a contagem fica inflada. Sem loja, nada sai.
+
+**Contagem:** cada subida falso → verdadeiro conta 1 (no contador, o incremento); valor que volta com a conexão não
+conta. Fica no banco (`foot_traffic_hours`, por integração e hora), sobrevive a reinício e entra no Zerar e no exportar.
+
+**Envio:** aos 3 min de cada hora, as horas fechadas das últimas 48 h, uma por hora (zero inclusive), com `starts_at`
+no fuso do local. Sem internet, o envio seguinte manda desde o último que deu certo, até 7 dias, em lotes de 200.
+Falha fica em "Com erro" (Saúde) com o motivo; sombra não manda. Só número sai: nenhuma imagem, rosto ou identificação.

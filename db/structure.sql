@@ -811,6 +811,21 @@ CREATE TABLE public.feature_flags (
 
 
 --
+-- Name: foot_traffic_hours; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.foot_traffic_hours (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    integration_id uuid NOT NULL,
+    starts_at timestamp(6) without time zone NOT NULL,
+    entries integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: guest_links; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2472,6 +2487,14 @@ ALTER TABLE ONLY public.feature_flags
 
 
 --
+-- Name: foot_traffic_hours foot_traffic_hours_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.foot_traffic_hours
+    ADD CONSTRAINT foot_traffic_hours_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: guest_links guest_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3620,6 +3643,20 @@ CREATE INDEX index_external_refs_on_target_type_and_target_id ON public.external
 --
 
 CREATE UNIQUE INDEX index_feature_flags_on_key ON public.feature_flags USING btree (key);
+
+
+--
+-- Name: index_foot_traffic_hours_on_integration_id_and_starts_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_foot_traffic_hours_on_integration_id_and_starts_at ON public.foot_traffic_hours USING btree (integration_id, starts_at);
+
+
+--
+-- Name: index_foot_traffic_hours_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_foot_traffic_hours_on_tenant_id ON public.foot_traffic_hours USING btree (tenant_id);
 
 
 --
@@ -5900,12 +5937,29 @@ ALTER TABLE ONLY public.support_accesses
 
 
 --
+-- Name: foot_traffic_hours fk_rails_5b95ec8187; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.foot_traffic_hours
+    ADD CONSTRAINT fk_rails_5b95ec8187 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: foot_traffic_hours fk_rails_d25e5a53f4; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.foot_traffic_hours
+    ADD CONSTRAINT fk_rails_d25e5a53f4 FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE CASCADE;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222130000'),
 ('20261222120000'),
 ('20261221120000'),
 ('20261218120000'),
