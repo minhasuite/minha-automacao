@@ -1466,3 +1466,35 @@ es:
       stale: La cuenta o las áreas cambiaron después de la vista previa. Mira la vista previa de nuevo.
       auto_on: Sincronización automática encendida.
       auto_off: Sincronización automática apagada.
+  meu_gestor:
+    form:
+      url: Dirección de Meu Gestor
+      url_hint: La dirección que usas para entrar en Meu Gestor (empieza con https://).
+      api_key: Clave de integración
+      api_key_hint: Créala en Meu Gestor en Configuración › Integraciones, con el permiso “Abrir solicitud de mantenimiento”.
+      keep: Déjalo vacío para mantener la clave guardada
+    connect:
+      title: Solicitudes en Meu Gestor
+      ok: "Conectado a la empresa %{company}."
+      error: "El último envío falló: %{error}"
+      what: "Lo que sale de aquí, solo en las reglas de alerta con la opción activada:"
+      open: La alerta abierta se vuelve una solicitud en el flujo Mantenimiento, con el nombre de la regla, el texto del aviso, el lugar, el aparato, la gravedad y la hora.
+      ack: El enterado aquí pone la solicitud en curso y comenta quién lo dio; la alerta cerrada solo comenta.
+      shadow: Un lugar o instalación en modo sombra no envía nada.
+      how: Responsable y plazo son los de la fase Abierta del flujo en Meu Gestor. Para usarlo, activa “Abrir solicitud en Meu Gestor” en la regla de alerta.
+    rule:
+      label: Abrir solicitud en Meu Gestor
+      hint: La alerta abierta se vuelve solicitud en el flujo Mantenimiento, con el responsable y el plazo de allá. El aviso de aquí sigue igual.
+      off_html: 'Para abrir una solicitud en Meu Gestor cuando esta alerta se dispare, <a class="underline" href="%{url}">conecta Meu Gestor en las integraciones</a>.'
+    flash:
+      connected: "Meu Gestor conectado: %{company}."
+      test_failed: "No se pudo conectar: %{error}"
+    errors:
+      need_https: Ingresa la dirección de Meu Gestor empezando con https://.
+      need_key: Ingresa la clave de integración de Meu Gestor.
+      unauthorized: Meu Gestor rechazó la clave (incorrecta o revocada). Crea otra en Configuración › Integraciones.
+      forbidden: La clave no tiene el permiso “Abrir solicitud de mantenimiento”. Crea una clave con él en Meu Gestor.
+      not_found: El flujo Mantenimiento no está adoptado en Meu Gestor. Adóptalo en Flujos › Nuevo flujo.
+      status: "Meu Gestor respondió %{status}."
+      unavailable: "Meu Gestor está fuera de servicio ahora (%{status})."
+      network: "Sin conexión con Meu Gestor: %{error}"

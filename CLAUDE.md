@@ -161,6 +161,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   integração, zerar e convidar administrador), `admin` (Administrador:
   convida membro, vê os avisos da empresa, usa a IA), `member` (Membro).
   Dono e administrador da empresa são `owner` em todos os locais.
+- **Integração só do Dono** (`Plugin.owner_only?`, issues#319): o plugin que guarda chave de outro produto da
+  suíte (o **Meu Gestor**, `MeuGestorPlugin`) só se conecta, edita e desconecta com `User#owner?`; o `:manage` do
+  local não basta (checado no `Web::IntegrationsController#owner_only!`). O chamado sai pelo `MeuGestorCallJob`,
+  à parte do aviso do alerta, e só na regra com `maintenance_call` ligado (ver `docs/integracoes.md`, "Meu Gestor").
 - **Papel por local** (`SiteMembership::ROLES`, crescente): guest < operator <
   resident < technician < owner. Ver: qualquer; cadastro: technician+; local e
   membros: owner; comando conforme o risco do ponto (normal guest+, sensitive

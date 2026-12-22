@@ -36,7 +36,7 @@ class AlertRule < ApplicationRecord
 
   normalizes :name, with: ->(v) { v.to_s.squish }
 
-  audited_attributes :name, :enabled, :operator, :value, :for_s, :escalation, :repeat_s, :message
+  audited_attributes :name, :enabled, :operator, :value, :for_s, :escalation, :repeat_s, :message, :maintenance_call
 
   def severity_label = SEVERITIES.fetch(severity, severity)
   def operator_label = OPERATORS.fetch(operator, operator)

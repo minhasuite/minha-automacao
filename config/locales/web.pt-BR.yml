@@ -1466,3 +1466,35 @@ pt-BR:
       stale: A conta ou as áreas mudaram depois da prévia. Veja a prévia de novo.
       auto_on: Sincronização automática ligada.
       auto_off: Sincronização automática desligada.
+  meu_gestor:
+    form:
+      url: Endereço do Meu Gestor
+      url_hint: O endereço que você usa para entrar no Meu Gestor (começa com https://).
+      api_key: Chave de integração
+      api_key_hint: Crie no Meu Gestor em Configurações › Integrações, com a permissão “Abrir chamado de manutenção”.
+      keep: Deixe vazio para manter a chave guardada
+    connect:
+      title: Chamados no Meu Gestor
+      ok: "Conectado à empresa %{company}."
+      error: "O último envio falhou: %{error}"
+      what: "O que sai daqui, só nas regras de alerta com a opção ligada:"
+      open: Alerta aberto vira um chamado no fluxo Manutenção, com o nome da regra, o texto do aviso, o local, o aparelho, a gravidade e a hora.
+      ack: Ciente aqui põe o chamado em andamento e comenta quem deu ciente; alerta encerrado só comenta.
+      shadow: Local ou instalação em sombra não envia nada.
+      how: Responsável e prazo são os da fase Aberto do fluxo no Meu Gestor. Para usar, ligue “Abrir chamado no Meu Gestor” na regra de alerta.
+    rule:
+      label: Abrir chamado no Meu Gestor
+      hint: O alerta aberto vira chamado no fluxo Manutenção, com o responsável e o prazo de lá. O aviso daqui continua igual.
+      off_html: 'Para abrir chamado no Meu Gestor quando este alerta disparar, <a class="underline" href="%{url}">conecte o Meu Gestor nas integrações</a>.'
+    flash:
+      connected: "Meu Gestor conectado: %{company}."
+      test_failed: "Não deu para conectar: %{error}"
+    errors:
+      need_https: Informe o endereço do Meu Gestor começando com https://.
+      need_key: Informe a chave de integração do Meu Gestor.
+      unauthorized: O Meu Gestor recusou a chave (errada ou revogada). Crie outra em Configurações › Integrações.
+      forbidden: A chave não tem a permissão “Abrir chamado de manutenção”. Crie uma chave com ela no Meu Gestor.
+      not_found: O fluxo Manutenção não está adotado no Meu Gestor. Adote em Fluxos › Novo fluxo.
+      status: "O Meu Gestor respondeu %{status}."
+      unavailable: "O Meu Gestor está fora do ar agora (%{status})."
+      network: "Sem conexão com o Meu Gestor: %{error}"

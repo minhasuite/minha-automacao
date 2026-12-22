@@ -20,6 +20,7 @@ module Web
       @site = Site.find(params[:site_id])
       authorize_site!(@site, :manage)
       @plugin = Integrations.plugin(params[:tipo]) or return redirect_to(site_integrations_path(@site, anchor: "adicionar"))
+      owner_only!(@plugin)
       @found = discover if params[:procurar].present? && @plugin.discovers?
     end
 
@@ -27,6 +28,7 @@ module Web
       @site = Site.find(params[:site_id])
       authorize_site!(@site, :manage)
       @plugin = Integrations.plugin(params[:tipo]) or return redirect_to(site_integrations_path(@site))
+      owner_only!(@plugin)
 
       follow(@plugin.setup(@site, form))
     end
@@ -150,6 +152,12 @@ module Web
       @site = @integration.site
       @plugin = @integration.plugin
       authorize_site!(@site, action)
+      owner_only!(@plugin) unless action == :view
+    end
+
+    # Plugin só do Dono (`owner_only?`, ex.: Meu Gestor): o :manage do local não basta.
+    def owner_only!(plugin)
+      raise SiteMembership::Forbidden, t("flash.owner_only") if plugin&.owner_only? && !current_user.owner?
     end
 
     def form = params.fetch(:integration, {})

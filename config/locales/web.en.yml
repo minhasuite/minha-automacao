@@ -1466,3 +1466,35 @@ en:
       stale: The account or the areas changed after the preview. See the preview again.
       auto_on: Automatic sync turned on.
       auto_off: Automatic sync turned off.
+  meu_gestor:
+    form:
+      url: Meu Gestor address
+      url_hint: The address you use to sign in to Meu Gestor (starts with https://).
+      api_key: Integration key
+      api_key_hint: Create it in Meu Gestor under Settings › Integrations, with the “Open maintenance ticket” permission.
+      keep: Leave empty to keep the saved key
+    connect:
+      title: Tickets in Meu Gestor
+      ok: "Connected to the company %{company}."
+      error: "The last delivery failed: %{error}"
+      what: "What leaves this server, only for alert rules with the option on:"
+      open: An opened alert becomes a ticket in the Maintenance flow, with the rule name, the alert text, the place, the device, the severity and the time.
+      ack: Acknowledging here moves the ticket to in progress and comments who did it; a closed alert only adds a comment.
+      shadow: A site or installation in shadow mode sends nothing.
+      how: Owner and deadline come from the Open phase of the flow in Meu Gestor. To use it, turn on “Open ticket in Meu Gestor” in the alert rule.
+    rule:
+      label: Open ticket in Meu Gestor
+      hint: The opened alert becomes a ticket in the Maintenance flow, with the owner and deadline set there. The alert here stays the same.
+      off_html: 'To open a ticket in Meu Gestor when this alert fires, <a class="underline" href="%{url}">connect Meu Gestor in the integrations</a>.'
+    flash:
+      connected: "Meu Gestor connected: %{company}."
+      test_failed: "Couldn't connect: %{error}"
+    errors:
+      need_https: Enter the Meu Gestor address starting with https://.
+      need_key: Enter the Meu Gestor integration key.
+      unauthorized: Meu Gestor refused the key (wrong or revoked). Create another one under Settings › Integrations.
+      forbidden: The key lacks the “Open maintenance ticket” permission. Create a key with it in Meu Gestor.
+      not_found: The Maintenance flow isn't adopted in Meu Gestor. Adopt it under Flows › New flow.
+      status: "Meu Gestor answered %{status}."
+      unavailable: "Meu Gestor is down right now (%{status})."
+      network: "No connection to Meu Gestor: %{error}"
