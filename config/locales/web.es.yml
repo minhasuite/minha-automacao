@@ -1498,6 +1498,43 @@ es:
       status: "Meu Gestor respondió %{status}."
       unavailable: "Meu Gestor está fuera de servicio ahora (%{status})."
       network: "Sin conexión con Meu Gestor: %{error}"
+  # Meu Gestor · Movimiento de la tienda (issues#325).
+  meu_gestor_traffic:
+    kinds:
+      line: cruce de línea
+      person: persona
+      counter: contador
+      motion: movimiento
+    form:
+      api_key_hint: Créala en Meu Gestor en Configuración › Integraciones, con el permiso “Enviar el movimiento de la tienda” (foot_traffic:write).
+      store: Tienda de destino
+      store_blank: Elige la tienda
+      store_hint: Sin tienda elegida, no se envía nada.
+      no_stores: Registra la tienda en Meu Gestor (Equipo › Personas › Tiendas) y guarda aquí de nuevo.
+      points: Puntos que cuentan entradas
+      points_hint: Cada vez que el punto se activa cuenta 1 entrada; en el contador, lo que subió. Prefiere el cruce de línea o la detección de persona de la cámara de la puerta.
+      no_points: Ningún punto sirve todavía. Agrega la cámara de la puerta (evento de línea o de persona) o crea un helper Contador.
+      motion_warning: "Movimiento no es persona: el conteo queda inflado."
+    connect:
+      title: Movimiento de la tienda en Meu Gestor
+      ok: "Enviando las entradas a %{store} en Meu Gestor (%{n} punto(s) contando)."
+      no_store: Elige la tienda de destino. Sin tienda, no se envía nada.
+      no_points: Elige los puntos que cuentan entradas.
+      sent: "Enviado hasta %{at}."
+      what: "Lo que sale de aquí:"
+      hourly: Cada hora, cuántas personas entraron en cada hora cerrada (cero incluido), con la hora en la zona horaria del lugar.
+      privacy: Solo el número. Ninguna imagen, rostro ni identificación de persona sale del servidor.
+      how: Si se cae internet, el siguiente envío manda lo pendiente, hasta 7 días.
+    flash:
+      connected: Meu Gestor conectado. Elige la tienda y los puntos que cuentan entradas.
+      saved: Movimiento de la tienda guardado.
+      test_failed: "No se pudo conectar: %{error}"
+    errors:
+      need_key: Ingresa la clave de integración de Meu Gestor.
+      store: Elige una tienda de la lista.
+      forbidden: La clave no tiene el permiso “Enviar el movimiento de la tienda”. Crea una clave con él en Meu Gestor.
+      not_found: La tienda ya no existe en Meu Gestor. Elige otra.
+      refused: Meu Gestor rechazó las horas enviadas.
   # Etiquetas e-ink do OpenEPaperLink (issues#333).
   e_paper_tags:
     nav: "Etiquetas"

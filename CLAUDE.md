@@ -168,6 +168,15 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   A volta (issues#327) é por consulta: o `MeuGestorLookupJob` (5 em 5 min) fecha o alerta do chamado concluído ou
   cancelado lá por `Alert#close_from_gestor!` (`closed_source = "meu_gestor"`, `closed_outcome`, `closed_by_name`),
   e o callback do `Alert` não devolve evento ao Gestor nesse caso.
+- **Movimento da loja no Meu Gestor** (`MeuGestorTrafficPlugin`, issues#325): integração à parte da dos chamados,
+  configurada por **técnico ou dono** do local (não é `owner_only?`): endereço (vem `https://meugestor.minhasuite.com`),
+  chave `foot_traffic:write` (cifrada, nunca em tela/log), loja de destino lida do `GET /api/v1/stores` do Gestor e os
+  pontos que contam (`FootTraffic.kind`: linha ONVIF, pessoa ONVIF/DVR, helper Contador; movimento comum com aviso de
+  contagem inflada). `FootTraffic.record` (em `Automations.primitives`, só valor fresco) soma em `FootTrafficHour`
+  (banco, por integração e hora do fuso do local; entra no Zerar e no exportar). O `tick` aos 3 min de cada hora põe o
+  `MeuGestorTrafficJob` na fila: horas fechadas das últimas 48 h (desde o último envio bom, até 7 dias, lotes de 200),
+  zero inclusive, `starts_at` ISO com offset; sombra não manda; falha vai para `last_error` (Saúde), sem push.
+  Só número sai da instalação: nada de imagem, rosto nem identificador.
 - **Papel por local** (`SiteMembership::ROLES`, crescente): guest < operator <
   resident < technician < owner. Ver: qualquer; cadastro: technician+; local e
   membros: owner; comando conforme o risco do ponto (normal guest+, sensitive

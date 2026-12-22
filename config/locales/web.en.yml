@@ -1498,6 +1498,43 @@ en:
       status: "Meu Gestor answered %{status}."
       unavailable: "Meu Gestor is down right now (%{status})."
       network: "No connection to Meu Gestor: %{error}"
+  # Meu Gestor · Store traffic (issues#325).
+  meu_gestor_traffic:
+    kinds:
+      line: line crossing
+      person: person
+      counter: counter
+      motion: motion
+    form:
+      api_key_hint: Create it in Meu Gestor under Settings › Integrations, with the “Send store traffic” permission (foot_traffic:write).
+      store: Destination store
+      store_blank: Choose the store
+      store_hint: Without a store, nothing is sent.
+      no_stores: Add the store in Meu Gestor (Team › People › Stores) and save here again.
+      points: Points that count entries
+      points_hint: Each time the point turns on counts 1 entry; for a counter, the amount it went up. Prefer the door camera's line crossing or person detection.
+      no_points: No point fits yet. Add the door camera (line or person event) or create a Counter helper.
+      motion_warning: "Motion is not a person: the count will be inflated."
+    connect:
+      title: Store traffic in Meu Gestor
+      ok: "Sending entries to %{store} in Meu Gestor (%{n} point(s) counting)."
+      no_store: Choose the destination store. Without a store, nothing is sent.
+      no_points: Choose the points that count entries.
+      sent: "Sent up to %{at}."
+      what: "What leaves this server:"
+      hourly: Every hour, how many people came in during each closed hour (zero included), with the time in the site's time zone.
+      privacy: Only the number. No image, face or person identifier leaves the server.
+      how: If the internet goes down, the next send catches up, up to 7 days.
+    flash:
+      connected: Meu Gestor connected. Choose the store and the points that count entries.
+      saved: Store traffic saved.
+      test_failed: "Could not connect: %{error}"
+    errors:
+      need_key: Enter the Meu Gestor integration key.
+      store: Choose a store from the list.
+      forbidden: The key lacks the “Send store traffic” permission. Create a key with it in Meu Gestor.
+      not_found: The store no longer exists in Meu Gestor. Choose another one.
+      refused: Meu Gestor refused the hours sent.
   # Etiquetas e-ink do OpenEPaperLink (issues#333).
   e_paper_tags:
     nav: "Labels"
