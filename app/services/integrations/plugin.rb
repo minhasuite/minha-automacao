@@ -40,6 +40,10 @@ module Integrations
       # Só o Dono da instalação (User#owner?) conecta, edita e desconecta (chave de outro produto: Meu Gestor).
       def owner_only? = false
 
+      # Ação de `SiteMembership` para adicionar, reconfigurar, varrer e remover: :manage (técnico ou dono) ou
+      # :admin (só dono e administrador da instalação; a Minha Eva, que liga a conta de uma pessoa).
+      def manage_action = :manage
+
       # Aparelhos de serviço ou de conta (clima, agenda, o próprio servidor, teste de velocidade, o
       # celular que anda, as Echo vistas pela conta): sem cômodo de propósito, a Saúde dos aparelhos
       # não acusa "Sem área" (`Diagnostics::Rules::NoArea`). Plugin de aparelho físico fica com false.

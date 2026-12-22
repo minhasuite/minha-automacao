@@ -13,13 +13,14 @@ module Web
       @point_counts = Point.joins(:device).where(devices: { integration_id: ids }).group("devices.integration_id").count
       @pending = @integrations.to_h { |i| [ i.id, Integrations.pending(i).size ] }
       q = params[:q].to_s.squish.downcase
-      @catalog = Integrations.plugins.select { |p| q.empty? || "#{p.title} #{p.description}".downcase.include?(q) }
+      @catalog = Integrations.plugins.select { |p| can?(p.manage_action) && (q.empty? || "#{p.title} #{p.description}".downcase.include?(q)) }
     end
 
     def new
       @site = Site.find(params[:site_id])
       authorize_site!(@site, :manage)
       @plugin = Integrations.plugin(params[:tipo]) or return redirect_to(site_integrations_path(@site, anchor: "adicionar"))
+      authorize_site!(@site, @plugin.manage_action)
       owner_only!(@plugin)
       @found = discover if params[:procurar].present? && @plugin.discovers?
     end
@@ -28,6 +29,7 @@ module Web
       @site = Site.find(params[:site_id])
       authorize_site!(@site, :manage)
       @plugin = Integrations.plugin(params[:tipo]) or return redirect_to(site_integrations_path(@site))
+      authorize_site!(@site, @plugin.manage_action)
       owner_only!(@plugin)
 
       follow(@plugin.setup(@site, form))
@@ -151,7 +153,7 @@ module Web
       @integration = Integration.find(params[:id])
       @site = @integration.site
       @plugin = @integration.plugin
-      authorize_site!(@site, action)
+      authorize_site!(@site, action == :manage ? (@plugin&.manage_action || :manage) : action)
       owner_only!(@plugin) unless action == :view
     end
 

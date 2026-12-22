@@ -108,6 +108,56 @@ ações `http` do ntfy para `https://APP_HOST/mensageiros/:id` com o cabeçalho
 `X-MA-Token` (segredo próprio da integração, gerado no salvar) e a
 referência no corpo; sem `APP_HOST`, sem botões. Spec só com WebMock.
 
+## Minha Eva (issues#322, 12/2026)
+
+`Integrations::EvaPlugin`: os avisos e alertas do canal chegam na aba Avisos do
+app da Minha Eva (a assistente da suíte). É um mensageiro como os outros
+(`messenger:<id>`), sem mudança no `Notifier` nem no `Messenger`.
+
+- **Ligar por código**: a pessoa gera na Eva (Produtos ligados) um código de 6
+  caracteres e cola em Integrações → Minha Eva. Ao salvar, o MA chama
+  `POST {MINHA_EVA_URL}/api/v1/instalacoes` `{"codigo"}` pelo `SafeHttp`, sem
+  autenticação; o 201 traz a `chave` (sai uma vez) e a `conta`, guardadas cifradas
+  nas `credentials` da integração. O código não fica guardado. 400/404/410/422 =
+  "Código inválido ou vencido. Gere outro na Minha Eva."; rede, 429 e 5xx =
+  "Não deu para falar com a Minha Eva. Tente de novo." (nada é gravado). Reconfigurar
+  = código novo (troca a chave). Endereço: `https://eva.minhasuite.com`, ou a
+  variável `MINHA_EVA_URL` do `.env` (só para teste; `config/secrets/server_env.list`).
+- **Quem liga e desliga**: só o dono e o administrador da instalação (papel "Dono"
+  no local, `manage_action :admin` do plugin). O técnico não vê no catálogo, não
+  reconfigura nem remove. Remover a integração no MA **não** avisa a Eva (o vínculo
+  fica lá até a pessoa desligar ou a chave ser recusada).
+- **Envio**: o `send_message` só põe o `EvaEventJob` na fila com o id da integração
+  e o do aviso (nunca título nem texto). O job manda
+  `POST {MINHA_EVA_URL}/api/v1/eventos` com `X-Api-Key: <chave>` e o corpo
+  `{chave, assunto, urgencia, titulo, texto, link?, conta}`:
+  - `chave` = `ma:<id do aviso>` (a Eva ignora o repetido; aviso juntado pelo
+    "Menos ruído" mantém o id e não chega de novo);
+  - `assunto` = o tipo do aviso (`alerta`, `aviso`, `automacao`, `resumo_diario`...),
+    sempre `[a-z0-9_]+`;
+  - `urgencia` = `alta` para alerta (tipo `alerta` ou com `alert_id`) e aviso
+    crítico (`data["priority"] = "critical"`); `normal` no resto (o "Importante"
+    também);
+  - `titulo` até 120 e `texto` até 500 caracteres (cortados aqui; sem corpo, o
+    texto é o título);
+  - `link` só quando o endereço público da instalação é `*.minhasuite.com`
+    (`APP_HOST` ou o túnel ligado, como o da central `ma-<nome>.minhasuite.com`):
+    o endereço absoluto https da tela do aviso (`data["url"]`). Fora disso, sem
+    link (a Eva recusaria). Link absoluto do aviso só passa se for https sob
+    `*.minhasuite.com`;
+  - não vão: imagem, botões, nível de silêncio, nome do local nem nada do aparelho.
+- **Falhas**: 2xx = enviado (e a integração volta a "ok"); rede, 429 e 5xx = nova
+  tentativa em 5 s, 30 s e 2 min (`Transient::WAITS`) e, esgotadas, a integração
+  fica com erro; 401/403 = chave revogada ou vínculo desligado: erro de credencial
+  ("Reconfigurar") e sem nova tentativa; outro 4xx = erro na integração, sem nova
+  tentativa.
+- **Sem conteúdo em log**: título e texto nunca vão para o log, para o meulog nem
+  para o erro da integração (só ids e o status HTTP). Em sombra, o `Notifier`
+  segura o aviso antes de pôr o job na fila e o `SafeHttp` segura o envio
+  (`f10_shadow_spec`).
+- Specs: `spec/services/eva_plugin_spec.rb` e `spec/requests/eva_integration_spec.rb`
+  (WebMock; nunca chamam a Eva de verdade).
+
 ## Resposta aos botões
 
 A primeira resposta vale (`responded_at`/`response`) e vira o evento

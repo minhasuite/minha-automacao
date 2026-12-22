@@ -113,6 +113,17 @@ RSpec.describe "F10: modo sombra e comparador" do
       expect(ShadowAction.where(action: "blocked").count).to eq(3)
       expect(Shadow.current).to be_nil
     end
+
+    it "Minha Eva (issues#322): em sombra o aviso não entra na fila do evento nem sai para a Eva" do
+      eva = site.integrations.create!(driver: "eva", name: "Minha Eva", poll_s: 0, credentials: { chave: "eva_x", conta: "c" }.to_json)
+      n = Notification.create!(kind: "aviso", title: "Oi")
+      Shadow.within(site_id: site.id) do
+        expect { Notifier.deliver!([ "messenger:#{eva.id}" ], kind: "aviso", title: "Oi") }.to raise_error(Shadow::Blocked)
+        expect { Integrations::EvaPlugin.deliver!(eva, n) }.to raise_error(Shadow::Blocked)
+      end
+      expect(enqueued_jobs.map { |j| j["job_class"] }).not_to include("EvaEventJob")
+      expect(a_request(:any, /eva\.minhasuite\.com/)).not_to have_been_made
+    end
   end
 
   describe "sombra do local, da instalação e das cenas" do
