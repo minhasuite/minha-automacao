@@ -40,7 +40,7 @@ module Integrations
                UnifiPlugin SpeedtestPlugin SpeedtestTrackerPlugin IppPlugin InfluxdbPlugin GrafanaPlugin ModbusPlugin OnedrivePlugin UpnpPlugin FritzPlugin MusicAssistantPlugin PlexPlugin
                BrotherPlugin SmlightPlugin LutronCasetaPlugin
                AndroidtvRemotePlugin AppleTvPlugin XboxPlugin RoborockPlugin SkyconnectPlugin
-               CalendarPlugin WeatherPlugin MobileAppPlugin NetworkTrackerPlugin OwntracksPlugin EspresensePlugin TelegramPlugin WhatsappPlugin HttpMessengerPlugin NtfyPlugin MeuGestorPlugin MeuGestorTrafficPlugin EvaPlugin SystemPlugin HaImportPlugin HomeAssistantPlugin].freeze
+               CalendarPlugin WeatherPlugin MobileAppPlugin NetworkTrackerPlugin OwntracksPlugin EspresensePlugin TelegramPlugin WhatsappPlugin HttpMessengerPlugin NtfyPlugin MeuGestorPlugin MeuGestorTrafficPlugin MeuGestorHoursPlugin EvaPlugin SystemPlugin HaImportPlugin HomeAssistantPlugin].freeze
 
   module_function
 

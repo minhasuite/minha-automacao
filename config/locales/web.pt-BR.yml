@@ -1535,6 +1535,54 @@ pt-BR:
       forbidden: A chave não tem a permissão “Enviar o movimento da loja”. Crie uma chave com ela no Meu Gestor.
       not_found: A loja não existe mais no Meu Gestor. Escolha outra.
       refused: O Meu Gestor recusou as horas enviadas.
+  # Meu Gestor · Horário da loja (issues#329).
+  meu_gestor_hours:
+    device: Horário da loja
+    points:
+      open: Loja aberta
+      holidays: Feriados da loja
+    form:
+      api_key_hint: Crie no Meu Gestor em Configurações › Integrações, com o acesso “Ler a escala” ou “Ler a equipe”.
+      store: Loja
+      store_blank: Escolha a loja
+      store_hint: O horário e os feriados vêm do cadastro desta loja no Meu Gestor.
+      no_stores: Cadastre a loja no Meu Gestor (Equipe › Pessoas › Lojas) e salve aqui de novo.
+    connect:
+      title: Horário da loja
+      error: "A última leitura falhou: %{error}"
+      store: Loja
+      now: Agora
+      read_at: Última leitura
+      no_store: Escolha a loja em Dados da conta. Sem loja, o ponto Loja aberta não é criado.
+      open: Aberta
+      closed: Fechada
+      unavailable: Indisponível
+      open_until: "Aberta agora até %{time}"
+      open_until_day: "Aberta agora até %{day} às %{time}"
+      closed_opens: "Fechada, abre %{day} às %{time}"
+      closed_none: Fechada, sem abertura nos próximos 30 dias
+      not_configured: Horário da loja não cadastrado no Meu Gestor. Cadastre em Equipe › Pessoas › Lojas; até lá o ponto Loja aberta fica indisponível.
+      never_read: Horário indisponível. Ainda sem leitura do Meu Gestor; use Sincronizar ou aguarde a próxima (a cada 30 min).
+      expired: "Horário indisponível. O horário guardado valia até %{at}; o ponto volta na próxima leitura que der certo."
+      offline: "Sem leitura nova: seguindo o horário guardado, que vale até %{at}."
+      upcoming: Próximas aberturas
+      no_upcoming: Nenhuma abertura nos próximos 30 dias.
+      holidays: Próximos feriados
+      no_holidays: Nenhum feriado com a loja fechada nos próximos 30 dias.
+      today: hoje
+      tomorrow: amanhã
+      how: O ponto Loja aberta e a agenda Feriados da loja servem de gatilho e condição nas automações (Ponto está, Ponto mudou, Há evento agora). Sem horário válido, o ponto fica indisponível, nunca desligado.
+    flash:
+      connected: Meu Gestor conectado. Escolha a loja.
+      connected_store: Meu Gestor conectado. Horário da loja lido.
+      saved: Horário da loja salvo.
+      test_failed: "Não deu para conectar: %{error}"
+      read_failed: "Loja salva, mas a leitura do horário falhou: %{error}"
+    errors:
+      store: Escolha uma loja da lista.
+      forbidden: A chave precisa do acesso “Ler a escala” ou “Ler a equipe”. Crie uma chave com um deles no Meu Gestor.
+      not_found: A loja não existe mais no Meu Gestor. Escolha outra.
+      invalid: O Meu Gestor mandou um horário que não deu para ler.
   # Etiquetas e-ink do OpenEPaperLink (issues#333).
   e_paper_tags:
     nav: "Etiquetas"

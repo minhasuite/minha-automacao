@@ -266,6 +266,22 @@ depois de mexer na luz" do HA vira o `for` em cada luz; o
       { "type": "notify", "title": "ALERTA", "message": "Portão aberto há {{ points[\"garagem.sensor_portao\"].since_min }} minutos." } ] } ] }
 ```
 
+**Movimento fora do horário dispara o alarme** (loja com o Meu Gestor, issues#329): o ponto "Loja aberta" e a agenda
+"Feriados da loja" da integração Meu Gestor · Horário da loja (`docs/integracoes.md`) entram nos blocos que já existem.
+Com a loja aberta (ou o ponto indisponível, sem horário válido) a condição não passa: o valor nil nunca é "desligado".
+
+```json
+{ "triggers": [{ "type": "state", "point": "loja.camera_movimento", "to": true }],
+  "conditions": [{ "type": "state", "point": "horario_da_loja.loja_aberta", "is": false }],
+  "actions": [
+    { "type": "command", "point": "loja.sirene", "command": "on" },
+    { "type": "notify", "title": "Movimento fora do horário", "message": "Movimento na loja com ela fechada." } ] }
+```
+
+"Abriu/fechou a loja" é o gatilho `{ "type": "state", "point": "horario_da_loja.loja_aberta", "to": true }` (ou `false`), e
+"é feriado na loja" é a condição `{ "type": "calendar", "point": "horario_da_loja.feriados_da_loja" }` (ou o gatilho de
+agenda "Evento começou").
+
 **Bateria baixa do celular** (limite + a cada 10 min, expressão):
 `triggers: [{numeric, below: 15}, {time, every: "10m"}]`, condições
 `numeric below 15`, `state alerta_reconhecido is false` e

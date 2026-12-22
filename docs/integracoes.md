@@ -1131,3 +1131,44 @@ conta. Fica no banco (`foot_traffic_hours`, por integração e hora), sobrevive 
 **Envio:** aos 3 min de cada hora, as horas fechadas das últimas 48 h, uma por hora (zero inclusive), com `starts_at`
 no fuso do local. Sem internet, o envio seguinte manda desde o último que deu certo, até 7 dias, em lotes de 200.
 Falha fica em "Com erro" (Saúde) com o motivo; sombra não manda. Só número sai: nenhuma imagem, rosto ou identificação.
+
+## Meu Gestor: horário da loja (issues#329, 12/2026)
+
+Plugin `Integrations::MeuGestorHoursPlugin` (`meu_gestor_hours`), à parte dos chamados e do movimento (cada um com a sua
+chave e o escopo mínimo). Traz o horário de funcionamento e os feriados da loja cadastrados no Meu Gestor (Equipe ›
+Pessoas › Lojas) para as automações: "movimento fora do horário dispara o alarme" sem hora fixa, acompanhando feriado e
+mudança de horário. O Meu Gestor é o dono do dado; aqui só se lê.
+
+**Como ligar** (técnico ou dono do local): no Meu Gestor, crie a chave em Configurações › Integrações com o acesso
+"Ler a escala" (`shifts:read`) ou "Ler a equipe" (`people:read`) (`Api::V1::StoresController::READ_SCOPES`). Aqui, em
+Integrações › Meu Gestor · Horário da loja, o endereço já vem preenchido (só `https://`); cole a chave e conecte. As
+lojas vêm do `GET /api/v1/stores`; com uma só, ela já vem escolhida, senão escolha em Dados da conta (só vale loja da
+lista; trocar de loja apaga o horário da anterior). Recusas: 401 = chave inválida, 403 = "a chave precisa do acesso
+Ler a escala ou Ler a equipe", 404 = a loja não existe mais no Gestor (o ponto fica indisponível na hora). A chave fica
+cifrada e nunca vai para tela, flash, log, trace nem AuditEvent.
+
+**O que cria:** o aparelho "Horário da loja" (sem cômodo) com dois pontos:
+- **Loja aberta** (`onoff`, `writable: false`): ligado com a loja aberta. Não recebe comando de tela, painel,
+  assistente nem ponte (`Points::Command` recusa com `not_writable`).
+- **Feriados da loja** (`calendar`, gravado por `Calendars.store!`): um evento de dia inteiro, no fuso do local, para
+  cada dia fechado por feriado (`closed_days` com `reason: "holiday"`, com o nome do feriado). Dia fechado só pelo dia da
+  semana não entra; loja com "abre nos feriados" não tem o feriado (o Gestor já não manda).
+
+**Leitura:** `GET /api/v1/stores/:id/opening?from=<hoje>&to=<hoje+30>` (o Gestor aceita até 31 dias) pelo
+`MeuGestorHoursJob`, na fila aos 7 e aos 37 min de cada hora, no Sincronizar e ao salvar a loja. Os intervalos
+(`starts_at`/`ends_at` ISO com offset; faixa que passa da meia-noite e feriado já vêm prontos) e o fim da janela lida
+(`valid_until`) ficam em `settings["opening"]`. Resposta fora do formato (hora sem offset, por exemplo) conta como erro.
+
+**Virada:** o `tick` de cada minuto (`Integrations.tick`, cada integração no tenant dela) compara `Time.current` com os
+intervalos guardados, sem HTTP, e só chama `Point#report!` quando o valor ou a situação mudam.
+
+**Sem dado:** horário não cadastrado no Gestor (`configured: false`) ou janela lida vencida (sem conexão até o fim dela)
+deixa o ponto **indisponível com valor nil**, nunca "desligado": o `StateCondition` compara só o valor, e "está
+desligado" passaria e dispararia o alarme com a loja aberta. Sem conexão, o ponto segue pelos intervalos guardados até
+`valid_until`, com o erro em `last_error` (a tela mostra "seguindo o horário guardado até …"). Ao voltar o dado, volta a
+"good" com o valor certo. Só leitura: em sombra também lê, e nada sai da instalação além do pedido.
+
+**Tela** (Integrações › Meu Gestor · Horário da loja, a mesma no app pelo AppScreen): loja, situação agora ("Aberta
+agora até 18:00", "Fechada, abre amanhã às 08:00" ou "Indisponível" com o motivo), próximas aberturas, próximos
+feriados e a última leitura; estados de lista de lojas vazia, sem loja escolhida, horário não cadastrado, erro de chave
+ou de escopo e sem conexão. Exemplo de automação em `docs/automacoes.md` ("Movimento fora do horário").
