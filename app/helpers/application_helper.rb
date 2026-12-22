@@ -110,6 +110,8 @@ module ApplicationHelper
     list += Cards.panels(Site.visible_to(user)).map { |p| { key: "panel:#{p['package'].id}:#{p['key']}", label: p["name"], path: custom_panel_path(p["package"], p["key"]), icon: p["icon"] } } # resto
     # cameras2: tela de Câmeras (qualquer papel vê câmera), só com câmera em algum local.
     list << { key: "cameras", label: t("nav.cameras"), path: cameras_path, icon: "video-camera" } if any_camera?(user)
+    # issues#333: Etiquetas e-ink (qualquer papel vê; editar segue o papel x risco), só com um AP OpenEPaperLink.
+    list << { key: "e_paper_tags", label: t("e_paper_tags.nav"), path: e_paper_tags_path, icon: "tag" } if EPaperTags.any_ap?(user)
     unless client
       list += [ { key: "logbook", label: t("nav.logbook"), path: logbook_path, icon: "view-list" },
                 { key: "history", label: t("nav.history"), path: history_path, icon: "chart-bar" },

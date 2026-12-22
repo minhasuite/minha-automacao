@@ -1,0 +1,34 @@
+<%= render "web/shared/header", title: t("e_paper_tags.title"), subtitle: t("e_paper_tags.subtitle", site: @site.name, count: @total) %>
+<%= render "web/shared/site_switch", sites: @sites, site: @site, path: e_paper_tags_path %>
+<%# Tempo real como nos painéis: o ponto que muda recarrega só a linha (turbo-frame com data-points). -%>
+<%= turbo_stream_from @site, :points, channel: PointsChannel %>
+
+<% if @total.zero? %>
+  <%= render Ss::EmptyStateComponent.new(title: t("e_paper_tags.empty.title"), text: t(can?(:manage) ? "e_paper_tags.empty.text_manage" : "e_paper_tags.empty.text"), css: "ss-card") do %>
+    <% if can?(:manage) %>
+      <%= link_to site_integrations_path(@site), class: "ss-btn ss-btn-primary" do %><%= icon("link", "size-4") %><%= t("e_paper_tags.empty.integrations") %><% end %>
+    <% end %>
+  <% end %>
+<% else %>
+  <% filters = [ { param: :situacao, label: t("e_paper_tags.situation"), options: EPaperTags::SITUATIONS.map { |s| [ t("e_paper_tags.situations.#{s}"), s ] } } ] %>
+  <% filters << { param: :integration_id, label: t("e_paper_tags.access_point"), options: @access_points.map { |i| [ i.name, i.id ] } } %>
+  <%= render Ss::FilterBarComponent.new(url: e_paper_tags_path(site_id: @site.id), search: :q, shortcut: "/", css: "mb-4", filters: filters,
+                                        placeholder: t(@reveal ? "e_paper_tags.search_mac" : "e_paper_tags.search")) %>
+
+  <% if @rows.empty? %>
+    <%= render Ss::EmptyStateComponent.new(variant: :busca, title: t("e_paper_tags.none_filtered"), text: t("e_paper_tags.none_filtered_hint"), css: "ss-card") do %>
+      <%= link_to t("e_paper_tags.clear"), e_paper_tags_path(site_id: @site.id), class: "ss-btn ss-btn-ghost" %>
+    <% end %>
+  <% else %>
+    <% back = @filters.merge("page" => @pagy.page, "site_id" => @site.id).compact_blank %>
+    <%# No app (AppScreen) não há o stream: enquanto alguma etiqueta aguarda, a tela recarrega sozinha (bloco reload). -%>
+    <% app_reload = request.env.key?(AppScreen::ENV_KEY) && @rows.any?(&:waiting?) %>
+    <div class="grid gap-3" aria-label="<%= t("e_paper_tags.list") %>" <%= tag.attributes(data: { controller: "ss-reload", ss_reload_every_value: 5000 }) if app_reload %>>
+      <% @rows.each do |row| %>
+        <%= render "web/e_paper_tags/row", row: row, reveal: @reveal, role: @site_role, back: back, notice: nil,
+                                           errors: @errors.to_h[row.id] || {}, values: @values.to_h[row.id] || {} %>
+      <% end %>
+    </div>
+    <%= render "web/shared/pagination", pagy: @pagy %>
+  <% end %>
+<% end %>
