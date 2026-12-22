@@ -40,12 +40,19 @@ etiqueta e-ink, abaixo), comande o ponto do aparelho.
 A integração **Etiquetas e-ink (OpenEPaperLink)** (`docs/integracoes.md`)
 transforma cada etiqueta do access point num aparelho com os pontos **Nome**,
 **Preço** e **Preço antigo** (texto, comando `set`), **Promoção** (liga/
-desliga), **Aplicada** (só leitura) e **Bateria** (só leitura, quando o AP
-informa). Mudar Nome, Preço, Preço antigo ou Promoção redesenha a etiqueta:
-nome no topo, preço em destaque e, com Promoção ligada, o selo "Promoção" e o
-Preço antigo riscado. **Aplicada** fica em "Aguardando a etiqueta" até a
-etiqueta acordar e buscar o desenho (pode levar minutos) e mostra a hora da
-confirmação. Dois jeitos de mudar o preço:
+desliga), **Reenviar** (botão), **Aplicada** (só leitura) e **Bateria** (só
+leitura, quando o AP informa). Mudar Nome, Preço, Preço antigo ou Promoção
+redesenha a etiqueta: nome no topo, preço em destaque ("R$" menor ao lado do
+valor, na cor da etiqueta) e, com Promoção ligada, o selo "Promoção" e o Preço
+antigo riscado. A imagem é desenhada no servidor (texto com acento, "R$" e
+vírgula). **Aplicada** fica em "Aguardando a etiqueta" até a etiqueta acordar e
+receber a imagem (pode levar minutos) e mostra a hora da confirmação.
+
+**Vários comandos seguidos viram um redesenho só.** Cada comando grava o valor
+na hora; o envio para a etiqueta espera cerca de 2 s e leva os valores do
+momento. Mandar Preço antigo, Preço e Promoção um atrás do outro (como no
+exemplo abaixo) gasta uma transferência por Bluetooth, não três, e a etiqueta
+não mostra um estado intermediário. Dois jeitos de mudar o preço:
 
 **(a) Automação a partir do helper de preço** (sem código): o sistema escreve
 no helper como acima, e uma automação leva o valor para a etiqueta.
@@ -67,10 +74,19 @@ curl -X POST "$BASE/points/<id do ponto Preço da etiqueta>/commands" \
 ```
 
 Permissão `command`; resposta **202** com o comando, que termina `confirmed`
-quando o access point aceitou o desenho ou `failed` (AP fora do ar). Selo de
-promoção: `{"command": "on"}` no ponto Promoção (e `set` no Preço antigo
-antes). "Aceitou" não é "aplicou": confira o ponto Aplicada
-(`GET /points/<id>`), que vira verdadeiro quando a etiqueta buscou o desenho.
+quando o access point respondeu e o valor foi gravado, ou `failed` (AP fora do
+ar ou sem a etiqueta). Promoção com preço antigo, num redesenho só:
+
+```bash
+curl -X POST "$BASE/points/<id do Preço antigo>/commands" -H "X-Api-Key: $CHAVE" -H "Content-Type: application/json" -d '{"command": "set", "value": "15,90"}'
+curl -X POST "$BASE/points/<id do Preço>/commands"        -H "X-Api-Key: $CHAVE" -H "Content-Type: application/json" -d '{"command": "set", "value": "12,90"}'
+curl -X POST "$BASE/points/<id da Promoção>/commands"     -H "X-Api-Key: $CHAVE" -H "Content-Type: application/json" -d '{"command": "on"}'
+```
+
+"Confirmado" não é "aplicado": confira o ponto Aplicada (`GET /points/<id>`),
+que vira verdadeiro quando a etiqueta recebeu a imagem enviada depois da sua
+mudança. Etiqueta que não atualizou: `{"command": "press"}` no ponto Reenviar
+pede ao AP para mandar a imagem atual de novo.
 
 ### meu-gestor aciona um script
 

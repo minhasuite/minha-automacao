@@ -6,7 +6,8 @@ RSpec.describe "OpenEPaperLink" do
   let(:site) { create(:site) }
   let(:base) { "http://10.0.0.9:80" }
   let(:now) { Time.zone.parse("2026-12-21 10:00") }
-  let(:cafe) { { "mac" => "0000021EDE0B3B19", "alias" => "Café 500 g", "hwType" => 1, "pending" => false, "lastseen" => now.to_i - 30, "batteryMv" => 2950 } }
+  let(:cafe) { { "mac" => "0000021EDE0B3B19", "alias" => "Café 500 g", "hwType" => 1, "pending" => false, "lastseen" => now.to_i - 30, "batteryMv" => 2950,
+                 "updatecount" => 4, "updatelast" => now.to_i - 600 } }
   let(:leite) { { "mac" => "0000021EDE0B3B20", "alias" => "", "hwType" => 2, "pending" => 0, "lastseen" => now.to_i - 30, "batteryMv" => 0 } }
 
   around { |ex| travel_to(now) { ActsAsTenant.with_tenant(tenant) { ex.run } } }
@@ -26,11 +27,15 @@ RSpec.describe "OpenEPaperLink" do
     o.integration
   end
 
-  def sent_json(req) = JSON.parse(URI.decode_www_form(req.body).to_h.fetch("json"))
-  def texts(list) = list.filter_map { |e| e["text"]&.at(2) }
+  # Passa a espera do redesenho e roda o que estiver na fila.
+  def redraw
+    travel 3.seconds
+    perform_enqueued_jobs(only: OpenEpaperLinkRedrawJob, at: Time.current)
+  end
 
   before do
-    stub_request(:get, "#{base}/tagtypes/01.json").to_return(json("name" => "M2 2.9\"", "width" => 296, "height" => 128))
+    stub_request(:get, "#{base}/tagtypes/01.json").to_return(json("name" => "M2 2.9\"", "width" => 296, "height" => 128,
+                                                                                    "colortable" => { "white" => [ 255, 255, 255 ], "black" => [ 0, 0, 0 ], "red" => [ 255, 0, 0 ] }))
     stub_request(:get, "#{base}/tagtypes/02.json").to_return(status: 404)
     stub_db(cafe, leite)
   end
@@ -50,9 +55,10 @@ RSpec.describe "OpenEPaperLink" do
     d = devices[cafe["mac"]]
     expect(d).to have_attributes(name: "Café 500 g", poll_s: 60, manufacturer: "OpenEPaperLink", integration_id: integration.id)
     expect(d.model).to include("M2 2.9")
-    expect(d.address).to include("host" => "10.0.0.9", "mac" => cafe["mac"], "width" => 296, "height" => 128, "offline_after_s" => 3600)
+    expect(d.address).to include("host" => "10.0.0.9", "mac" => cafe["mac"], "width" => 296, "height" => 128, "accent" => [ 255, 0, 0 ], "offline_after_s" => 3600)
     pts = d.points.index_by(&:name)
-    expect(pts.keys).to contain_exactly("Nome", "Preço", "Preço antigo", "Promoção", "Aplicada", "Bateria")
+    expect(pts.keys).to contain_exactly("Nome", "Preço", "Preço antigo", "Promoção", "Reenviar", "Aplicada", "Bateria")
+    expect(pts["Reenviar"]).to have_attributes(capability: "command", writable: true)
     expect(pts.values_at("Nome", "Preço", "Preço antigo").map(&:capability).uniq).to eq([ "text" ])
     expect(pts["Promoção"]).to have_attributes(capability: "onoff", writable: true)
     expect(pts["Aplicada"]).to have_attributes(capability: "onoff", writable: false)
@@ -80,44 +86,85 @@ RSpec.describe "OpenEPaperLink" do
     expect(Integrations::OpenEpaperLinkPlugin.inventory(integration).map { |e| e["id"] }).to eq([ cafe["mac"], leite["mac"] ])
   end
 
-  it "mudar o Preço manda o desenho com nome e preço; Promoção com Preço antigo leva o selo e o preço riscado" do
+  it "mudar o Preço manda a imagem com nome e preço; Promoção com Preço antigo leva o selo e o preço riscado" do
     add
     d = site.devices.find_by!(external_id: cafe["mac"])
     pts = d.points.index_by(&:name)
-    stub_request(:post, "#{base}/jsonupload").to_return(status: 200, body: "OK")
+    upload = stub_request(:post, "#{base}/imgupload").to_return(status: 200, body: "Ok, saved")
 
     run(pts["Preço"], "set", "12,90")
     expect(Command.last.status).to eq("confirmed")
     expect(pts["Preço"].reload.value).to eq("12,90")
     expect(pts["Aplicada"].reload.value).to be false
-    req = WebMock::RequestRegistry.instance.requested_signatures.hash.keys.find { |r| r.uri.path == "/jsonupload" }
-    expect(URI.decode_www_form(req.body).to_h["mac"]).to eq(cafe["mac"])
-    body = sent_json(req)
-    expect(texts(body)).to include("Café 500 g", "R$ 12,90")
-    expect(texts(body)).not_to include("Promoção")
+    expect(upload).not_to have_been_requested # espera os outros comandos que chegam juntos
+    redraw
+    expect(upload.with { |r| r.body.b.include?("name=\"mac\"\r\n\r\n#{cafe['mac']}") && r.body.b.include?("name=\"dither\"\r\n\r\n0") && r.body.b.include?("Content-Type: image/jpeg") }).to have_been_requested.once
+    pic = Drivers::OpenEpaperLink.picture(d.reload)
+    pic.image
+    expect(pic.texts.map(&:text)).to include("Café 500 g", "R$", "12,90")
+    expect(pic.texts.map(&:text)).not_to include("Promoção")
+    expect(d.address).to include("sent_at" => now.to_i + 3, "sent_count" => 4)
+    expect(d.address).not_to have_key("redraw_at")
 
-    run(pts["Preço antigo"], "set", "15,90")
+    # Preço antigo + Promoção seguidos: um redesenho só.
     WebMock::RequestRegistry.instance.reset!
+    run(pts["Preço antigo"], "set", "15,90")
     run(pts["Promoção"], "on")
-    expect(pts["Promoção"].reload.value).to be true
-    body = sent_json(WebMock::RequestRegistry.instance.requested_signatures.hash.keys.find { |r| r.uri.path == "/jsonupload" })
-    expect(texts(body)).to include("Promoção", "R$ 15,90", "R$ 12,90")
-    old = body.find { |e| e["text"]&.at(2) == "R$ 15,90" }["text"]
-    expect(body).to include(a_hash_including("line" => satisfy { |l| l[1] > old[1] && l[0] == old[0] })) # risco por cima do preço antigo
-    expect(body.find { |e| e["text"]&.at(2) == "R$ 12,90" }["text"][4]).to eq(Drivers::OpenEpaperLink::RED)
+    expect(enqueued_jobs.count { |j| j["job_class"] == "OpenEpaperLinkRedrawJob" }).to eq(1)
+    redraw
+    expect(upload).to have_been_requested.once
+    pic = Drivers::OpenEpaperLink.picture(d.reload)
+    pic.image
+    texts = pic.texts.index_by(&:text)
+    expect(texts.keys).to include("Promoção", "R$ 15,90", "12,90")
+    expect(texts["12,90"].color).to eq(2) # preço na cor de destaque
+    expect(texts["Promoção"].color).to eq(0) # letra branca no selo
+    old = texts["R$ 15,90"]
+    expect(pic.lines).to include([ old.x - 1, old.y + old.height / 2, old.x + old.width + 1 ]) # risco no meio do preço antigo
 
     run(pts["Nome"], "set", "Café torrado 500 g")
-    expect(texts(sent_json(WebMock::RequestRegistry.instance.requested_signatures.hash.keys.reverse.find { |r| r.uri.path == "/jsonupload" }))).to include("Café torrado 500 g")
+    redraw
+    pic = Drivers::OpenEpaperLink.picture(d.reload)
+    pic.image
+    expect(pic.texts.map(&:text)).to include("Café torrado 500 g")
   end
 
-  it "Promoção sem Preço antigo leva só o selo; etiqueta maior usa o desenho maior" do
-    small = Drivers::OpenEpaperLink.draw(296, 128, "name" => "Arroz", "price" => "5,49", "promo" => true)
-    expect(texts(small)).to eq([ "Arroz", "R$ 5,49", "Promoção" ])
-    expect(small.count { |e| e.key?("line") }).to eq(0)
-    big = Drivers::OpenEpaperLink.draw(400, 300, "name" => "Arroz", "price" => "5,49", "promo" => true, "old_price" => "6,99")
-    expect(big.find { |e| e["text"]&.at(2) == "Arroz" }["text"][3]).to eq("fonts/bahnschrift30")
-    expect(small.find { |e| e["text"]&.at(2) == "Arroz" }["text"][3]).to eq("fonts/bahnschrift20")
-    expect(big.find { |e| e["text"]&.at(2) == "R$ 5,49" }["text"][1]).to be > 34
+  it "a imagem tem só as cores da etiqueta, com o preço com vírgula e o nome com acento" do
+    pic = Drivers::OpenEpaperLink::Picture.new(250, 128, { "name" => "Pão de Açúcar & Cia", "price" => "R$ 12,90", "promo" => true, "old_price" => "15,90" },
+                                               accent: [ 255, 0, 0 ])
+    img = pic.image
+    expect([ img.width, img.height, img.bands ]).to eq([ 250, 128, 3 ])
+    pixels = img.write_to_memory.unpack("C*").each_slice(3).to_a.uniq
+    expect(pixels).to contain_exactly([ 255, 255, 255 ], [ 0, 0, 0 ], [ 255, 0, 0 ])
+    expect(pic.texts.map(&:text)).to include("Pão de Açúcar & Cia", "R$", "12,90", "Promoção", "R$ 15,90")
+    expect(pic.texts.all? { |t| t.x >= 0 && t.x + t.width <= 250 && t.y >= 0 && t.y + t.height <= 128 - 8 }).to be true # margem de baixo
+    expect(Vips::Image.new_from_buffer(pic.jpeg, "")).to have_attributes(width: 250, height: 128)
+
+    # Só preto e branco: nada de vermelho; "Consulte" vai sem moeda; nome longo cabe com reticências.
+    bw = Drivers::OpenEpaperLink::Picture.new(250, 128, { "name" => "Biscoito recheado de chocolate com morango 140 g", "price" => "Consulte" })
+    expect(bw.image.write_to_memory.unpack("C*").each_slice(3).to_a.uniq).to contain_exactly([ 255, 255, 255 ], [ 0, 0, 0 ])
+    expect(bw.texts.map(&:text)).to include("Consulte")
+    expect(bw.texts.map(&:text)).not_to include("R$")
+    expect(bw.texts.first.text).to end_with("…")
+    expect(bw.texts.first.width).to be <= 250
+
+    # Etiqueta maior: letra maior.
+    big = Drivers::OpenEpaperLink::Picture.new(400, 300, { "name" => "Arroz", "price" => "5,49" }, accent: [ 255, 0, 0 ])
+    big.image
+    small = Drivers::OpenEpaperLink::Picture.new(296, 128, { "name" => "Arroz", "price" => "5,49" }, accent: [ 255, 0, 0 ])
+    small.image
+    expect(big.texts.find { |t| t.text == "5,49" }.height).to be > small.texts.find { |t| t.text == "5,49" }.height
+    expect(big.texts.find { |t| t.text == "Arroz" }.size).to be > small.texts.find { |t| t.text == "Arroz" }.size
+  end
+
+  it "Reenviar pede ao AP para mandar a imagem atual de novo" do
+    add
+    d = site.devices.find_by!(external_id: cafe["mac"])
+    cmd = stub_request(:post, "#{base}/tag_cmd").with(body: { "mac" => cafe["mac"], "cmd" => "refresh" }).to_return(status: 200, body: "OK")
+    run(d.points.find_by!(name: "Reenviar"), "press")
+    expect(Command.last.status).to eq("confirmed")
+    expect(cmd).to have_been_requested
+    expect(d.points.find_by!(name: "Aplicada").value).to be false
   end
 
   it "pendente no AP = Aplicada falsa; sem pendência = verdadeira, com a hora da confirmação no texto" do
@@ -140,6 +187,32 @@ RSpec.describe "OpenEPaperLink" do
     expect(Dashboards::Resolver.point_json(applied, "owner")).to include("text" => text, "can_command" => false)
     # Em regra e condição o valor é hipotético: sem a hora da última confirmação.
     expect(ApplicationController.helpers.point_value_label(applied, false)).to eq("Aguardando a etiqueta")
+
+    # Depois de um envio: sem pendência mas sem receber (o AP reiniciou no meio) não conta; recebeu depois = aplicada.
+    d.update_columns(address: d.address.merge("sent_at" => Time.current.to_i, "sent_count" => 4))
+    stub_request(:get, "#{base}/get_db?mac=#{cafe['mac']}").to_return(json("tags" => [ cafe.merge("pending" => 0, "lastseen" => Time.current.to_i) ]))
+    Drivers::OpenEpaperLink.poll(d)
+    expect(applied.reload.value).to be false
+    travel 1.minute
+    stub_request(:get, "#{base}/get_db?mac=#{cafe['mac']}").to_return(json("tags" => [ cafe.merge("pending" => 0, "lastseen" => Time.current.to_i,
+                                                                                                          "updatelast" => Time.current.to_i, "updatecount" => 5) ]))
+    Drivers::OpenEpaperLink.poll(d)
+    expect(applied.reload.value).to be true
+    # Relógio do AP atrasado: o updatecount maior que o do envio também vale.
+    d.update_columns(address: d.address.merge("sent_at" => Time.current.to_i + 900, "sent_count" => 5))
+    stub_request(:get, "#{base}/get_db?mac=#{cafe['mac']}").to_return(json("tags" => [ cafe.merge("pending" => 0, "lastseen" => Time.current.to_i, "updatecount" => 6) ]))
+    Drivers::OpenEpaperLink.poll(d)
+    expect(applied.reload.value).to be true
+  end
+
+  it "redesenho agendado que se perdeu na fila vai de novo na leitura" do
+    add
+    d = site.devices.find_by!(external_id: cafe["mac"])
+    d.update_columns(address: d.address.merge("redraw_at" => 5.minutes.ago.iso8601(3)))
+    clear_enqueued_jobs
+    Drivers::OpenEpaperLink.poll(d)
+    expect(d.points.find_by!(name: "Aplicada").value).to be false
+    expect(enqueued_jobs.count { |j| j["job_class"] == "OpenEpaperLinkRedrawJob" }).to eq(1)
   end
 
   it "etiqueta que o AP não vê há mais de offline_after_s fica fora" do
@@ -159,12 +232,25 @@ RSpec.describe "OpenEPaperLink" do
   it "AP sem resposta: comando failed, aparelho fora e alerta legível no assistente" do
     add
     d = site.devices.find_by!(external_id: cafe["mac"])
-    stub_request(:post, "#{base}/jsonupload").to_raise(Net::ReadTimeout)
+    stub_request(:get, "#{base}/get_db?mac=#{cafe['mac']}").to_raise(Errno::EHOSTUNREACH)
     run(d.points.find_by!(name: "Preço"), "set", "9,99")
     cmd = Command.last
-    expect(cmd.status).to eq("failed")
+    expect(cmd.status).to eq("pending") # conexão que nem abriu: tenta de novo dentro do prazo (Transient)
+    travel 2.minutes
+    ExecuteCommandJob.perform_now(cmd.id)
+    expect(cmd.reload.status).to eq("failed")
     expect(cmd.error).to include("Sem conexão com 10.0.0.9")
     expect(d.reload.status).to eq("offline")
+
+    # O AP caiu entre o comando e o redesenho: etiqueta fora e o job tenta de novo, sem ReadTimeout repetido no comando.
+    stub_db(cafe)
+    upload = stub_request(:post, "#{base}/imgupload").to_raise(Net::ReadTimeout)
+    run(d.points.find_by!(name: "Preço"), "set", "9,99")
+    expect(Command.last.status).to eq("confirmed")
+    redraw
+    expect(upload).to have_been_requested.once
+    expect(d.reload.status).to eq("offline")
+    expect(enqueued_jobs.count { |j| j["job_class"] == "OpenEpaperLinkRedrawJob" }).to eq(1) # nova tentativa agendada
 
     stub_request(:get, "#{base}/get_db?mac=#{cafe['mac']}").to_raise(Errno::EHOSTUNREACH)
     expect(Polling.poll_device(d.id)).to be false
@@ -201,12 +287,16 @@ RSpec.describe "OpenEPaperLink" do
     a.publish!({ "triggers" => [ { "type" => "state", "point" => helper.id } ],
                  "actions" => [ { "type" => "command", "point" => price.id, "command" => "set", "value" => "{{ trigger.value }}" } ] })
     a.update!(enabled: true)
-    upload = stub_request(:post, "#{base}/jsonupload").to_return(status: 200, body: "OK")
+    upload = stub_request(:post, "#{base}/imgupload").to_return(status: 200, body: "Ok, saved")
 
     Points::Command.call(helper, "set", "7,49", source: "web", user: nil)
     perform_enqueued_jobs(at: Time.current)
     expect(a.runs.sole.status).to eq("done")
     expect(price.reload.value).to eq("7,49")
-    expect(upload.with { |r| texts(sent_json(r)).include?("R$ 7,49") }).to have_been_requested
+    redraw
+    expect(upload).to have_been_requested.once
+    pic = Drivers::OpenEpaperLink.picture(price.device.reload)
+    pic.image
+    expect(pic.texts.map(&:text)).to include("R$", "7,49")
   end
 end

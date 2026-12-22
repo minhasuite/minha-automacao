@@ -596,7 +596,7 @@ es:
         to: Número que recibe (con código de país y de área)
         token: Token de acceso
       open_epaper_link:
-        note: "Ingresa la IP del access point OpenEPaperLink. Cada etiqueta que lista se vuelve un aparato con Nombre, Precio, Precio anterior, Promoción, Aplicada y Batería. La etiqueta despierta a intervalos: después de cambiar el precio, Aplicada queda en \"Esperando la etiqueta\" unos minutos. El AP se lee cada minuto."
+        note: "Ingresa la IP del access point OpenEPaperLink. Cada etiqueta que lista se vuelve un aparato con Nombre, Precio, Precio anterior, Promoción, Reenviar, Aplicada y Batería. La etiqueta despierta a intervalos: después de cambiar el precio, Aplicada queda en \"Esperando la etiqueta\" unos minutos. El AP se lee cada minuto."
       wled:
         note: Encendido, brillo (0 a 255), color del segmento principal y los efectos del aparato. El estado se lee cada 30 s y justo después de cada comando.
       xiaomi:
