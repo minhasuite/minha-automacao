@@ -1782,3 +1782,9 @@ pt-BR:
       not_learned: Este código ainda não foi aprendido.
       no_off: Aprenda o código de Desligar antes de concluir.
       no_code: 'Sem código para %{combo}. Aprenda essa combinação no assistente ou escolha outra.'
+  # Segurar para confirmar (issues#364): excluir cena/automação e acionar ponto crítico.
+  hold_confirm:
+    delete: "Segure para excluir"
+    delete_named: "Segure para excluir %{name}"
+    deleted: "Excluído"
+    fire: "Segure para acionar"

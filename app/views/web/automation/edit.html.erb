@@ -1,7 +1,10 @@
 <%= render "web/shared/header", title: (@record.new_record? ? t("automations.primitive.new", what: label_text.downcase) : label_text), subtitle: @site.name, back: back_path %>
 <%= render "web/#{controller_name}/form", site: @site, record: @record %>
 <% if @record.persisted? %>
-  <%= render Ss::ButtonComponent.new(label: t("automations.common.delete"), icon: icon("trash", ""), href: polymorphic_path(@record), method: :delete, params: { back: params[:back] },
-                                     variant: :ghost, css: "text-danger mt-4", confirm: t("automations.primitive.delete_confirm", what: label_text.downcase),
-                                     confirm_tone: :danger, confirm_button: t("shared.confirm.delete")) %>
+  <%# Excluir (cena, agenda, aviso): segurar até encher (issues#364); um clique não apaga. Mantém o back. %>
+  <div class="mt-4 max-w-sm">
+    <%= render Ss::HoldToConfirmComponent.new(label: t("hold_confirm.delete_named", name: (@record.try(:name).presence || label_text.downcase)), url: polymorphic_path(@record),
+                                              method: :delete, params: { back: params[:back] }.compact, danger: true, icon: "trash", done_label: t("hold_confirm.deleted"),
+                                              data: { app_confirm: t("automations.primitive.delete_confirm", what: label_text.downcase) }) %>
+  </div>
 <% end %>

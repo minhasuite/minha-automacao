@@ -14,6 +14,6 @@
                                          status: (d["missing"] ? :unavailable : :ready), unavailable_label: t("dashboards.w.not_found"),
                                          action_url: (command_point_path(p["id"]) if press),
                                          action_params: (press ? dw_command_params(d["command"], w: w, dashboard: dashboard, live: live) : {}),
-                                         action_label: label, confirm: (dw_confirm_text(p) if press), confirm_title: (dw_confirm(p)[:turbo_confirm_title] if press),
+                                         action_label: label, confirm: (dw_confirm_text(p) if press), confirm_title: (dw_confirm(p)[:turbo_confirm_title] if press), **(press ? confirm_hold_opts(dw_confirm(p)) : {}),
                                          css: "h-full") %>
 </div>
