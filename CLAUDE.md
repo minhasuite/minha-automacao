@@ -862,6 +862,15 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `/mensageiros/:id` (o plugin valida) ou pela leitura do Telegram no worker
   (`TELEGRAM_LISTENER=off`). Nunca mande mensagem de verdade de teste
   (`docs/push.md`).
+- **Minha Eva (issues#322, `docs/push.md` "Minha Eva")**: mensageiro `Integrations::EvaPlugin`. Liga por código
+  (`POST {MINHA_EVA_URL}/api/v1/instalacoes`, URL padrão `https://eva.minhasuite.com`, `MINHA_EVA_URL` no
+  `server_env.list`); chave e conta cifradas nas `credentials`, o código não fica. `send_message` só enfileira o
+  `EvaEventJob(integração, aviso)`, que manda `POST /api/v1/eventos` (`X-Api-Key`; corpo `chave` `ma:<id do aviso>`,
+  `assunto` = kind, `urgencia` alta para alerta/crítico, `titulo` ≤ 120, `texto` ≤ 500, `link` só com endereço público
+  `*.minhasuite.com`, `conta`; sem imagem nem botões). Rede/429/5xx repetem (Transient::WAITS); 401/403 = erro de
+  credencial, sem repetir. **Título e texto nunca vão para argumento de job, log, meulog nem `last_error`.** Ligar e
+  desligar só dono/administrador: `manage_action :admin` no plugin (o `IntegrationsController` pergunta ao plugin;
+  os outros seguem `:manage`). Remover no MA não avisa a Eva.
 - **Corte (aberto/fechado)**: verificação de saúde = classe `< Health::Check`
   (`describe key:, label:, icon:`, `items(tenant)` → `Health::Item`) + nome em
   `Health::CHECKS` (tela Configurações → Saúde, só administradores; erro vira

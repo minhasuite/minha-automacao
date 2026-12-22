@@ -1,0 +1,16 @@
+<%# locals: (f:, integration:) -%>
+<%# Minha Eva (issues#322): só o código de 6 caracteres; a chave e a conta voltam da Eva e ficam cifradas.
+    Código recusado volta com o digitado (o aviso sai no toast, como nos outros plugins). -%>
+<% linked = integration&.settings&.dig("linked_at").presence %>
+<% typed = params.dig(:integration, :codigo).to_s.first(7).presence %>
+<% if integration.nil? %>
+  <%= f.ss_text_field :name, label: t("integrations.forms.common.name"), placeholder: "Minha Eva", maxlength: 80 %>
+<% elsif linked %>
+  <p class="text-sm text-muted"><%= t("integrations.forms.eva.linked", date: l(Time.zone.parse(linked), format: :short)) %></p>
+<% end %>
+<div>
+  <%= f.ss_text_field :codigo, label: t("integrations.forms.eva.code"), value: typed, required: true, maxlength: 7, minlength: 6, placeholder: "ABC234",
+                               autocomplete: "one-time-code", autocapitalize: "characters", spellcheck: false, class: "num uppercase tracking-widest",
+                               wrapper_class: "w-44", id: "eva-codigo", autofocus: true, aria: { describedby: "eva-codigo-dica" } %>
+  <p id="eva-codigo-dica" class="text-xs text-muted mt-1"><%= t("integrations.forms.eva.code_hint") %></p>
+</div>

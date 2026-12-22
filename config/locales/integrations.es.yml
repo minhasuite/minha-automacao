@@ -487,6 +487,10 @@ es:
         key_hint: 'base64 de api: encryption: key'
         note: 'La clave está en el YAML de ESPHome, en api: encryption: key. Sin clave ni contraseña, deja ambos vacíos. La clave y la contraseña se guardan cifradas.'
         password: Contraseña de la API (antigua, si tiene)
+      eva:
+        code: Código de Minha Eva
+        code_hint: En Minha Eva, abre Productos conectados y genera el código de Minha Automação. Sirve una sola vez.
+        linked: Conectada a Minha Eva el %{date}. Para cambiar de cuenta, pega un código nuevo.
       frigate:
         help_html: Usa el puerto sin inicio de sesión de Frigate (5000) en la red de casa. Con Frigate y el servidor en el mismo broker MQTT, la detección llega al instante; sin broker, se lee cada 10 s. Cada cámara se convierte en un aparato con el punto <strong>Detección</strong> (persona, vehículo, animal, zona) para el disparador "Cámara detectó" y el aviso con la imagen.
         topic: Tópico MQTT (opcional)
