@@ -19,7 +19,8 @@
     <%# Atalho de acionar (issues#360): carrossel com profundidade só com as cenas que a pessoa pode acionar, na ordem da
         lista. Some na busca/rótulo e na tela do servidor (o app tem a aba Cenas nativa; o AppScreen desmontaria o
         carrossel em botões soltos). Bolinhas até 7 cenas, "2/20" acima; com 1 cena, sem indicador. %>
-    <% carousel = params[:q].blank? && params[:rotulo].blank? && !request.env.key?(AppScreen::ENV_KEY) ? @scenes.select { |s| can?(:command, risk: s.risk) } : [] %>
+    <% risks = @scenes.index_with(&:risk) %><%# o risco consulta os pontos: uma vez por cena, para o carrossel e a lista %>
+    <% carousel = params[:q].blank? && params[:rotulo].blank? && !request.env.key?(AppScreen::ENV_KEY) ? @scenes.select { |s| can?(:command, risk: risks[s]) } : [] %>
     <% if carousel.any? %>
       <%= render Ss::SnapCarouselComponent.new(label: t("automations.scenes.carousel"), height: 216, peek: 0.62, depth: true, css: "mx-auto mb-6 max-w-2xl",
                                                indicator: carousel.size == 1 ? :none : (carousel.size > 7 ? :counter : :dots)) do |c| %>
@@ -41,7 +42,7 @@
     <%= render layout: "web/shared/category_group", locals: { name: category, count: items.size, grouped: groups.size > 1 || category } do %>
     <ul class="ss-card ss-rows" aria-label="<%= t("automations.tabs.scenes") %><%= " · #{category}" if category %>">
       <% items.each do |s| %>
-        <% risk = s.risk %>
+        <% risk = risks[s] %>
         <li id="scene-<%= s.id %>">
           <span class="ss-icon-tile is-accent"><%= icon(s.icon.presence_in(HelperTypes::ICONS) || "sparkles") %></span>
           <div class="min-w-0 flex-1 basis-40">
