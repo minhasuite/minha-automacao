@@ -37,6 +37,9 @@ module Integrations
       def login(integration, _form) = outcome(:connect, integration: integration)
       def reconfigurable? = true
 
+      # Só o Dono da instalação (User#owner?) conecta, edita e desconecta (chave de outro produto: Meu Gestor).
+      def owner_only? = false
+
       # Aparelhos de serviço ou de conta (clima, agenda, o próprio servidor, teste de velocidade, o
       # celular que anda, as Echo vistas pela conta): sem cômodo de propósito, a Saúde dos aparelhos
       # não acusa "Sem área" (`Diagnostics::Rules::NoArea`). Plugin de aparelho físico fica com false.

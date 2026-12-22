@@ -1,0 +1,17 @@
+<%# locals: (integration:) -%>
+<%# Meu Gestor (issues#319): o que está ligado e o que sai daqui. Nada do Gestor é guardado além do nome da empresa. -%>
+<section class="ss-card ss-card-pad grid gap-3">
+  <h2 class="font-bold"><%= t("meu_gestor.connect.title") %></h2>
+  <% if integration.status == "error" %>
+    <p class="text-sm text-danger" role="alert"><%= t("meu_gestor.connect.error", error: integration.last_error) %></p>
+  <% else %>
+    <p class="text-sm"><%= t("meu_gestor.connect.ok", company: integration.account || "Meu Gestor") %></p>
+  <% end %>
+  <p class="text-sm text-ink-2"><%= t("meu_gestor.connect.what") %></p>
+  <ul class="text-sm text-ink-2 list-disc pl-5 grid gap-1">
+    <li><%= t("meu_gestor.connect.open") %></li>
+    <li><%= t("meu_gestor.connect.ack") %></li>
+    <li><%= t("meu_gestor.connect.shadow") %></li>
+  </ul>
+  <p class="text-xs text-muted"><%= t("meu_gestor.connect.how") %></p>
+</section>

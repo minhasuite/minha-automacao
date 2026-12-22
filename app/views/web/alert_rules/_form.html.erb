@@ -30,6 +30,15 @@
     <%= render "web/shared/message_preview", preview: @preview, css: "mt-2" %></div>
   <%= f.ss_check_box :auto_resolve, label: t("automations.alert_rules.auto_resolve") %>
   <%= f.ss_check_box :enabled, label: t("automations.notify_rules.active") %>
+  <%# Meu Gestor (issues#319): só com a integração conectada no local; sem ela, a dica de onde conectar. -%>
+  <div class="md:col-span-3">
+    <% if Integrations::MeuGestorPlugin.connected(site) %>
+      <%= f.ss_check_box :maintenance_call, label: t("meu_gestor.rule.label") %>
+      <p class="text-xs text-muted mt-1"><%= t("meu_gestor.rule.hint") %></p>
+    <% else %>
+      <p class="text-xs text-muted"><%= t("meu_gestor.rule.off_html", url: site_integrations_path(site, q: "Meu Gestor")) %></p>
+    <% end %>
+  </div>
   <div class="md:col-span-3 flex flex-wrap gap-2">
     <%= f.ss_submit t("automations.alert_rules.save") %>
     <%= render Ss::ButtonComponent.new(label: t("automations.settings.cancel"), href: back_path, variant: :ghost) %>

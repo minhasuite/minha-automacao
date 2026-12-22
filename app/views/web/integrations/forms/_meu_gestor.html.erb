@@ -1,0 +1,13 @@
+<%# locals: (f:, integration:) -%>
+<%# Meu Gestor (issues#319): endereço https e a chave maintenance:write. A chave nunca volta para a tela. -%>
+<% s = integration&.settings || {} %>
+<div>
+  <%= f.ss_url_field :url, label: t("meu_gestor.form.url"), value: s["url"], required: integration.nil?, autocomplete: "off", inputmode: "url",
+                           placeholder: "https://gestor.exemplo.com" %>
+  <p class="text-xs text-muted mt-1"><%= t("meu_gestor.form.url_hint") %></p>
+</div>
+<div>
+  <%= f.ss_password_field :api_key, label: t("meu_gestor.form.api_key"), autocomplete: "off", value: nil, required: integration.nil?,
+                                    placeholder: integration ? t("meu_gestor.form.keep") : "svc_..." %>
+  <p class="text-xs text-muted mt-1"><%= t("meu_gestor.form.api_key_hint") %></p>
+</div>

@@ -1041,3 +1041,44 @@ Plugins para os apps do catálogo (`config/apps/*.yml` com `connect`); todos
 
 Descobridor MQTT novo = módulo com `topics`/`handles?`/`handle` + nome em
 `Mqtt::Listener::DISCOVERY` (aqui: `DoubleTake`, `Espresense`).
+
+## Meu Gestor: alerta vira chamado de manutenção (issues#319, 12/2026)
+
+Plugin `Integrations::MeuGestorPlugin` (`meu_gestor`). Liga o MA da loja ao fluxo **Manutenção** do Meu Gestor: o
+alerta escolhido abre um chamado lá, com o responsável e o prazo da fase Aberto do fluxo (quem decide é o Gestor; o MA
+não escolhe responsável).
+
+**Como conectar** (web, Integrações do local; só o **Dono** da instalação conecta, edita e desconecta — o técnico com
+`:manage` no local recebe "Só o dono pode fazer isso."):
+
+1. No Meu Gestor, adote o fluxo pronto "Manutenção" (Fluxos › Novo fluxo) e crie uma chave em Configurações ›
+   Integrações com a permissão "Abrir chamado de manutenção" (`maintenance:write`; ela não lê nem mexe em outros cards).
+2. No MA, Integrações › Meu Gestor: endereço https do Gestor e a chave. Conectar testa a leitura
+   (`GET /api/v1/maintenance_calls/status`) e mostra o erro legível (chave recusada, sem a permissão, fluxo não adotado).
+   A chave fica cifrada em `credentials` e nunca volta para tela, flash, log ou trilha; no editar, campo vazio mantém a
+   guardada. Ao conectar, a integração ganha um `instance_ref` (UUID) próprio.
+3. Na regra de alerta, ligue **"Abrir chamado no Meu Gestor"** (`alert_rules.maintenance_call`, desligada por padrão;
+   só aparece com a integração conectada no local; também pela API `/api/v1/alert_rules`).
+
+**O que envia** (`MeuGestorCallJob`, à parte do aviso: Gestor fora do ar nunca atrasa nem cala o push do alerta):
+
+- Alerta aberto → `POST /api/v1/maintenance_calls` com `ref` = `ma:<instance_ref>:<id do alerta>` (sempre no corpo;
+  o Gestor dedupe por ela, então reenvio não duplica), título = nome da regra, texto = o do aviso (`body_for`), local
+  (local · área), aparelho (aparelho · ponto), gravidade (`info|warning|critical`) e a hora de abertura no fuso do local.
+- Ciente → `POST /api/v1/maintenance_calls/events` `{ref, event: "ack", by: <nome>}`: o Gestor põe o chamado em
+  "Em andamento" (só se estiver em Aberto) e comenta quem deu ciente. Na regra sem `auto_resolve` o ciente também
+  fecha o alerta: vai só o ciente.
+- Encerrado sem ciente no mesmo update (a condição normalizou, a regra foi desligada) → `event: "resolved"`: o Gestor
+  só comenta "Alerta encerrado no Minha Automação".
+- Nada mais sai: nenhum dado do Gestor fica aqui além do nome da empresa (mostrado na integração).
+
+**Falhas:** saída pelo `SafeHttp` (bloqueio de endereço interno, sem seguir redirect para outro host com a chave).
+Nova tentativa só pelo `Transient` (conexão que nem abriu, 429/502/503/504; 5 s, 30 s, 2 min). Recusa 4xx não repete e
+marca a integração "Com erro" (`last_error` com a mensagem nossa, sem o corpo da resposta nem a chave); evento de um
+chamado que o Gestor não conhece (404) só não repete.
+
+**Sombra:** local ou instalação em sombra não envia (`Shadow.for_site` + `Shadow.block!`; vira "teria feito" no
+relatório da sombra).
+
+**Ainda não:** concluir ou cancelar o chamado no Gestor não volta para cá (parte 2: o MA consultará o Gestor a cada
+5 min com a mesma chave, sem webhook do Gestor para a casa).

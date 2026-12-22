@@ -320,4 +320,19 @@ RSpec.describe "F10: modo sombra e comparador" do
       expect(Command.count).to eq(0)
     end
   end
+
+  it "chamado no Meu Gestor (issues#319): local em sombra não envia e o alerta continua" do
+    site.update!(shadow: true)
+    site.integrations.create!(driver: "meu_gestor", name: "Meu Gestor", poll_s: 0,
+                              settings: { "url" => "https://gestor.exemplo.com", "instance_ref" => "inst-1" },
+                              credentials: { "api_key" => "svc_chave_de_teste" }.to_json)
+    temp = create(:point, site: site, device: device, name: "Temperatura", key: "ap.temp", capability: "measure", value: -18)
+    AlertRule.create!(site: site, point: temp, name: "Quente", operator: "gt", value: "-15", maintenance_call: true)
+    temp.update!(value: -8, changed_at: Time.current)
+    AlertRule.evaluate(temp)
+    perform_enqueued_jobs(only: MeuGestorCallJob)
+    expect(Alert.active.count).to eq(1)
+    expect(a_request(:any, /gestor\.exemplo\.com/)).not_to have_been_made
+    expect(ShadowAction.where(action: "blocked").pluck(:title)).to include(a_string_including("Meu Gestor"))
+  end
 end

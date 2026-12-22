@@ -16,6 +16,17 @@ class Alert < ApplicationRecord
     Automations.safely { Automations::Triggers.alert(self, "resolve") } if saved_change_to_resolved_at? && resolved_at
   end
 
+  # Chamado no Meu Gestor (issues#319), só com a opção na regra e a integração conectada no local. Ciente que
+  # também fecha (regra sem auto_resolve) manda só o ciente; encerrado sem ciente no mesmo update manda "resolved".
+  after_create_commit { MeuGestorCallJob.enqueue_for(self, "open") }
+  after_update_commit do
+    if saved_change_to_acked_at? && acked_at
+      MeuGestorCallJob.enqueue_for(self, "ack")
+    elsif saved_change_to_resolved_at? && resolved_at
+      MeuGestorCallJob.enqueue_for(self, "resolved")
+    end
+  end
+
   # Nível do aviso pela gravidade: crítico fura o horário de silêncio; a tag
   # faz a etapa seguinte substituir a anterior no aparelho.
   PRIORITY = { "info" => "normal", "warning" => "high", "critical" => "critical" }.freeze
