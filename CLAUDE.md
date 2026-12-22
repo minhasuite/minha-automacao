@@ -177,6 +177,13 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `MeuGestorTrafficJob` na fila: horas fechadas das últimas 48 h (desde o último envio bom, até 7 dias, lotes de 200),
   zero inclusive, `starts_at` ISO com offset; sombra não manda; falha vai para `last_error` (Saúde), sem push.
   Só número sai da instalação: nada de imagem, rosto nem identificador.
+- **Horário da loja do Meu Gestor** (`MeuGestorHoursPlugin`, issues#329): técnico ou dono; chave `people:read` ou
+  `shifts:read`, loja do `GET /api/v1/stores`. Cria o aparelho "Horário da loja" com **Loja aberta** (`onoff`,
+  `writable: false`) e **Feriados da loja** (`calendar`, só `closed_days` com `reason: "holiday"`). O
+  `MeuGestorHoursJob` (aos 7 e 37 min, no Sincronizar e ao salvar) lê `/stores/:id/opening` de hoje a hoje+30 e guarda os
+  intervalos ISO e o `valid_until` em `settings["opening"]`; o `tick` vira o ponto só pelo guardado (nunca HTTP no tick).
+  Sem horário no Gestor ou com a janela vencida o ponto fica **indisponível com valor nil**, nunca `false` (o
+  `StateCondition` compara só o valor: `false` dispararia o alarme com a loja aberta). `docs/integracoes.md`.
 - **Papel por local** (`SiteMembership::ROLES`, crescente): guest < operator <
   resident < technician < owner. Ver: qualquer; cadastro: technician+; local e
   membros: owner; comando conforme o risco do ponto (normal guest+, sensitive

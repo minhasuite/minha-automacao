@@ -1,0 +1,23 @@
+<%# locals: (f:, integration:) -%>
+<%# Meu Gestor · Horário da loja (issues#329): endereço (já com o do Meu Gestor), a chave people:read ou shifts:read e,
+    depois de conectar, a loja (lida do Gestor). A chave nunca volta para a tela. -%>
+<% s = integration&.settings || {} %>
+<div>
+  <%= f.ss_url_field :url, label: t("meu_gestor.form.url"), value: s["url"].presence || Integrations::MeuGestorHoursPlugin::DEFAULT_URL, required: true,
+                           autocomplete: "off", inputmode: "url", wrapper_class: "max-w-md" %>
+  <p class="text-xs text-muted mt-1"><%= t("meu_gestor.form.url_hint") %></p>
+</div>
+<div>
+  <%= f.ss_password_field :api_key, label: t("meu_gestor.form.api_key"), autocomplete: "off", value: nil, required: integration.nil?,
+                                    placeholder: integration ? t("meu_gestor.form.keep") : "svc_...", wrapper_class: "max-w-md" %>
+  <p class="text-xs text-muted mt-1"><%= t("meu_gestor_hours.form.api_key_hint") %></p>
+</div>
+<% if integration %>
+  <% stores = Integrations::MeuGestorHoursPlugin.stores(integration) %>
+  <% if stores.empty? %>
+    <%= render Ss::NoteComponent.new(text: t("meu_gestor_hours.form.no_stores"), icon: icon("exclamation-circle", ""), tone: :warn) %>
+  <% else %>
+    <%= f.ss_select :store_id, stores.map { [ _1["name"], _1["id"] ] }, label: t("meu_gestor_hours.form.store"), selected: s["store_id"],
+                    include_blank: t("meu_gestor_hours.form.store_blank"), help: t("meu_gestor_hours.form.store_hint"), wrapper_class: "max-w-sm" %>
+  <% end %>
+<% end %>

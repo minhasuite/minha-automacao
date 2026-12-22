@@ -1535,6 +1535,54 @@ es:
       forbidden: La clave no tiene el permiso “Enviar el movimiento de la tienda”. Crea una clave con él en Meu Gestor.
       not_found: La tienda ya no existe en Meu Gestor. Elige otra.
       refused: Meu Gestor rechazó las horas enviadas.
+  # Meu Gestor · Horario de la tienda (issues#329).
+  meu_gestor_hours:
+    device: Horario de la tienda
+    points:
+      open: Tienda abierta
+      holidays: Feriados de la tienda
+    form:
+      api_key_hint: Créala en Meu Gestor en Configuración › Integraciones, con el acceso “Leer la escala” o “Leer el equipo”.
+      store: Tienda
+      store_blank: Elige la tienda
+      store_hint: El horario y los feriados vienen del registro de esta tienda en Meu Gestor.
+      no_stores: Registra la tienda en Meu Gestor (Equipo › Personas › Tiendas) y guarda aquí de nuevo.
+    connect:
+      title: Horario de la tienda
+      error: "La última lectura falló: %{error}"
+      store: Tienda
+      now: Ahora
+      read_at: Última lectura
+      no_store: Elige la tienda en Datos de la cuenta. Sin tienda, el punto Tienda abierta no se crea.
+      open: Abierta
+      closed: Cerrada
+      unavailable: No disponible
+      open_until: "Abierta ahora hasta las %{time}"
+      open_until_day: "Abierta ahora hasta el %{day} a las %{time}"
+      closed_opens: "Cerrada, abre %{day} a las %{time}"
+      closed_none: Cerrada, sin apertura en los próximos 30 días
+      not_configured: El horario de la tienda no está registrado en Meu Gestor. Regístralo en Equipo › Personas › Tiendas; hasta entonces el punto Tienda abierta queda no disponible.
+      never_read: Horario no disponible. Aún sin lectura de Meu Gestor; usa Sincronizar o espera la próxima (cada 30 min).
+      expired: "Horario no disponible. El horario guardado valía hasta %{at}; el punto vuelve con la próxima lectura que funcione."
+      offline: "Sin lectura nueva: siguiendo el horario guardado, válido hasta %{at}."
+      upcoming: Próximas aperturas
+      no_upcoming: Ninguna apertura en los próximos 30 días.
+      holidays: Próximos feriados
+      no_holidays: Ningún feriado con la tienda cerrada en los próximos 30 días.
+      today: hoy
+      tomorrow: mañana
+      how: El punto Tienda abierta y la agenda Feriados de la tienda sirven de disparador y condición en las automatizaciones (Punto está, Punto cambió, Hay evento ahora). Sin horario válido, el punto queda no disponible, nunca apagado.
+    flash:
+      connected: Meu Gestor conectado. Elige la tienda.
+      connected_store: Meu Gestor conectado. Horario de la tienda leído.
+      saved: Horario de la tienda guardado.
+      test_failed: "No se pudo conectar: %{error}"
+      read_failed: "Tienda guardada, pero la lectura del horario falló: %{error}"
+    errors:
+      store: Elige una tienda de la lista.
+      forbidden: La clave necesita el acceso “Leer la escala” o “Leer el equipo”. Crea una clave con uno de ellos en Meu Gestor.
+      not_found: La tienda ya no existe en Meu Gestor. Elige otra.
+      invalid: Meu Gestor envió un horario que no se pudo leer.
   # Etiquetas e-ink do OpenEPaperLink (issues#333).
   e_paper_tags:
     nav: "Etiquetas"

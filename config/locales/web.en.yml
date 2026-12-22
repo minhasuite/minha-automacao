@@ -1535,6 +1535,54 @@ en:
       forbidden: The key lacks the “Send store traffic” permission. Create a key with it in Meu Gestor.
       not_found: The store no longer exists in Meu Gestor. Choose another one.
       refused: Meu Gestor refused the hours sent.
+  # Meu Gestor · Store hours (issues#329).
+  meu_gestor_hours:
+    device: Store hours
+    points:
+      open: Store open
+      holidays: Store holidays
+    form:
+      api_key_hint: Create it in Meu Gestor under Settings › Integrations, with the “Read the schedule” or “Read the team” access.
+      store: Store
+      store_blank: Choose the store
+      store_hint: Hours and holidays come from this store's record in Meu Gestor.
+      no_stores: Add the store in Meu Gestor (Team › People › Stores) and save here again.
+    connect:
+      title: Store hours
+      error: "The last read failed: %{error}"
+      store: Store
+      now: Now
+      read_at: Last read
+      no_store: Choose the store in Account details. Without a store, the Store open point isn't created.
+      open: Open
+      closed: Closed
+      unavailable: Unavailable
+      open_until: "Open now until %{time}"
+      open_until_day: "Open now until %{day} at %{time}"
+      closed_opens: "Closed, opens %{day} at %{time}"
+      closed_none: Closed, no opening in the next 30 days
+      not_configured: Store hours aren't set in Meu Gestor. Set them under Team › People › Stores; until then the Store open point is unavailable.
+      never_read: Hours unavailable. Not read from Meu Gestor yet; use Sync or wait for the next read (every 30 min).
+      expired: "Hours unavailable. The saved hours were valid until %{at}; the point comes back on the next successful read."
+      offline: "No new read: following the saved hours, valid until %{at}."
+      upcoming: Next openings
+      no_upcoming: No openings in the next 30 days.
+      holidays: Next holidays
+      no_holidays: No holidays with the store closed in the next 30 days.
+      today: today
+      tomorrow: tomorrow
+      how: The Store open point and the Store holidays calendar work as triggers and conditions in automations (Point is, Point changed, Event now). Without valid hours the point is unavailable, never off.
+    flash:
+      connected: Meu Gestor connected. Choose the store.
+      connected_store: Meu Gestor connected. Store hours read.
+      saved: Store hours saved.
+      test_failed: "Couldn't connect: %{error}"
+      read_failed: "Store saved, but reading the hours failed: %{error}"
+    errors:
+      store: Choose a store from the list.
+      forbidden: The key needs the “Read the schedule” or “Read the team” access. Create a key with one of them in Meu Gestor.
+      not_found: The store no longer exists in Meu Gestor. Choose another one.
+      invalid: Meu Gestor sent hours that couldn't be read.
   # Etiquetas e-ink do OpenEPaperLink (issues#333).
   e_paper_tags:
     nav: "Labels"
