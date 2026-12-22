@@ -544,6 +544,12 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
+      # Minha Eva (minhasuite/issues#323): só leitura, pela chave de integração `read` que a pessoa cola na Eva.
+      namespace :eva do
+        get "conta", to: "contas#show"
+        get "ferramentas", to: "ferramentas#index"
+        post "ferramentas/:nome", to: "ferramentas#executar", as: :ferramenta
+      end
       # Central do integrador (Integrator): resumo das instalações, com o token de cada uma.
       post "integrador/resumo", to: "integrator_reports#create", as: :integrator_report
       # Beta apta à estável (issues#144), lida pelo promover-estavel.yml com o INTEGRATOR_PROMOTION_TOKEN.
