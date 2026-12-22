@@ -88,6 +88,37 @@ que vira verdadeiro quando a etiqueta recebeu a imagem enviada depois da sua
 mudança. Etiqueta que não atualizou: `{"command": "press"}` no ponto Reenviar
 pede ao AP para mandar a imagem atual de novo.
 
+**(c) Pela lista de etiquetas** (issues#333), o mesmo que a tela Etiquetas
+(`/etiquetas`) faz, sem precisar dos ids dos pontos:
+
+| Método | Caminho | Chave | O que faz |
+|---|---|---|---|
+| GET | `/e_paper_tags[?site_id=&q=&situacao=&integration_id=&page=]` | `read` | lista paginada (`meta` do Pagy), dos locais da chave/pessoa |
+| GET | `/e_paper_tags/:id` | `read` | uma etiqueta |
+| PATCH | `/e_paper_tags/:id` `{price, old_price, promo}` | `command` | um comando por campo **alterado**; um redesenho e um envio só |
+| POST | `/e_paper_tags/:id/refresh` | `command` | Reenviar (`press` no ponto Reenviar → `/tag_cmd` refresh) |
+| GET | `/e_paper_tags/:id/preview.png` | `read` | PNG com o desenho dos valores atuais (feito no servidor; o AP não é consultado) |
+
+Cada etiqueta: `id`, `site_id`, `integration_id` e `access_point` (o AP),
+`name` (nulo para quem não vê o MAC quando a etiqueta não tem nome no AP),
+`mac` (só técnico/dono), `price`, `old_price`, `promo`, `situation`
+(`applied`, `waiting` = aguardando a etiqueta, `offline` = sem sinal),
+`battery_v`, `low_battery` (abaixo de `Drivers::OpenEpaperLink::LOW_BATTERY_V`,
+2,6 V), `confirmed_at` (quando Aplicada virou verdadeiro), `sent_at` (o último
+envio), `last_seen_at`, `redraw_pending` (redesenho agendado), `error` (falha
+do último comando), `preview_url`, `width`, `height` e `point_ids` (os pontos
+por campo). Preço aceita `12,90`, `12.90`, `R$ 12,90`, `1.234,56` ou vazio e é
+gravado como `12,90`; valor inválido = **422** `validation_failed` com
+`details.price`/`details.old_price` e nenhum comando. PATCH e refresh respondem
+**202** com a etiqueta (já `waiting`) e `commands`. Filtro `q` busca no nome e,
+para quem vê o MAC, no MAC. Etiqueta de outro local = **404**; papel abaixo do
+risco do ponto = **403**.
+
+```bash
+curl -X PATCH "$BASE/e_paper_tags/<id>" -H "X-Api-Key: $CHAVE" -H "Content-Type: application/json" \
+  -d '{"price": "12,90", "old_price": "15,90", "promo": true}'
+```
+
 ### meu-gestor aciona um script
 
 ```bash

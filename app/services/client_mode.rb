@@ -18,6 +18,8 @@ module ClientMode
     "web/todo_lists" => nil, "web/agenda" => nil, "web/media" => nil, "web/ask" => nil,
     # Câmeras, cenas, assistente e falar.
     "web/cameras" => nil, "web/camera_hls" => nil, "web/scenes" => nil, "web/assist" => nil,
+    # Etiquetas e-ink (issues#333): quem troca preço na loja costuma ser operador ou morador.
+    "web/e_paper_tags" => nil,
     "web/talks" => nil, "web/talk_audios" => nil,
     # Avisos e alertas ("Ciente"); Energia e Pessoas/Mapa pelo papel (fora do menu, o painel leva por aba-link).
     "web/notifications" => nil, "web/notification_settings" => nil, "web/alerts" => nil,
@@ -34,7 +36,7 @@ module ClientMode
     api/v1/auth api/v1/me api/v1/screens api/v1/companies api/v1/since_last_visit api/v1/notifications
     api/v1/device_tokens api/v1/mobile_devices api/v1/sites api/v1/areas api/v1/devices api/v1/points api/v1/commands
     api/v1/dashboards api/v1/cameras api/v1/talks api/v1/asks api/v1/assist api/v1/scenes api/v1/alerts
-    api/v1/search api/v1/people api/v1/maps api/v1/portal api/v1/news
+    api/v1/search api/v1/people api/v1/maps api/v1/portal api/v1/news api/v1/e_paper_tags
   ].to_set.freeze
 
   module_function

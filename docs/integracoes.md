@@ -876,7 +876,12 @@ local**, na web e no app pelo AppScreen) monta esses grupos a partir das áreas.
   cada 60 s (`GET /get_db?mac=`): Aplicada = sem `pending` **e** recebida depois do envio (`updatelast` ≥ hora do
   envio ou `updatecount` maior que no envio; AP que reinicia zera o `pending` sem entregar); `lastseen` → visto
   por último; sem ser vista há mais de `address.offline_after_s` (3600) ou AP sem resposta = fora. Preço vindo de
-  fora: `docs/api-integracoes.md`.
+  fora: `docs/api-integracoes.md`. Tela **Etiquetas** (`/etiquetas`, `Web::EPaperTagsController` + `EPaperTags`,
+  issues#333): todas as etiquetas do local com prévia (PNG do `Picture` pelo Rails, cache pelos valores), situação
+  (Sem sinal > Aguardando a etiqueta > Aplicada), bateria (alerta abaixo de `LOW_BATTERY_V` = 2,6 V), preço, preço
+  antigo e promoção editáveis na linha (um comando por campo alterado; o debounce faz um envio) e Reenviar; entra
+  no menu lateral, também no modo cliente, quando há AP num local visível. API `/api/v1/e_paper_tags`; no app pela
+  `/screen` (sem tela nativa).
 - **Yeelight** (`YeelightPlugin`, `Drivers::Yeelight`): TCP 55443 (Controle
   pela LAN); liga, brilho e cor.
 - **SwitchBot** (`SwitchbotPlugin`, `Drivers::Switchbot`): API de nuvem v1.1

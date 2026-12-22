@@ -32,6 +32,9 @@ module Drivers
                  0x11 => [ "2,9\"", 296, 128, RED ], 0x12 => [ "4,2\"", 400, 300, RED ],
                  0xB1 => [ "Gicisky BLE EPD BWR 2.13\"", 250, 128, RED ] }.freeze
     DEFAULT_SIZE = [ 296, 128 ].freeze
+    # Bateria baixa (tela Etiquetas, issues#333): abaixo disto, em V, a linha ganha o selo de alerta. As etiquetas
+    # usam duas pilhas de 1,5 V (ou uma CR2450 de 3 V); perto de 2,6 V o e-ink começa a falhar no redesenho.
+    LOW_BATTERY_V = 2.6
 
     class << self
       def base(address) = "http://#{address['host']}:#{address['port'].presence || 80}"

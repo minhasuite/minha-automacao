@@ -1,0 +1,61 @@
+<%# locals: (row:, reveal:, role:, back:, notice: nil, errors: {}, values: {}) -%>
+<%# Uma etiqueta (issues#333): prévia, situação, bateria e o formulário de preço na linha. Turbo-frame que se recarrega
+    quando um ponto dela muda (data-points, application.js) e onde o salvar/reenviar responde. -%>
+<% d = row.device %>
+<% tones = { "applied" => :success, "waiting" => :warn, "offline" => :danger } %>
+<% can = ->(field) { (p = row.points[field]) && !p.disabled && SiteMembership.allowed?(role, :command, risk: p.risk) } %>
+<% editable = EPaperTags::EDITABLE.select { |f| can.(f) } %>
+<% form = EPaperTags::Form.for(row, values, errors) %>
+<% name = row.unnamed? && !reveal ? t("e_paper_tags.unnamed") : d.name %>
+<% fmt = ->(at) { at && l(at, format: t("e_paper_tags.time_format")) } %>
+<% src = request.env.key?(AppScreen::ENV_KEY) ? "/e_paper_tags/#{row.id}/preview.png?v=#{row.preview_key}" : preview_e_paper_tag_path(row.id, v: row.preview_key) %>
+<%= tag.turbo_frame id: "etiqueta_#{row.id}", data: { points: row.point_ids.join(" "), src: e_paper_tag_path(row.id, voltar: back) } do %>
+  <article class="ss-card ss-card-pad grid gap-4 md:grid-cols-[auto_minmax(0,1fr)] md:items-start" aria-labelledby="etiqueta_<%= row.id %>_nome">
+    <img src="<%= src %>" width="<%= d.address["width"] %>" height="<%= d.address["height"] %>" loading="lazy" decoding="async"
+         alt="<%= t("e_paper_tags.preview_alt", name: name) %>" class="block h-auto w-full max-w-72 rounded-lg border border-line">
+    <div class="grid min-w-0 gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="etiqueta_<%= row.id %>_nome" class="min-w-0 truncate font-semibold text-ink"><%= name %></h2>
+        <%= render Ss::BadgeComponent.new(label: t("e_paper_tags.situations.#{row.situation}"), tone: tones[row.situation], dot: true) %>
+        <% if row.low_battery? %><%= render Ss::BadgeComponent.new(label: t("e_paper_tags.low_battery"), tone: :danger, icon: icon("battery", "")) %><% end %>
+        <% if row.points["refresh"] && can.("refresh") %>
+          <%= render Ss::ButtonComponent.new(label: t("e_paper_tags.resend"), icon: icon("refresh", ""), href: refresh_e_paper_tag_path(row.id, voltar: back), method: :post,
+                                             variant: :ghost, size: :sm, form: { class: "ml-auto" }, disabled: row.redraw_pending?,
+                                             title: (t("e_paper_tags.redraw_pending") if row.redraw_pending?)) %>
+        <% end %>
+      </div>
+      <p class="text-sm text-muted">
+        <% if reveal %><span class="font-mono"><%= row.mac %></span> · <% end %><%= row.integration&.name %>
+        <% if row.battery %> · <span class="whitespace-nowrap"><%= t("e_paper_tags.battery") %> <span class="num<%= " text-danger" if row.low_battery? %>"><%= number_with_precision(row.battery, precision: 2) %> V</span></span><% end %>
+        ·
+        <% if row.situation == "applied" && row.confirmed_at %><%= t("e_paper_tags.confirmed_at", at: fmt.(row.confirmed_at)) %>
+        <% elsif row.situation == "offline" %><%= d.last_seen_at ? t("e_paper_tags.seen_at", at: fmt.(d.last_seen_at)) : t("e_paper_tags.never_seen") %>
+        <% elsif row.sent_at %><%= t("e_paper_tags.sent_at", at: fmt.(row.sent_at)) %>
+        <% else %><%= t("e_paper_tags.not_sent") %><% end %>
+      </p>
+      <% if (base = errors["base"] || row.error) %>
+        <%= render Ss::CalloutComponent.new(tone: :danger, title: t("e_paper_tags.failed")) do %><%= base %><% end %>
+      <% end %>
+      <% if notice %><p class="text-sm text-success" role="status"><%= notice %></p><% end %>
+      <% if editable.any? %>
+        <%= ss_form_with model: form, scope: :etiqueta, url: e_paper_tag_path(row.id), method: :patch, namespace: "etiqueta_#{row.id}",
+                         class: "grid grid-cols-2 items-start gap-3 sm:flex sm:flex-wrap" do |f| %>
+          <% back.each do |k, v| %><%= hidden_field_tag "voltar[#{k}]", v, id: nil %><% end %>
+          <%= f.ss_text_field :price, label: t("e_paper_tags.price"), inputmode: "decimal", autocomplete: "off", align: :end,
+                              disabled: !can.("price"), wrapper_class: "sm:w-36" %>
+          <%= f.ss_text_field :old_price, label: t("e_paper_tags.old_price"), inputmode: "decimal", autocomplete: "off", align: :end,
+                              disabled: !can.("old_price"), wrapper_class: "sm:w-36" %>
+          <div class="col-span-2 flex items-center gap-3 sm:self-end">
+            <%= f.ss_check_box :promo, label: t("e_paper_tags.promo"), disabled: !can.("promo") %>
+            <%= f.ss_submit t("e_paper_tags.save"), variant: :outline %>
+          </div>
+        <% end %>
+      <% else %>
+        <p class="text-sm">
+          <%= t("e_paper_tags.price") %>: <span class="num"><%= row.price.presence || "—" %></span>
+          <% if row.promo? %> · <%= t("e_paper_tags.promo") %> · <%= t("e_paper_tags.old_price") %>: <span class="num"><%= row.old_price.presence || "—" %></span><% end %>
+        </p>
+      <% end %>
+    </div>
+  </article>
+<% end %>

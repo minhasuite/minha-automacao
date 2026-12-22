@@ -112,6 +112,12 @@ Rails.application.routes.draw do
     patch "paineis/:id/estilo-dos-cards", to: "dashboard_card_styles#update", as: :card_style_dashboard
     # mobile-ajustes: "Mostrar em" (celular/web) direto da lista de Configurações → Painéis.
     patch "paineis/:id/mostrar-em", to: "dashboards#show_in", as: :show_in_dashboard
+    # Etiquetas e-ink do OpenEPaperLink (issues#333): lista, edição na linha, reenviar e a prévia desenhada aqui.
+    get "etiquetas", to: "e_paper_tags#index", as: :e_paper_tags
+    get "etiquetas/:id", to: "e_paper_tags#show", as: :e_paper_tag
+    patch "etiquetas/:id", to: "e_paper_tags#update"
+    post "etiquetas/:id/reenviar", to: "e_paper_tags#refresh", as: :refresh_e_paper_tag
+    get "etiquetas/:id/previa.png", to: "e_paper_tags#preview", as: :preview_e_paper_tag, format: false
     get "cameras/:id/quadro", to: "cameras#snapshot", as: :camera_snapshot
     post "cameras/:id/ao-vivo", to: "cameras#webrtc", as: :camera_webrtc
     # cameras2: tela de Câmeras, ao vivo fora de casa (MSE por WebSocket e HLS pelo Rails),
@@ -651,6 +657,12 @@ Rails.application.routes.draw do
       get "sites/:site_id/logbook", to: "logbook#index"
       get "sites/:site_id/detections", to: "detections#index"
       # cameras2: tela de Câmeras do app, ao vivo por HLS (fora de casa) e DVR.
+      # issues#333: etiquetas e-ink do OpenEPaperLink (a mesma regra da tela Etiquetas).
+      get "e_paper_tags", to: "e_paper_tags#index"
+      get "e_paper_tags/:id", to: "e_paper_tags#show"
+      patch "e_paper_tags/:id", to: "e_paper_tags#update"
+      post "e_paper_tags/:id/refresh", to: "e_paper_tags#refresh"
+      get "e_paper_tags/:id/preview.png", to: "e_paper_tags#preview", format: false
       get "sites/:site_id/cameras", to: "cameras#index"
       get "cameras/:id/hls", to: "cameras#hls"
       get "cameras/:id/timeline", to: "cameras#timeline"
