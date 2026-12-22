@@ -185,7 +185,7 @@ RSpec.describe "Meu Gestor: movimento da loja" do
       expect(i.reload.status).to eq("ok")
     end
 
-    it "local ou instalação em sombra não manda nada; sem loja também não" do
+    it "local ou instalação em sombra não manda nada; sem loja ou sem ponto também não" do
       i = integration!
       within(tenant) { site.update!(shadow: true) }
       MeuGestorTrafficJob.perform_now(i.id)
@@ -194,6 +194,7 @@ RSpec.describe "Meu Gestor: movimento da loja" do
       within(tenant) { tenant.update!(settings: tenant.settings.except("shadow")) }
       i.update!(settings: i.settings.merge("store_id" => nil))
       MeuGestorTrafficJob.perform_now(i.id)
+      MeuGestorTrafficJob.perform_now(integration!("point_ids" => []).id)
       expect(a_request(:any, /gestor/)).not_to have_been_made
     end
 

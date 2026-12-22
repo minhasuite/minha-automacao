@@ -105,7 +105,8 @@ module Integrations
       def stores(integration) = Array(integration.settings["stores"])
       def store_id(integration) = integration.settings["store_id"].presence
       def point_ids(integration) = Array(integration.settings["point_ids"])
-      def ready?(integration) = store_id(integration).present? && integration.secrets["api_key"].present?
+      # Sem ponto escolhido não manda: horas zeradas tirariam o Gestor do "Ligue a contagem" sem nada contando.
+      def ready?(integration) = store_id(integration).present? && point_ids(integration).any? && integration.secrets["api_key"].present?
 
       # A cada minuto (RunSchedulesJob): aos 3 min de cada hora, põe na fila o envio de cada integração pronta.
       def tick(now)
