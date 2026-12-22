@@ -104,4 +104,20 @@ module AutomationsHelper
       toggle_params: { op: "toggle", target: path }, duplicate_url: url.("duplicate"), delete_url: url.("remove"), delete_method: :patch,
       delete_confirm_title: t("automations.block.remove") }
   end
+
+  # Central de alertas: quem deu ciente aqui e, se veio do Meu Gestor (issues#327), o fechamento de lá:
+  # "ciente por Ana · Fechado pelo Meu Gestor (concluído por Seu Zé)". nil se não há nada a dizer.
+  def alert_closing_note(alert)
+    parts = []
+    parts << t("automations.alerts.acked_by", name: alert.acked_by&.name || t("automations.alerts.someone")) if alert.acked_here?
+    parts << alert_gestor_note(alert) if alert.closed_by_gestor?
+    parts.join(" · ").presence
+  end
+
+  def alert_gestor_note(alert)
+    outcome = alert.closed_outcome == "cancelled" ? "cancelled" : "done"
+    name = alert.closed_by_name.presence
+    detail = name ? t("automations.alerts.gestor.#{outcome}_by", name: name) : t("automations.alerts.gestor.#{outcome}")
+    t("automations.alerts.gestor.closed", outcome: detail)
+  end
 end

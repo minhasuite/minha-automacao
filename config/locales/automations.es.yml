@@ -765,6 +765,12 @@ es:
       resolved: "Resueltas"
       nothing: "Nada por aquí todavía."
       range: "de %{from} a %{to}"
+      gestor:
+        closed: "Cerrada por Meu Gestor (%{outcome})"
+        done: "concluida"
+        done_by: "concluida por %{name}"
+        cancelled: "cancelada"
+        cancelled_by: "cancelada por %{name}"
       push_body: "%{name}: %{value} hace %{minutes} min"
     notifications:
       title: "Notificaciones"
