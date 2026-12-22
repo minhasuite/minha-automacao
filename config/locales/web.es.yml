@@ -1787,4 +1787,4 @@ es:
     delete: "Mantén pulsado para eliminar"
     delete_named: "Mantén pulsado para eliminar %{name}"
     deleted: "Eliminado"
-    fire: "Mantén pulsado para accionar"
+    fire: "Mantén para accionar"
