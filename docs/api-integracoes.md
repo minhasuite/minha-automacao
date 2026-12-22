@@ -151,6 +151,47 @@ curl -X POST "$BASE/hooks/automations/<token>" -H "Content-Type: application/jso
 Sem login (o token é o segredo), até 10 KB, 60/min. O corpo chega em
 `{{ trigger.data.campo }}` nos textos da automação.
 
+### Minha Eva pergunta o estado da casa ou da loja (`/api/v1/eva`)
+
+A Minha Eva (a assistente da suíte) lê o estado da instalação pelo contrato
+dela (`minha-eva/docs/INTEGRACAO.md`, "Produto por instalação"). Como cada
+instalação tem o próprio endereço, quem liga é a pessoa:
+
+1. No MA, **Configurações → Chaves** (Dono): nova chave com o nome
+   "Minha Eva", **só a permissão `read`** e os locais que a Eva pode ver. A
+   chave (`svc_...`) aparece uma vez.
+2. Na Eva, **Produtos ligados → Minha Automação**: cole o endereço https da
+   instalação (o do acesso remoto, ex. `https://ma-casa.minhasuite.com`) e a
+   chave. A Eva testa `/eva/conta` e `/eva/ferramentas` e só salva se os dois
+   responderem.
+
+Revogar a chave no MA desliga a Eva na hora (401). Chave com `command` ou
+`write` não muda nada aqui: as rotas da Eva só leem.
+
+| Rota | O que faz |
+|---|---|
+| `GET /eva/conta` | `{existe, email_verified, vinculo: "confirmado", conta_id, empresas}`: a conta é o dono da chave e as empresas são os locais da chave que ele vê. Ignora `?email` |
+| `GET /eva/ferramentas` | `estado_dos_pontos` e `resumo_do_local`, as duas `acesso: "le"`, papel `guest` |
+| `POST /eva/ferramentas/<nome>` | `{conta_id, empresa_id (o local), argumentos}` → `{resultado, link}` |
+
+- `estado_dos_pontos` (filtros opcionais `area`, `tipo` = temperatura,
+  umidade, porta, luz ou movimento, e `nome`): até 30 pontos com nome, área,
+  valor no texto do servidor, unidade, qualidade e há quanto tempo mudou.
+- `resumo_do_local`: luzes acesas, portas e janelas abertas, aparelhos sem
+  sinal e a temperatura de cada área.
+- **Nunca** entram portão, fechadura, sirene, o painel de alarme e ponto de
+  risco crítico (regra da ideia: nada disso pela Eva). Nada sensível (IP,
+  host, chave técnica, driver, credencial) sai, nem para o dono. Nada é
+  gravado nem comandado.
+- Erros: sem chave, inválida ou revogada 401; chave sem `read` ou **Bearer do
+  app** 403; `conta_id` que não é o dono da chave, local fora da chave ou sem
+  papel 403 `forbidden` (sem dado do local); ferramenta que não existe 404;
+  argumento fora do schema 422 `validation_failed`.
+- `link`: `https://` do acesso remoto, senão o `APP_HOST` (nome, não IP);
+  sem nenhum dos dois a resposta vai sem link.
+- Código: `Api::V1::Eva::*` e `Eva::Ferramentas`; specs em
+  `spec/requests/api/v1/eva/`.
+
 ## Saída: ação "Chamar HTTP / webhook"
 
 No editor de automação ou script: **Chamar HTTP / webhook** (`type: "http"`).
