@@ -703,6 +703,7 @@ en:
         other: "%{count} points"
       activate_confirm: "Activate the %{name} scene? Devices will change."
       activate: "Activate"
+      carousel: "Activate a scene"
       name_ph: "Arrival, Movie, Good night"
       shadow: "Shadow mode: activating only logs what it would do, nothing is sent"
       site_shadow: "The whole place is in shadow mode: it applies even if unchecked."

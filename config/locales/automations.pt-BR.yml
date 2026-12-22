@@ -703,6 +703,7 @@ pt-BR:
         other: "%{count} pontos"
       activate_confirm: "Acionar a cena %{name}? Os aparelhos vão mudar."
       activate: "Acionar"
+      carousel: "Acionar uma cena"
       name_ph: "Chegada, Cinema, Boa noite"
       shadow: "Em sombra: acionar só registra o que faria, nada é enviado"
       site_shadow: "O local inteiro está em sombra: vale mesmo desmarcado."
