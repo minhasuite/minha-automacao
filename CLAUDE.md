@@ -1046,7 +1046,7 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   token do app (chave de integração = 403).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
-- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.100.0`, com o balão de valor do slider, minhasuite/issues#370; o app usa o pacote na mesma `v1.100.0`).
+- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.110.0`, a mesma tag nos cinco produtos do seletor que desliza, minhasuite/issues#366; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.99.0: o seletor de abas que desliza: a pílula do `Ss::SegmentedComponent` anda até a opção nova nos andares da planta, no tema da revisão do painel e nos outros seletores, minhasuite/issues#347 e #366; v1.98.0: o carrossel com profundidade nas cenas, minhasuite/issues#360; o app usa o pacote na `v1.100.0`).
   **Slider:** `Ss::RangeComponent(bubble: true)` só nos ranges de linha (controle de ponto `points/_control`, recurso
   `dashboards/features/_slider` e desfoque/escurecer do `_theme_form`): o balão com o mesmo texto do `<output>`
   (`dw_range_format`) segue o polegar e o `submit: :release` continua mandando um comando só, ao soltar
