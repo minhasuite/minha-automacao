@@ -33,8 +33,9 @@ RSpec.describe "Número que gira nos painéis" do
     travel_to(now) { get "/paineis/#{d.id}" }
     expect(response).to have_http_status(:ok)
     total = response.body[/<p class="mt-2 text-ink">.*?<\/p>/m]
-    expect(total).to include('class="ss-odo ss-amount-odo"', 'data-controller="ss-odometer"')
-    expect(total).to match(/data-ss-odometer-text-value="R\$[^"]*\d,\d\d"/)
+    expect(total).to include('<span class="ss-amount"><span class="ss-odo ss-amount-odo"', 'data-controller="ss-odometer"')
+    # Um espaço só depois do "R$": no odômetro cada espaço é uma casa (o "%u %n" do pt-BR + "R$ " dava dois).
+    expect(total).to include('data-ss-odometer-text-value="R$ 0,32"')
     expect(total).to include('<small class="ss-odo-cents">') # centavos menores, como no ss_amount parado
 
     html = render_widget("energy", { "type" => "energy", "data" => { "kwh" => nil, "unit" => "kWh", "bars" => [] } })
@@ -49,9 +50,13 @@ RSpec.describe "Número que gira nos painéis" do
   end
 
   it "KPIs da Energia e da Presença giram" do
-    get "/energia", params: { site_id: site.id }
+    p = power("TV")
+    ReadingRollup.insert_all!([ { point_id: p.id, bucket: "1h", starts_at: now.change(hour: 10).utc, min: 400, max: 400, avg: 400, last: 400, count: 1 } ])
+    within(tenant) { site.update!(settings: { "energy" => { "tariff" => 0.5 } }) }
+    travel_to(now) { get "/energia", params: { site_id: site.id, periodo: "today" } }
     expect(response).to have_http_status(:ok)
-    expect(response.body.scan("ss-kpi-odo").size).to be >= 1
+    expect(response.body.scan("ss-kpi-odo").size).to be >= 2 # consumo e custo
+    expect(response.body).to include('data-ss-odometer-text-value="R$ 0,20"')
     get "/pessoas", params: { site_id: site.id }
     expect(response).to have_http_status(:ok)
     expect(response.body.scan("ss-kpi-odo").size).to eq(3) # em casa, fora agora e sem sinal
