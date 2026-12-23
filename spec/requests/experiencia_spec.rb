@@ -192,7 +192,56 @@ RSpec.describe "Experiência do painel" do
       put "/api/v1/points/#{teto.id}/favorite", params: { favorite: false }, headers: auth_headers(user)
       expect(data["favorites"]).to eq([ temp.id ])
       get "/pontos/#{temp.id}"
-      expect(response.body).to include("Favorito")
+      # issues#371: o coração da gem, rótulo fixo e o estado no aria-pressed.
+      expect(Nokogiri::HTML(response.body).at_css("form#point-favorite button.ss-like[aria-pressed=true][aria-label='Favoritar']")).to be_present
+    end
+
+    it "o coração favorita e desfavorita com o valor explícito, sem recarregar no pedido Turbo (issues#371)" do
+      login
+      prefs = -> { user.reload.dashboard_prefs.dig("favorites", site.id) }
+      turbo = { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+
+      get "/pontos/#{teto.id}"
+      form = Nokogiri::HTML(response.body).at_css("form#point-favorite")
+      expect(form["data-controller"].split).to include("ss-autosubmit")
+      expect(form["data-action"]).to eq("ss:like-change->ss-autosubmit#now")
+      expect(form.at_css("button.ss-like[aria-pressed=false] input[type=hidden][name=favorite][value='0']")).to be_present
+
+      post "/pontos/#{teto.id}/favorito", params: { favorite: "1" }, headers: turbo
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      # Só o aviso na pilha: o botão não é trocado (a animação seguiria cortada).
+      expect(response.body).to include('action="append"', 'target="ss-toasts"', "Teto entrou nos favoritos.")
+      expect(response.body).not_to include("point-favorite")
+      expect(prefs.call).to eq([ teto.id ])
+
+      # Repetir o "1" (dois cliques rápidos) não desfavorita.
+      post "/pontos/#{teto.id}/favorito", params: { favorite: "1" }, headers: turbo
+      expect(prefs.call).to eq([ teto.id ])
+
+      post "/pontos/#{teto.id}/favorito", params: { favorite: "0" }, headers: turbo
+      expect(response.body).to include("Teto saiu dos favoritos.")
+      expect(prefs.call).to eq([])
+      post "/pontos/#{teto.id}/favorito", params: { favorite: "0" }, headers: turbo
+      expect(prefs.call).to eq([])
+
+      # Sem Turbo continua o redirect de sempre.
+      post "/pontos/#{teto.id}/favorito", params: { favorite: "1" }
+      expect(response).to have_http_status(:see_other)
+      expect(flash[:notice]).to include("Teto")
+    end
+
+    it "servidor recusa: o coração volta ao estado do servidor e aparece o erro (issues#371)" do
+      login
+      allow(Dashboards::Personal).to receive(:toggle!).and_wrap_original do |_m, u, *|
+        u.errors.add(:base, "Não deu para salvar.")
+        raise ActiveRecord::RecordInvalid, u
+      end
+      post "/pontos/#{teto.id}/favorito", params: { favorite: "1" }, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+      expect(response).to have_http_status(:unprocessable_content)
+      doc = Nokogiri::HTML(response.body)
+      replace = doc.at_css("turbo-stream[action=replace][target=point-favorite]")
+      expect(replace.at_css("template").inner_html).to include('aria-pressed="false"')
+      expect(response.body).to include("Não deu para salvar.")
     end
 
     it "painel com favorites: false não mostra a linha" do
