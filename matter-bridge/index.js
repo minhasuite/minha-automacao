@@ -22,6 +22,7 @@ import { Endpoint, ServerNode, VendorId } from "@matter/main";
 import { BridgedDeviceBasicInformationServer } from "@matter/main/behaviors/bridged-device-basic-information";
 import { ColorControlServer } from "@matter/main/behaviors/color-control";
 import { DoorLockServer } from "@matter/main/behaviors/door-lock";
+import { OccupancySensingServer } from "@matter/main/behaviors/occupancy-sensing";
 import { ThermostatServer } from "@matter/main/behaviors/thermostat";
 import { WindowCoveringServer } from "@matter/main/behaviors/window-covering";
 import {
@@ -49,11 +50,15 @@ export const TYPES = {
   extended_color_light: [ExtendedColorLightDevice.with(ColorControlServer.with("HueSaturation", "Xy", "ColorTemperature")),
     { colorControl: { colorMode: 0, enhancedColorMode: 0, colorTempPhysicalMinMireds: 153, colorTempPhysicalMaxMireds: 500, coupleColorTempToLevelMinMireds: 153 } }],
   window_covering: [WindowCoveringDevice.with(WindowCoveringServer.with("Lift", "PositionAwareLift")), { windowCovering: { type: 0 } }],
+  // systemMode: 0 desligado, 3 refrigerar, 4 aquecer, 7 ventilar, 8 desumidificar (o Rails manda o
+  // do ar; sem Liga/desliga e Modo no aparelho, fica o 3). Sem AutoMode: ela exige folga entre os
+  // dois setpoints, e o MA manda os dois iguais.
   thermostat: [ThermostatDevice.with(ThermostatServer.with("Heating", "Cooling")),
     { thermostat: { controlSequenceOfOperation: 4, systemMode: 3 } }],
   door_lock: [DoorLockDevice.with(Lock), { doorLock: { lockType: 0, actuatorEnabled: true, operatingMode: 0, wrongCodeEntryLimit: 5, userCodeTemporaryDisableTime: 10 } }],
   contact_sensor: [ContactSensorDevice],
-  occupancy_sensor: [OccupancySensorDevice, { occupancySensing: { occupancySensorType: 0, occupancySensorTypeBitmap: { pir: true } } }],
+  // O cluster é obrigatório mas não vem no tipo (sem ele o estado era ignorado e o `set` falhava).
+  occupancy_sensor: [OccupancySensorDevice.with(OccupancySensingServer.with("PassiveInfrared")), { occupancySensing: { occupancySensorType: 0, occupancySensorTypeBitmap: { pir: true } } }],
   temperature_sensor: [TemperatureSensorDevice],
   humidity_sensor: [HumiditySensorDevice],
 };
@@ -87,22 +92,39 @@ export class Bridge {
   }
 
   // Lista do MA → endpoints (cria, atualiza, tira). Não comanda nada no MA.
+  // Erro num aparelho (estado que o matter.js recusa) fica no log com o id e o
+  // tipo, e o laço segue para os demais: um aparelho não derruba a rodada.
   async sync(devices) {
     const seen = new Set();
     for (const d of devices) {
       const def = TYPES[d.type];
       if (!def) continue;
       seen.add(d.id);
-      let cur = this.endpoints.get(d.id);
-      if (cur && cur.type !== d.type) { await this.remove(d.id); cur = null; }
-      if (!cur) { await this.add(d, def); continue; }
-      if (cur.name !== d.name || cur.reachable !== d.reachable) {
-        await cur.ep.set({ bridgedDeviceBasicInformation: { nodeLabel: d.name.slice(0, 32), reachable: d.reachable !== false } });
-        Object.assign(cur, { name: d.name, reachable: d.reachable });
+      try {
+        await this.syncOne(d, def);
+      } catch (e) {
+        log("aparelho não atualizado:", d.id, d.type, e.message);
       }
-      if (!same(cur.state, d.state)) await this.apply(cur, d.state);
     }
-    for (const id of [...this.endpoints.keys()]) if (!seen.has(id)) await this.remove(id);
+    for (const id of [...this.endpoints.keys()]) {
+      if (seen.has(id)) continue;
+      try {
+        await this.remove(id);
+      } catch (e) {
+        log("aparelho não removido:", id, e.message);
+      }
+    }
+  }
+
+  async syncOne(d, def) {
+    let cur = this.endpoints.get(d.id);
+    if (cur && cur.type !== d.type) { await this.remove(d.id); cur = null; }
+    if (!cur) return this.add(d, def);
+    if (cur.name !== d.name || cur.reachable !== d.reachable) {
+      await cur.ep.set({ bridgedDeviceBasicInformation: { nodeLabel: d.name.slice(0, 32), reachable: d.reachable !== false } });
+      Object.assign(cur, { name: d.name, reachable: d.reachable });
+    }
+    if (!same(cur.state, d.state)) await this.apply(cur, d.state);
   }
 
   async add(d, [Type, defaults]) {
@@ -112,7 +134,15 @@ export class Bridge {
         serialNumber: String(d.id).slice(0, 32), uniqueId: String(d.id).slice(0, 32), reachable: d.reachable !== false },
       ...merge(defaults, d.state),
     });
-    await this.aggregator.add(ep);
+    try {
+      await this.aggregator.add(ep);
+      // O matter.js guarda atributos persistentes (ex.: systemMode) e, ao subir de novo, o guardado vale
+      // por cima do inicial: reaplica o estado do MA antes de ouvir (não vira comando).
+      if (d.state) await ep.set(d.state);
+    } catch (e) {
+      await ep.delete().catch(() => {}); // sem endpoint pela metade: a próxima rodada cria de novo
+      throw e;
+    }
     const cur = { ep, type: d.type, name: d.name, reachable: d.reachable, state: d.state, applied: {} };
     for (const path of d.listen || []) {
       const [cluster, attr] = path.split(".");

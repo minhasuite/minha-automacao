@@ -5,7 +5,8 @@
 #   applies: ->(ponto)          o ponto vira este tipo?
 #   state:   ->(ponto, valor)   estado no formato do serviço da ponte;
 #   commands: {atributo => ->(ponto, valor)} mudança vinda de lá → [comando,
-#             argumento(, outro ponto do mesmo aparelho)] ou nil (já está assim).
+#             argumento(, outro ponto do mesmo aparelho)], uma lista deles
+#             (rodados em ordem; ex.: ligar o ar e trocar o modo) ou nil (já está assim).
 # A escolha dos pontos (BridgeExposure), a tela /locais/:id/pontes/:ponte e a
 # API do serviço (/api/v1/bridges/:ponte) são comuns. Ponte nova = classe +
 # nome aqui.
@@ -35,12 +36,16 @@ module Bridges
     end
   end
 
-  # Mudança vinda do ecossistema → comando do MA (origem "bridge"). nil = nada a fazer.
+  # Mudança vinda do ecossistema → comando do MA (origem "bridge"). nil = nada a
+  # fazer. Com uma lista de comandos, roda cada um na ordem e devolve o último.
   def command!(bridge, point, attribute, value)
     exposed = BridgeExposure.exists?(bridge: bridge.key, point_id: point.id)
     type = exposed && bridge.type_for(point) or raise Points::Command::Error.new(:not_exposed, "Ponto não exposto nesta ponte.")
-    cmd, arg, target = bridge.command(type, point, attribute.to_s, value)
-    Points::Command.call(target || point, cmd, arg, source: "bridge") if cmd
+    result = bridge.command(type, point, attribute.to_s, value)
+    list = result.is_a?(Array) && result.first.is_a?(Array) ? result : [ result ]
+    list.compact.filter_map do |cmd, arg, target|
+      Points::Command.call(target || point, cmd, arg, source: "bridge") if cmd
+    end.last
   end
 
   # Situação que o serviço manda (código de pareamento, pareada?), por instalação.
