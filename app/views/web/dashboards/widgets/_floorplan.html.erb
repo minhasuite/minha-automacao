@@ -4,7 +4,7 @@
 <div class="ss-card ss-card-pad h-full <%= FloorplanHelper::FP_ROOT %>" data-controller="floorplan" data-floorplan-key-value="<%= uid %>">
   <%# Cabeçalho padrão de card da gem com o modo noite (botão de ícone da gem) à direita. Os andares (abas da planta)
       ficam em linha própria embaixo: o slot de ação da gem não encolhe (flex: none), e ali a faixa vazava do card;
-      fora dele, o .ss-seg.is-scroll fica no limite da largura do card e rola por dentro. %>
+      fora dele, o seletor com rolagem (scroll: true) fica no limite da largura do card e rola por dentro. %>
   <%= render Ss::CardHeaderComponent.new(title: w["label"].presence || t("dashboards.w.floorplan"), css: "mb-2.5") do |h| %>
     <% h.with_action do %>
       <%= render Ss::IconButtonComponent.new(icon: icon("moon", "size-4"), label: t("dashboards.w.night_mode"), variant: :tonal, size: :sm, pressed: false,
