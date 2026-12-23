@@ -114,9 +114,10 @@
       <h2 id="log-t"><%= t("apps.tabs.log") %></h2>
       <span class="text-xs text-muted"><%= t("apps.log_hint") %></span>
     </div>
-    <turbo-frame id="app-log" class="ss-live" src="<%= logs_app_path(@app.key) %>" data-controller="ss-reload" data-ss-reload-every-value="5000">
-      <%= render Ss::SkeletonComponent.new(lines: 4, label: t("apps.loading"), class: "mt-3") %>
-    </turbo-frame>
+    <%# Esqueleto filho direto do frame: a 1ª carga se revela com a varredura; o ss-reload de 5 s troca sem animar. %>
+    <%= render Ss::SkeletonComponent.new(lines: 4, label: t("apps.loading"), class: "mt-3",
+                                         frame: { id: "app-log", src: logs_app_path(@app.key), loading: nil, class: "ss-live",
+                                                  data: { controller: "ss-reload", ss_reload_every_value: 5000 } }) %>
   </section>
 <% end %>
 </div>
