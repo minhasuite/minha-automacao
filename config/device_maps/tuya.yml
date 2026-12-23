@@ -102,10 +102,24 @@ gateways: [wg2, wnykq, wfcon, alexa_yywg, gateway]
 # Pacote 1: hub IR (Smart IR) → ponto "Controle" (`remote`, Remotes): dp que
 # manda/aprende, dp onde chega o código aprendido e o prefixo do key1 no envio.
 # Só pela rede local (driver tuya_local, LocalTuya importado com IP): a API de
-# compartilhamento não manda tecla IR. Os controles virtuais (infrared_tv,
-# infrared_ac) seguem sem pontos.
+# compartilhamento não manda tecla IR. O controle virtual de TV (infrared_tv)
+# segue sem pontos; o de ar (infrared_ac) vai pelo bloco `ir_acs` abaixo.
 remotes:
   wnykq: { name: Controle, dps: "201", learn_dps: "202", key_prefix: "1" }
+# Ar-condicionado infravermelho (controle virtual atrás do hub IR, issues#402):
+# a API de compartilhamento devolve status e funções vazios para ele, então os
+# pontos vêm daqui e o comando e a leitura vão pela OpenAPI do projeto Tuya IoT
+# (Tuya::OpenApi, Access ID/Secret na integração), como a API de IR de ar da
+# Tuya: um comando leva o estado inteiro (power, mode, temp, wind). Cada ponto
+# é um campo; `values` = opções na ordem do código da Tuya (0, 1, 2…);
+# `default` = o que vai no comando quando o ponto ainda não tem valor. Mudar
+# modo, temperatura ou vento nunca liga o ar: o power vai como está.
+ir_acs:
+  infrared_ac:
+    power: { name: Ligado, capability: onoff, default: false }
+    mode: { name: Modo, capability: enum, values: [frio, quente, auto, ventilar, secar], default: frio }
+    temp: { name: Temperatura desejada, capability: setpoint, unit: "°C", min: 16, max: 30, step: 1, default: 23 }
+    wind: { name: Ventilação, capability: enum, values: [auto, baixa, média, alta], default: auto }
 # Lote 9: câmera com vídeo pela nuvem → ponto "Vídeo" sob demanda (o endereço RTSP é pedido na hora e vence em minutos).
 streams: [sp]
 # Booleano só de leitura com estes nomes vira "problema".

@@ -6,22 +6,44 @@ module Integrations
   class TuyaPlugin < Plugin
     describe key: "tuya", title: "Tuya / Smart Life", icon: "light-bulb",
              description: "Aparelhos do app Smart Life, inclusive os Zigbee do hub. Entra pelo QR code, como no Home Assistant; o que também está na rede local continua local."
-    texts "pt-BR" => { need_code: "Informe o código de usuário do app." },
-          en: { title: "Tuya / Smart Life", description: "Devices from the Smart Life app, including Zigbee ones on the hub. Signs in with a QR code, just like Home Assistant; anything also on the local network stays local.", need_code: "Enter the app's user code." },
-          es: { title: "Tuya / Smart Life", description: "Aparatos de la app Smart Life, incluso los Zigbee del hub. Entra con código QR, como en Home Assistant; lo que también está en la red local sigue siendo local.", need_code: "Ingresa el código de usuario de la app." }
+    texts "pt-BR" => { need_code: "Informe o código de usuário do app.", project_saved: "Projeto Tuya IoT salvo. Sincronizando para ler o ar-condicionado." },
+          en: { title: "Tuya / Smart Life", description: "Devices from the Smart Life app, including Zigbee ones on the hub. Signs in with a QR code, just like Home Assistant; anything also on the local network stays local.", need_code: "Enter the app's user code.",
+                project_saved: "Tuya IoT project saved. Syncing to read the air conditioner." },
+          es: { title: "Tuya / Smart Life", description: "Aparatos de la app Smart Life, incluso los Zigbee del hub. Entra con código QR, como en Home Assistant; lo que también está en la red local sigue siendo local.", need_code: "Ingresa el código de usuario de la app.",
+                project_saved: "Proyecto Tuya IoT guardado. Sincronizando para leer el aire acondicionado." }
 
     def self.setup(site, form)
       code = form[:user_code].to_s.strip
       return outcome(:form, alert: text(:need_code)) if code.blank?
 
-      i = new_integration(site, name: "Smart Life", status: "pending", credentials: { "user_code" => code }.to_json)
+      i = new_integration(site, name: "Smart Life", status: "pending", credentials: { "user_code" => code }.merge(project_secrets(form, {})).to_json)
       i.save!
       outcome(:connect, integration: i)
     end
 
+    # Reconfigurar. Só o projeto Tuya IoT (ar IR, issues#402) mudou e o login
+    # por QR continua valendo: grava e volta, sem QR de novo.
     def self.login(integration, form)
-      integration.merge_secrets!("user_code" => form[:user_code].to_s.strip) if form[:user_code].present?
+      project = project_secrets(form, integration.secrets)
+      code = form[:user_code].to_s.strip
+      same_login = code.blank? || code == integration.secrets["user_code"]
+      if project.any?
+        integration.merge_secrets!(project.merge("openapi_token" => nil))
+        integration.merge_settings!("openapi_denied" => false)
+        if same_login && integration.secrets.dig("token", "refresh_token").present?
+          Integrations.start_sync!(integration)
+          return outcome(:found, integration: integration, notice: text(:project_saved))
+        end
+      end
+      integration.merge_secrets!("user_code" => code) if code.present?
       outcome(:connect, integration: integration)
+    end
+
+    # Access ID, Access Secret e região do projeto Tuya IoT que mudaram (Secret em branco = mantém o guardado).
+    def self.project_secrets(form, current)
+      given = { "access_id" => form[:access_id].to_s.strip, "access_secret" => form[:access_secret].to_s.strip, "region" => form[:region].to_s.strip }
+      given["region"] = nil unless Tuya::OpenApi::REGIONS.key?(given["region"])
+      given.compact_blank.reject { |k, v| current[k] == v }
     end
 
     def self.connect_locals(integration, _params)
@@ -60,6 +82,14 @@ module Integrations
       rescue StandardError => ex
         Rails.logger.warn("[tuya] estado de #{device.name}: #{ex.message}")
       end
+      refresh_ir(integration)
+    end
+
+    # Ar IR (issues#402): só leitura pela OpenAPI; falha aqui não derruba o resto.
+    def self.refresh_ir(integration)
+      Tuya::IrAc.refresh(integration, devices(integration).includes(:points).to_a)
+    rescue StandardError => e
+      Rails.logger.warn("[tuya-ir] leitura: #{e.class}: #{e.message}")
     end
 
     # {online, state} da nuvem → aparelho (fora do ar = pontos indisponíveis).
@@ -70,10 +100,11 @@ module Integrations
     end
 
     def self.fill_codes(device, e)
-      codes = Array(e["points"]).to_h { |p| [ p.dig("address", "dps").to_s, p.dig("address", "code") ] }
+      codes = Array(e["points"]).to_h { |p| [ p.dig("address", "dps").to_s, p.dig("address", "code") || p.dig("address", "ir_hub") ] }
       device.points.each do |p|
+        key = Tuya::IrAc.ir?(p) ? "ir_hub" : "code" # ar IR: o hub da varredura (trocou de hub ou não tinha)
         code = codes[p.address["dps"].to_s]
-        p.update_columns(address: p.address.merge("code" => code)) if code && p.address["code"] != code
+        p.update_columns(address: p.address.merge(key => code)) if code && p.address[key] != code
       end
     end
   end

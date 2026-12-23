@@ -620,6 +620,13 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   vai pela nuvem). Estado depois da varredura/adoção pelo `Plugin.refresh`.
   Ponto `event` dispara a cada aviso (clique repetido). Login QR próprio: não
   derruba o HA. Nunca comande de teste fechadura, sirene ou AR pela nuvem.
+  Ar IR (`infrared_ac`, issues#402): pontos do bloco `ir_acs` do `tuya.yml`
+  (`address.ir_ac` = campo, `ir_hub`, `ir_remote`), comando e leitura pela
+  OpenAPI do projeto Tuya IoT (`Tuya::OpenApi`: Access ID/Secret/região nos
+  `credentials` da integração Tuya, opcionais; `Tuya::IrAc`): o comando leva
+  o estado inteiro e só o Ligado liga/desliga; a leitura é só GET (varredura,
+  Sincronizar, conferência de 10 min). Sem projeto = indisponível + Saúde
+  `ir_ac_credential`. Spec só com WebMock (docs/integracoes.md).
 - **Helpers (F8e)**: helper = ponto (`points.helper` = tipo, configuração em
   `address`) do dispositivo virtual "Helpers" do local (`external_id:
   "helpers"`, fora da lista de dispositivos). Cada tipo é um plugin em
