@@ -152,6 +152,33 @@ module Diagnostics
       def self.fixes(_device, _ctx) = %w[scan edit delete_device]
     end
 
+    # Ar-condicionado IR da Tuya (issues#402) sem o projeto Tuya IoT, ou com o
+    # projeto recusado pela Tuya: o ar não comanda nem lê. O reparo só leva à
+    # integração (o formulário do Access ID/Secret); nada é comandado.
+    class IrAcCredential < Rule
+      describe key: "ir_ac_credential", label: "Ar IR sem projeto Tuya IoT", icon: "key",
+               description: "O ar-condicionado infravermelho da Tuya precisa do projeto Tuya IoT (Access ID e Secret) na integração."
+      texts "pt-BR" => { reason: "Para comandar e ler este ar, crie um projeto no Tuya IoT Platform (iot.tuya.com), ligue a ele a conta Smart Life e preencha o Access ID e o Access Secret na integração Tuya.",
+                         reason_denied: "A Tuya recusou o projeto Tuya IoT da integração. Confira o Access ID, o Access Secret, a região e se a conta Smart Life está ligada ao projeto." },
+            en: { label: "IR air conditioner without a Tuya IoT project", description: "Tuya's infrared air conditioner needs the Tuya IoT project (Access ID and Secret) on the integration.",
+                  reason: "To control and read this air conditioner, create a project on the Tuya IoT Platform (iot.tuya.com), link the Smart Life account to it and fill in the Access ID and Access Secret on the Tuya integration.",
+                  reason_denied: "Tuya refused the integration's Tuya IoT project. Check the Access ID, the Access Secret, the region and whether the Smart Life account is linked to the project." },
+            es: { label: "Aire IR sin proyecto Tuya IoT", description: "El aire acondicionado infrarrojo de Tuya necesita el proyecto Tuya IoT (Access ID y Secret) en la integración.",
+                  reason: "Para controlar y leer este aire, crea un proyecto en Tuya IoT Platform (iot.tuya.com), vincula la cuenta Smart Life y completa el Access ID y el Access Secret en la integración Tuya.",
+                  reason_denied: "Tuya rechazó el proyecto Tuya IoT de la integración. Revisa el Access ID, el Access Secret, la región y si la cuenta Smart Life está vinculada al proyecto." }
+
+      def self.applies?(device, ctx)
+        device.removed_at.nil? && ctx.points_of(device).any? { |p| Tuya::IrAc.ir?(p) } &&
+          (!Tuya::OpenApi.configured?(device.integration) || Tuya::OpenApi.denied?(device.integration))
+      end
+
+      def self.fixes(_device, _ctx) = %w[reconfigure]
+
+      def self.finding(device, ctx)
+        Tuya::OpenApi.configured?(device.integration) ? super(device, ctx, reason: text(:reason_denied)) : super
+      end
+    end
+
     # Dois cadastros do mesmo aparelho (mesmo external_id ou mesmo endereço).
     # O achado fica no mais novo: em geral é ele que sobra.
     class Duplicate < Rule

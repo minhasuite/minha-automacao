@@ -46,6 +46,7 @@ Informação (`info`, ex.: sem área) aparece na tela mas não conta na Saúde.
 | `no_points` | aparelho | nenhum ponto, cadastrado há ≥ `no_points_grace_hours` | varrer, editar, apagar |
 | `duplicate` | aparelho | mesmo driver + `external_id`, ou mesmo driver + campos de `duplicate_address_keys` (host, porta, canal, caminho…: câmeras do mesmo DVR não contam); o achado fica no mais novo | substituir, apagar |
 | `camera_no_stream` | aparelho | driver `go2rtc` sem ponto `stream` ou com stream sem fonte (`Drivers::Go2rtc.source` nil: sem IP, caminho ou senha) | editar, reconfigurar, substituir |
+| `ir_ac_credential` ("Ar IR sem projeto Tuya IoT", issues#402) | aparelho | ar IR da Tuya (pontos `ir_ac`) e a integração sem Access ID/Secret do projeto Tuya IoT, ou com o projeto recusado pela Tuya (`settings.openapi_denied`) | reconfigurar (só leva ao formulário) |
 | `no_area` | aparelho | sem área e nenhum ponto com área (`info`) | definir área |
 | `channel_no_name` | ponto | canal de comando (onoff/dimmer/color/setpoint, não helper, ativo) em aparelho com 2+ pontos da mesma capacidade, com nome de fábrica (`Point#default_channel_name?`; `info`) | dar nome |
 | `battery_low` | ponto | `device_class: battery` (ou `devices.battery_point_id`) ≤ `battery_low_pct`; erro ≤ `battery_critical_pct`; avisa (`notify: true`) | — |

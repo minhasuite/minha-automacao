@@ -144,9 +144,12 @@ varredura e da adoção o plugin grava o estado atual (`Plugin.refresh`).
   - **Fechadura** (`videolock`/`jtmspro`): só estado, bateria e eventos
     (campainha, alarme, destravou por digital/senha/cartão…). Destravar pela
     nuvem não existe na API de compartilhamento (o HA também não oferece); o
-    motor é `read_only` e de risco crítico. **Controle IR** (`wnykq`, TV e AR
-    virtuais): entram sem pontos, como no HA (a API de compartilhamento não
-    manda tecla IR). **Câmera** (`sp`): ajustes, sirene crítica e movimento;
+    motor é `read_only` e de risco crítico. **Controle IR** (`wnykq`): a TV
+    virtual (`infrared_tv`) entra sem pontos, como no HA (a API de
+    compartilhamento não manda tecla IR). O **ar IR** (`infrared_ac`,
+    issues#402) ganha Ligado, Modo, Temperatura desejada e Ventilação pelo
+    bloco `ir_acs` do `tuya.yml` (risco sensível), com comando e leitura pela
+    OpenAPI do projeto Tuya IoT (ver "Ar-condicionado IR da Tuya"). **Câmera** (`sp`): ajustes, sirene crítica e movimento;
     o vídeo continua pelo go2rtc (RTSP/ONVIF).
   - **Conectar no MA não derruba o HA**: cada login por QR gera um par de
     tokens próprio (terminal próprio) e o MQTT usa linkId próprio; nada
@@ -600,10 +603,30 @@ desenho sai da capacidade do ponto.
   linha no `broadlink.yml`. Fora: varredura de RF (0x19–0x1E).
 - **IR da Tuya** (hub `wnykq`): `remotes` no `tuya.yml` dá ao hub o ponto
   "Controle"; envio pelo dp 201 (`send_ir`) e aprendizado pelo `study`, com o
-  código no dp 202, pela rede local (`tuya_local`). Os controles virtuais
-  `infrared_tv`/`infrared_ac` continuam sem pontos (a nuvem de
-  compartilhamento não manda tecla IR; ver d61fd1b). Fora: aprender com o
-  ouvinte Tuya ligado no mesmo hub.
+  código no dp 202, pela rede local (`tuya_local`). O controle virtual de TV
+  (`infrared_tv`) continua sem pontos (a nuvem de compartilhamento não manda
+  tecla IR; ver d61fd1b). Fora: aprender com o ouvinte Tuya ligado no mesmo
+  hub.
+- **Ar-condicionado IR da Tuya** (`infrared_ac` atrás do `wnykq`,
+  issues#402; `Tuya::IrAc`, `Tuya::OpenApi`): a API de compartilhamento
+  devolve status e funções vazios para o controle virtual, então o ar vai pela
+  **OpenAPI do projeto Tuya IoT**. A pessoa cria o projeto no Tuya IoT
+  Platform, liga a conta Smart Life a ele e preenche Access ID, Access Secret
+  e região (campos opcionais no formulário da integração Tuya; ficam em
+  `credentials`, cifrados; o Secret nunca volta à tela; trocar só eles não
+  pede o QR de novo). Pontos do bloco `ir_acs` (Ligado, Modo frio/quente/auto/
+  ventilar/secar = 0..4, Temperatura desejada 16–30 °C, Ventilação
+  auto/baixa/média/alta = 0..3), com `ir_hub` (o `via` da varredura) e
+  `ir_remote` no endereço. Comando: `POST /v2.0/infrareds/{hub}/air-conditioners/{controle}/scenes/command`
+  com o estado inteiro (power, mode, temp, wind): o valor novo junto do valor
+  atual dos irmãos (sem valor = `default` do mapa); mudar modo, temperatura ou
+  vento mantém o power. Leitura (varredura, Sincronizar e a conferência de
+  10 min do `Tuya::CloudListener`): só `GET /v2.0/infrareds/{hub}/remotes/{controle}/ac/status`,
+  o último estado que a Tuya mandou (comando pelo controle físico não
+  aparece). Sem credencial, sem estado ou com erro = pontos indisponíveis; a
+  Saúde (`ir_ac_credential`) diz o que falta. Na ponte Matter a Temperatura
+  desejada vira termostato e o Ligado, tomada (systemMode pela Alexa fica para
+  a parte 2).
 - **Spotify** (`SpotifyPlugin`, `Spotify`): OAuth com o app da própria
   pessoa (client id e secret cifrados; retorno genérico
   `/integracoes/oauth/retorno`). Aparelho virtual `spotify:<integração>` com

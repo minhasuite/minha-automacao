@@ -577,6 +577,21 @@ en:
         step3_html: Go to <strong>Account and Security</strong> and copy the <strong>User Code</strong> (case-sensitive).
         step4: Paste it here. The next screen shows a QR code to scan with the app itself.
         user_code: User code
+        ir_title: Infrared air conditioner
+        ir_help: Only for the air conditioner behind the IR remote. Create a project on the Tuya IoT Platform (iot.tuya.com) with the IR control service, link the Smart Life account to it and paste the Access ID and Access Secret here. They are stored encrypted, and the QR sign-in stays the same.
+        ir_saved: Tuya IoT project saved. The air conditioner is read every 10 minutes.
+        ir_denied: Tuya refused the project. Check the Access ID, the Access Secret, the region and whether the Smart Life account is linked to the project.
+        access_id: Access ID
+        access_secret: Access Secret
+        region: Project region
+        regions:
+          us: Americas (west)
+          us_e: Americas (east)
+          eu: Europe (central)
+          eu_w: Europe (west)
+          in: India
+          sg: Singapore
+          cn: China
       unifi_protect:
         note: Use a local user (not the Ubiquiti cloud account) with read-only access to Protect. The console certificate is not verified.
         username: Console local user
@@ -692,6 +707,12 @@ en:
       ok: Connected
       pending: Waiting for sign-in
       syncing: Syncing
+  tuya_ir:
+    missing: 'The Tuya IoT project is missing: fill in the Access ID and Access Secret on the Tuya integration to control the air conditioner.'
+    http: Tuya answered %{code}.
+    offline: No connection to Tuya (%{error}).
+    refused: 'Tuya refused: %{msg}.'
+    no_hub: 'Air conditioner without its IR remote in the scan: sync the Tuya integration.'
   oauth:
     allow: Allow
     bad_redirect: Redirect URL not registered in Expose to Alexa.

@@ -109,6 +109,37 @@ RSpec.describe Tuya::Cloud do
     expect(sensor["points"].map { |p| p.values_at("name", "capability", "unit") }).to eq([ [ "Abertura", "contact", nil ], [ "Bateria", "measure", "%" ] ])
   end
 
+  # issues#402: o ar IR atrás do hub IR ganha os pontos do mapa (com ou sem o
+  # projeto Tuya IoT; sem ele, a leitura deixa indisponível) e varrer de novo não duplica.
+  it "ar IR (infrared_ac): pontos do mapa com hub e controle; o aparelho adotado ganha os pontos sem duplicar" do
+    fake_cloud({
+      "/v1.0/m/life/users/homes" => [ { "ownerId" => 77 } ],
+      %(/v1.0/m/life/ha/home/devices?{"homeId":"77"}) => [
+        { "id" => "irhub", "name" => "SKH | Controle Remoto", "category" => "wnykq", "local_key" => "ki", "online" => true, "sub" => false },
+        { "id" => "ac1", "name" => "Ar Condicionado", "category" => "infrared_ac", "local_key" => "ki", "online" => true, "sub" => true }
+      ],
+      "/v1.0/m/life/devices/ac1/status" => "", "/v1.1/m/life/ac1/specifications" => "", "/v1.0/m/thing/ha/ac1/room" => "",
+      "/v1.0/m/life/devices/irhub/status" => { "dpStatusRelationDTOS" => [] }, "/v1.1/m/life/irhub/specifications" => { "functions" => [] },
+      "/v1.0/m/thing/ha/irhub/room" => nil
+    })
+    list = described_class.new(integration).inventory
+    ac = list.find { |e| e["id"] == "ac1" }
+    expect(ac).to include("category" => "Ar-condicionado (IR)", "address" => { "via" => "irhub" })
+    expect(ac["points"].map { |p| [ p["name"], p["capability"], p["risk"] ] })
+      .to eq([ [ "Ligado", "onoff", "sensitive" ], [ "Modo", "enum", "sensitive" ], [ "Temperatura desejada", "setpoint", "sensitive" ], [ "Ventilação", "enum", "sensitive" ] ])
+    expect(ac["points"].map { |p| p["address"] }).to all(include("ir_hub" => "irhub", "ir_remote" => "ac1"))
+
+    device = create(:device, site: site, name: "Ar Condicionado", driver: "tuya_cloud", external_id: "ac1")
+    expect(Integrations.reconcile(integration, list)[:points]).to eq(4)
+    expect(Integrations.reconcile(integration, list)[:points]).to eq(0)
+    expect(device.points.reload.size).to eq(4)
+
+    # Sem o projeto Tuya IoT: os pontos existem e ficam indisponíveis na leitura.
+    Integrations::TuyaPlugin.refresh_ir(integration)
+    expect(device.points.reload.map(&:quality).uniq).to eq([ "unavailable" ])
+    expect(a_request(:any, /openapi/)).not_to have_been_made
+  end
+
   it "mapa de dps: lâmpada com brilho, vários interruptores, ajuste, seleção e risco pelo nome" do
     pts = described_class.points("Portão", [
       relation(20, "switch_led", "Boolean"), relation(22, "bright_value_v2", "Integer", min: 10, max: 1000, scale: 0),
