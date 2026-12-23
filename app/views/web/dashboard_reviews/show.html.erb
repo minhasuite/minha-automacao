@@ -33,10 +33,11 @@
 <section class="ss-card ss-card-pad mt-4" aria-labelledby="rv-prev">
   <div class="flex flex-wrap items-center gap-3">
     <h2 id="rv-prev" class="flex-1 flex items-center gap-2"><%= icon("eye", "size-5 text-accent") %><%= t("dashboards.review.preview_title") %></h2>
-    <%= render Ss::SegmentedComponent.new(label: t("dashboards.review.theme"), css: "w-full sm:w-64",
-          items: Web::DashboardReviewsController::THEMES.map { |th|
-            { label: t("dashboards.review.themes.#{th}"), icon: th == "dark" ? "moon" : "sun",
-              href: review_dashboard_path(@dashboard, view: @view&.dig("id"), tema: th), current: th == @theme } }) %>
+    <nav class="ss-seg w-full sm:w-64" aria-label="<%= t("dashboards.review.theme") %>">
+      <% Web::DashboardReviewsController::THEMES.each do |th| %>
+        <%= link_to review_dashboard_path(@dashboard, view: @view&.dig("id"), tema: th), "aria-current": (th == @theme ? "true" : nil), class: "flex items-center justify-center gap-1.5 text-sm font-bold no-underline" do %><%= icon(th == "dark" ? "moon" : "sun", "size-4") %><%= t("dashboards.review.themes.#{th}") %><% end %>
+      <% end %>
+    </nav>
   </div>
   <% if views.size > 1 %>
     <nav class="ss-chips is-solid mt-3" aria-label="<%= t("dashboards.views") %>">
