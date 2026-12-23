@@ -234,5 +234,26 @@ RSpec.describe "Dashboards: web e API" do
       get "/api/v1/dashboards/#{id}", headers: auth_headers(create(:user))
       expect(response).to have_http_status(:not_found)
     end
+
+    # minha-automacao-app#23: o menu lateral do app lê a marca "mostrar no menu" e a ordem/escondidos da pessoa.
+    it "manda o sidebar de cada painel e a ordem e os escondidos do menu no /me" do
+      padrao = dashboard
+      definition = { schema_version: 1, views: [ { id: "v", title: "App", sections: [ { id: "s", widgets: [ { id: "w", type: "tile", bind: lamp.id } ] } ] } ] }
+      extra = within(tenant) { Dashboard.create!(site: site, name: "Menu", definition: definition, version: 1, sidebar: true, show_in: "both") }
+      get "/api/v1/sites/#{site.id}/dashboards", params: { all: 1 }, headers: headers
+      by_id = data.index_by { |d| d["id"] }
+      expect(by_id[padrao.id]).to include("sidebar" => false)
+      expect(by_id[extra.id]).to include("sidebar" => true)
+
+      put "/api/v1/dashboards/#{extra.id}", params: { name: "Menu 2" }, headers: headers, as: :json
+      expect(data).to include("sidebar" => true)
+
+      get "/api/v1/me", headers: headers
+      expect(data["sidebar"]).to eq("order" => [], "hidden" => [])
+
+      user.update!(dashboard_prefs: { "sidebar" => { "order" => [ "dash:#{extra.id}", "home" ], "hidden" => [ "logbook" ], "outra" => 1 } })
+      get "/api/v1/me", headers: headers
+      expect(data["sidebar"]).to eq("order" => [ "dash:#{extra.id}", "home" ], "hidden" => [ "logbook" ])
+    end
   end
 end
