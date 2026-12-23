@@ -269,6 +269,8 @@ module DashboardsHelper
 
   # Linha de lista e tile: título e contexto pela regra de Point#display_names (resolver).
   def dw_row_names(p) = [ p["title"] || p["name"], p.key?("title") ? p["context"] : p["device"] ]
+  # issues#400 (modo sinal): aparelho · área no subtítulo, sem repetir o aparelho quando ele já é o título da linha.
+  def dw_signal_sub(p, title, area) = [ (p["device"] unless p["device"].to_s.casecmp?(title.to_s)), area ].compact_blank.join(" · ")
   def dw_label(w, p) = w.dig("data", "title").presence || w["label"].presence || p["name"]
 
   # Botão de comando de um widget: passa por PointsController#command (papel,

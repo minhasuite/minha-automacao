@@ -1,9 +1,11 @@
 <%# locals: (ids:, points:, w:, dashboard:, live:, labels: {}) -%>
 <%# Linhas da gem (.ss-item): ícone tonal (aceso no gradiente; luz em âmbar), nome que abre o ponto, chave ou valor. %>
+<%# issues#400 (modo sinal da lista automática): com `data.signal[id]`, aparelho · área no subtítulo e o selo "Sinal 13%" no lugar do valor. %>
 <ul class="mt-1 grid gap-0.5">
   <% ids.each do |id| %>
     <% p = points[id] or next %>
     <% off_line = p["quality"] != "good" %>
+    <% sig = w.dig("data", "signal", id) %>
     <% on = p["on"] && p["capability"] != "measure" %>
     <% tone = w["color"].presence ? DashboardsHelper::WIDGET_TONES[w["color"]] : (:heat if dw_light?(p)) %>
     <% tile = if off_line then "is-muted"
@@ -13,9 +15,11 @@
     <li title="<%= p["status_note"] %>" class="ss-item">
       <span class="ss-icon-tile is-sm <%= tile %>"><%= icon(dw_point_icon(p), "") %></span>
       <%= link_to point_path(id), class: "ss-item-main no-underline", data: { turbo_frame: "_top" } do %>
-        <% title, sub = dw_row_names(p) %><% title = labels[id].presence || title %><span class="text-sm"><%= title %></span><span class="text-xs"><%= sub %></span>
+        <% title, sub = dw_row_names(p) %><% title = labels[id].presence || title %><% sub = dw_signal_sub(p, title, sig["area"]).presence || sub if sig %><span class="text-sm"><%= title %></span><span class="text-xs"><%= sub %></span>
       <% end %>
-      <% if p["capability"] == "onoff" && p["can_command"] && !off_line %>
+      <% if sig %>
+        <span class="ss-badge ss-badge-<%= sig["tone"] %> shrink-0"><%= t("dashboards.w.signal", n: sig["pct"]) %></span>
+      <% elsif p["capability"] == "onoff" && p["can_command"] && !off_line %>
         <%= render Ss::SwitchComponent.new(url: command_point_path(id), on: p["on"], label: p["name"],
                                            params: dw_command_params("toggle", w: w, dashboard: dashboard, live: live), confirm: dw_confirm_text(p), confirm_title: dw_confirm(p)[:turbo_confirm_title]) %>
       <% else %>

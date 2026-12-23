@@ -28,17 +28,37 @@ module Dashboards
 
       def self.data(r, w, _binds)
         all = matches(r, w)
-        all.first(Resolver::LIST_LIMIT).each { |p| r.use(p) }
-        [ { "point_ids" => all.first(Resolver::LIST_LIMIT).map(&:id), "count" => all.size }, matches(r, w, with_state: false) ]
+        shown = all.first(Resolver::LIST_LIMIT)
+        shown.each { |p| r.use(p) }
+        data = { "point_ids" => shown.map(&:id), "count" => all.size }
+        data["signal"] = signal(r, shown) if signal_mode?(w)
+        [ data, matches(r, w, with_state: false) ]
       end
 
-      # A primeira consulta e as do `or`, sem repetir ponto, na ordem do `sort` da primeira.
-      def self.matches(r, w, with_state: true)
-        queries = [ w["query"], *Array(w["or"]) ].select { |q| q.is_a?(Hash) }
-        return r.query(queries.first, with_state: with_state) if queries.size <= 1
+      # issues#400 (modo sinal): alguma consulta do widget filtra ou ordena pelo sinal do aparelho.
+      def self.signal_mode?(w)
+        queries(w).any? { |q| q.key?("signal_below") || Points::Query.list(q["sort"]).any? { |k| k.delete_prefix("-") == "signal" } }
+      end
 
-        found = queries.flat_map { |q| r.query(q, with_state: with_state) }.uniq(&:id)
-        r.sort(found, w.dig("query", "sort"))
+      # % e tom (a régua da tela de rede, Pairing::MapLayout) e a área de cada ponto listado com sinal medido.
+      def self.signal(r, points)
+        tones = { "weak" => "danger", "fair" => "warn", "good" => "success" }
+        points.each_with_object({}) do |p, h|
+          lqi = Points::Query.lqi(p) or next
+          h[p.id] = { "pct" => Points::Query.signal(p), "tone" => tones[Pairing::MapLayout.tone(lqi)], "area" => r.area(p.effective_area_id)&.name }
+        end
+      end
+
+      def self.queries(w) = [ w["query"], *Array(w["or"]) ].select { |q| q.is_a?(Hash) }
+
+      # A primeira consulta e as do `or`, sem repetir ponto, na ordem do `sort` da primeira.
+      # `per_device` da primeira vale também para a lista somada (issues#400).
+      def self.matches(r, w, with_state: true)
+        qs = queries(w)
+        return r.query(qs.first, with_state: with_state) if qs.size <= 1
+
+        found = r.sort(qs.flat_map { |q| r.query(q, with_state: with_state) }.uniq(&:id), w.dig("query", "sort"))
+        Points::Query.on?(w.dig("query", "per_device")) ? r.per_device(found) : found
       end
 
       # Ideia 14: a lista inteira (sem o corte de 24), com o motivo de cada um.
@@ -51,7 +71,7 @@ module Dashboards
       end
 
       # Filtros que o formulário mostra; os outros (id, automation, ran_min…) vêm do HA e ficam ao editar.
-      FORM_QUERY = %i[capability state tag area device_class quality integration unchanged_min exclude sort].freeze
+      FORM_QUERY = %i[capability state tag area device_class quality integration unchanged_min signal_below exclude sort per_device].freeze
 
       def self.keep(old, new)
         hidden = old["query"].to_h.except(*FORM_QUERY.map(&:to_s))

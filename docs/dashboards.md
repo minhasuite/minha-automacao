@@ -118,7 +118,7 @@ ou `key` do ponto.
 | `gauge` | `bind`, `min`, `max` (padrão: do ponto, senão 0–100) | medidor em arco |
 | `soil_moisture` (plugin) | `bind`, `dry?` (padrão 15), `ok?` (padrão 30), de 0 a 100 com `dry` < `ok` | umidade do solo com planta (`ss_soil_moisture`/`SsSoilMoisture` do componentes-ui, v1.80.0): água no vaso até o valor e a planta viçosa (a partir de `ok`), meio caída (entre os dois) ou murcha (abaixo de `dry`); sem leitura (valor não numérico ou qualidade ≠ `good`) = "—" e planta neutra. `data`: `point_ids`, `ratio` (valor/100, 0..1; nil sem leitura), `band` (`dry`/`warn`/`ok`/`unknown`), `dry`, `ok`. Toque abre o ponto. Feito para o AY-303Z (`device_class` `soil_moisture`, selo de dado velho em 6 h) |
 | `chart` | `binds`, `range` (`24h`/`7d`/`30d`) | linhas na mesma escala (booleano: faixas ligado) |
-| `query_list` | `query`, `empty_text`, `or?` (outras consultas somadas, até 30), `display?` (`rows`/`tiles`), `labels?` ({id do ponto → nome}) | lista automática (até 24), em lista ou grade de tiles; `empty_text` `" "` = some quando vazia. `or` e `labels` vêm do auto-entities do HA e ficam ao editar pelo formulário (`QueryListWidget.keep`) |
+| `query_list` | `query`, `empty_text`, `or?` (outras consultas somadas, até 30), `display?` (`rows`/`tiles`), `labels?` ({id do ponto → nome}) | lista automática (até 24), em lista ou grade de tiles (modo sinal: `data.signal`, abaixo); `empty_text` `" "` = some quando vazia. `or` e `labels` vêm do auto-entities do HA e ficam ao editar pelo formulário (`QueryListWidget.keep`) |
 | `ask` (plugin) | `placeholder?` | "Perguntar à casa" no painel: a pergunta vai para `Ai::Ask` (só leitura; a tela `/perguntar` saiu em 14/11/2026) e a resposta aparece no card (web `POST /perguntar/painel`, no frame do widget; API `POST /api/v1/sites/:id/ask` → `{answer, provider, model}`). Sem provedor de IA ligado, o card leva a Configurações → IA |
 | `ai_usage` (plugin) | — | Uso de IA do local (`AiCall`): chamadas hoje, no mês, falhas em 30 dias e, para técnico ou dono, o gasto estimado do mês; abaixo, as automações que mais chamaram em 30 dias |
 | `ai_log` (plugin) | `limit?` (3 a 30, padrão 8) | Linha do tempo da IA: as últimas chamadas no formato do Diário (`items` com `at`, `icon`, `tone`, `title`, `state`, `detail`), sem prompt nem resposta |
@@ -165,9 +165,27 @@ também pega medição em W), `tag`, `quality`, `integration` (driver do
 aparelho: `tuya_local`, `virtual`…), `device` e `name` (contém),
 `exclude` (nome, chave ou aparelho contém; vírgula = vários), `above`/`below`
 (número), `unchanged_min` (sem mudar há N minutos), `changed_min` (mudou nos
-últimos N minutos), `sort` (`name`, `value`, `changed_at`; `-` na frente =
-decrescente) e `limit`. Lista = vírgula ou JSON. Ponto oculto ou desativado
-nunca entra.
+últimos N minutos), `signal_below` (sinal do aparelho abaixo de N%; ver
+abaixo), `sort` (`name`, `value`, `changed_at`, `signal`, `area`; `-` na frente =
+decrescente; até duas chaves separadas por vírgula, a segunda desempata a
+primeira: `sort=area,signal`), `per_device` e `limit`. Lista = vírgula ou JSON.
+Ponto oculto ou desativado nunca entra.
+
+Sinal (issues#400): `signal_below=<N>` deixa o ponto cujo aparelho tem sinal
+abaixo de N%, com % = round(LQI × 100 / 255) do último LQI gravado em
+`devices.address.mesh.lqi` (hoje só Zigbee pelo z2m, `Mqtt::Z2m::Bridge`). Só
+entra aparelho com sinal medido; o valor é o último gravado, sem prazo (o
+aparelho sumido há dias conta com o sinal de antes), e só é regravado quando
+muda `LQI_STEP` ou passa `LQI_EVERY`, então pode estar atrasado. Wi-Fi/RSSI não
+entra. `sort=signal` vai do pior sinal para o melhor e `sort=area` pelo nome da
+área efetiva; nos dois, quem não tem sinal/área fica no fim, também com `-`.
+`per_device=true` (ou `"1"`; outro valor = desligado) deixa um ponto por
+aparelho, o primeiro na ordem, aplicado depois do `sort` e antes do `limit`
+(que passa a contar aparelhos); ponto sem aparelho fica. Precisa porque o z2m
+não cria ponto de linkquality e todo ponto do aparelho casa com o filtro. No
+`query_list` com `or`, o `per_device` da primeira consulta vale para a soma.
+Exemplo da visão "Sinal baixo" (Manutenção):
+`{"type":"query_list","query":{"signal_below":50,"per_device":true,"sort":"area,signal"}}`.
 
 ### Tipo novo de widget (aberto para extensão, Lote 4)
 
@@ -214,7 +232,11 @@ A definição publicada (ou o rascunho com `?draft=1`, para quem edita) com:
 - `data` por tipo: `tile`/`group`/`chart`/`camera` → `point_ids`, `missing`; `vacuum` → `point_ids`,
   `rooms`, `actions`, `detail`, `battery`, `fault`, `settings` ({papel → id}), `parts`; `stat` →
   `value`, `unit`, `text`, `point_ids`; `gauge` → `min`, `max`, `ratio`; `soil_moisture` → `ratio`, `band`, `dry`, `ok`;
-  `query_list` → `point_ids`, `count`; `energy` → `kwh`, `cost`, `projection_kwh`,
+  `query_list` → `point_ids`, `count` e, no modo sinal (alguma consulta, a primeira ou as do `or`, com
+  `signal_below` ou `sort` por `signal`/`-signal`), `signal` ({id do ponto → {`pct`, `tone`
+  (`danger`/`warn`/`success`, a régua da tela de rede: `Pairing::MapLayout.tone` sobre o LQI), `area`
+  (nome ou nil)}}), só dos pontos listados com sinal medido; a web e o app mostram aparelho · área e o
+  selo "Sinal 13%" no lugar do valor; `energy` → `kwh`, `cost`, `projection_kwh`,
   `projection_cost`, `tariff`, `goal`, `goal_ratio`, `previous_kwh`, `delta_pct`, `bars`
   ([{at, label, kwh}]), `period_label`, `point_ids`, `missing`; `area_card` → `area`, `view_id`, `facts`
   ([{id, text, icon, tone, value, count, num, url}]), `caption`, `total` e, para o app antigo, `on`,
