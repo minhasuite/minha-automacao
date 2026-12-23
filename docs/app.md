@@ -14,6 +14,7 @@ não conhece nenhuma casa, aparelho ou automação; desenha o painel resolvido
 | Locais, áreas, aparelhos | `GET /sites` (com `my_role` e `points_stream`), `/sites/:id/areas`, `/sites/:id/devices` |
 | Pontos de um aparelho como o app desenha | `GET /devices/:id/points?view=app` (texto, `commands`, `actions`, `can_command` pelo papel) |
 | Painel | `GET /sites/:id/dashboards`, `GET /dashboards/:id` (resolvido, `points` com `can_command`) |
+| Menu lateral do app (minha-automacao-app#23) | Cada painel do `GET /sites/:id/dashboards` (e do create/update/publish/revert) traz `sidebar` (booleano, "Mostrar no menu"). `GET /me` → `sidebar: {order: [...], hidden: [...]}` lido de `dashboard_prefs["sidebar"]` (a escolha de Aparência, na web; listas vazias sem escolha), com as chaves do menu da web: `home` = o painel padrão, `dash:<id>` = os outros. O app põe no topo do menu o padrão do celular (`default: true`) e os marcados, na ordem do `order` (sem chave, depois, na ordem do servidor) e sem os `hidden`; sem nenhum marcado, só o padrão. Sem os campos (servidor antigo): todos os painéis da lista. O app só lê; ordenar e esconder continua na web |
 | Comando | `POST /points/:id/commands` (papel x risco no servidor; o app pede confirmação quando `risk` ≠ normal ou `confirm`) |
 | Histórico | `GET /points/:id/history` |
 | Câmera | `GET /points/:id/snapshot[?w=largura]` (JPEG pelo Rails; o go2rtc nunca fica exposto; `X-Frame-At`, `X-Camera-Offline`) |

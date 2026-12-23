@@ -142,7 +142,7 @@ module Api
       def summary(d)
         { id: d.id, site_id: d.site_id, name: d.name, kind: d.kind, auto: d.auto, site_default: d.site_default, app_default: d.app_default, icon: d.icon, version: d.version,
           has_draft: d.draft?, roles: d.roles, schema_version: d.schema_version, updated_at: d.updated_at,
-          show_in: d.show_in_effective, show_in_auto: d.show_in_auto? }
+          show_in: d.show_in_effective, show_in_auto: d.show_in_auto?, sidebar: d.sidebar } # sidebar: "mostrar no menu" (menu do app)
       end
     end
   end
