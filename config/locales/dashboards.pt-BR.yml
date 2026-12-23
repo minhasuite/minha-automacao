@@ -349,6 +349,8 @@ pt-BR:
         tag: Etiqueta
         tag_placeholder: iluminacao
         unchanged: Sem mudar há (min)
+        signal_below: "Sinal abaixo de (%)"
+        per_device: "Um por aparelho"
         exclude: Deixar de fora nomes com
         exclude_placeholder: teste, reserva
         sort: Ordem
@@ -358,6 +360,8 @@ pt-BR:
           value_desc: Maior valor
           oldest: Mudou há mais tempo
           newest: Mudou por último
+          signal: "Sinal (pior primeiro)"
+          area_signal: "Área e sinal"
         empty_text: Texto quando vazio
       scenes_hint: (nenhuma marcada = todas)
       show: Mostrar
@@ -407,6 +411,7 @@ pt-BR:
       ago_d: "%{n} d"
       never_ran: Ainda não rodou
       no_signal: Sem sinal
+      signal: "Sinal %{n}%"
       no_reading: Sem leitura
       offline: Sem conexão
       turn_on: Ligar

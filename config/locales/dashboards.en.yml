@@ -349,6 +349,8 @@ en:
         tag: Tag
         tag_placeholder: lighting
         unchanged: Unchanged for (min)
+        signal_below: "Signal below (%)"
+        per_device: "One per device"
         exclude: Leave out names containing
         exclude_placeholder: test, spare
         sort: Order
@@ -358,6 +360,8 @@ en:
           value_desc: Highest value
           oldest: Changed longest ago
           newest: Changed most recently
+          signal: "Signal (worst first)"
+          area_signal: "Area and signal"
         empty_text: Text when empty
       scenes_hint: (none checked = all)
       show: Show
@@ -407,6 +411,7 @@ en:
       ago_d: "%{n} d"
       never_ran: Never ran
       no_signal: No signal
+      signal: "Signal %{n}%"
       no_reading: No reading
       offline: Offline
       turn_on: Turn on

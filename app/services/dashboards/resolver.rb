@@ -85,6 +85,7 @@ module Dashboards
     end
 
     def sort(list, key) = (@point_query ||= Points::Query.new(@site, points: points)).sort(list, key)
+    def per_device(list) = (@point_query ||= Points::Query.new(@site, points: points)).per_device(list)
 
     # Ideia 9: condição do visible_if (sol, presença, hora…) avaliada fora de um widget
     # (`order_if` das visões, `open_if` do painel). Sem condição = vale.
