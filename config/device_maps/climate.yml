@@ -3,6 +3,9 @@
 # `field` = campo do estado normalizado {power, target, mode, fan, current};
 # `climate` = resumo (json, só leitura) para painel e automação.
 # Fabricante novo = um bloco em `vendors` + um driver que lê e grava o estado.
+# Os rótulos de modo (Automático, Refrigerar, Aquecer, Ventilar, Desumidificar)
+# viram o systemMode do termostato da ponte Matter (Bridges::MatterBridge::SYSTEM_MODES):
+# mantenha-os iguais em todo fabricante.
 points:
   - { field: power, name: Liga/desliga, capability: onoff, icon: sun }
   - { field: target, name: Temperatura alvo, capability: setpoint, unit: "°C", device_class: temperature, min: 16, max: 30, step: 0.5 }

@@ -221,7 +221,9 @@ RSpec.describe Tuya::IrAc do
       temp.report!(24)
       expect(bridge.type_for(temp)).to eq("thermostat")
       expect(bridge.type_for(points["power"])).to eq("on_off_plug")
-      expect(bridge.state("thermostat", temp)).to eq("thermostat" => { "occupiedHeatingSetpoint" => 2400, "occupiedCoolingSetpoint" => 2400 })
+      # issues#403: Ligado e Modo (frio/quente/…) dão o systemMode; desligado = 0, e a Ventilação não é o modo.
+      expect(bridge.mode_point(temp)).to eq(points["mode"])
+      expect(bridge.state("thermostat", temp)).to eq("thermostat" => { "occupiedHeatingSetpoint" => 2400, "occupiedCoolingSetpoint" => 2400, "systemMode" => 0 })
       expect(bridge.command("thermostat", temp, "thermostat.occupiedCoolingSetpoint", 2200)).to eq([ "set", 22.0 ])
 
       BridgeExposure.create!(site: site, point: temp, bridge: "matter")

@@ -850,6 +850,11 @@ local**, na web e no app pelo AppScreen) monta esses grupos a partir das áreas.
   sensores (abertura, presença, temperatura, umidade); seguem como estão em
   `ecosystems` no `Bridges::MatterBridge::TYPES`. Também não foi testado o
   Google Home nem o Apple Casa.
+- **A confirmar no piloto (issues#403)**: ligar, desligar e trocar o modo do ar
+  pelo termostato da ponte (`systemMode`, regra em "Ar-condicionado", no
+  Ecossistema 2): "Alexa, desligue o ar", "Alexa, ponha o ar no aquecer" e se a
+  Alexa mostra o ar desligado como desligado. Coberto só por spec
+  (`integ_bridges_spec.rb`) e pelo `matter-bridge/test.js`.
 - **Na casa** a Alexa vai pela skill Smart Home (decisão de 05/12): o mesmo
   ponto na ponte e na skill aparece duas vezes na Alexa com o mesmo nome. Depois
   da validação, descomissionar (tirar o ponto da ponte, remover a ponte no app
@@ -953,6 +958,38 @@ Tudo como plugin de `Integrations::PLUGINS` + driver em `Drivers::REGISTRY`
 - **LG ThinQ** (`LgThinqPlugin`): API oficial ThinQ Connect (região Américas),
   token de acesso pessoal (PAT) cifrado, país em `x-country`. Só os
   `DEVICE_AIR_CONDITIONER` da conta; o comando grava o pedido sem reler.
+- **Liga/desliga e modo pela ponte Matter** (issues#403): o termostato da ponte
+  (a Temperatura alvo exposta na aba Matter) também leva o `systemMode` do ar,
+  lido dos pontos irmãos **Liga/desliga** e **Modo** do mesmo aparelho. O Modo é
+  o enum com `address.field == "mode"` (base `climate`) ou, sem ele, o enum cujas
+  opções têm um rótulo de modo (o ar IR da Tuya); a Ventilação nunca é lida como
+  modo. A regra fica em `Bridges::MatterBridge::SYSTEM_MODES`, pelos rótulos,
+  sem código por fabricante:
+
+  | Modo no MA | systemMode (Matter) | Na Alexa |
+  |---|---|---|
+  | ar desligado (qualquer modo) | 0 Off | desligado |
+  | Refrigerar (frio, cool) | 3 Cool | refrigerar |
+  | Aquecer (quente, heat) | 4 Heat | aquecer |
+  | Ventilar (ventilar, fan) | 7 Fan only | ventilar |
+  | Desumidificar (secar, dry) | 8 Dry | desumidificar |
+  | Automático, modo sem rótulo conhecido ou vazio | 3 Cool | refrigerar |
+
+  - **Comando**: 0 desliga (nada se já desligado); 3/4/7/8 liga se estiver
+    desligado e põe o Modo com a opção do aparelho para aquele modo, só se
+    mudar (dois `Command` com origem `bridge`, na ordem liga → modo).
+  - **Automático não se escolhe pela Alexa**: o endpoint não tem a feature
+    AutoMode do Matter (ela exige folga entre os setpoints de aquecer e
+    refrigerar, e o MA manda os dois iguais). Automático aparece como
+    Refrigerar, e o systemMode 1 (Auto) vindo de fora é ignorado.
+  - **Modo que o ar não tem** (não está nas opções do Modo do aparelho) é
+    ignorado, sem erro: o MA não manda nada.
+  - **Sem Liga/desliga ou sem Modo** no aparelho, o termostato fica como antes
+    (sem `systemMode` no estado; o padrão 3 do `matter-bridge/index.js`).
+  - **Ar duas vezes na Alexa**: o Liga/desliga do ar continua podendo ser
+    exposto também como tomada (`on_off_plug`) na aba Matter. Com as duas
+    exposições ligadas, a Alexa mostra o ar duas vezes; para ligar e desligar
+    pelo termostato, basta expor a Temperatura alvo.
 
 ### Solar (alimenta os painéis de energia)
 

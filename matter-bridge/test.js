@@ -39,6 +39,46 @@ test("todos os tipos sobem, eco não volta e mudança de fora vira comando", asy
   assert.equal(s.commissioned, false);
 });
 
+test("termostato aceita systemMode 0, 3, 4, 7 e 8; o do MA não volta e o de fora vira comando", async (t) => {
+  const { server, aggregator } = await createServer();
+  t.after(() => server.close());
+  const sent = [];
+  const bridge = new Bridge(server, aggregator, async (...a) => sent.push(a));
+  const ac = fixture.devices.find((d) => d.type === "thermostat");
+  await bridge.sync([ac]);
+  const cur = bridge.endpoints.get(ac.id);
+  assert.equal(cur.ep.state.thermostat.systemMode, 0);
+  for (const mode of [3, 4, 7, 8, 0]) {
+    await bridge.sync([{ ...ac, state: { thermostat: { ...ac.state.thermostat, systemMode: mode } } }]);
+    assert.equal(cur.ep.state.thermostat.systemMode, mode, `systemMode ${mode}`);
+  }
+  assert.deepEqual(sent, []); // eco: o que veio do MA não volta
+
+  await cur.ep.set({ thermostat: { systemMode: 4 } }); // como se a Alexa ligasse no aquecer
+  assert.deepEqual(sent, [[ac.id, "thermostat.systemMode", 4]]);
+});
+
+test("erro num aparelho não para a sincronia dos outros", async (t) => {
+  const { server, aggregator } = await createServer();
+  t.after(() => server.close());
+  const bridge = new Bridge(server, aggregator, async () => {});
+  const ac = fixture.devices.find((d) => d.type === "thermostat");
+  const light = fixture.devices.find((d) => d.type === "on_off_light");
+  await bridge.sync([ac, light]);
+  const bad = { ...ac, state: { thermostat: { ...ac.state.thermostat, systemMode: 99 } } }; // o matter.js recusa
+  await bridge.sync([bad, { ...light, state: { onOff: { onOff: true } } }]);
+  assert.equal(bridge.endpoints.get(light.id).ep.state.onOff.onOff, true);
+  assert.equal(bridge.endpoints.get(ac.id).ep.state.thermostat.systemMode, 0);
+
+  const novo = { ...ac, id: "00000000-0000-4000-8000-000000000099", name: "Ar novo" }; // erro ao criar também não para
+  await bridge.sync([{ ...novo, state: { thermostat: { systemMode: 99 } } }, { ...light, state: { onOff: { onOff: false } } }]);
+  assert.equal(bridge.endpoints.get(light.id).ep.state.onOff.onOff, false);
+  assert.equal(bridge.endpoints.has(novo.id), false);
+  await bridge.sync([novo, light]); // na rodada seguinte, com estado bom, sobe
+  assert.equal(bridge.endpoints.get(novo.id).ep.state.thermostat.systemMode, 0);
+  assert.equal(aggregator.parts.size, 2);
+});
+
 test("passcode da instalação: recusa os proibidos pela especificação e nunca sorteia o de teste", () => {
   for (const bad of [0, 11111111, 22222222, 33333333, 44444444, 55555555, 66666666, 77777777, 88888888, 99999999, 12345678, 87654321, 99999999 + 1, -1, 1.5]) {
     assert.equal(validPasscode(bad), false, String(bad));

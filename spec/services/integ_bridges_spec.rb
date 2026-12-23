@@ -36,11 +36,15 @@ RSpec.describe "Pontes de exposição (integ)" do
   it "estado no formato do matter.js bate com o fixture do serviço Node (mesmos clusters e atributos)" do
     fixture = JSON.parse(Rails.root.join("matter-bridge/fixture.json").read)["devices"].index_by { |d| d["type"] }
     expect(fixture.keys).to match_array(bridge::TYPES.keys)
+    ac = create(:device, site: site, name: "Ar do quarto")
+    create(:point, device: ac, site: site, capability: "onoff", name: "Liga/desliga", value: false)
+    create(:point, device: ac, site: site, capability: "enum", name: "Modo", options: %w[Refrigerar Aquecer], address: { "field" => "mode" })
+    create(:point, device: ac, site: site, capability: "measure", name: "Ambiente", device_class: "temperature", unit: "°C", value: 26.5)
     samples = {
       "on_off_light" => point("onoff", name: "Luz", value: true), "dimmable_light" => point("dimmer", name: "Brilho", value: 50),
       "extended_color_light" => point("color", name: "Cor", value: { "mode" => "hs", "h" => 120, "s" => 100 }),
       "door_lock" => point("gate", name: "Portão", value: "closed", risk: "critical"),
-      "thermostat" => point("setpoint", name: "Alvo", unit: "°C", value: 23),
+      "thermostat" => create(:point, device: ac, site: site, capability: "setpoint", name: "Alvo", unit: "°C", value: 23),
       "contact_sensor" => point("contact", name: "Porta", value: false), "occupancy_sensor" => point("motion", name: "Presença", value: false),
       "temperature_sensor" => point("measure", name: "T", device_class: "temperature", value: 26.5),
       "humidity_sensor" => point("measure", name: "U", device_class: "humidity", value: 55)
@@ -52,6 +56,7 @@ RSpec.describe "Pontes de exposição (integ)" do
     end
     expect(bridge.state("extended_color_light", samples["extended_color_light"])["colorControl"]).to eq("currentHue" => 85, "currentSaturation" => 254)
     expect(bridge.state("contact_sensor", samples["contact_sensor"])).to eq("booleanState" => { "stateValue" => true }) # fechado = encostado
+    expect(bridge.state("thermostat", samples["thermostat"])["thermostat"]["systemMode"]).to eq(fixture["thermostat"]["state"]["thermostat"]["systemMode"]) # desligado = 0
   end
 
   it "exposição: ponto crítico pede confirmação; a lista do serviço leva nome, estado e o que ouvir" do
@@ -105,6 +110,69 @@ RSpec.describe "Pontes de exposição (integ)" do
       expose(gate, risk_confirmed: true)
       expect(change(gate, "doorLock.lockState", 1)).to be_nil # já trancado
       expect(change(gate, "doorLock.lockState", 2)).to have_attributes(command: "pulse")
+    end
+
+    describe "ar-condicionado pelo termostato (systemMode, issues#403)" do
+      let(:modes) { %w[Automático Refrigerar Aquecer Ventilar Desumidificar] }
+      let!(:power) { vpoint("onoff", name: "Liga/desliga", value: false) }
+      let!(:fan) { vpoint("enum", name: "Ventilação", options: %w[Automática Baixa Alta], value: "Baixa") }
+      let!(:mode) { vpoint("enum", name: "Modo", options: modes, value: "Refrigerar", address: { "field" => "mode" }) }
+      let!(:target) { vpoint("setpoint", name: "Temperatura alvo", unit: "°C", device_class: "temperature", min: 16, max: 30, value: 23) }
+
+      def system_mode = bridge.state("thermostat", target.reload)["thermostat"]["systemMode"]
+      def sm!(value) = change(Point.find(target.id), "thermostat.systemMode", value) # como cada POST da ponte: ponto lido de novo
+      def commands = Command.where(source: "bridge").order(:created_at).map { |c| [ c.point_id, c.command, c.value ] }
+
+      before { expose(target) }
+
+      it "estado: desligado = 0, ligado = o modo do ar, Automático = 3, e a Ventilação não é o modo" do
+        expect(system_mode).to eq(0)
+        power.update!(value: true)
+        mode.update!(value: "Aquecer")
+        expect(system_mode).to eq(4)
+        { "Refrigerar" => 3, "Ventilar" => 7, "Desumidificar" => 8, "Automático" => 3 }.each do |label, sm|
+          mode.update!(value: label)
+          expect(system_mode).to eq(sm), label
+        end
+        mode.update!(value: nil)
+        expect(system_mode).to eq(3)
+        expect(bridge.mode_point(target)).to eq(mode)
+        expect(bridge.listen("thermostat")).to include("thermostat.systemMode")
+      end
+
+      it "sem o campo mode, acha o Modo pelos rótulos (ar IR da Tuya) e nunca pela Ventilação" do
+        fan.update!(options: %w[auto baixa alta], value: "auto")
+        mode.update!(address: {}, options: %w[frio quente auto ventilar secar], value: "quente")
+        power.update!(value: true)
+        expect(bridge.mode_point(target)).to eq(mode)
+        expect(system_mode).to eq(4)
+        expect(sm!(8)).to have_attributes(command: "select", value: "secar")
+      end
+
+      it "sem o Modo (ou sem o Liga/desliga), o estado fica sem systemMode e o comando não faz nada" do
+        mode.destroy!
+        expect(bridge.state("thermostat", target.reload)["thermostat"]).not_to have_key("systemMode")
+        expect(sm!(0)).to be_nil
+        expect(commands).to be_empty
+      end
+
+      it "comando: 0 desliga, 4 com o ar desligado liga e põe Aquecer, e o que já está assim não repete" do
+        expect(sm!(0)).to be_nil # já desligado
+        expect(sm!(4)).to have_attributes(command: "select", source: "bridge")
+        expect(commands).to eq([ [ power.id, "on", nil ], [ mode.id, "select", "Aquecer" ] ])
+        expect([ power.reload.value, mode.reload.value ]).to eq([ true, "Aquecer" ])
+        expect(sm!(4)).to be_nil # já em Aquecer
+        expect(sm!(7)).to have_attributes(command: "select", value: "Ventilar")
+        expect(sm!(0)).to have_attributes(command: "off")
+        expect(power.reload.value).to be false
+        expect(commands.size).to eq(4)
+      end
+
+      it "comando: Automático (1), modo que o ar não tem e valor inválido não fazem nada" do
+        mode.update!(options: %w[Automático Refrigerar], value: "Refrigerar")
+        [ 1, 4, 5, 99, nil, "x" ].each { |v| expect(sm!(v)).to be_nil, v.inspect }
+        expect(commands).to be_empty
+      end
     end
 
     it "ponto não exposto, atributo desconhecido e sensor (só leitura) são recusados" do
