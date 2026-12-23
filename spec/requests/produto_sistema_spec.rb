@@ -38,11 +38,33 @@ RSpec.describe "Produto: sistema e acesso remoto" do
       expect(flash[:notice]).to eq("Atualização começou. Acompanhe aqui.")
       post "/configuracoes/sistema/atualizar", params: { tag: "../evil:latest" }
       expect(flash[:alert]).to eq("Versão inválida.")
+      # issues#391: o erro volta na mesma tela com 422 (o botão-barra termina em ✗), com o aviso e o botão de novo.
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Versão inválida.", "Atualizar agora")
 
       member = create(:user, tenant: tenant, role: "admin", email: "teste.adm@ex.com")
       sign_in(member)
       post "/configuracoes/sistema/atualizar", params: { tag: "v1.1.0" }
       expect(up).to have_been_requested.once
+    end
+
+    it "Atualizar agora é um form com o botão-barra, a confirmação e o tag; a recusa do supervisor volta com 422 (issues#391)" do
+      get "/configuracoes/sistema"
+      doc = Nokogiri::HTML(response.body)
+      form = doc.at_css("form[action='/configuracoes/sistema/atualizar']")
+      expect(form["data-turbo-confirm"]).to include("v1.1.0")
+      expect(form["data-turbo-confirm-button"]).to eq("Atualizar agora")
+      expect(form.at_css("input[type=hidden][name=tag]")["value"]).to eq("v1.1.0")
+      wrap = form.at_css("#update-now-submit[data-turbo-permanent]")
+      btn = wrap.at_css("button.ss-morph.is-bar[type=submit]")
+      expect(btn["data-ss-morph-label-value"]).to eq("Atualizar agora")
+      expect(btn["data-ss-morph-done-short-value"]).to eq("Atualização iniciada")
+
+      stub_request(:post, "#{base}/system/update").to_return(status: 409, body: { error: "Já há uma atualização em andamento." }.to_json)
+      post "/configuracoes/sistema/atualizar", params: { tag: "v1.1.0" }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(flash[:alert]).to eq("Já há uma atualização em andamento.")
+      expect(response.body).to include("Já há uma atualização em andamento.", "Atualizar agora")
     end
 
     it "a versão gravada na imagem (RELEASE_TAG) vale mais que a tag do .env (latest-stable)" do

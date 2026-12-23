@@ -32,7 +32,10 @@ module Web
       Updates.start!(params[:tag])
       redirect_to settings_system_path, notice: t("updates.started")
     rescue Updates::Error => e
-      redirect_to settings_system_path, alert: e.message
+      # issues#391: erro com 422 na mesma tela, para o botão-barra terminar em ✗ (redirect conta como sucesso).
+      flash.now[:alert] = e.message
+      system
+      render :system, status: :unprocessable_content
     end
 
     # Distribuição: canal (estável/beta), atualizar sozinho e a janela de horário.

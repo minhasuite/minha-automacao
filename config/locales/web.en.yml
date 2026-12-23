@@ -448,6 +448,7 @@ en:
     how: Before switching, the server backs up the database; if /up doesn't answer within 5 minutes, it rolls back by itself.
     bad_tag: Invalid version.
     started: Update started. Follow it here.
+    started_short: Update started
     bad_channel: Invalid channel.
     bad_window: Invalid time.
     saved: Update settings saved.

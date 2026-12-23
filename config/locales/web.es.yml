@@ -448,6 +448,7 @@ es:
     how: Antes de cambiar, el servidor hace una copia de la base; si /up no responde en 5 minutos, vuelve solo a la versión anterior.
     bad_tag: Versión no válida.
     started: La actualización empezó. Síguela aquí.
+    started_short: Actualización iniciada
     bad_channel: Canal no válido.
     bad_window: Horario no válido.
     saved: Actualización guardada.

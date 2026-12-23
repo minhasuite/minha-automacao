@@ -40,8 +40,15 @@
                                            class: "max-w-full h-auto py-2 leading-snug whitespace-normal text-left", aria: { describedby: "up-unavailable" }) %>
         <p id="up-unavailable" class="text-sm text-muted basis-full"><%= t("updates.unavailable_hint", tag: @release["tag"]) %></p>
       <% elsif Updates.supported? %>
-        <%= render Ss::ButtonComponent.new(label: t("updates.now"), icon: icon("download", "size-4"), href: settings_update_path, method: :post, params: { tag: @release["tag"] },
-                                           confirm: t("updates.confirm", tag: @release["tag"]), confirm_button: t("updates.now")) %>
+        <%# issues#391: o botão-barra (a faixa corre no envio). Sucesso: a seção passa ao JobProgress e o botão some
+            (running); recusa do supervisor: 422 e ✗. O wrap com id fixo e data-turbo-permanent segura o fim no morph. %>
+        <%= ss_form_with url: settings_update_path, class: "flex", data: { turbo_confirm: t("updates.confirm", tag: @release["tag"]), turbo_confirm_button: t("updates.now") } do |f| %>
+          <%= f.hidden_field :tag, value: @release["tag"], id: nil %>
+          <div id="update-now-submit" data-turbo-permanent>
+            <%= render Ss::MorphButtonComponent.new(label: t("updates.now"), icon: "download", type: :submit, variant: :bar, block: false,
+                                                    done_label: t("updates.started_short")) %>
+          </div>
+        <% end %>
       <% else %>
         <p class="text-sm text-muted"><%= t("updates.unsupported") %></p>
       <% end %>

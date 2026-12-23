@@ -233,7 +233,12 @@ tela fixa por tipo no app, e plugin novo aparece no app sem versão nova.
   `code`, `divider`, `link` (`kind` de botão, `method`, `confirm`, `ext`,
   `bridge`), `form` (`action`, `method`, `hidden`, `confirm`), `field`
   (`kind` = tipo do input, `name`, `label`, `hint`, `options`, `value`,
-  `checked`, `required`), `submit`, `subnav`, `frame` (turbo-frame com src),
+  `checked`, `required`), `submit` (`s`, `icon`, `name`, `value`, `kind`,
+  `confirm`; o botão-barra `Ss::MorphButtonComponent(variant: :bar)` vem com
+  `morph: "bar"`, `done` e `failed`, e o `s` sai do `data-ss-morph-label-value`:
+  o app desenha o `SsMorphButton(variant: bar)`, com a confirmação antes, e
+  termina em ✗ quando a resposta tem status 400+ ou aviso de erro, como o 422
+  do backup e do atualizar; issues#391), `subnav`, `frame` (turbo-frame com src),
   `poll` e `reload` (o que a web faz por JS). Tipo desconhecido: o app desenha
   os filhos.
 - Troca de local (Diário, Histórico, Mapa): na web fica no menu da moldura
