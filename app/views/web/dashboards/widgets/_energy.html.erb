@@ -3,14 +3,17 @@
 <%# ondaB2 (B12): o mesmo card serve ao gás e à água (`utility`): unidade, título e ícone vêm do data. %>
 <% unit = d["unit"] || "kWh" %>
 <% kwh = ->(v) { "#{number_with_precision(v, precision: v.to_f < 10 ? 2 : 1, strip_insignificant_zeros: true, delimiter: '.', separator: ',')} #{unit}" } %>
-<% money = ->(v) { number_to_currency(v, unit: "R$ ", separator: ",", delimiter: ".") } %>
+<% money = ->(v) { number_to_currency(v, unit: "R$ ", separator: ",", delimiter: ".", format: "%u%n") } %>
 <div class="ss-card ss-card-pad h-full">
   <%= render Ss::CardHeaderComponent.new(title: w["label"].presence || d["title"] || t("dashboards.w.usage_cost"), subtitle: d["period_label"],
                                          icon: icon(d["icon"] || "lightning-bolt", ""), tone: d["tone"] || :warn) %>
   <% if d["missing"] %>
     <%= render Ss::NoteComponent.new(text: d["missing_text"] || t("dashboards.w.pick_energy"), icon: icon(d["icon"] || "lightning-bolt", ""), css: "mt-3") %>
   <% else %>
-    <p class="mt-2 text-ink"><%= ss_amount(d["cost"] ? money.(d["cost"]) : kwh.(d["kwh"])) %></p>
+    <%# Total que gira com desfoque ao mudar (issues#377). O odômetro do ss_amount(animate:) é de 1em: o .ss-amount em volta
+        dá o tamanho e o modo Valores do total parado; sem dígito, o ss_amount já é o texto parado. %>
+    <% total = d["cost"] ? money.(d["cost"]) : kwh.(d["kwh"]) %>
+    <p class="mt-2 text-ink"><%= tag.span(ss_amount(total, animate: true), class: ("ss-amount" if total.match?(/\d/))) %></p>
     <p class="text-sm text-ink-2 num"><%= d["cost"] ? "#{kwh.(d['kwh'])} · #{money.(d['tariff'])}/#{unit}" : t("dashboards.w.no_tariff") %></p>
     <%# Fatos do período na faixa de números da gem: projeção, período anterior (variação boa quando cai) e meta. %>
     <% facts = [] %>
