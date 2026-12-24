@@ -2009,6 +2009,25 @@ CREATE TABLE public.tenants (
 
 
 --
+-- Name: tv_logins; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.tv_logins (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    device_code_digest character varying NOT NULL,
+    user_code_digest character varying NOT NULL,
+    device_name character varying NOT NULL,
+    expires_at timestamp(6) without time zone NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    user_id uuid,
+    decided_at timestamp(6) without time zone,
+    used_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2838,6 +2857,14 @@ ALTER TABLE ONLY public.tags
 
 ALTER TABLE ONLY public.tenants
     ADD CONSTRAINT tenants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tv_logins tv_logins_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tv_logins
+    ADD CONSTRAINT tv_logins_pkey PRIMARY KEY (id);
 
 
 --
@@ -4495,6 +4522,34 @@ CREATE UNIQUE INDEX index_tags_on_tenant_id_and_name ON public.tags USING btree 
 
 
 --
+-- Name: index_tv_logins_on_device_code_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_tv_logins_on_device_code_digest ON public.tv_logins USING btree (device_code_digest);
+
+
+--
+-- Name: index_tv_logins_on_expires_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tv_logins_on_expires_at ON public.tv_logins USING btree (expires_at);
+
+
+--
+-- Name: index_tv_logins_on_user_code_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_tv_logins_on_user_code_digest ON public.tv_logins USING btree (user_code_digest);
+
+
+--
+-- Name: index_tv_logins_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tv_logins_on_user_id ON public.tv_logins USING btree (user_id);
+
+
+--
 -- Name: index_users_on_google_uid; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5859,6 +5914,14 @@ ALTER TABLE ONLY public.packages
 
 
 --
+-- Name: tv_logins fk_rails_f7276c87d9; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tv_logins
+    ADD CONSTRAINT fk_rails_f7276c87d9 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: panel_devices fk_rails_f9ba09ecb1; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5961,6 +6024,7 @@ ALTER TABLE ONLY public.foot_traffic_hours
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224150000'),
 ('20261224140000'),
 ('20261224120000'),
 ('20261222130000'),

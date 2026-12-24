@@ -12,6 +12,7 @@ class User < ApplicationRecord
   has_many :device_tokens, dependent: :delete_all
   has_many :push_subscriptions, dependent: :delete_all
   has_many :passkeys, dependent: :delete_all
+  has_many :tv_logins, dependent: :delete_all # entrar na TV (minha-automacao-app#35); o FK também apaga
   encrypts :otp_secret
 
   # Sessões web (WebSession) caem ao desativar, ao reativar e ao trocar ou redefinir a senha (docs/seguranca.md,
