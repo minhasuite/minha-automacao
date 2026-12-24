@@ -36,6 +36,8 @@ module NotificationsHelper
     { id: n.id, title: with_money(n.title), text: notification_center_text(n), at: n.created_at, unread: n.read_at.nil?,
       icon: icon(ico, ""), tone: (tone.delete_prefix("is-").to_sym unless level), level: level,
       href: read_notification_path(n), method: :patch,
+      # O Lida do arrastar (componentes_ui v1.110.0, issues#373): só no gesto; com o mouse, abrir o aviso já marca como lido.
+      read_href: read_notification_path(n), read_swipe_only: true,
       archive_href: archive_notification_path(n), archive_method: :post,
       unarchive_href: unarchive_notification_path(n), unarchive_method: :post,
       image: n.image_url, image_alt: t("automations.notifications.image"),

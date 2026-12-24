@@ -1053,7 +1053,11 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   token do app (chave de integração = 403).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
-- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.112.1`, com o coração de curtir dos favoritos da v1.105.0, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371, e o número que gira com desfoque da v1.86.0 nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; o app usa o pacote na mesma `v1.112.1`).
+- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.112.1`, com o coração de curtir dos favoritos da v1.105.0, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371, o arrastar com ações na central de avisos da v1.110.0, minhasuite/issues#373, e o número que gira com desfoque da v1.86.0 nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; o app usa o pacote na mesma `v1.112.1`).
+  **Avisos com arrastar:** `/notificacoes` usa `Ss::NotificationCenterComponent(swipe: true)`: no toque, arrastar o aviso
+  para a esquerda mostra Lida (`read_swipe_only: true`, porque abrir já marca como lido e o mouse não tem o ✓),
+  Silenciar (as horas num balão) e Arquivar (com o desfazer); nas Arquivadas, Desarquivar. Com o mouse nada muda.
+  No app, `SsNotificationCenter(swipeActions: true)` na tela de Avisos.
   **Slider:** `Ss::RangeComponent(bubble: true)` só nos ranges de linha (controle de ponto `points/_control`, recurso
   `dashboards/features/_slider` e desfoque/escurecer do `_theme_form`): o balão com o mesmo texto do `<output>`
   (`dw_range_format`) segue o polegar e o `submit: :release` continua mandando um comando só, ao soltar
