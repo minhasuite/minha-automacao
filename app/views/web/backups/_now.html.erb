@@ -2,7 +2,7 @@
 <section class="ss-card ss-card-pad mb-4" aria-labelledby="bk-now-t" data-backup="now">
   <h2 id="bk-now-t" class="flex items-center gap-2"><%= icon("archive", "size-5 text-accent") %><%= t("resto.backup.title") %></h2>
   <p class="text-sm text-muted mt-1"><%= t("resto.backup.pitch") %></p>
-  <%= ss_form_with url: settings_backups_now_path, class: "mt-4 grid gap-3", data: { turbo_submits_with: t("resto.backup.working") } do |f| %>
+  <%= ss_form_with url: settings_backups_now_path, class: "mt-4 grid gap-3" do |f| %>
     <fieldset class="grid gap-2 sm:grid-cols-2">
       <legend class="ss-label"><%= t("resto.backup.include") %></legend>
       <%= f.ss_check_box :config, label: t("resto.backup.config"), name: nil, id: "part-config", checked: true, disabled: true, unchecked_value: nil %>
@@ -10,6 +10,10 @@
         <%= f.ss_check_box :parts, label: label, name: "parts[]", id: "part-#{key}", checked_value: key, unchecked_value: nil, checked: true %>
       <% end %>
     </fieldset>
-    <div><%= render Ss::ButtonComponent.new(label: t("resto.backup.now"), icon: icon("download", ""), type: :submit) %></div>
+    <%# issues#391: o botão-barra (a faixa corre no envio, o fim é ✓ ou ✗). O wrap com id fixo e data-turbo-permanent
+        mantém o fim visível os 1,6 s depois do redirect ou do render com morph. %>
+    <div id="backup-now-submit" data-turbo-permanent>
+      <%= render Ss::MorphButtonComponent.new(label: t("resto.backup.now"), icon: "download", type: :submit, variant: :bar, block: false) %>
+    </div>
   <% end %>
 </section>

@@ -448,6 +448,7 @@ pt-BR:
     how: Antes de trocar, o servidor faz backup do banco; se o /up não responder em 5 minutos, volta para a versão anterior sozinho.
     bad_tag: Versão inválida.
     started: Atualização começou. Acompanhe aqui.
+    started_short: Atualização iniciada
     bad_channel: Canal inválido.
     bad_window: Horário inválido.
     saved: Atualização salva.

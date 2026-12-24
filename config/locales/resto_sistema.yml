@@ -11,7 +11,6 @@ pt-BR:
         recordings: "Índice das gravações das câmeras"
         logs: "Auditoria e logs"
       now: "Fazer backup"
-      working: "Fazendo o backup…"
       created: "Backup %{name} criado."
       failed: "O backup falhou: %{error}"
     host:
@@ -46,7 +45,6 @@ en:
         recordings: "Camera recordings index"
         logs: "Audit and logs"
       now: "Back up"
-      working: "Backing up…"
       created: "Backup %{name} created."
       failed: "The backup failed: %{error}"
     host:
@@ -81,7 +79,6 @@ es:
         recordings: "Índice de las grabaciones de las cámaras"
         logs: "Auditoría y registros"
       now: "Hacer respaldo"
-      working: "Haciendo el respaldo…"
       created: "Respaldo %{name} creado."
       failed: "El respaldo falló: %{error}"
     host:

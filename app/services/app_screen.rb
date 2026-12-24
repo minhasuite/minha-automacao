@@ -400,7 +400,18 @@ module AppScreen
       return [] unless type == "submit"
 
       [ { t: "submit", s: squish(n.text), icon: icon_of(n), name: n["name"], value: n["value"], kind: btn_kind(classes(n)) || "primary",
-          confirm: n["data-turbo-confirm"] }.compact ]
+          confirm: n["data-turbo-confirm"] }.compact.merge(morph(n)) ]
+    end
+
+    # issues#391: o botão-barra (Ss::MorphButtonComponent(variant: :bar)) leva o "Pronto"/"Não deu certo" dentro dele:
+    # o rótulo vem do data-ss-morph-label-value, e o app recebe morph: "bar" com os textos curtos do fim. O app antigo
+    # ignora as chaves novas e desenha o submit comum com o rótulo certo.
+    def morph(n)
+      cls = classes(n)
+      return {} unless cls.include?("ss-morph") && cls.include?("is-bar")
+
+      { s: n["data-ss-morph-label-value"].to_s, morph: "bar", done: n["data-ss-morph-done-short-value"],
+        failed: n["data-ss-morph-failed-short-value"] }.compact
     end
 
     def list(n)

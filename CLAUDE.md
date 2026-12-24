@@ -1053,7 +1053,13 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   token do app (chave de integração = 403).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
-- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.112.1`, a mesma do app, com os avisos empilhados da v1.83.0, minhasuite/issues#357, sem ajuste de API: o `AppScreen` lê `#ss-toasts .ss-toast` igual; o carrossel de cenas (`depth: true`, sem `select:`) não muda; v1.105.0: o coração de curtir dos favoritos, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.86.0: o número que gira com desfoque nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; o app usa o pacote na mesma `v1.112.1`).
+- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.112.1`, a mesma do app, com os avisos empilhados da v1.83.0, minhasuite/issues#357, sem ajuste de API: o `AppScreen` lê `#ss-toasts .ss-toast` igual; o carrossel de cenas (`depth: true`, sem `select:`) não muda; v1.105.0: o coração de curtir dos favoritos, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.86.0: o número que gira com desfoque nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; v1.112.0: o botão-barra que cabe o texto do fim em `block: false` e o `confirm:` do `SsMorphButton`, minhasuite/issues#391; o app usa o pacote na mesma `v1.112.1`).
+  **Botão-barra** (`Ss::MorphButtonComponent(variant: :bar, block: false)`, issues#391) em "Fazer backup" (Backups) e
+  "Atualizar agora" (Sistema, um `ss_form_with` com o `tag` oculto e o `data-turbo-confirm`): o wrap do botão leva id
+  fixo e `data-turbo-permanent` (o ✓/✗ fica os 1,6 s depois do morph), e o erro (`Backups::Error`/`Updates::Error`)
+  volta com `flash.now[:alert]` e render da tela com 422, porque o ss-morph só dá ✗ com o `turbo:submit-end` sem
+  sucesso (redirect conta como sucesso). O ícone do componente é o **nome** da gem (`icon: "download"`), não o SVG do
+  `icon()`. O `AppScreen` manda o submit com `morph: "bar"`, `done` e `failed` (rótulo pelo `data-ss-morph-label-value`).
   **Slider:** `Ss::RangeComponent(bubble: true)` só nos ranges de linha (controle de ponto `points/_control`, recurso
   `dashboards/features/_slider` e desfoque/escurecer do `_theme_form`): o balão com o mesmo texto do `<output>`
   (`dw_range_format`) segue o polegar e o `submit: :release` continua mandando um comando só, ao soltar

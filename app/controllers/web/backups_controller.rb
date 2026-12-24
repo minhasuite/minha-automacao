@@ -28,7 +28,10 @@ module Web
       name = Backups::Partial.create!(skip: Backups::Partial::PARTS.keys - Array(params[:parts]), user: current_user)
       redirect_to settings_backups_path, notice: t("resto.backup.created", name: name)
     rescue Backups::Error => e
-      redirect_to settings_backups_path, alert: e.message
+      # issues#391: erro com 422 na mesma tela, para o botão-barra terminar em ✗ (redirect conta como sucesso).
+      flash.now[:alert] = e.message
+      show
+      render :show, status: :unprocessable_content
     end
 
     private
