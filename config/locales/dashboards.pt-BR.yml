@@ -258,6 +258,10 @@ pt-BR:
     wf:
       camera_autoplay: Ao vivo automático
       camera_autoplay_hint: "Abre o vídeo sozinho quando o card aparece na tela e fecha ao sair (até %{max} por página; os outros ficam na foto)."
+      camera_mode: Modo da câmera
+      camera_mode_live: Ao vivo
+      camera_mode_still: Foto atualizada
+      camera_mode_hint: "Foto atualizada: a imagem se renova a cada %{s} s, nada abre sozinho e o ao vivo abre só na câmera que você tocar, uma por vez. Bom para aparelho fraco."
       web_only: Este card roda só na web (código de terceiros no iframe isolado). No app aparece um aviso com o botão "Abrir na web".
       label: Rótulo
       label_hint: Usa o nome do ponto

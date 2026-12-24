@@ -325,6 +325,11 @@ lista dos pontos (`/paineis/:id/w/:wid/pontos`) como tela do servidor.
 ## Câmeras (cameras2)
 
 - `GET /sites/:id/cameras` → `[{id, name, device, area, quality, features: {live, talk, ptz, playback}}]`.
+  Aparelho (`X-MA-Device`) em modo leve de câmeras (minha-automacao-app#29): mais
+  `meta: {camera_mode: "still", snapshot_interval: 5}` (grade no quadro, ao vivo um por vez, HLS primeiro, sem
+  WebRTC). Sem `meta` = `live` (o de sempre). No painel, o widget `camera` com `mode: "still"` (pedido pelo widget
+  ou forçado pelo aparelho, depois do cache) traz `snapshot_interval` e não abre o ao vivo sozinho
+  (`docs/dashboards.md`, "Modo leve de câmeras").
 - `GET /cameras/:id/hls` → `{url}`: caminho assinado (`/cameras/:id/hls/<token>/stream.m3u8`,
   6 h) do ao vivo; o app soma a raiz do servidor e toca no `video_player`. É o caminho de fora
   de casa (o WebRTC só tem mídia na rede de casa): `LiveCamera` tenta WebRTC e, sem vídeo em

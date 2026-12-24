@@ -27,6 +27,7 @@ module Web
       @resolved = preview ? Dashboards::Resolver.new(@dashboard, role: @site_role, definition: @dashboard.working_draft).call : Dashboards::Resolver.cached(@dashboard, role: @site_role, view: params[:view].presence, lazy: true).deep_dup
       Dashboards::Hero.apply!(@resolved, site: @site, user: current_user, home: false)
       Dashboards::Personal.apply!(@resolved, site: @site, user: current_user, role: @site_role) # ideia 13: busca e favoritos
+      Dashboards::CameraMode.apply!(@resolved, device: PanelDevice.current(request, cookies)) # app#29: modo leve de câmeras
       @preview = preview
       @view = pick_view(@resolved)
       @dashboards = @site.dashboards.ordered.select { |d| d.visible_to?(@site_role, current_user) }
@@ -41,6 +42,7 @@ module Web
       load_dashboard(:view)
       resolver = Dashboards::Resolver.new(@dashboard, role: @site_role)
       w = resolver.widget(params[:widget_id]) or raise ActiveRecord::RecordNotFound
+      Dashboards::CameraMode.widget!(w, device: PanelDevice.current(request, cookies)) # app#29: o mesmo modo do painel
       points = resolver.points_payload
       command_error_header(flash[:alert]) # erro do comando que redirecionou para cá (a11y_live, issues#127)
       render partial: "web/dashboards/widget", locals: { w: w, points: points, dashboard: @dashboard, badge: params[:badge].present?, error: flash[:alert] }

@@ -126,7 +126,7 @@ ou `key` do ponto.
 | `area_card` | `area`, `facts?` | cartão da área com os itens (`facts`, consultas; sem eles, o padrão do local, que nasce com ligados, abertos, movimento, potência e sem sinal); tocar num item abre a lista dos pontos dele; o resto navega para a view com `area` igual |
 | `scene_bar` | `scenes` (ids; vazio = todas), `size` (`"large"` = botões grandes, issues#126) | botões de cena (fichas; com `size: "large"`, botões com o ícone, toque de 48 px no mínimo e dois por linha no celular, na web e no app) |
 | `alerts` | — | alertas abertos com "Ciente" |
-| `camera` | `bind` (ponto `stream` de dispositivo `go2rtc`), `live` (padrão true), `snapshot_interval` (2–300 s, padrão 10), `autoplay` (padrão false), `autoplay_max` (1–16, padrão 8), `sound` (padrão false), `talk` (padrão false) | quadro periódico e "Ao vivo" (WebRTC); sem conexão, o aviso no lugar da imagem; com `autoplay` o ao vivo abre sozinho (ver "Câmera ao vivo automático"); `sound` = ao vivo com som e `talk` = botão Falar no card (ver "Câmera: ouvir e falar no card") |
+| `camera` | `bind` (ponto `stream` de dispositivo `go2rtc`), `live` (padrão true), `snapshot_interval` (2–300 s, padrão 10), `autoplay` (padrão false), `autoplay_max` (1–16, padrão 8), `sound` (padrão false), `talk` (padrão false), `mode` (`live`, padrão, ou `still`) | quadro periódico e "Ao vivo" (WebRTC); sem conexão, o aviso no lugar da imagem; com `autoplay` o ao vivo abre sozinho (ver "Câmera ao vivo automático"); `sound` = ao vivo com som e `talk` = botão Falar no card (ver "Câmera: ouvir e falar no card"); `mode: "still"` = foto que se atualiza a cada `snapshot_interval` (5 s se não houver), nada abre sozinho (nem com `autoplay`) e o ao vivo tocado abre um por vez, sem WebRTC (ver "Modo leve de câmeras") |
 | `vacuum` | `bind` (ponto `vacuum` de dispositivo `xiaomi_miot`) | estado, bateria, aviso de erro, Limpar a casa/Pausar/Parar/Voltar à base, cômodos do mapa em pílulas + ajustes (modo, potência, água, caminho, vezes) e "Limpar selecionados" (`clean_rooms`), base (lavar, secar, esvaziar) e peças com barra; os irmãos do aparelho entram pelo `address.role` |
 | `energy` | `binds` (pontos kWh/Wh acumulados ou W/kW, somados), `period` (`today`/`week`/`month`/`cycle`), `cycle_day` (1–28), `tariff` (R$/kWh) **ou** `tariff_point` (ponto, ex. helper Número), `goal` (kWh), `compare` | "Consumo e custo" (F9): consumo, custo, projeção linear até o fim do período, meta, comparação com o mesmo trecho do período anterior e barras por hora (hoje) ou dia, pelos rollups de hora (`Dashboards::Energy`) |
 | `heading` | `title` | título |
@@ -851,6 +851,24 @@ aparelho em Configurações → Painéis → Aparelhos (`/configuracoes/paineis/
 (`dashboard_prefs`) > padrão do local. API: `GET /sites/:id/dashboards` marca `device_default` e
 `GET /dashboards/:id` devolve a visão do aparelho em `open_view`. Cada pessoa gerencia os aparelhos que nomeou;
 dono e administrador, todos. Auditado (`AuditEvent`).
+
+#### Modo leve de câmeras (`camera_lite`, minha-automacao-app#29)
+
+Chave "Modo leve de câmeras" no aparelho (desligada por padrão), para aparelho fraco (TV box, Fire TV, tablet
+antigo), onde vários ao vivo de uma vez derrubavam o app (SIGABRT no WebRTC) e travavam o Silk. Modo efetivo de
+um widget `camera` = `still` quando ele tem `mode: "still"` **ou** o aparelho do pedido tem `camera_lite`;
+`Dashboards::CameraMode.apply!` põe `mode: "still"` e `snapshot_interval` (o do widget ou 5) em todo widget
+`camera` do payload (badges, seções, pilhas), **depois** do `Resolver.cached` (o cache é por papel, nunca por
+aparelho), na API (`GET /dashboards/:id`, com e sem `?lazy=1&view=`) e na web (Início, `/paineis/:id` e o quadro
+`/paineis/:id/w/:widget_id`). A tela Câmeras segue o aparelho: `GET /api/v1/sites/:id/cameras` ganha
+`meta: {camera_mode: "still", snapshot_interval: 5}` e a web `/cameras` fica sem autoplay. Sem modo leve (e sem
+widget `still`), a resposta é idêntica à de antes (sem `mode` nem `meta`). Nada é detectado sozinho.
+
+No modo `still`: a web (`camera_controller.js`, `data-camera-still-value`) fica na foto, o botão Ao vivo fecha
+antes qualquer outro ao vivo da página e abre pelo MSE (HLS sem MSE), sem WebRTC; se falhar, volta para a foto.
+Em `/cameras/:id` só a câmera aberta fica ao vivo, também pelo MSE. O app deixa cards e grade no quadro e abre
+um ao vivo por vez, HLS primeiro (`minha-automacao-app/CLAUDE.md`, "Câmera ao vivo"). Specs:
+`spec/requests/cameras_modo_leve_spec.rb`.
 
 ### Link de convidado (`GuestLink`, ideia 11)
 

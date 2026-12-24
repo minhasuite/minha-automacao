@@ -34,6 +34,7 @@ module Api
         end
         Dashboards::Hero.apply!(payload, site: dashboard.site, user: current_user) # P1.4: o topo pronto (o app é o Início)
         Dashboards::Personal.apply!(payload, site: dashboard.site, user: current_user, role: role) # ideia 13: busca e favoritos
+        Dashboards::CameraMode.apply!(payload, device: device) # app#29: câmeras em foto no aparelho em modo leve
         payload["open_view"] = device_view if device_view
         render_data(payload) if stale?(etag: payload.to_json)
       end

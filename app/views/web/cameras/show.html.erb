@@ -14,7 +14,7 @@
      data-camera-playback-locale-value="<%= I18n.locale %>" class="grid grid-cols-1 gap-4">
   <div data-camera-nav-target="stage" data-camera-playback-target="tile" data-action="pointerdown->camera-nav#down pointerup->camera-nav#up"
        class="touch-pan-y mx-auto w-full max-w-[calc((100vh-15rem)*16/9)] min-w-0">
-    <%= render "web/cameras/tile", point: @point, autoplay: true, interval: 5, talk: can_talk, fullscreen: true %>
+    <%= render "web/cameras/tile", point: @point, autoplay: true, interval: 5, talk: can_talk, fullscreen: true, still: @camera_still %>
     <p class="text-sm font-semibold text-danger mt-2" data-camera-target="status" role="status" hidden></p>
   </div>
   <p class="text-xs text-muted"><%= t("cameras.screen.keys_one") %></p>

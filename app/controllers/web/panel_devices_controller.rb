@@ -55,7 +55,7 @@ module Web
     end
 
     def device_params
-      p = params.require(:panel_device).permit(:name, :dashboard_id, :view)
+      p = params.require(:panel_device).permit(:name, :dashboard_id, :view, :camera_lite)
       p[:dashboard_id] = p[:dashboard_id].presence
       p[:dashboard_id] = nil if p[:dashboard_id] && dashboards.none? { |_, id| id == p[:dashboard_id] }
       p

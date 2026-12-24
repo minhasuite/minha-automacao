@@ -51,6 +51,9 @@ pt-BR:
     person_default: O padrão de quem entrar
     view: Visão (opcional)
     view_hint: caminho ou id da visão
+    camera_lite: Modo leve de câmeras
+    camera_lite_hint: 'Para aparelho fraco (TV box, Fire TV, tablet antigo): as câmeras ficam em foto atualizada e só abre o ao vivo da que você tocar.'
+    camera_lite_on: modo leve de câmeras
     save_this: Salvar este aparelho
     save: Salvar
     list: Aparelhos

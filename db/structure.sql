@@ -1080,7 +1080,8 @@ CREATE TABLE public.panel_devices (
     user_agent character varying,
     last_seen_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    camera_lite boolean DEFAULT false NOT NULL
 );
 
 
@@ -5959,6 +5960,7 @@ ALTER TABLE ONLY public.foot_traffic_hours
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224120000'),
 ('20261222130000'),
 ('20261222120000'),
 ('20261221120000'),
