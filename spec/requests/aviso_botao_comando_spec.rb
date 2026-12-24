@@ -155,4 +155,59 @@ RSpec.describe "Botões de comando do aviso" do
       expect(within(tenant) { n.reload.responded_at }).to be_nil
     end
   end
+
+  # Telegram, WhatsApp e ntfy respondem pelo Messenger.respond: o 403 vira :forbidden, sem 500 no webhook.
+  describe "pelos mensageiros" do
+    let(:guest) { member("guest") }
+    let(:tg_api) { "https://api.telegram.org/bot123:SEGREDO" }
+
+    before { allow(SafeHttp).to receive(:lookup).and_return([ "93.184.216.34" ]) }
+
+    def messenger(driver, settings, credentials)
+      within(tenant) do
+        site.integrations.create!(driver: driver, name: driver, status: "ok", poll_s: 0, settings: settings.merge("user_id" => guest.id),
+                                  credentials: credentials.to_json)
+      end
+    end
+
+    it "Telegram: sem o papel do ponto avisa 'Sem permissão' no botão, não grava e o aviso segue aberto" do
+      i = messenger("telegram", { "chat_id" => "42" }, { "token" => "123:SEGREDO" })
+      n = aviso
+      ok = { status: 200, body: { ok: true, result: true }.to_json, headers: { "Content-Type" => "application/json" } }
+      stub_request(:post, "#{tg_api}/answerCallbackQuery").to_return(ok)
+      stub_request(:post, "#{tg_api}/editMessageReplyMarkup").to_return(ok)
+      allow(Automations::Triggers).to receive(:event)
+      expect(Automations::Triggers).not_to receive(:event).with(anything, "notification_action", anything)
+      within(tenant) do
+        Integrations::TelegramPlugin.handle_update(i, "callback_query" => { "id" => "c1", "data" => "#{n.id}:0", "message" => { "message_id" => 9, "chat" => { "id" => 42 } } })
+      end
+      expect(a_request(:post, "#{tg_api}/answerCallbackQuery").with(body: hash_including("text" => "Sem permissão para isso."))).to have_been_made
+      expect(a_request(:post, "#{tg_api}/editMessageReplyMarkup")).not_to have_been_made
+      expect(within(tenant) { n.reload.responded_at }).to be_nil
+    end
+
+    it "ntfy: 403 forbidden e nada gravado; o botão sem ponto segue valendo" do
+      i = messenger("ntfy", { "url" => "https://ntfy.sh", "topic" => "casa-teste" }, { "webhook_secret" => "SEGREDO" })
+      n = aviso
+      req = ->(body) { ActionDispatch::Request.new(Rack::MockRequest.env_for("/mensageiros/x", method: "POST", input: body, "HTTP_X_MA_TOKEN" => "SEGREDO")) }
+      within(tenant) do
+        expect(Integrations::NtfyPlugin.webhook(i, req.("#{n.id}:0"))).to eq([ 403, "forbidden" ])
+        expect(n.reload.responded_at).to be_nil
+        expect(Integrations::NtfyPlugin.webhook(i, req.("#{n.id}:2"))).to eq([ 200, "ok" ])
+        expect(n.reload.response["action"]).to eq("nada")
+      end
+    end
+
+    it "WhatsApp: o webhook segue 200 para a Meta e não grava a resposta" do
+      i = messenger("whatsapp", { "to" => "5585999990000" }, { "app_secret" => "APPSEC" })
+      n = aviso
+      body = { entry: [ { changes: [ { value: { messages: [ { from: "5585999990000", interactive: { button_reply: { id: "#{n.id}:0" } } } ] } } ] } ] }.to_json
+      sig = "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', 'APPSEC', body)}"
+      req = ActionDispatch::TestRequest.create("REQUEST_METHOD" => "POST", "RAW_POST_DATA" => body, "HTTP_X_HUB_SIGNATURE_256" => sig)
+      within(tenant) do
+        expect(Integrations::WhatsappPlugin.webhook(i, req).first).to eq(200)
+        expect(n.reload.responded_at).to be_nil
+      end
+    end
+  end
 end

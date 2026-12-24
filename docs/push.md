@@ -33,8 +33,10 @@ pelos `params` nos endpoints de `/api/v1/notifications`, a central da web usa o 
 método e a TV recebe já filtrado) e, se responder mesmo assim, a resposta **não é
 gravada**: sem `responded_at`, sem o evento `notification_action` e o aviso segue
 aberto para os outros. `POST /api/v1/notifications/:id/respond` devolve **403
-`forbidden`**, `POST /push/resposta` devolve 403 e a web mostra o alerta "Seu papel
-neste local não permite isso". Cada item de `actions` traz `confirm` e
+`forbidden`**, `POST /push/resposta` devolve 403, a web mostra o alerta "Seu papel
+neste local não permite isso" e nos mensageiros (`Messenger.respond` → `:forbidden`,
+pela pessoa que ligou a integração) o Telegram responde "Sem permissão para isso." no
+botão, o ntfy recebe 403 e o WhatsApp segue 200 para a Meta, sem gravar. Cada item de `actions` traz `confirm` e
 `confirm_title`: preenchidos quando o botão comanda um ponto sensível ou crítico ou com
 `point.confirm` (`confirm` = `point.confirm` ou "Acionar <nome>?",
 `confirm_title` = o rótulo do risco, a mesma regra do `dw_confirm`), nulos no botão sem

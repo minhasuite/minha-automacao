@@ -62,8 +62,9 @@ module Notifier
       def image(notification) = notification.image.attached? ? [ notification.image.download, notification.image.content_type ] : nil
 
       # Botão tocado no mensageiro → resposta do aviso. → :ok, :taken (já
-      # respondido) ou :invalid. Quem responde: a pessoa que ligou a
-      # integração, senão a dona do aviso, senão o dono da instalação.
+      # respondido), :forbidden (botão de comando sem o papel do ponto: nada
+      # gravado, minha-automacao-app#40) ou :invalid. Quem responde: a pessoa
+      # que ligou a integração, senão a dona do aviso, senão o dono da instalação.
       def respond(integration, ref)
         id, index = ref.to_s.match(REF)&.captures
         n = id && Notification.find_by(id: id, tenant_id: integration.tenant_id)
@@ -75,6 +76,8 @@ module Notifier
         return :invalid unless user
 
         n.respond!(action["id"], user) ? :ok : :taken
+      rescue SiteMembership::Forbidden
+        :forbidden
       end
 
       # Corpo multipart/form-data (foto do aviso no Telegram e no WhatsApp).
