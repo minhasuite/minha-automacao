@@ -101,6 +101,9 @@ RSpec.describe "Rodízio de painéis no aparelho" do
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("Use de 5 a 3600 segundos.", "Use de 10 a 1800 segundos.", "Escolha um efeito da lista.", "Confira os campos marcados")
       expect(d.reload.rotation).to eq({})
+      # A faixa é a do servidor (mensagem no idioma da página), não a do navegador (min/max sairia no idioma dele).
+      form = Nokogiri::HTML(response.body).at_css("form[action$='/rodizio']")
+      expect(form.css("input[type=number][min], input[type=number][max]")).to be_empty
     end
 
     it "visão que sumiu do painel aparece marcada com o erro" do

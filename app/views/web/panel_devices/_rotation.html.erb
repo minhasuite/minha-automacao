@@ -1,6 +1,7 @@
 <%# Rodízio do aparelho (minhasuite/issues#409): passos (painel e visão, tempo), efeito e pausa, num formulário do
     servidor (sem JS: o AppScreen do app desenha igual). Os botões de cada passo mandam `op`; o primeiro submit
-    (escondido) é o "save" do Enter. %>
+    (escondido) é o "save" do Enter. Tempo e pausa sem min/max no HTML: a faixa é a do model, com a mensagem do
+    servidor embaixo do campo (a do navegador sai no idioma do navegador, não no da página). %>
 <% form = PanelDevice::RotationForm.new(device) %>
 <% rt = "panel_devices.rotation" %>
 <% n = form.steps.size %>
@@ -24,10 +25,12 @@
             <%= f.ss_select :"step_#{i}_target", grouped_options_for_select(targets, value), label: t("#{rt}.target", n: i + 1),
                             name: "rotation[steps][#{i}][target]", id: "pd-#{device.id}-s#{i}-target", wrapper_class: "col-span-2 sm:col-span-1" %>
             <%= f.ss_number_field :"step_#{i}_seconds", label: t("#{rt}.seconds"), name: "rotation[steps][#{i}][seconds]", id: "pd-#{device.id}-s#{i}-sec",
-                                  min: PanelDevice::ROTATION_SECONDS.min, max: PanelDevice::ROTATION_SECONDS.max, required: true, class: "num" %>
+                                  required: true, class: "num" %>
             <div class="flex gap-1 pt-6">
-              <% [ [ "up", "chevron-up", i.positive? ], [ "down", "chevron-down", i < n - 1 ], [ "remove", "trash", true ] ].each do |op, ic, show| %>
-                <% next unless show %>
+              <%# Sem subir no 1º e sem descer no último, um vazio do tamanho do botão guarda o lugar: as colunas dos botões
+                  alinham entre os passos (o AppScreen ignora o vazio, e o app não ganha um botão que não faz nada). %>
+              <% [ [ "up", "chevron-up", i.positive? ], [ "down", "chevron-down", i < n - 1 ], [ "remove", "trash", true ] ].each do |op, ic, on| %>
+                <% next(concat(tag.span(class: "ss-icon-btn invisible", aria: { hidden: true }))) unless on %>
                 <% label = t("#{rt}.#{op}", n: i + 1) %>
                 <%= render(Ss::IconButtonComponent.new(icon: icon(ic, ""), label: label, type: :submit, name: "op", value: "#{op}-#{i}", formnovalidate: true,
                                                        css: ("text-danger" if op == "remove"))) { tag.span(label, class: "sr-only") } %>
@@ -40,10 +43,9 @@
     <% if n < PanelDevice::ROTATION_MAX_STEPS %>
       <div><%= render Ss::ButtonComponent.new(label: t("#{rt}.add"), icon: icon("plus", "size-4"), type: :submit, variant: :ghost, size: :sm, name: "op", value: "add", formnovalidate: true) %></div>
     <% end %>
-    <div class="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,22rem)] sm:items-start">
+    <div class="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,14rem)] sm:items-start">
       <%= f.ss_select :effect, Ss::SwapComponent.options, label: t("#{rt}.effect"), id: "pd-#{device.id}-effect" %>
-      <%= f.ss_number_field :resume_s, label: t("#{rt}.resume"), id: "pd-#{device.id}-resume", min: PanelDevice::ROTATION_RESUME.min,
-                                       max: PanelDevice::ROTATION_RESUME.max, required: true, class: "num", help: t("#{rt}.resume_hint") %>
+      <%= f.ss_number_field :resume_s, label: t("#{rt}.resume"), id: "pd-#{device.id}-resume", required: true, class: "num", help: t("#{rt}.resume_hint") %>
     </div>
     <%= render Ss::NoteComponent.new(text: t("#{rt}.saver_note"), icon: icon("moon", "")) %>
     <div><%= render Ss::ButtonComponent.new(label: t("#{rt}.save"), type: :submit, variant: :outline, size: :sm, name: "op", value: "save") %></div>
