@@ -1650,3 +1650,35 @@ es:
     denied:
       title: "Entrada rechazada"
       text: "La TV no entró en tu cuenta. Muestra un código nuevo para intentarlo de nuevo."
+  # Rodízio de painéis do aparelho (minhasuite/issues#409); o resto de panel_devices está em experiencia.*.yml.
+  panel_devices:
+    rotation:
+      title: "Rotación"
+      subtitle: "Paneles que se alternan solos en el quiosco, cada uno en su tiempo."
+      empty: "Sin rotación, abre el panel elegido."
+      target: "Paso %{n} · panel y vista"
+      open_view: "vista que abre"
+      missing_view: "%{view} (ya no existe)"
+      seconds: "Tiempo (s)"
+      add: "Agregar paso"
+      up: "Subir el paso %{n}"
+      down: "Bajar el paso %{n}"
+      remove: "Quitar el paso %{n}"
+      effect: "Efecto de cambio"
+      resume: "Pausa al tocar (s)"
+      resume_hint: "Un toque pausa la rotación; vuelve desde el mismo paso tras este tiempo sin tocar."
+      saver_note: "Con el protector de pantalla del quiosco activo, la rotación se detiene mientras aparece y vuelve desde el mismo paso al despertar la pantalla."
+      save: "Guardar rotación"
+      saved: "Rotación de \"%{name}\" guardada."
+      full: "Ya son %{max} pasos, el máximo."
+      summary:
+        one: "rotación de 1 paso"
+        other: "rotación de %{count} pasos"
+      invalid: "Revisa los campos marcados en la rotación."
+      errors:
+        too_many: "Usa como máximo %{max} pasos."
+        effect: "Elige un efecto de la lista."
+        resume: "Usa de %{min} a %{max} segundos."
+        seconds: "Usa de %{min} a %{max} segundos."
+        dashboard: "Elige un panel."
+        view: "Esa vista ya no existe en el panel. Elige otra."

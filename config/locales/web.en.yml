@@ -1650,3 +1650,35 @@ en:
     denied:
       title: "Sign-in declined"
       text: "The TV did not sign in to your account. It shows a new code to try again."
+  # Rodízio de painéis do aparelho (minhasuite/issues#409); o resto de panel_devices está em experiencia.*.yml.
+  panel_devices:
+    rotation:
+      title: "Rotation"
+      subtitle: "Dashboards that switch on their own in kiosk mode, each for its own time."
+      empty: "No rotation, opens the chosen dashboard."
+      target: "Step %{n} · dashboard and view"
+      open_view: "view that opens"
+      missing_view: "%{view} (no longer exists)"
+      seconds: "Time (s)"
+      add: "Add step"
+      up: "Move step %{n} up"
+      down: "Move step %{n} down"
+      remove: "Remove step %{n}"
+      effect: "Transition effect"
+      resume: "Pause on touch (s)"
+      resume_hint: "A touch pauses the rotation; it resumes from the same step after this long without touches."
+      saver_note: "With the kiosk screen saver on, the rotation stops while it shows and resumes from the same step when the screen wakes."
+      save: "Save rotation"
+      saved: "Rotation of \"%{name}\" saved."
+      full: "Already %{max} steps, the maximum."
+      summary:
+        one: "rotation of 1 step"
+        other: "rotation of %{count} steps"
+      invalid: "Check the highlighted fields in the rotation."
+      errors:
+        too_many: "Use at most %{max} steps."
+        effect: "Choose an effect from the list."
+        resume: "Use %{min} to %{max} seconds."
+        seconds: "Use %{min} to %{max} seconds."
+        dashboard: "Choose a dashboard."
+        view: "That view no longer exists in the dashboard. Choose another."

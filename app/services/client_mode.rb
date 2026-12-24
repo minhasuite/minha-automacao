@@ -38,7 +38,7 @@ module ClientMode
     api/v1/auth api/v1/me api/v1/screens api/v1/companies api/v1/since_last_visit api/v1/notifications
     api/v1/device_tokens api/v1/mobile_devices api/v1/sites api/v1/areas api/v1/devices api/v1/points api/v1/commands
     api/v1/dashboards api/v1/cameras api/v1/talks api/v1/asks api/v1/assist api/v1/scenes api/v1/alerts
-    api/v1/search api/v1/people api/v1/maps api/v1/portal api/v1/news api/v1/e_paper_tags
+    api/v1/search api/v1/people api/v1/maps api/v1/portal api/v1/news api/v1/e_paper_tags api/v1/panel_devices
   ].to_set.freeze
 
   module_function

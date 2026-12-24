@@ -398,6 +398,7 @@ Rails.application.routes.draw do
     post "configuracoes/paineis/aparelhos", to: "panel_devices#create"
     patch "configuracoes/paineis/aparelhos/:id", to: "panel_devices#update", as: :settings_panel_device
     delete "configuracoes/paineis/aparelhos/:id", to: "panel_devices#destroy"
+    patch "configuracoes/paineis/aparelhos/:id/rodizio", to: "panel_devices#rotation", as: :settings_panel_device_rotation
     # Ideia 11: links de convidado (temporários, revogáveis, auditados).
     get "configuracoes/paineis/convidados", to: "guest_links#index", as: :settings_guest_links
     post "configuracoes/paineis/convidados", to: "guest_links#create"
@@ -551,6 +552,8 @@ Rails.application.routes.draw do
     namespace :v1 do
       # Central do integrador (Integrator): resumo das instalações, com o token de cada uma.
       post "integrador/resumo", to: "integrator_reports#create", as: :integrator_report
+      # Rodízio de painéis do aparelho atual (X-MA-Device), minhasuite/issues#409.
+      get "panel_devices/current", to: "panel_devices#current", as: :current_panel_device
       # Beta apta à estável (issues#144), lida pelo promover-estavel.yml com o INTEGRATOR_PROMOTION_TOKEN.
       get "integrador/promocao", to: "integrator_promotions#show", as: :integrator_promotion
       # Registro por código (issues#142): a instalação troca o código de uso único por um token novo.

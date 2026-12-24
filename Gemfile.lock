@@ -1,9 +1,9 @@
 GIT
   remote: https://github.com/minhasuite/componentes-ui.git
-  revision: 601ca1374ad6a65804353d10eff17dee934029bd
-  tag: v1.113.0
+  revision: 51bbe80646cc5a9b5bd34e00b3989541c188189d
+  branch: esteira/issues-409
   specs:
-    componentes_ui (1.113.0)
+    componentes_ui (1.114.0)
       railties (>= 8.0)
       tailwindcss-rails (>= 4.2)
       view_component (>= 3.9)

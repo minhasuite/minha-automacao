@@ -327,6 +327,19 @@ contador usam `data.caption` e `data.drill_url`, qualquer widget pode trazer
 `hero_now` (título e linha de cima do topo). Tocar num item ou número abre a
 lista dos pontos (`/paineis/:id/w/:wid/pontos`) como tela do servidor.
 
+## Rodízio do quiosque (minhasuite/issues#409)
+
+- `GET /panel_devices/current` (com o `X-MA-Device` de sempre) → `{id, name, steps: [{dashboard_id, site_id, view,
+  seconds}], effect, resume_s}`: o rodízio do aparelho atual, já filtrado pelo papel da pessoa em cada local
+  (`Dashboards::Rotation`: painel ou visão que sumiu ou que a pessoa não vê não vem). Aparelho desconhecido ou sem
+  passos = `steps: []` (200), com `effect: "fade"` e `resume_s: 60`. Só o token do app; chave de integração = 403.
+  O `GET /dashboards/:id` não muda (nem o ETag): o app antigo segue igual.
+- O app só obedece, e só no modo quiosque: cada passo abre o painel (troca de local se precisar) e a visão do passo
+  (nula = a que abre), fica `seconds` e passa ao próximo, com laço. A troca usa o `SsSwap` do componentes_ui com o
+  `effect` (registro `SsSwapEffects`; animações do sistema desligadas = sem efeito). Toque pausa (o toque não aciona
+  o painel); `resume_s` sem toque volta do mesmo passo. Com o protetor ativo (tela escurecida), para e volta do mesmo
+  passo ao acordar. O painel que sai deixa a árvore e a câmera ao vivo dele fecha.
+
 ## Câmeras (cameras2)
 
 - `GET /sites/:id/cameras` → `[{id, name, device, area, quality, features: {live, talk, ptz, playback}}]`.
