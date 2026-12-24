@@ -1,7 +1,7 @@
 GIT
   remote: https://github.com/minhasuite/componentes-ui.git
-  revision: 54a7ff5ef7989bb62ed81713d80811c1c1bfb3d9
-  branch: esteira/minha-automacao-app-40
+  revision: db283ab962d5c89336ac1639da71492db30feb6c
+  tag: v1.118.0
   specs:
     componentes_ui (1.118.0)
       railties (>= 8.0)
