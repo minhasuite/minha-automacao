@@ -34,6 +34,10 @@ import { Controller } from "@hotwired/stimulus"
 // sem microfone no caminho) grava (MediaRecorder) e, no segundo toque, manda para
 // `/cameras/:id/falar` (a câmera toca pelo go2rtc). Se o WebRTC cair com o microfone
 // ligado, a fala segue gravando no mesmo microfone.
+// Modo `still` (minha-automacao-app#29: widget `mode: "still"` ou aparelho em modo leve, `camera_lite`): o card
+// fica na foto a cada `interval` e nada abre sozinho (`autoplay` só vale na página de uma câmera, /cameras/:id).
+// O ao vivo tocado fecha antes qualquer outro ao vivo da página (um por vez) e não usa WebRTC: vai pelo MSE
+// (HLS sem MSE) e, se falhar, volta para a foto com os estados de sempre. Sem `still`, nada muda.
 // Sem framework de teste de JS: o request spec confere os data-attributes e o
 // comportamento foi conferido à mão no navegador (docs/cameras.md).
 const open = new Set() // controllers com ao vivo aberto (qualquer origem)
@@ -74,7 +78,7 @@ export default class extends Controller {
   static targets = ["img", "video", "status", "liveButton", "talkButton", "soundButton", "soundOn", "soundOff"]
   static values = { snapshot: String, webrtc: String, mse: String, hls: String, interval: Number, micDenied: String,
                     talkHome: String, autoplay: Boolean, autoplayMax: { type: Number, default: 8 },
-                    sound: Boolean, talkUrl: String, texts: Object }
+                    sound: Boolean, talkUrl: String, texts: Object, still: Boolean }
 
   connect() {
     this.imgTarget.onload = () => this.show(this.imgTarget)
@@ -167,6 +171,8 @@ export default class extends Controller {
   }
 
   startLive(auto = false) {
+    // Modo leve: um ao vivo por vez na página; o outro volta para a foto (e não reabre sozinho).
+    if (this.stillValue) for (const c of [...open]) if (c !== this) { c.userOff = true; c.resumeManual = false; c.stopLive() }
     this.auto = auto
     this.playing = false
     this.session = (this.session || 0) + 1
@@ -177,7 +183,8 @@ export default class extends Controller {
     const session = this.session
     this.noVideo = setTimeout(() => { if (this.session === session && !this.playing) this.liveFailed() }, NO_VIDEO_MS)
     const skip = !this.mic && Date.now() - webrtcFailedAt < WEBRTC_SKIP_MS
-    if (skip && this.hasMseValue) this.startMse(session)
+    if (this.stillValue) this.startMse(session) // modo leve: sem WebRTC (MSE, HLS sem MSE)
+    else if (skip && this.hasMseValue) this.startMse(session)
     else this.startWebrtc(session)
   }
 
@@ -359,6 +366,8 @@ export default class extends Controller {
 
   // Falar (áudio de duas vias): liga o microfone e refaz o ao vivo mandando o áudio.
   async talk() {
+    // Modo leve: o falar ao vivo precisa do WebRTC, que não abre aqui.
+    if (this.stillValue && !this.mic) return this.status(this.talkHomeValue)
     if (this.mic) {
       this.releaseMic()
       if (this.active) { this.stopLive(); this.startLive() }
@@ -462,6 +471,7 @@ export default class extends Controller {
   talkCard() {
     if (this.recorder) return this.sendRecording()
     if (this.mic) return this.talk()
+    if (this.stillValue) return this.startRecording() // modo leve: sem WebRTC, grava e manda
     const webrtc = this.pc || (!this.active && Date.now() - webrtcFailedAt >= WEBRTC_SKIP_MS)
     return webrtc ? this.talk() : this.startRecording()
   }

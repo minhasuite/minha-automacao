@@ -20,6 +20,7 @@ module Web
       # Só a visão aberta é resolvida (as abas são links: cada uma resolve a sua ao abrir).
       @resolved = Dashboards::Hero.apply!(Dashboards::Resolver.cached(@dashboard, role: @site_role, view: slug, lazy: true).deep_dup, site: @site, user: current_user)
       Dashboards::Personal.apply!(@resolved, site: @site, user: current_user, role: @site_role)
+      Dashboards::CameraMode.apply!(@resolved, device: device) # app#29: modo leve de câmeras do aparelho
       @view = Dashboards.pick_view(@resolved, slug)
       @home = true
       load_kiosk

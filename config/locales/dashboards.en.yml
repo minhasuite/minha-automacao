@@ -258,6 +258,10 @@ en:
     wf:
       camera_autoplay: Auto live
       camera_autoplay_hint: "Opens the video by itself when the card is on screen and closes it when it leaves (up to %{max} per page; the rest stay on the snapshot)."
+      camera_mode: Camera mode
+      camera_mode_live: Live
+      camera_mode_still: Refreshing still
+      camera_mode_hint: "Refreshing still: the image renews every %{s} s, nothing opens by itself and live opens only on the camera you tap, one at a time. Good for low-end devices."
       web_only: This card only runs on the web (third-party code in an isolated iframe). The app shows a notice with an "Open on the web" button.
       label: Label
       label_hint: Uses the point name

@@ -4,7 +4,9 @@
 # `X-MA-Device` com o id da instalação ("app:<install_id>"), que também chega
 # às telas do servidor (AppScreen). A regra do aparelho vale por cima do padrão
 # da pessoa e do local, se a pessoa vê o painel; sem painel, o aparelho só
-# fica nomeado na lista.
+# fica nomeado na lista. `camera_lite` (minha-automacao-app#29) = modo leve de
+# câmeras neste aparelho: foto atualizada em todos os cards e ao vivo só da
+# tocada, um por vez (Dashboards::CameraMode, depois do cache do painel).
 class PanelDevice < ApplicationRecord
   include Auditable
 
@@ -25,7 +27,7 @@ class PanelDevice < ApplicationRecord
 
   normalizes :name, with: ->(v) { v.to_s.squish }
   normalizes :view, with: ->(v) { v.presence }
-  audited_attributes :name, :dashboard_id, :view
+  audited_attributes :name, :dashboard_id, :view, :camera_lite
 
   # A chave do aparelho deste pedido: o cabeçalho do app ou o cookie da web. nil = desconhecido.
   def self.key_for(request, cookies = nil)

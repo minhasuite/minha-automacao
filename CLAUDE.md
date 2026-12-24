@@ -546,7 +546,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   "Sem conexão". Importação: `... | rake 'go2rtc:importar[Casa]'` com o JSON
   na entrada padrão (senha nunca em arquivo nem argumento).
   Widget `camera` com `autoplay: true` abre o WebRTC sozinho quando visível (limite
-  `autoplay_max`/`CameraWidget::AUTOPLAY_MAX` por página; `docs/dashboards.md`). `sound`/`talk` no
+  `autoplay_max`/`CameraWidget::AUTOPLAY_MAX` por página; `docs/dashboards.md`). Modo leve (app#29): widget
+  `mode: "still"` ou aparelho com `PanelDevice#camera_lite` = foto a cada `snapshot_interval` (5 s), nada sozinho,
+  ao vivo tocado um por vez sem WebRTC (web MSE/HLS, app HLS); `Dashboards::CameraMode` depois do cache, e
+  `meta.camera_mode` em `/api/v1/sites/:id/cameras`. Sem ele, tudo como antes. `sound`/`talk` no
   card: som do ao vivo e Falar (o servidor decide `data.talk`; áudio gravado vira WAV em `Cameras::Talk`,
   web `POST /cameras/:id/falar`, app `/api/v1/points/:id/talk`). Visão com `visible_if` (só `role`/
   `screen`/`device`, `Dashboards::VIEW_VISIBILITY`): papel some do JSON; tela some a aba e a web troca
