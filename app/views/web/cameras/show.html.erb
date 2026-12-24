@@ -42,9 +42,9 @@
       </div>
       <p class="text-sm text-muted mt-2 num" aria-live="polite"><span class="sr-only"><%= t("cameras.timeline.position") %></span><span data-camera-playback-target="position"></span></p>
       <p class="text-sm font-semibold text-danger mt-1" data-camera-playback-target="error" role="alert" hidden></p>
-      <%# A 1ª carga se revela com a varredura; trocar o dia (navegação dentro do frame) troca sem animar. %>
-      <%= render Ss::SkeletonComponent.new(lines: 3, label: t("cameras.timeline.loading"),
-                                           frame: { id: "camera-timeline", src: camera_timeline_path(@point, dia: @day), loading: nil, class: "block mt-4" }) %>
+      <%= turbo_frame_tag "camera-timeline", src: camera_timeline_path(@point, dia: @day), class: "block mt-4" do %>
+        <%= render Ss::SkeletonComponent.new(lines: 3, label: t("cameras.timeline.loading")) %>
+      <% end %>
     </section>
   <% end %>
 </div>

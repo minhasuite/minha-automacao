@@ -84,7 +84,7 @@ RSpec.describe "Editor de painel leve" do
     get "/paineis/#{dashboard.id}/editar", params: { view: "v", w: "b" }
     html = Nokogiri::HTML(response.body)
     expect(html.at_css("li#b > details").key?("open")).to be(true)
-    expect(frame("dw-wf-b")["loading"]).to be_nil # eager: sem o atributo, carrega na hora
+    expect(frame("dw-wf-b")["loading"]).to eq("eager")
     expect(html.at_css("li#a > details").key?("open")).to be(false)
 
     patch "/paineis/#{dashboard.id}/rascunho", params: { op: "update_widget", target: "b", view_id: "v", widget: { type: "heading", title: "Novo título" } }

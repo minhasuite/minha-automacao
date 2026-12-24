@@ -1,6 +1,13 @@
 <%# locals: (id:, src:, eager: false) -%>
 <%# Editor leve (issues#311): o formulário só carrega quando a linha abre (frame lazy dentro do <details>); `eager`
-    quando a tela já abre com ele (?w= ou a âncora). Carregando: esqueleto, que se revela com a varredura (issues#389);
-    falhou: a nota com "Tentar de novo" do ss-skeleton da gem. %>
-<%= render Ss::SkeletonComponent.new(shape: :line, lines: 4, label: t("dashboards.edl.loading_form"), class: "pt-3",
-                                     frame: { id: id, src: src, loading: (eager ? nil : "lazy") }) %>
+    quando a tela já abre com ele (?w= ou a âncora). Carregando: esqueleto; falhou: mensagem com "Tentar de novo". %>
+<%= turbo_frame_tag id, src: src, loading: (eager ? :eager : :lazy),
+                        data: { controller: "editor-frame",
+                                action: "turbo:before-fetch-request->editor-frame#loading turbo:fetch-request-error->editor-frame#failed turbo:frame-missing->editor-frame#failed" } do %>
+  <div class="pt-3" data-editor-frame-target="loading"><%= render Ss::SkeletonComponent.new(shape: :line, lines: 4, label: t("dashboards.edl.loading_form")) %></div>
+  <div class="pt-3" data-editor-frame-target="error" hidden>
+    <%= render Ss::EmptyStateComponent.new(variant: :erro, compact: true, title: t("dashboards.edl.load_failed"), text: t("dashboards.edl.load_failed_hint")) do %>
+      <%= render Ss::ButtonComponent.new(label: t("dashboards.edl.retry"), icon: "refresh", variant: :outline, size: :sm, data: { action: "editor-frame#retry" }) %>
+    <% end %>
+  </div>
+<% end %>

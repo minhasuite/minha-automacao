@@ -360,6 +360,9 @@ pt-BR:
     edl:
       save_failed: 'Não deu para salvar o widget'
       loading_form: 'Carregando os ajustes do widget…'
+      load_failed: 'Os ajustes não carregaram'
+      load_failed_hint: 'Confira a conexão com o servidor e tente de novo.'
+      retry: 'Tentar de novo'
       the_widget: 'o widget %{name}'
       more: 'Mais'
       settings: 'Ajustes'
