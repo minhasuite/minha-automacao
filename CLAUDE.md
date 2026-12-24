@@ -1051,9 +1051,17 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   em criar conta, convite, ponte do app nem primeira configuração; nunca no quiosque, no embed, no convidado nem nas
   telas lidas pelo app). API do app: `GET /portal` + `POST /portal/news_seen` e `GET /news` + `POST /news/seen`, só com
   token do app (chave de integração = 403).
+- **Título que se decifra (24/12/2026, minhasuite/issues#398, parte 3 da #378; componentes-ui v1.113.0, a v1.103.0 trouxe o efeito e a
+  v1.112.2 mede a camada de novo quando a fonte chega no meio):** o layout `auth` daqui é próprio (não usa o
+  `Ss::AuthLayoutComponent`, que traria o efeito sozinho), então o texto de cada h1 das telas dele é
+  `render(Ss::ScrambleTextComponent.new(text: t(...), mono: false, once: true))` dentro do h1 de sempre, com as mesmas
+  classes: Entrar, Criar conta, Segunda etapa (`sessions/mfa`), Esqueci a senha, Convite e Convite inválido e a
+  autorização OAuth (`oauth/new`). Se decifra uma vez ao abrir, na fonte e na cor do h1; o 422 (senha errada) mostra o
+  título pronto (`once: true`); com Reduzir movimento aparece pronto e o leitor de tela lê só o texto final (`.ss-sr`).
+  Tela nova no layout `auth` segue o mesmo molde (`spec/requests/titulo_decifra_spec.rb`).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
-- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.112.1`, a mesma do app, com os avisos empilhados da v1.83.0, minhasuite/issues#357, sem ajuste de API: o `AppScreen` lê `#ss-toasts .ss-toast` igual; o carrossel de cenas (`depth: true`, sem `select:`) não muda; v1.105.0: o coração de curtir dos favoritos, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.86.0: o número que gira com desfoque nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; v1.112.0: o botão-barra que cabe o texto do fim em `block: false` e o `confirm:` do `SsMorphButton`, minhasuite/issues#391; o app usa o pacote na mesma `v1.112.1`).
+- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.113.0`, a mesma do app, minhasuite/issues#398: o título que se decifra nas telas de entrada, ver abaixo; v1.112.1: os avisos empilhados da v1.83.0, minhasuite/issues#357, sem ajuste de API: o `AppScreen` lê `#ss-toasts .ss-toast` igual; o carrossel de cenas (`depth: true`, sem `select:`) não muda; v1.105.0: o coração de curtir dos favoritos, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.86.0: o número que gira com desfoque nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; v1.112.0: o botão-barra que cabe o texto do fim em `block: false` e o `confirm:` do `SsMorphButton`, minhasuite/issues#391; o app usa o pacote na mesma `v1.113.0`).
   **Botão-barra** (`Ss::MorphButtonComponent(variant: :bar, block: false)`, issues#391) em "Fazer backup" (Backups) e
   "Atualizar agora" (Sistema, um `ss_form_with` com o `tag` oculto e o `data-turbo-confirm`): o wrap do botão leva id
   fixo e `data-turbo-permanent` (o ✓/✗ fica os 1,6 s depois do morph), e o erro (`Backups::Error`/`Updates::Error`)
