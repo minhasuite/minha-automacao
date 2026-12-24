@@ -26,11 +26,16 @@ module Web
     end
 
     def test
-      return redirect_to(push_subscriptions_path, alert: t("notices.push_off")) if Push.transports.empty?
+      return redirect_to(push_subscriptions_path, alert: t("notices.push_off")) unless push_on?
 
       Notifier.notify!(kind: "sistema", user: current_user, title: "Teste de aviso", body: "Se você leu isto no aparelho, o push está funcionando.",
                        data: { "url" => push_subscriptions_path, "tag" => "teste-push" })
       redirect_to push_subscriptions_path, notice: t("notices.push_test")
     end
+
+    private
+
+    # Algum transporte chega a esta pessoa: Web Push ou FCM configurados, ou uma TV com "Mostrar na TV".
+    def push_on? = Push.transports.any? { |t| t != Push::Tv } || current_user.device_tokens.showing_on_tv.exists?
   end
 end

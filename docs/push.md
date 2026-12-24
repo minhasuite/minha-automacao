@@ -37,7 +37,7 @@ no local; `role:guest` = todos do local). Uma notificação por pessoa.
   `deliver(canal, notificações)` (+ `clear(notificação, tag)` e `default`
   opcionais). Telegram, e-mail, SMS ou WhatsApp entram assim, sem tocar no
   Notifier, na ação "Avisar" nem no editor (as opções vêm de `choices`).
-- **Transporte de push** = módulo em `Push::TRANSPORTS` (`Browser`, `Fcm`):
+- **Transporte de push** = módulo em `Push::TRANSPORTS` (`Browser`, `Fcm`, `Tv`):
   `configured?`, `capabilities`, `deliver(user, message)` e `clear(user, tag)`.
   `Push::Message#to_h(capabilities)` corta o que o transporte não suporta.
   O FCM leva ao app F7 (Android) uma mensagem **só de dados** (`type:
@@ -50,6 +50,45 @@ no local; `role:guest` = todos do local). Uma notificação por pessoa.
   segundo plano e com o processo encerrado, resposta pelo botão registrada.
 - Spec: `spec/services/lote1_spec.rb` registra um canal e um transporte falsos
   por `stub_const` e prova que funcionam sem mudar o núcleo.
+
+## Avisos na tela da TV (`Push::Tv`, minha-automacao-app#30)
+
+O Fire TV não tem FCM e o Android TV não mostra notificação por cima do que está
+passando. A TV recebe o aviso pelo **/cable**, com o app aberto ou em segundo plano.
+
+- **Registro**: a TV é um `DeviceToken` com `platform: "tv"` e, como token, o id de
+  instalação gerado pelo app (`POST /api/v1/device_tokens {token, platform: "tv"}`,
+  `DELETE` remove, como no celular). Na TV o app não pede token FCM, e o `Push::Fcm`
+  só lê `android`/`ios` (`DeviceToken.mobile`). Assim não chega aviso em dobro no
+  Android TV que tem Play Services.
+- **Stream por aparelho**: o app assina `TvChannel` com `{token: <id de instalação>}`
+  na conexão do app (`?access_token=`). Aparelho de outra pessoa ou que não é TV é
+  recusado. A cada minuto, como no `ApiChannel`, pessoa desativada ou aparelho removido
+  ou reatribuído para o stream (`tv:<id do DeviceToken>`). `User#disable!` derruba a
+  conexão.
+- **Mensagem** (`Push::Tv.payload`): `{type: "notification", notification_id, title,
+  body, image, tag, priority, display_s, action_token}`. `display_s` = 8 para normal e
+  importante, nulo para crítico (fica até o OK). Sem botões nesta parte
+  (`capabilities` = texto, imagem, tag e prioridade). O "Ciente" do crítico manda
+  `ma-read` em `POST /push/resposta` com o `action_token`. O reenvio do
+  `CriticalRepeatJob` vem com a mesma tag e o app troca o cartão sem duplicar.
+- **Regras**: o transporte passa pelo `Push.deliver`, então silêncio, "silenciar",
+  "só no resumo" e prioridade valem como no celular (crítico fura). Só transmite para
+  TV com **"Mostrar na TV"** ligado (`device_tokens.show_on_tv`, em Meus aparelhos, na
+  web e no app pelo AppScreen). Pessoa sem TV não escreve nada no Solid Cable.
+- **Lido em outro aparelho**: ao gravar `read_at` (`after_update_commit` do
+  `Notification`; `respond!`/`evaluate!` e os "marcar todas" da API e da web chamam
+  `Push::Tv.read`/`read_ids` à mão, porque gravam com `update_all`), a TV de quem
+  recebeu ganha `{type: "clear", tag, notification_id}` e o cartão some. Web Push e FCM
+  não mudam.
+- **Quem recebe**: o que a pessoa logada na TV recebe (`Push.recipients`). Aviso sem
+  pessoa vai só para dono e administradores, então uma conta de **membro** na TV da sala
+  recebe só os avisos dela, não os da casa.
+- **Reconexão**: o app reconecta sozinho (espera crescente até 30 s, token novo) e, ao
+  voltar, pede `GET /api/v1/notifications?level=critical&unread=1` para mostrar o
+  crítico não lido perdido (o mais recente das últimas 24 h).
+- Specs: `spec/services/push_tv_spec.rb`, `spec/channels/tv_channel_spec.rb` e
+  `spec/requests/tv_avisos_spec.rb`.
 
 ## Mensageiros: Telegram, WhatsApp e gateway HTTP (Pacote 4)
 

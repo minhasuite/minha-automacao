@@ -26,7 +26,7 @@ module ClientMode
     "web/energy" => nil, "web/maps" => nil, "web/presence" => nil, "web/since_last_visit" => nil, "web/search" => nil,
     # Conta, Segurança, Aparência e Notificações.
     "web/settings" => %w[show account update_account destroy_account],
-    "web/security" => nil, "web/appearance" => nil, "web/push_subscriptions" => nil,
+    "web/security" => nil, "web/appearance" => nil, "web/push_subscriptions" => nil, "web/device_tokens" => nil,
     # Aprenda e Novidades do "?" (issues#166).
     "web/portal" => nil
   }.freeze

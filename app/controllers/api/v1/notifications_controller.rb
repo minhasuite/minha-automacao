@@ -20,7 +20,9 @@ module Api
       def read_all
         scope = Notifications::Filter.apply(Notification.for_user(current_user), filter_params.except(:unread)).unread
         scope = scope.where(id: Array(params[:ids])) if params[:ids].present?
-        count = scope.update_all(read_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+        ids = scope.ids
+        count = Notification.where(id: ids, read_at: nil).update_all(read_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+        Push::Tv.read_ids(ids) # o cartão some da TV (minha-automacao-app#30)
         render_data({ marked: count, unread_count: Notification.for_user(current_user).unread.count })
       end
 

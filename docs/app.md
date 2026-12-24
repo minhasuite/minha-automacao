@@ -20,7 +20,7 @@ não conhece nenhuma casa, aparelho ou automação; desenha o painel resolvido
 | Câmera | `GET /points/:id/snapshot[?w=largura]` (JPEG pelo Rails; o go2rtc nunca fica exposto; `X-Frame-At`, `X-Camera-Offline`) |
 | Cenas e automações | `GET /sites/:id/scenes`, `POST /scenes/:id/activate`, `GET /sites/:id/automations`, `PATCH /automations/:id {enabled}`, `POST /automations/:id/run` (`confirm_critical`) |
 | Alertas e avisos | `GET /alerts`, `POST /alerts/:id/ack`, `GET /notifications` (com `actions`, `url`, `image_url`, `level`, `count`, `mute_key`; filtros `kind`/`area_id`/`level` e as opções em `meta.filters`), `POST /notifications/:id/respond {action_id}`, `POST /notifications/:id/mute {hours}`, `DELETE /notifications/mutes?key=`, `GET /notifications/digest`, `GET|PATCH /notifications/preferences` (`docs/push.md`, "Menos ruído") |
-| Push | `POST/DELETE /device_tokens` (FCM) |
+| Push | `POST/DELETE /device_tokens` (FCM no celular; `platform: "tv"` com o id de instalação na TV, que recebe pelo `TvChannel`) |
 | Sensores do celular | `POST /sites/:id/mobile_devices`, `POST /mobile_devices/:id/sensors`, `DELETE /mobile_devices/:id` |
 | Pontos do local (widgets, atalhos e controles do Android) | `GET /sites/:id/points?view=app[&commandable=1]`, `GET /points/:id?view=app` |
 | Editor do painel no app (técnico/dono) | `GET /dashboards/:id/definition` (rascunho + `meta.catalog` dos plugins de widget), `PUT /dashboards/:id {definition, publish}` |
@@ -38,6 +38,11 @@ com o cabeçalho `Origin` igual ao endereço do servidor
 `<turbo-stream action="point_changed" target="<id>">`; se o ponto está nas
 dependências do painel aberto, relê `GET /dashboards/:id`. O access vence em
 30 min: a conexão aberta segue; a reconexão usa o token renovado.
+
+**TV** (minha-automacao-app#30, `docs/push.md` "Avisos na tela da TV"): na mesma conexão a TV assina
+`{"channel":"TvChannel","token":"<id de instalação>"}` e recebe `{type: "notification", notification_id, title,
+body, image, tag, priority, display_s, action_token}` e `{type: "clear", tag, notification_id}` (lido em outro
+aparelho). Ao conectar e reconectar, pede `GET /notifications?level=critical&unread=1` e mostra o crítico perdido.
 
 ## Push com botões (FCM)
 

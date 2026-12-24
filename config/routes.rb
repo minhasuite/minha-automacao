@@ -511,6 +511,8 @@ Rails.application.routes.draw do
     resources :push_subscriptions, path: "configuracoes/aparelhos", only: %i[index create destroy] do
       post :test, on: :collection, path: "teste"
     end
+    # Aparelhos do app (celular e TV): "Mostrar na TV" e remover (minha-automacao-app#30).
+    resources :device_tokens, path: "configuracoes/aparelhos/app", only: %i[update destroy]
     scope "configuracoes" do
       resources :people, path: "pessoas", only: %i[index show create update destroy] do
         post :toggle, on: :member, path: "ativar"

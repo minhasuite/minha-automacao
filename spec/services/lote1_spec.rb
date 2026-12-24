@@ -151,7 +151,7 @@ RSpec.describe "Lote 1: avisos, push e respostas nas automações" do
 
     it "sem chaves VAPID o transporte fica desligado e o FCM leva a mesma mensagem" do
       with_env("VAPID_PUBLIC_KEY" => nil, "VAPID_PRIVATE_KEY" => nil, "FCM_CREDENTIALS_JSON" => "{}") do
-        expect(Push.transports).to eq([ Push::Fcm ])
+        expect(Push.transports).to eq([ Push::Fcm, Push::Tv ]) # a TV (/cable) está sempre ligada
         owner.device_tokens.create!(token: "tok", platform: "android")
         owner.device_tokens.create!(token: "tok2", platform: "ios")
         allow(Push::FcmService).to receive_messages(deliver: true, deliver_data: :unregistered)

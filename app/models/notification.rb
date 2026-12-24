@@ -59,6 +59,10 @@ class Notification < ApplicationRecord
   end
   after_destroy_commit { EvaInbox.enqueue(self) if EvaInbox.candidate?(self) }
 
+  # Lido em qualquer aparelho (minha-automacao-app#30): o cartão some da TV de quem recebeu (Push::Tv.read).
+  # respond!/evaluate! e o "marcar todas" gravam com update_all e chamam à mão.
+  after_update_commit { Push::Tv.read(self) if saved_change_to_read_at? && read_at && read_at_before_last_save.nil? }
+
   def archive! = archived_at.present? || update!(archived_at: Time.current)
 
   # Visto pelo push (`ma-read`): só `read_at`, uma vez; não conta como resposta nem dispara automação.
@@ -151,11 +155,13 @@ class Notification < ApplicationRecord
     action = actions.find { |a| a["id"] == action_id.to_s } or raise ArgumentError, I18n.t("automations.notifications.unknown_action")
     now = Time.current
     resp = { "action" => action["id"], "user_id" => user.id, "user" => user.name, "at" => now.iso8601 }
+    unread = read_at.nil?
     taken = self.class.where(id: id, responded_at: nil).update_all(responded_at: now, read_at: read_at || now, response: resp, updated_at: now) # rubocop:disable Rails/SkipsModelValidations
     return false unless taken == 1
 
     reload
     EvaInbox.enqueue(self)
+    Push::Tv.read(self) if unread
     run_command(action, user)
     run_integration(action, user)
     site_id = data["site_id"]
@@ -173,12 +179,14 @@ class Notification < ApplicationRecord
 
     now = Time.current
     value = { "result" => result, "user_id" => user.id, "user" => user.name, "at" => now.iso8601 }
+    unread = read_at.nil?
     taken = self.class.where(id: id).where("notifications.data->'evaluation' IS NULL")
                 .update_all([ "data = jsonb_set(data, '{evaluation}', ?::jsonb), read_at = COALESCE(read_at, ?), updated_at = ?", value.to_json, now, now ]) # rubocop:disable Rails/SkipsModelValidations
     return false unless taken == 1
 
     reload
     EvaInbox.enqueue(self)
+    Push::Tv.read(self) if unread
     Notifications::Evaluation.record(self)
     site_id = data["site_id"]
     action = evaluation_buttons.find { |a| a["id"] == action_id.to_s }

@@ -21,7 +21,7 @@ module Push
       data = h.except("title", "body", "data", "actions").merge(h["data"]).merge("kind" => message.notification.kind, "notification_id" => message.notification.id)
       data["actions"] = h["actions"].to_json if h["actions"]
       data = data.compact
-      devices = user.device_tokens
+      devices = user.device_tokens.mobile # a TV (`tv`) nunca recebe FCM: é do Push::Tv
       devices = devices.where(id: ids) if ids
       devices.filter_map do |device|
         result = if device.platform == "android"
@@ -40,7 +40,7 @@ module Push
     end
 
     def clear(user, tag)
-      user.device_tokens.find_each do |device|
+      user.device_tokens.mobile.find_each do |device|
         device.destroy if FcmService.deliver_data(device.token, data: { "type" => "clear", "tag" => tag }) == :unregistered
       end
     end
