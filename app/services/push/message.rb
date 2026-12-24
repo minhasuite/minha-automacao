@@ -13,10 +13,15 @@ module Push
 
     attr_reader :notification, :user
 
-    def initialize(notification, user)
+    # `repeat` = número da repetição do crítico (Notifications::Repeat): o reenvio
+    # não reabre a câmera da TV (Push::Tv).
+    def initialize(notification, user, repeat: nil)
       @notification = notification
       @user = user
+      @repeat = repeat
     end
+
+    def repeat? = !@repeat.nil?
 
     def data = notification.data
     def priority = data["priority"].presence_in(PRIORITIES.keys) || "normal"

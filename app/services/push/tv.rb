@@ -10,6 +10,12 @@ module Push
   # `action_token` para o "Ciente" (`ma-read` em `POST /push/resposta`). Some da
   # TV sozinho em `display_s` (normal e importante) ou fica até o OK (crítico,
   # `display_s` nulo). Lido em outro aparelho: `read` manda o `clear`.
+  #
+  # Câmera ao vivo no cartão (minha-automacao-app#39): com `tv_camera` no aviso
+  # (ação "Avisar"), o payload leva `camera: {point_id, name, open_s}` só se o
+  # ponto existe, é `stream` e a pessoa tem papel no local dele (a regra da tela
+  # de câmeras). O reenvio do crítico (Notifications::Repeat) não leva: a câmera
+  # não reabre nem reinicia a cada repetição.
   module Tv
     DISPLAY_S = 8
 
@@ -38,7 +44,20 @@ module Push
       { "type" => "notification", "notification_id" => message.notification.id, "title" => h["title"], "body" => h["body"],
         "image" => h["image"], "tag" => message.tag, "priority" => priority,
         "display_s" => (DISPLAY_S unless message.critical?),
-        "action_token" => message.notification.action_token(message.user) }
+        "action_token" => message.notification.action_token(message.user) }.merge(camera(message))
+    end
+
+    def camera(message)
+      id = message.data["tv_camera"]
+      return {} if id.blank? || message.repeat?
+
+      user = message.user
+      ActsAsTenant.with_tenant(user.tenant) do
+        point = Point.find_by(id: id)
+        return {} unless point&.capability == "stream" && point.site.role_for(user)
+
+        { "camera" => { "point_id" => point.id, "name" => point.name, "open_s" => message.data["tv_camera_s"].presence || Automations::ActionTypes::NotifyAction::TV_CAMERA_S } }
+      end
     end
 
     # Apaga o aviso com a tag (ação "Avisar" com "só apagar").

@@ -87,8 +87,28 @@ passando. A TV recebe o aviso pelo **/cable**, com o app aberto ou em segundo pl
 - **Reconexão**: o app reconecta sozinho (espera crescente até 30 s, token novo) e, ao
   voltar, pede `GET /api/v1/notifications?level=critical&unread=1` para mostrar o
   crítico não lido perdido (o mais recente das últimas 24 h).
-- Specs: `spec/services/push_tv_spec.rb`, `spec/channels/tv_channel_spec.rb` e
-  `spec/requests/tv_avisos_spec.rb`.
+- **Câmera ao vivo no cartão** (minha-automacao-app#39): a ação "Avisar" das
+  automações tem "Na TV, abrir a câmera ao vivo" (`tv_camera`) e "Tempo aberta (s)"
+  (`tv_camera_s`, de 10 a 120, padrão 30), gravados no `data` do aviso. O payload ganha
+  `camera: {point_id, name, open_s}` só quando o ponto existe, tem capacidade `stream` e
+  a pessoa da TV tem papel no local dele (`site.role_for(user)`, qualquer papel: a mesma
+  regra da tela de câmeras). Senão o aviso sai sem `camera`, igual ao de cima. FCM, Web
+  Push e o `Message#to_h` não mudam; as regras simples (NotifyRule/AlertRule) não têm
+  esse campo.
+  - **Reenvio do crítico sem câmera**: o `Notifications::Repeat.run` chama o
+    `SendPushJob` com `repeat: <passo>` (vira `Push::Message#repeat?`) e o `Push::Tv`
+    não põe `camera`. Não dá para usar o `data["repeat"]` como marca: ele já vale 1
+    antes do primeiro push (o `Repeat.start` grava junto). Assim a câmera não reabre
+    nem reinicia a cada repetição.
+  - **No app**: o vídeo abre no `image:` do cartão (384 dp) pelo mesmo `LiveCamera` da
+    tela de câmeras (`POST /points/:id/webrtc` ou `GET /cameras/:id/hls`, que já exigem
+    papel no local). Fecha no `open_s`, pelo Voltar, pelo `clear` (lido em outro
+    aparelho ou "só apagar" pela tag) e pelo Ciente; ao fechar, a conexão e o player
+    saem, sem segurar vaga do `Cameras::Streams` nem RTSP. Mesma tag e mesma câmera
+    reiniciam a contagem; tag ou câmera diferente troca; no máximo uma aberta na TV.
+    Sem a permissão de sobrepor, a notificação do sistema sai sem câmera.
+- Specs: `spec/services/push_tv_spec.rb`, `spec/channels/tv_channel_spec.rb`,
+  `spec/requests/tv_avisos_spec.rb` e `spec/services/tv_camera_aviso_spec.rb`.
 
 ## Mensageiros: Telegram, WhatsApp e gateway HTTP (Pacote 4)
 

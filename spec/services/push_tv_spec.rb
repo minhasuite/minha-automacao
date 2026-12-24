@@ -104,4 +104,46 @@ RSpec.describe Push::Tv do
     tv.update!(show_on_tv: false)
     expect { n.mark_read! }.not_to have_broadcasted_to("tv:#{tv.id}")
   end
+
+  describe "câmera ao vivo no cartão (minha-automacao-app#39)" do
+    let(:cam) { within(tenant) { create(:point, site: site, device: create(:device, site: site, name: "DVR", driver: "virtual"), key: "cam.portao", name: "Portão", capability: "stream") } }
+
+    def last_tv(device = tv) = broadcasts("tv:#{device.id}").map { |m| JSON.parse(m) }.last
+
+    it "leva point_id, nome e open_s quando o ponto é stream e a pessoa tem papel no local" do
+      notify("Campainha", tag: "campainha", tv_camera: cam.id, tv_camera_s: 45)
+      expect(last_tv["camera"]).to eq("point_id" => cam.id, "name" => "Portão", "open_s" => 45)
+      notify("Sem tempo", tv_camera: cam.id)
+      expect(last_tv.dig("camera", "open_s")).to eq(30)
+    end
+
+    it "câmera removida ou ponto sem stream: o aviso sai igual ao da parte 1, sem camera" do
+      notify("Removida", tv_camera: SecureRandom.uuid)
+      expect(last_tv).to include("title" => "Removida")
+      expect(last_tv).not_to have_key("camera")
+      luz = within(tenant) { create(:point, site: site, device: cam.device, key: "luz", name: "Luz") }
+      notify("Luz", tv_camera: luz.id)
+      expect(last_tv).to include("title" => "Luz")
+      expect(last_tv).not_to have_key("camera")
+    end
+
+    it "pessoa sem papel no local da câmera não recebe a câmera; com qualquer papel, recebe" do
+      member_tv = member.device_tokens.create!(token: "inst-tv-3", platform: "tv")
+      notify("Do membro", user: member, tv_camera: cam.id)
+      expect(last_tv(member_tv)).to include("title" => "Do membro")
+      expect(last_tv(member_tv)).not_to have_key("camera")
+      within(tenant) { create(:site_membership, site: site, user: member, role: "guest") }
+      notify("Do membro 2", user: member, tv_camera: cam.id)
+      expect(last_tv(member_tv).dig("camera", "point_id")).to eq(cam.id)
+    end
+
+    it "o reenvio do crítico não leva camera" do
+      n = notify("Vazamento", priority: "critical", tv_camera: cam.id)
+      expect(last_tv.dig("camera", "point_id")).to eq(cam.id)
+      perform_enqueued_jobs(only: SendPushJob) { Notifications::Repeat.run(n.id, n.reload.data["repeat"]) }
+      expect(broadcasts("tv:#{tv.id}").size).to eq(2)
+      expect(last_tv).to include("title" => "Vazamento", "priority" => "critical")
+      expect(last_tv).not_to have_key("camera")
+    end
+  end
 end
