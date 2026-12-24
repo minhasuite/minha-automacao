@@ -876,11 +876,14 @@ Só no **modo quiosque** (web `?quiosque=1`, app no modo quiosque); fora dele na
   passo e troca só o painel (`el.ssSwap`), com o efeito do aparelho. O painel que sai deixa o DOM e as câmeras ao
   vivo dele fecham (nada fica aberto no go2rtc entre voltas); o ao vivo do passo novo segue o `autoplay` do widget.
 - **Pausa**: toque, mouse ou tecla pausa (o toque que pausa não aciona nada); cada toque reinicia a contagem e, depois
-  de `resume_s` parado, o rodízio volta do mesmo passo, com o tempo inteiro dele. Igual na web e no app.
+  de `resume_s` parado, o rodízio volta do mesmo passo, com o tempo inteiro dele. Igual na web e no app. Mouse conta só
+  pelo movimento do ponteiro de mouse (`pointerType === "mouse"`); na TV com controle remoto (Fire TV) quem pausa é a
+  tecla.
 - **Protetor de tela**: não muda (segue o ajuste do quiosque). Enquanto ele está ativo o rodízio para e, quando a tela
   acorda, volta do mesmo passo. Quem quer rodízio contínuo desliga o protetor (a tela de configuração avisa).
-- **App**: `GET /api/v1/panel_devices/current` (`docs/app.md`) devolve os passos já filtrados; o app só obedece.
-- **Registro de efeitos**: `none`, `fade`, `slide`, `zoom` vêm do componentes-ui (v1.114.0): `Ss::SwapComponent.effects`
+- **App**: `GET /api/v1/panel_devices/current` (`docs/app.md`) devolve os passos já filtrados; o app só obedece e
+  relê o rodízio ao voltar do segundo plano (sem mudança, segue do mesmo passo).
+- **Registro de efeitos**: `none`, `fade`, `slide`, `zoom` vêm do componentes-ui (v1.117.0): `Ss::SwapComponent.effects`
   e o `registerSwapEffect` do `ss_swap_controller` no web, `SsSwapEffects` no app. **Efeito novo = uma entrada nos
   dois lados** (`Ss::SwapComponent.register` + `registerSwapEffect` e `SsSwapEffects.register`, no componentes-ui);
   o quiosque e a validação leem do registro, sem `case` por efeito. Reduzir movimento = `none`.
