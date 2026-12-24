@@ -26,14 +26,15 @@ module Push
   # só esses — quem já recebeu não recebe duas vezes. Transporte com
   # `deliver_some(user, message, ids)` informa as falhas; o que só tem
   # `deliver` não é repetido.
-  def deliver(notification, only: nil)
+  # `repeat` = é o reenvio do crítico (Push::Message#repeat?).
+  def deliver(notification, only: nil, repeat: nil)
     list = transports
     failed = Hash.new { |h, k| h[k] = [] }
     recipients(notification).find_each do |user|
       next if Notifications.hold_push?(user, notification) # silêncio da pessoa ou "silenciado" (crítico fura)
       next if Notifications.digest_only?(user, notification) # informativo que a pessoa mandou só para o resumo
 
-      message = Message.new(notification, user)
+      message = Message.new(notification, user, repeat: repeat)
       list.each do |t|
         name = t.name.demodulize
         next if only && only[name].blank?

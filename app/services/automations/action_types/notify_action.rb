@@ -13,6 +13,9 @@ module Automations
       PHONE_COMMAND_KEYS = %w[tts dnd_on dnd_off silent vibrate normal volume_max volume_mute].freeze
       PHONE_COMMANDS = LocalizedLabel.for("automations.notifier.phone_commands", PHONE_COMMAND_KEYS)
       BUTTON_ID = /\A[a-z0-9_-]{1,40}\z/
+      # Câmera ao vivo no cartão da TV (minha-automacao-app#39): tempo aberta.
+      TV_CAMERA_S = 30
+      TV_CAMERA_RANGE = (10..120)
 
       describe key: "notify", label: "Avisar", defaults: { "channels" => Notifier.default_channels, "title" => "Aviso" },
                fields: [ f("channels", :channels, "Canais", en: "Channels", es: "Canales"), f("to", :recipient, "Para", en: "To", es: "Para"),
@@ -24,6 +27,8 @@ module Automations
                            en: "Ask for feedback (Correct and False alarm buttons; the answer goes to the \"AI feedback\" dataset)",
                            es: "Pedir evaluación (botones Correcto y Falsa alarma; la respuesta va al conjunto \"Retornos de IA\")"),
                          f("camera", :camera, "Imagem: quadro da câmera agora", en: "Image: current camera frame", es: "Imagen: cuadro actual de la cámara"),
+                         f("tv_camera", :camera, "Na TV, abrir a câmera ao vivo", en: "On the TV, open the live camera", es: "En la TV, abrir la cámara en vivo"),
+                         f("tv_camera_s", :number, "Tempo aberta (s, de 10 a 120; padrão 30)", en: "Time open (s, 10 to 120; default 30)", es: "Tiempo abierta (s, de 10 a 120; por defecto 30)"),
                          f("image_url", :template, "Ou imagem por URL (https://... ou /...)", en: "Or image by URL (https://... or /...)", es: "O imagen por URL (https://... o /...)"),
                          f("url", :template, "Ao tocar, abrir (/paineis/..., /locais/... ou https://...)", en: "On tap, open (/paineis/..., /locais/... or https://...)", es: "Al tocar, abrir (/paineis/..., /locais/... o https://...)"),
                          f("priority", :select, "Prioridade", options: Push::PRIORITIES, en: "Priority", es: "Prioridad"),
@@ -41,17 +46,17 @@ module Automations
                          command: "botão que comanda precisa de ponto e comando.", repeated: "botões com id repetido.",
                          reserved: "id de botão não pode começar com \"ma-\" (reservado do sistema).",
                          evaluate: "com \"Pedir avaliação\", use no máximo 1 botão próprio (Correto e Falso alarme ocupam 2 das %{max} vagas).",
-                         asks: "pede avaliação" },
+                         asks: "pede avaliação", tv_camera_s: "o tempo da câmera na TV vai de %{min} a %{max} s." },
             en: { label: "Notify", clear: "to clear, enter the tag.", buttons: "buttons: up to %{max}, each with an id (lowercase letters, numbers, _ or -) and a title of up to 40 characters.",
                   command: "a button that sends a command needs a point and a command.", repeated: "buttons with a repeated id.",
                   reserved: "a button id can't start with \"ma-\" (reserved by the system).",
                   evaluate: "with \"Ask for feedback\", use at most 1 button of your own (Correct and False alarm take 2 of the %{max} slots).",
-                  asks: "asks for feedback" },
+                  asks: "asks for feedback", tv_camera_s: "the camera time on the TV goes from %{min} to %{max} s." },
             es: { label: "Avisar", clear: "para borrar, indica la etiqueta.", buttons: "botones: hasta %{max}, cada uno con id (letras minúsculas, números, _ o -) y título de hasta 40 letras.",
                   command: "un botón que envía comandos necesita punto y comando.", repeated: "botones con id repetido.",
                   reserved: "el id del botón no puede empezar con \"ma-\" (reservado del sistema).",
                   evaluate: "con \"Pedir evaluación\", usa como máximo 1 botón propio (Correcto y Falsa alarma ocupan 2 de los %{max} lugares).",
-                  asks: "pide evaluación" }
+                  asks: "pide evaluación", tv_camera_s: "el tiempo de la cámara en la TV va de %{min} a %{max} s." }
 
       def self.rules(node)
         msgs = []
@@ -69,6 +74,7 @@ module Automations
           msgs << text(:reserved)
         end
         msgs << text(:evaluate, max: Notification::MAX_ACTIONS) if node["evaluate"] == true && Array(buttons).size >= Notification::MAX_ACTIONS - 1
+        msgs << text(:tv_camera_s, min: TV_CAMERA_RANGE.min, max: TV_CAMERA_RANGE.max) if node["tv_camera_s"] && !TV_CAMERA_RANGE.cover?(node["tv_camera_s"])
         msgs
       end
 
@@ -89,8 +95,9 @@ module Automations
         return [ "Avisar: #{title}", "simulated", "Não enviado (simulação). #{detail}" ] if e.dry_run?
 
         image, note = camera_image(e, node)
+        tv_note = "câmera da TV removida" if node["tv_camera"].present? && !data.key?("tv_camera")
         Notifier.deliver!(channels, to: node["to"].presence || "admins", site: e.ctx.site, kind: "automacao", title: title, body: body, data: data, image: image)
-        [ "Avisar: #{title}", "ok", [ detail, note ].compact.join(" · ") ]
+        [ "Avisar: #{title}", "ok", [ detail, note, tv_note ].compact.join(" · ") ]
       end
 
       def self.data_for(e, node)
@@ -101,7 +108,18 @@ module Automations
           "ttl" => (Dsl.seconds(node["ttl"]) if node["ttl"]), "sticky" => (true if node["sticky"] == true),
           "progress" => (progress(e.ctx.render(node["progress"])) if node["progress"].present?),
           "command" => node["phone_command"].presence_in(PHONE_COMMAND_KEYS), "evaluate" => (true if node["evaluate"] == true) }.compact
-          .merge(node["evaluate"] == true ? {} : merge_for(e, node))
+          .merge(node["evaluate"] == true ? {} : merge_for(e, node)).merge(tv_camera(e, node))
+      end
+
+      # Câmera ao vivo no cartão da TV (Push::Tv leva só a quem tem papel no local
+      # dela). Ponto removido: o aviso sai sem câmera (o `call` põe no trace).
+      # "Só apagar" ignora os dois campos.
+      def self.tv_camera(e, node)
+        return {} if node["clear"] == true || node["tv_camera"].blank?
+
+        point = e.ctx.point(node["tv_camera"]) or return {}
+        seconds = Integer(node["tv_camera_s"], exception: false)
+        { "tv_camera" => point.id, "tv_camera_s" => TV_CAMERA_RANGE.cover?(seconds) ? seconds : TV_CAMERA_S }
       end
 
       # Menos ruído (só quando o bloco pede `merge`: uma automação pode mandar
