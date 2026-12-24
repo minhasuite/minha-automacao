@@ -32,12 +32,10 @@
       alerta aberto, abrir o destino e silenciar a origem. Tocar no aviso marca como lido (fica nesta página). %>
   <%# Arquivar com o desfazer da central e a aba Arquivadas com o Desarquivar (v1.14.2). %>
   <%# Os dias da central são h3: o h2 (só para o leitor de tela) dá o nível que falta entre o título e eles. %>
-  <%# swipe: true (componentes_ui v1.110.0, issues#373): no toque, arrastar o aviso para a esquerda mostra Lida, Silenciar
-      (as horas num balão) e Arquivar; nas Arquivadas, Desarquivar. Com o mouse nada muda. Par do swipeActions do app. %>
   <h2 class="sr-only"><%= t("a11y.notices_list") %></h2>
   <%= render Ss::NotificationCenterComponent.new(id: "notificacoes", label: t("automations.notifications.title"),
         unread_count: @unread, read_all_href: read_all_notifications_path(@filters),
-        archived: @archived, archive_undo: true, swipe: true, archived_url: notifications_path(arquivadas: 1), inbox_url: notifications_path,
+        archived: @archived, archive_undo: true, archived_url: notifications_path(arquivadas: 1), inbox_url: notifications_path,
         items: @notifications.map { |n| notification_center_item(n, @alerts) }) %>
   <%= render "web/shared/pagination", pagy: @pagy %>
 <% elsif @filters[:evaluation] == "pending" && @filters.size == 1 %>
