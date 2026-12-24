@@ -1,9 +1,9 @@
 GIT
   remote: https://github.com/minhasuite/componentes-ui.git
-  revision: 601ca1374ad6a65804353d10eff17dee934029bd
-  tag: v1.113.0
+  revision: 54a7ff5ef7989bb62ed81713d80811c1c1bfb3d9
+  branch: esteira/minha-automacao-app-40
   specs:
-    componentes_ui (1.113.0)
+    componentes_ui (1.118.0)
       railties (>= 8.0)
       tailwindcss-rails (>= 4.2)
       view_component (>= 3.9)

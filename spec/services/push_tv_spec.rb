@@ -39,7 +39,8 @@ RSpec.describe Push::Tv do
       .to have_broadcasted_to("tv:#{tv.id}").with(a_hash_including("type" => "notification", "title" => "Campainha", "tag" => "campainha",
                                                                    "priority" => "normal", "display_s" => 8))
     msg = broadcasts("tv:#{tv.id}").map { |m| JSON.parse(m) }.last
-    expect(msg).not_to include("actions")
+    expect(msg["actions"]).to eq([ { "id" => "abrir", "title" => "Abrir", "confirm" => nil, "confirm_title" => nil } ])
+    expect(msg["alert_id"]).to be_nil
     expect(msg["notification_id"]).to eq(n.id)
     expect(Notification.from_action_token(msg["action_token"])).to eq([ n, owner ])
 

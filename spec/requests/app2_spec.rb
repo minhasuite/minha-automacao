@@ -41,15 +41,15 @@ RSpec.describe "API do app 0.2 (app2)" do
       expect([ cmd.source, cmd.user_id, lamp.reload.value ]).to eq([ "push", owner.id, true ])
     end
 
-    it "sem permissão para o risco do ponto, a resposta vale mas o comando não sai" do
+    it "sem permissão para o risco do ponto, 403 sem gravar a resposta nem mandar o comando (minha-automacao-app#40)" do
       guest = member("guest")
       n = within(tenant) do
         Notification.create!(kind: "aviso", title: "Portão", user: guest,
                              data: { "site_id" => site.id, "actions" => [ { "id" => "abrir", "title" => "Abrir", "point_id" => gate.id, "command" => "on" } ] })
       end
       post "/push/resposta", params: { token: n.action_token(guest), action_id: "abrir" }
-      expect(response).to have_http_status(:no_content)
-      expect(within(tenant) { [ Command.count, n.reload.responded_at.present? ] }).to eq([ 0, true ])
+      expect(response).to have_http_status(:forbidden)
+      expect(within(tenant) { [ Command.count, n.reload.responded_at.present? ] }).to eq([ 0, false ])
     end
 
     it "botão com comando sem ponto não publica" do
