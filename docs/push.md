@@ -23,8 +23,24 @@ suporta.
 Botão que comanda (app2): `fechar: Fechar -> garagem.portao pulse` no editor
 (ou `{id, title, point, command, value}` no JSON). Ao tocar, o servidor manda
 o comando como a pessoa, com a regra de papel x risco da API (origem "botão
-do aviso"); sem permissão a resposta vale, mas o comando não sai. Vale para o
-app, a PWA e o sino, porque tudo passa por `Notification#respond!`.
+do aviso"). Vale para o app, a PWA e o sino, porque tudo passa por
+`Notification#respond!`.
+
+**Permissão e confirmação dos botões de comando** (minha-automacao-app#40): quem não
+pode comandar o ponto do botão (`Notification#action_allowed?`, a mesma regra papel x
+risco do `run_command`) **não vê** o botão (o `NotificationSerializer` recebe a pessoa
+pelos `params` nos endpoints de `/api/v1/notifications`, a central da web usa o mesmo
+método e a TV recebe já filtrado) e, se responder mesmo assim, a resposta **não é
+gravada**: sem `responded_at`, sem o evento `notification_action` e o aviso segue
+aberto para os outros. `POST /api/v1/notifications/:id/respond` devolve **403
+`forbidden`**, `POST /push/resposta` devolve 403 e a web mostra o alerta "Seu papel
+neste local não permite isso". Cada item de `actions` traz `confirm` e
+`confirm_title`: preenchidos quando o botão comanda um ponto sensível ou crítico ou com
+`point.confirm` (`confirm` = `point.confirm` ou "Acionar <nome>?",
+`confirm_title` = o rótulo do risco, a mesma regra do `dw_confirm`), nulos no botão sem
+ponto (só dispara automação) e no `ma-ia-*`. O app e a web pedem confirmação com esses
+textos antes de responder. Sem campo novo no editor nem na DSL; sem pessoa (outros usos
+do serializer), os botões saem todos, como antes.
 
 Destinatário (`to`): `admins` (padrão, dono e administradores), `user:<id>`
 (todos os aparelhos da pessoa) ou `role:<papel>` (quem tem pelo menos o papel
@@ -67,9 +83,13 @@ passando. A TV recebe o aviso pelo **/cable**, com o app aberto ou em segundo pl
   ou reatribuído para o stream (`tv:<id do DeviceToken>`). `User#disable!` derruba a
   conexão.
 - **Mensagem** (`Push::Tv.payload`): `{type: "notification", notification_id, title,
-  body, image, tag, priority, display_s, action_token}`. `display_s` = 8 para normal e
-  importante, nulo para crítico (fica até o OK). Sem botões nesta parte
-  (`capabilities` = texto, imagem, tag e prioridade). O "Ciente" do crítico manda
+  body, image, tag, priority, display_s, action_token, actions, alert_id}`. `display_s` = 8 para normal e
+  importante, nulo para crítico (fica até o OK). `actions` (minha-automacao-app#40): os
+  botões próprios ainda respondíveis que a pessoa da TV pode tocar, `{id, title, confirm,
+  confirm_title}`, sem o Correto/Falso alarme; `alert_id`: o alerta do aviso, só se
+  ainda aberto e sem ciente. O app responde pelo `POST /api/v1/notifications/:id/respond`
+  e dá ciente pelo `POST /api/v1/alerts/:id/ack`; o aviso com botões fica na TV até o OK
+  ou o Voltar. O "Ciente" do crítico manda
   `ma-read` em `POST /push/resposta` com o `action_token`. O reenvio do
   `CriticalRepeatJob` vem com a mesma tag e o app troca o cartão sem duplicar.
 - **Regras**: o transporte passa pelo `Push.deliver`, então silêncio, "silenciar",
@@ -247,7 +267,10 @@ outro aviso e só vale uma vez (409 depois). O app usa o mesmo `POST
 /push/resposta` com o `token` que veio no FCM (botão tocado com o app
 fechado, sem sessão) e, na lista de avisos, `POST
 /api/v1/notifications/:id/respond {action_id}`. Na web, `PATCH
-/notificacoes/:id/responder`.
+/notificacoes/:id/responder`. O 409 `already_responded` da API traz o aviso relido em
+`error.details.notification` (com `response_title` e `responded_by`, quem respondeu);
+botão de comando sem permissão = 403 (ver "Permissão e confirmação dos botões de
+comando" acima).
 
 ## Avaliar alertas: Correto / Falso alarme (issues#128)
 

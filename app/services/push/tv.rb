@@ -6,7 +6,7 @@ module Push
   # app desenha o cartão por cima. Só transmite para aparelho com "Mostrar na TV"
   # ligado: pessoa sem TV não escreve nada no Solid Cable.
   #
-  # Sem botões nesta parte (o `Message#to_h` os corta); o crítico leva o
+  # Botões (minha-automacao-app#40) em `actions` e `alert_id`, fora do `Message#to_h`; o crítico leva o
   # `action_token` para o "Ciente" (`ma-read` em `POST /push/resposta`). Some da
   # TV sozinho em `display_s` (normal e importante) ou fica até o OK (crítico,
   # `display_s` nulo). Lido em outro aparelho: `read` manda o `clear`.
@@ -35,10 +35,23 @@ module Push
     def payload(message)
       h = message.to_h(capabilities)
       priority = message.priority
-      { "type" => "notification", "notification_id" => message.notification.id, "title" => h["title"], "body" => h["body"],
+      n = message.notification
+      { "type" => "notification", "notification_id" => n.id, "title" => h["title"], "body" => h["body"],
         "image" => h["image"], "tag" => message.tag, "priority" => priority,
         "display_s" => (DISPLAY_S unless message.critical?),
-        "action_token" => message.notification.action_token(message.user) }
+        "action_token" => n.action_token(message.user),
+        # minha-automacao-app#40: os botões próprios que a pessoa pode tocar (sem os ma-ia-*), com o confirm do risco
+        # do ponto, e o alerta aberto sem ciente (o "Ciente" pelo POST /alerts/:id/ack). Aviso com botões fica na TV
+        # até o OK ou o Voltar.
+        "actions" => n.api_actions(message.user, evaluation: false).map { |a| a.transform_keys(&:to_s) },
+        "alert_id" => open_alert_id(n) }
+    end
+
+    # O alerta do aviso, se ainda aberto e sem ciente.
+    def open_alert_id(notification)
+      id = notification.data.to_h["alert_id"] or return
+      alert = Alert.find_by(id: id)
+      alert.id if alert && !alert.resolved? && !alert.acked?
     end
 
     # Apaga o aviso com a tag (ação "Avisar" com "só apagar").

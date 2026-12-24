@@ -19,6 +19,8 @@ module Web
       # Alertas ainda abertos dos avisos desta página: o "Ciente" vai no próprio aviso.
       ids = @notifications.filter_map { |n| n.data.to_h["alert_id"] if n.kind == "alerta" }
       @alerts = Alert.where(id: ids, site_id: Site.visible_to(current_user).select(:id)).includes(:site).index_by(&:id)
+      # Os pontos dos botões de comando da página, numa consulta (quem pode tocar e a confirmação, minha-automacao-app#40).
+      @action_points = Notification.action_points(@notifications)
     end
 
     # Sino: os últimos avisos (frame do popover; os links vão para a página inteira).
