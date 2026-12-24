@@ -1,11 +1,12 @@
 # Entrega do canal "push" do Notifier (Lote 1). Um aviso vira uma Push::Message
 # por pessoa e cada transporte registrado em TRANSPORTS leva aos aparelhos dela:
-# Web Push (PWA, Push::Browser) e FCM (app nativo, Push::Fcm). Transporte novo
+# Web Push (PWA, Push::Browser), FCM (app nativo no celular, Push::Fcm) e a TV
+# pelo /cable (Fire TV e Android TV, Push::Tv). Transporte novo
 # = classe com `configured?`, `capabilities` (o que entrega de Notifier::FEATURES),
 # `deliver(user, message)` e `clear(user, tag)` +
 # nome aqui; o Notifier e o SendPushJob não mudam.
 module Push
-  TRANSPORTS = %w[Browser Fcm].freeze
+  TRANSPORTS = %w[Browser Fcm Tv].freeze
   PRIORITIES = LocalizedLabel.for("automations.notifier.priorities", %w[normal high critical])
   DEFAULT_TTL = 1.day.to_i
 

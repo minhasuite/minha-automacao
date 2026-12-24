@@ -1,0 +1,76 @@
+module Push
+  # Transporte da TV (minha-automacao-app#30): Fire TV e Android TV com o app
+  # aberto ou em segundo plano. O Fire TV não tem FCM e o Android TV não mostra
+  # notificação por cima do que está passando, então o aviso vai pelo /cable ao
+  # TvChannel do aparelho (`DeviceToken` com `platform: "tv"`, stream só dele) e o
+  # app desenha o cartão por cima. Só transmite para aparelho com "Mostrar na TV"
+  # ligado: pessoa sem TV não escreve nada no Solid Cable.
+  #
+  # Sem botões nesta parte (o `Message#to_h` os corta); o crítico leva o
+  # `action_token` para o "Ciente" (`ma-read` em `POST /push/resposta`). Some da
+  # TV sozinho em `display_s` (normal e importante) ou fica até o OK (crítico,
+  # `display_s` nulo). Lido em outro aparelho: `read` manda o `clear`.
+  module Tv
+    DISPLAY_S = 8
+
+    module_function
+
+    def configured? = true
+    def capabilities = %i[text image tag priority]
+
+    def deliver(user, message) = deliver_some(user, message, nil)
+
+    # `ids` = só esses aparelhos (nova tentativa). O broadcast não tem falha
+    # passageira: nada a repetir.
+    def deliver_some(user, message, ids)
+      devices = user.device_tokens.showing_on_tv
+      devices = devices.where(id: ids) if ids
+      return [] unless devices.exists?
+
+      payload = payload(message)
+      devices.find_each { |device| broadcast(device, payload) }
+      []
+    end
+
+    def payload(message)
+      h = message.to_h(capabilities)
+      priority = message.priority
+      { "type" => "notification", "notification_id" => message.notification.id, "title" => h["title"], "body" => h["body"],
+        "image" => h["image"], "tag" => message.tag, "priority" => priority,
+        "display_s" => (DISPLAY_S unless message.critical?),
+        "action_token" => message.notification.action_token(message.user) }
+    end
+
+    # Apaga o aviso com a tag (ação "Avisar" com "só apagar").
+    def clear(user, tag) = send_clear(user.device_tokens.showing_on_tv, "tag" => tag)
+
+    # O aviso foi lido (em qualquer aparelho, na web ou no app): o cartão some da TV
+    # de quem recebeu. Não mexe no Web Push nem no FCM.
+    def read(notification)
+      return if notification.nil?
+
+      users = Push.recipients(notification).to_a
+      devices = DeviceToken.showing_on_tv.where(user_id: users.map(&:id)).to_a
+      devices.group_by(&:user_id).each do |user_id, list|
+        user = users.find { |u| u.id == user_id }
+        send_clear(list, "tag" => Message.new(notification, user).tag, "notification_id" => notification.id)
+      end
+    rescue StandardError => e
+      Rails.error.report(e, handled: true) # o "marcar lido" não pode falhar pela TV
+    end
+
+    # Vários lidos de uma vez ("marcar todas"): ids gravados com update_all.
+    def read_ids(ids)
+      return if ids.blank? || !DeviceToken.showing_on_tv.exists?
+
+      ActsAsTenant.without_tenant { Notification.where(id: ids).find_each { |n| read(n) } }
+    end
+
+    def send_clear(devices, data)
+      payload = { "type" => "clear" }.merge(data)
+      devices.each { |device| broadcast(device, payload) }
+    end
+
+    def broadcast(device, payload) = ActionCable.server.broadcast(device.tv_stream, payload)
+  end
+end

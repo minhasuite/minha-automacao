@@ -290,7 +290,11 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `Notifier.notify!` (push + `dedup_key`).
 - **Canais e push (Lote 1)**: canal do aviso = plugin em `Notifier::Channels`
   (`owns?`, `choices`, `label`, `capabilities`, `deliver`); transporte de push
-  = módulo em `Push::TRANSPORTS` (`Browser` = Web Push, `Fcm`), com
+  = módulo em `Push::TRANSPORTS` (`Browser` = Web Push, `Fcm` só para `android`/`ios`, `Tv` = a TV pelo
+  /cable, minha-automacao-app#30: `DeviceToken` `tv` com o id de instalação, `TvChannel` com stream por aparelho,
+  "Mostrar na TV" = `device_tokens.show_on_tv` em Meus aparelhos, `clear` quando o aviso é lido em outro
+  aparelho pelo `after_update_commit` do `read_at` e à mão nos `update_all`; `docs/push.md` "Avisos na tela da
+  TV"; a TV recebe o que a pessoa logada recebe, então conta de membro não recebe os avisos da casa), com
   `capabilities` (`Notifier::FEATURES`): `Push::Message#to_h` corta o que o
   transporte não suporta. Nada de `case` por canal. Resposta de botão: uma vez
   (`responded_at`), token assinado por notificação + pessoa no service worker

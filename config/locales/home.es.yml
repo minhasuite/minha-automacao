@@ -646,11 +646,16 @@ es:
     remove_confirm: ¿Quitar %{name}? Dejará de recibir avisos.
     app: App Minha Automação (%{platform})
     native: App nativa · desde %{at}
+    tv: TV con la app Minha Automação
+    tv_hint: Aviso en la pantalla de la TV · desde %{at}
+    show_on_tv: Mostrar en la TV
+    show_on_tv_named: Mostrar los avisos en %{name}
     none: Todavía no hay dispositivos. Suscribe este navegador arriba.
     how: Cómo recibirlos en el celular
     how_android_html: '<strong>Android (Chrome):</strong> abre esta dirección por el acceso externo (https), toca el menú y "Instalar app" o "Agregar a la pantalla principal". Ábrela desde el ícono, vuelve aquí y toca "Recibir avisos en este dispositivo".'
     how_ios_html: '<strong>iPhone (iOS 16.4 o más reciente):</strong> en Safari, toca Compartir y "Agregar a inicio". El push solo funciona abriendo desde el ícono de la pantalla de inicio; en Safari común el botón no aparece.'
     how_https: 'El push exige https: desde la dirección de la red de casa (http://192.168...) el navegador no permite suscribirse.'
+    how_tv: 'TV (Fire TV o Android TV): instale la app, entre con su cuenta y déjela abierta o en segundo plano. La TV muestra los avisos de la cuenta que entró en ella; una cuenta de miembro solo recibe sus propios avisos, los de la casa van al dueño y a los administradores.'
     js:
       https: 'El push exige https: abre por el acceso externo para suscribir este dispositivo.'
       unsupported: Este navegador no recibe push. En iPhone, agrégalo a la pantalla de inicio y ábrelo desde el ícono.
@@ -724,6 +729,8 @@ es:
     owner_locked: El dueño no se puede modificar, desactivar ni quitar aquí.
     invite_canceled: Invitación cancelada.
     push_removed: Dispositivo quitado.
+    tv_on: Los avisos vuelven a aparecer en esta TV.
+    tv_off: Esta TV ya no muestra los avisos.
     push_off: Push desactivado en el servidor (faltan las claves VAPID).
     push_test: Prueba enviada a tus dispositivos.
     allowed_saved: Direcciones permitidas guardadas.
