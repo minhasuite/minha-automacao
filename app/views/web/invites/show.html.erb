@@ -1,6 +1,6 @@
 <% content_for :title, t("invites.page_title") %>
 <div class="text-center">
-  <h1 class="text-2xl"><%= t("invites.title") %></h1>
+  <h1 class="text-2xl"><%= render(Ss::ScrambleTextComponent.new(text: t("invites.title"), mono: false, once: true)) %></h1>
   <p class="text-sm text-muted mt-1"><%= @invite.site ? t("invites.hint_site", site: @invite.site.name, date: l(@invite.expires_at.to_date)) : t("invites.hint", date: l(@invite.expires_at.to_date)) %></p>
 </div>
 <%= render "web/sessions/google", text: "signup_with", invite: params[:token] %>

@@ -1,6 +1,6 @@
 <% content_for :title, "#{t("signup.title")} — Minha Automação" %>
 <div class="text-center">
-  <h1 class="text-2xl"><%= t("signup.heading") %></h1>
+  <h1 class="text-2xl"><%= render(Ss::ScrambleTextComponent.new(text: t("signup.heading"), mono: false, once: true)) %></h1>
   <p class="text-sm text-muted mt-1"><%= t("signup.lead") %></p>
 </div>
 <%= render "google", text: "signup_with" %>
