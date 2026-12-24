@@ -85,7 +85,7 @@ module Integrations
         return [ 403, "" ] unless secret.present? && ActiveSupport::SecurityUtils.secure_compare(secret, request.headers["X-MA-Token"].to_s)
 
         status = Notifier::Channels::Messenger.respond(integration, request.raw_post.to_s.strip)
-        status == :invalid ? [ 404, "" ] : [ 200, status.to_s ]
+        { invalid: [ 404, "" ], forbidden: [ 403, "forbidden" ] }.fetch(status) { [ 200, status.to_s ] }
       end
     end
   end

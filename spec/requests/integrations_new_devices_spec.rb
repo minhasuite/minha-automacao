@@ -67,10 +67,11 @@ RSpec.describe "Aviso de aparelho novo com adotar e ignorar" do
     expect(within(tenant) { Notification.where(user: owner).sole.title }).to eq("Pisca adicionado sem cômodo")
   end
 
-  it "o app e o push só recebem id e título dos botões" do
+  it "o app e o push só recebem id e título dos botões (e o confirm nulo, sem ponto: minha-automacao-app#40)" do
     n = notice([ inventory.first ])
     get "/api/v1/notifications", headers: auth_headers(owner)
-    expect(data.first["actions"]).to eq([ { "id" => "adotar", "title" => "Adicionar sem cômodo" }, { "id" => "ignorar", "title" => "Ignorar" } ])
+    expect(data.first["actions"]).to eq([ { "id" => "adotar", "title" => "Adicionar sem cômodo", "confirm" => nil, "confirm_title" => nil },
+                                          { "id" => "ignorar", "title" => "Ignorar", "confirm" => nil, "confirm_title" => nil } ])
     payload = within(tenant) { Push::Message.new(n, owner).to_h }
     expect(payload["actions"]).to eq([ { "action" => "adotar", "title" => "Adicionar sem cômodo" }, { "action" => "ignorar", "title" => "Ignorar" } ])
     expect(payload.dig("data", "url")).to eq("/integracoes/#{integration.id}/encontrados")

@@ -36,7 +36,7 @@
   <%= render Ss::NotificationCenterComponent.new(id: "notificacoes", label: t("automations.notifications.title"),
         unread_count: @unread, read_all_href: read_all_notifications_path(@filters),
         archived: @archived, archive_undo: true, archived_url: notifications_path(arquivadas: 1), inbox_url: notifications_path,
-        items: @notifications.map { |n| notification_center_item(n, @alerts) }) %>
+        items: @notifications.map { |n| notification_center_item(n, @alerts, @action_points) }) %>
   <%= render "web/shared/pagination", pagy: @pagy %>
 <% elsif @filters[:evaluation] == "pending" && @filters.size == 1 %>
   <%= render Ss::EmptyStateComponent.new(title: t("notifications.filters.evaluation_empty"), text: t("notifications.filters.evaluation_empty_hint"), css: "ss-card") do %><%= link_to notifications_path, class: "ss-btn ss-btn-ghost" do %><%= icon("filter", "size-4") %><%= t("notifications.filters.clear") %><% end %><% end %>

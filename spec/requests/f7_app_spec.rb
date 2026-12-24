@@ -44,7 +44,7 @@ RSpec.describe "API do app (F7)" do
     it "lista com botões e link; responde uma vez; botão inválido é 422" do
       notification
       get "/api/v1/notifications", headers: headers
-      expect(data.first).to include("actions" => [ { "id" => "fechar", "title" => "Fechar" } ], "url" => "/paineis", "responded_at" => nil)
+      expect(data.first).to include("actions" => [ { "id" => "fechar", "title" => "Fechar", "confirm" => nil, "confirm_title" => nil } ], "url" => "/paineis", "responded_at" => nil)
 
       post "/api/v1/notifications/#{notification.id}/respond", params: { action_id: "abrir" }, headers: headers
       expect(response).to have_http_status(:unprocessable_content)
