@@ -1020,6 +1020,11 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   formulário da agenda), nunca publica. `docs/automacoes.md`.
 - Nunca acione de teste portão, sirene, ar-condicionado, irrigação ou
   bomba/filtro da piscina; leitura de estado pode.
+- **Entrar na TV** (minha-automacao-app#35, `docs/app.md` "Entrar na TV sem digitar"): `TvLogin` é tabela sem
+  tenant (como `api_tokens`), com os dois códigos só em digest, e cai com a pessoa (FK cascade + `has_many
+  dependent: :delete_all`), sem passar pelo `Accounts::WipeData`. Aprovar e trocar por token são uso único por UPDATE
+  condicional (como o `ApiToken.claim_code!`). O GET de `/tv` (`Web::TvLoginsController`) nunca aprova: só mostra o
+  nome da TV; quem decide é o POST.
 
 ## Servidor local (casa)
 

@@ -52,6 +52,9 @@ Rails.application.routes.draw do
   get "criar-conta", to: "web/sessions#new_signup", as: :signup
   post "criar-conta", to: "web/sessions#signup"
   delete "sair", to: "web/sessions#destroy", as: :logout
+  # minha-automacao-app#35: confirmar a entrada da TV (o GET só mostra; aprovar é o POST).
+  get "tv", to: "web/tv_logins#show", as: :tv_login
+  post "tv", to: "web/tv_logins#create"
   get "convite/:token", to: "web/invites#show", as: :invite_link
   post "convite/:token", to: "web/invites#accept"
   get "esqueci-a-senha", to: "web/passwords#new", as: :forgot_password
@@ -568,6 +571,11 @@ Rails.application.routes.draw do
       # appweb2: passkey pelo Credential Manager do Android (entrar e criar).
       post "auth/passkey/options", to: "auth#passkey_options"
       post "auth/passkey", to: "auth#passkey"
+      # minha-automacao-app#35: entrar na TV com código ou QR confirmado no celular ou na web.
+      post "auth/tv/start", to: "auth#tv_start"
+      post "auth/tv/poll", to: "auth#tv_poll"
+      get "auth/tv/lookup", to: "auth#tv_lookup"
+      post "auth/tv/approve", to: "auth#tv_approve"
       get "me/passkeys/options", to: "me#passkey_options"
       post "me/passkeys", to: "me#create_passkey"
       post "me/google", to: "me#link_google"

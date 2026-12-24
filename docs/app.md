@@ -353,3 +353,34 @@ lista dos pontos (`/paineis/:id/w/:wid/pontos`) como tela do servidor.
   ao abrir/executar. Formato em `docs/busca.md`.
 - O Início pede `GET /api/v1/dashboards/:id?lazy=1`: só a visão aberta vem resolvida; a aba
   com `lazy: true` pede `?lazy=1&view=<id>` ao aparecer e junta visão e `points`.
+
+## Entrar na TV sem digitar (minha-automacao-app#35)
+
+Na TV, digitar e-mail e senha com o controle é lento, e o Google não abre no Fire TV. A TV mostra um código curto e
+um QR; alguém já logado confirma no celular (app: Mais → "Entrar numa TV") ou no computador (`/tv`), e a TV recebe
+os tokens sozinha. É o fluxo de aparelho do RFC 8628, com o envelope de sempre (`{data}` / `{error:{code,message}}`).
+
+| Passo | Pedido | Resposta |
+|---|---|---|
+| A TV pede o código (público) | `POST /api/v1/auth/tv/start {device_name?}` | `201 {device_code, user_code: "ABCD-1234", verification_url: ".../tv", verification_url_complete: ".../tv?codigo=ABCD-1234", device_name, expires_in: 600, interval: 5}` |
+| A TV consulta a cada `interval` s (público) | `POST /api/v1/auth/tv/poll {device_code}` | pendente `400 authorization_pending`; recusado `403 access_denied`; vencido, já usado ou desconhecido `410 expired_token`; aprovado `200` com o corpo do login (`access_token`, `refresh_token`, `token_type`, `access_expires_at`, `refresh_expires_at`, `user`) |
+| O celular mostra o nome da TV (token do app) | `GET /api/v1/auth/tv/lookup?user_code=` (ou o approve com `decision: "lookup"`) | `{device_name, expires_at}` de código pendente |
+| O celular confirma ou recusa (token do app) | `POST /api/v1/auth/tv/approve {user_code, decision: approve\|deny}` | `{status: approved\|denied, device_name}` |
+
+- **Códigos:** `user_code` tem 8 caracteres de um alfabeto sem 0/O/1/I, mostrado como `ABCD-1234`; o servidor aceita
+  com ou sem hífen e em minúsculas. `device_code` é secreto (só a TV vê). Os dois ficam só em digest SHA-256
+  (`tv_logins`, sem tenant). Vencem em 10 min; linhas vencidas há mais de um dia somem no próximo start.
+- **Erros do approve/lookup:** sem login `401`; chave de integração (`X-Api-Key`) `403`; código desconhecido, vencido
+  ou já decidido `422 invalid_code` com a mesma mensagem ("Código inválido ou vencido…"), sem dizer se existiu;
+  `decision` fora da lista `422 invalid_decision`.
+- **Uso único:** aprovar e trocar por token são UPDATE condicionais; dois polls ao mesmo tempo dão um token só (o
+  segundo leva 410). Pessoa desativada entre o approve e o poll: 410 e nenhum token.
+- **Limites (Rack::Attack, por IP, 429 `rate_limited`):** start 10/min; poll 30/min (folga para mais de uma TV na
+  mesma rede); approve + lookup da API + o POST de `/tv` (e o GET `/tv?codigo=`, que também consulta) somados
+  10 a cada 5 min.
+- **Sessão:** o token sai pelo mesmo `issue` do login (`method: "tv"`, `device_name` = o nome que a TV mandou no
+  start), então aparece em `GET /api/v1/me/sessions` com o nome da TV e se encerra por `DELETE /me/sessions/:id`;
+  o `SecurityWatch` avisa da entrada nova como em qualquer login.
+- **Por que não pede a senha de novo:** quem confirma já está logado, o approve é um pedido autenticado como os
+  outros e o aviso de entrada nova chega na hora. O risco de phishing (alguém manda o QR para a pessoa aprovar) fica
+  coberto pela confirmação com o nome da TV e por o GET de `/tv` nunca aprovar nada (só o POST com CSRF).

@@ -11,6 +11,8 @@ module ClientMode
     # Sem pessoa logada, ou da própria sessão.
     "web/sessions" => nil, "web/passwords" => nil, "web/invites" => nil, "web/oauth" => nil, "web/onboarding" => nil,
     "web/locales" => nil, "web/pwa" => nil, "web/guest" => nil,
+    # Entrar numa TV (minha-automacao-app#35): quem mora também põe a TV da sala na própria conta.
+    "web/tv_logins" => nil,
     # Painéis, widgets e o ponto (comando pelo papel x risco).
     # Do `web/dashboards`, só o uso: a lista em `/locais/:id/paineis` é tela técnica (filha de Locais).
     "web/dashboard" => nil, "web/dashboards" => %w[show widget widget_points batch prefer kiosk_settings],
