@@ -1650,3 +1650,35 @@ pt-BR:
     denied:
       title: "Entrada recusada"
       text: "A TV não entrou na sua conta. Ela mostra um código novo para tentar de novo."
+  # Rodízio de painéis do aparelho (minhasuite/issues#409); o resto de panel_devices está em experiencia.*.yml.
+  panel_devices:
+    rotation:
+      title: "Rodízio"
+      subtitle: "Painéis que se alternam sozinhos no quiosque, cada um no seu tempo."
+      empty: "Sem rodízio, abre o painel escolhido."
+      target: "Passo %{n} · painel e visão"
+      open_view: "visão que abre"
+      missing_view: "%{view} (não existe mais)"
+      seconds: "Tempo (s)"
+      add: "Adicionar passo"
+      up: "Subir o passo %{n}"
+      down: "Descer o passo %{n}"
+      remove: "Remover o passo %{n}"
+      effect: "Efeito de troca"
+      resume: "Pausa ao tocar (s)"
+      resume_hint: "Um toque pausa o rodízio; ele volta do mesmo passo depois desse tempo parado."
+      saver_note: "Com o protetor de tela do quiosque ligado, o rodízio para enquanto ele aparece e volta do mesmo passo quando a tela acorda."
+      save: "Salvar rodízio"
+      saved: "Rodízio de \"%{name}\" salvo."
+      full: "Já são %{max} passos, o máximo."
+      summary:
+        one: "rodízio de 1 passo"
+        other: "rodízio de %{count} passos"
+      invalid: "Confira os campos marcados no rodízio."
+      errors:
+        too_many: "Use no máximo %{max} passos."
+        effect: "Escolha um efeito da lista."
+        resume: "Use de %{min} a %{max} segundos."
+        seconds: "Use de %{min} a %{max} segundos."
+        dashboard: "Escolha um painel."
+        view: "Essa visão não existe mais no painel. Escolha outra."

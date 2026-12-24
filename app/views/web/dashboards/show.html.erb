@@ -5,6 +5,9 @@
 <% @body_theme = (th = Dashboards::Themes.resolve(@resolved, view, @site)) && dw_theme_attrs(th) %>
 <% @body_theme = dw_card_style_attrs(@body_theme, @resolved["card_style"]) %>
 <% if th && th["dark"] %><%= render "web/dashboards/force_dark" %><% end %>
+<%# Rodízio do aparelho no quiosque (minhasuite/issues#409): o conteúdo vai num Ss::SwapComponent; o kiosk_controller
+    busca o próximo passo (?rodizio=<n>) e troca só o painel dele, com o efeito do aparelho (registro da gem). %>
+<% page_body = capture do %>
 <% if live %><%= turbo_stream_from @site, :points, channel: PointsChannel %><% end %>
 
 <% if @preview && !@embed %>
@@ -86,5 +89,12 @@
   <%= render Dashboards::ViewTypes.for(view).partial, view: view, points: points, dashboard: @dashboard, live: live %>
 <% end %>
 </div>
+
+<% end %>
+<% if @rotation %>
+  <%= render(Ss::SwapComponent.new(effect: @rotation["effect"], id: "ma-rotation")) { page_body } %>
+<% else %>
+  <%= page_body %>
+<% end %>
 
 <%= render "web/dashboards/kiosk", site: @site, dashboard: @dashboard if kiosk && live %>

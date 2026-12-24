@@ -24,7 +24,8 @@
           <div class="ss-card ss-card-pad grid gap-3">
             <%= render Ss::CardHeaderComponent.new(title: d.name, subtitle: [ t("panel_devices.kinds.#{d.kind}"), (t("panel_devices.current") if d.key == @current_key),
                                                                               (t("panel_devices.seen", time: time_ago_in_words(d.last_seen_at)) if d.last_seen_at),
-                                                                              (t("panel_devices.camera_lite_on") if d.camera_lite), d.user&.name ].compact.join(" · "),
+                                                                              (t("panel_devices.camera_lite_on") if d.camera_lite),
+                                                                              (t("panel_devices.rotation.summary", count: d.rotation_steps.size) if d.rotation?), d.user&.name ].compact.join(" · "),
                                                    icon: icon(d.kind == "app" ? "device-mobile" : "desktop-computer", "")) do |h| %>
               <% h.with_action do %>
                 <%= render Ss::ButtonComponent.new(icon: icon("trash", ""), href: settings_panel_device_path(d), method: :delete, variant: :ghost, size: :sm, class: "text-danger",
@@ -42,6 +43,7 @@
               </div>
               <div class="sm:col-span-3"><%= f.ss_submit t("panel_devices.save"), variant: :outline, small: true %></div>
             <% end %>
+            <%= render "web/panel_devices/rotation", device: d %>
           </div>
         <% end %>
       <% end %>

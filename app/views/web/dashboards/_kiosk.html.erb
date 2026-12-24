@@ -9,7 +9,8 @@
 <% photos = k["saver"] == "photos" ? dashboard.saver_photos.map { |f| rails_blob_path(f, only_path: true) } : [] %>
 <% can_album = SiteMembership.allowed?(@site_role, :manage) %>
 <div data-controller="kiosk" data-kiosk-idle-value="<%= k['idle'] %>" data-kiosk-saver-value="<%= k['saver'] %>" data-kiosk-motion-value="<%= k['motion'] %>"
-     data-kiosk-dim-value="<%= k['dim'] %>" data-kiosk-slides-value="<%= (cameras + photos).to_json %>">
+     data-kiosk-dim-value="<%= k['dim'] %>" data-kiosk-slides-value="<%= (cameras + photos).to_json %>"
+     data-kiosk-rotation-value="<%= (@rotation || {}).to_json %>">
   <%# Barra do canto (some com o cursor parado), protetor de tela e relógio grande: domínio, em utilitários e tokens. %>
   <div class="fixed right-4 bottom-4 z-[60] flex gap-[.4rem] p-[.3rem] rounded-full bg-[color-mix(in_srgb,var(--surface)_80%,transparent)] backdrop-blur-[12px] shadow-[var(--shadow-card)] transition-opacity duration-[.4s] [.is-kiosk-idle_&]:opacity-0" data-kiosk-target="bar">
     <%= render Ss::IconButtonComponent.new(icon: icon("arrows-expand", "size-5"), label: t("dashboards.kiosk.fullscreen"), data: { action: "kiosk#fullscreen" }) %>
