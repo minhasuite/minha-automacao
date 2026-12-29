@@ -39,7 +39,8 @@ RSpec.describe Push::Tv do
       .to have_broadcasted_to("tv:#{tv.id}").with(a_hash_including("type" => "notification", "title" => "Campainha", "tag" => "campainha",
                                                                    "priority" => "normal", "display_s" => 8))
     msg = broadcasts("tv:#{tv.id}").map { |m| JSON.parse(m) }.last
-    expect(msg).not_to include("actions")
+    expect(msg["actions"]).to eq([ { "id" => "abrir", "title" => "Abrir", "confirm" => nil, "confirm_title" => nil } ])
+    expect(msg["alert_id"]).to be_nil
     expect(msg["notification_id"]).to eq(n.id)
     expect(Notification.from_action_token(msg["action_token"])).to eq([ n, owner ])
 
@@ -103,6 +104,30 @@ RSpec.describe Push::Tv do
     n = Notifier.notify!(kind: "aviso", title: "Outro", push: false)
     tv.update!(show_on_tv: false)
     expect { n.mark_read! }.not_to have_broadcasted_to("tv:#{tv.id}")
+  end
+
+  describe "botões de comando e alerta sem tenant atual (minha-automacao-app#40)" do
+    it "o payload monta actions com confirm, o filtro por papel e o alert_id no tenant de quem recebe" do
+      device = within(tenant) { create(:device, site: site, name: "Teste Virtual", driver: "virtual") }
+      gate = within(tenant) { create(:point, device: device, site: site, key: "garagem.portao", name: "Portão", capability: "onoff", writable: true, value: false, risk: "critical") }
+      alert = within(tenant) do
+        rule = AlertRule.create!(site: site, point: gate, name: "Portão aberto", operator: "eq", value: true, severity: "critical")
+        Alert.create!(site: site, alert_rule: rule, point: gate, opened_at: 5.minutes.ago)
+      end
+      guest = create(:user, tenant: tenant, role: "member")
+      within(tenant) { create(:site_membership, site: site, user: guest, role: "guest") }
+      actions = [ { "id" => "abrir", "title" => "Abrir", "point_id" => gate.id, "command" => "on" }, { "id" => "nada", "title" => "Agora não" } ]
+      n = within(tenant) { Notification.create!(kind: "aviso", title: "Portão", data: { "site_id" => site.id, "alert_id" => alert.id, "actions" => actions }) }
+
+      ActsAsTenant.current_tenant = nil # require_tenant: Point e Alert levantariam NoTenantSet sem o with_tenant do payload
+      msg = described_class.payload(Push::Message.new(n, owner))
+      expect(msg["alert_id"]).to eq(alert.id)
+      expect(msg["actions"].map { |a| a["id"] }).to eq(%w[abrir nada])
+      expect(msg["actions"].first.values_at("confirm", "confirm_title")).to all(be_present)
+      expect(msg["actions"].last.values_at("confirm", "confirm_title")).to eq([ nil, nil ])
+      expect(described_class.payload(Push::Message.new(n, guest))["actions"].map { |a| a["id"] }).to eq(%w[nada])
+      expect(ActsAsTenant.current_tenant).to be_nil
+    end
   end
 
   describe "câmera ao vivo no cartão (minha-automacao-app#39)" do

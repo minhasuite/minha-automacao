@@ -1666,7 +1666,7 @@ en:
     search: Search brand or model
     search_placeholder: 'E.g.: Midea, MSY-12HRDN1'
     search_button: Search
-    no_results: 'No code set for “%{q}”. The library has Midea units today; another brand comes in by PR (config/ir_codes/README.md).'
+    no_results: 'No code set for “%{q}”. The library has Midea units today; another brand comes in through the server.'
     save: Use this code set
     change: Change code set
     remove: Remove code set

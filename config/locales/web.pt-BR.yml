@@ -1666,7 +1666,7 @@ pt-BR:
     search: Buscar marca ou modelo
     search_placeholder: 'Ex.: Midea, MSY-12HRDN1'
     search_button: Buscar
-    no_results: 'Nenhum conjunto para “%{q}”. Hoje a biblioteca tem os aparelhos Midea; outra marca entra por PR (config/ir_codes/README.md).'
+    no_results: 'Nenhum conjunto para “%{q}”. Hoje a biblioteca tem os aparelhos Midea; outra marca entra pelo servidor.'
     save: Usar este conjunto
     change: Trocar conjunto
     remove: Tirar conjunto
