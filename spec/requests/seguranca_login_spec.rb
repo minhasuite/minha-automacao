@@ -78,6 +78,7 @@ RSpec.describe "Segurança: login e sessão" do
     end
 
     it "API: o 6º login no minuto, do mesmo IP, leva 429 (Rack::Attack)" do
+      freeze_time # janela fixa de 1 min: sem isso, os 6 pedidos podem cair em dois minutos e o contador zera
       previous = Rack::Attack.cache.store
       Rack::Attack.cache.store = memory
       5.times { post "/api/v1/auth/login", params: { email: owner.email, password: "errada123" } }
