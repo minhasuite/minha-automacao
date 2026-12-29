@@ -1717,7 +1717,7 @@ pt-BR:
     progress: Códigos aprendidos
     progress_caption: 'Aprendidos: %{learned} · pulados: %{skipped} · faltam: %{missing}'
     total_title:
-      one: São 1 código
+      one: É 1 código
       other: 'São %{count} códigos'
     total_text: 'Modos × ventilações × temperaturas + Desligar: %{modes} × %{fans} × %{temps} + 1. Comece pelo Desligar: com ele o ar já desliga pelo Minha Automação.'
     total_long: 'Passa de %{max} códigos e vai demorar. Dá para parar e continuar depois, ou desmarcar o que você não usa.'
