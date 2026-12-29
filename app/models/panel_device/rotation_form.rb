@@ -8,8 +8,10 @@ class PanelDevice::RotationForm
 
   attr_reader :device
 
-  def initialize(device)
+  # [dashboards]: os painéis dos passos já lidos ({id => Dashboard}, a tela lê de todos os aparelhos numa consulta).
+  def initialize(device, dashboards: nil)
     @device = device
+    @dashboards = dashboards
     super()
     device.errors.each do |e|
       key = e.attribute.to_s.delete_prefix("rotation_").presence
@@ -35,7 +37,7 @@ class PanelDevice::RotationForm
     with_view = steps.select { |st| st["view"].present? }
     return if with_view.empty?
 
-    dashboards = Dashboard.where(id: with_view.map { |st| st["dashboard_id"] }).index_by(&:id)
+    dashboards = @dashboards || Dashboard.where(id: with_view.map { |st| st["dashboard_id"] }).index_by(&:id)
     steps.each_with_index do |st, i|
       next if st["view"].blank? || errors[:"step_#{i}_target"].any?
 

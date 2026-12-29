@@ -71,6 +71,9 @@ module Web
       @devices.map! { |d| invalid && d.id == invalid.id ? invalid : d }
       @dashboards = dashboards
       @rotation_targets = rotation_targets
+      # Painéis dos passos com visão de todos os aparelhos numa consulta (a conferência de visão que sumiu).
+      ids = @devices.flat_map { |d| d.rotation_steps.select { |st| st["view"].present? }.map { |st| st["dashboard_id"] } }
+      @rotation_dashboards = ids.empty? ? {} : Dashboard.where(id: ids.uniq).index_by(&:id)
     end
 
     def manageable = current_user.admin? ? PanelDevice.all : PanelDevice.where(user: current_user)

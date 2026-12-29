@@ -2,7 +2,7 @@
     servidor (sem JS: o AppScreen do app desenha igual). Os botões de cada passo mandam `op`; o primeiro submit
     (escondido) é o "save" do Enter. Tempo e pausa sem min/max no HTML: a faixa é a do model, com a mensagem do
     servidor embaixo do campo (a do navegador sai no idioma do navegador, não no da página). %>
-<% form = PanelDevice::RotationForm.new(device) %>
+<% form = PanelDevice::RotationForm.new(device, dashboards: @rotation_dashboards) %>
 <% rt = "panel_devices.rotation" %>
 <% n = form.steps.size %>
 <section class="grid gap-3 border-t border-line pt-4" id="pd-<%= device.id %>-rot" aria-labelledby="pd-<%= device.id %>-rot-title">
