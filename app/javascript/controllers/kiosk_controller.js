@@ -19,7 +19,9 @@ export default class extends Controller {
     this.activity = this.activity.bind(this)
     this.visibility = this.visibility.bind(this)
     this.pointChanged = this.pointChanged.bind(this)
-    ;["pointerdown", "pointermove", "keydown", "wheel"].forEach((e) => addEventListener(e, this.activity, { passive: true }))
+    ;["pointerdown", "pointermove", "wheel"].forEach((e) => addEventListener(e, this.activity, { passive: true }))
+    // Tecla na captura e sem passive: a que pausa o rodízio é engolida antes de chegar no painel.
+    addEventListener("keydown", this.activity, { capture: true })
     document.addEventListener("visibilitychange", this.visibility)
     document.addEventListener("dw:point-changed", this.pointChanged)
     this.tick = setInterval(() => this.clock(), 1000)
@@ -30,7 +32,8 @@ export default class extends Controller {
   }
 
   disconnect() {
-    ;["pointerdown", "pointermove", "keydown", "wheel"].forEach((e) => removeEventListener(e, this.activity))
+    ;["pointerdown", "pointermove", "wheel"].forEach((e) => removeEventListener(e, this.activity))
+    removeEventListener("keydown", this.activity, { capture: true })
     document.removeEventListener("visibilitychange", this.visibility)
     document.removeEventListener("dw:point-changed", this.pointChanged)
     clearInterval(this.tick)
@@ -115,6 +118,7 @@ export default class extends Controller {
         setTimeout(() => removeEventListener("click", swallow, { capture: true }), 1000)
       } else if (event.type === "keydown") {
         event.preventDefault()
+        event.stopPropagation()
       }
     }
     clearTimeout(this.resumeTimer)
@@ -149,7 +153,7 @@ export default class extends Controller {
     if (doc.title) document.title = doc.title
     history.replaceState(history.state, "", url)
     this.index = this.rotationValue.index ?? next
-    await this.swapper.ssSwap(pane.innerHTML)
+    await this.swapper.ssSwap(pane.innerHTML, this.rotationValue.effect)
     this.rotationPlay()
   }
 

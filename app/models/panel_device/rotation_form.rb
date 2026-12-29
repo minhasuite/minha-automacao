@@ -32,10 +32,14 @@ class PanelDevice::RotationForm
 
   # Visão do passo que sumiu do painel: o erro já aparece ao abrir a tela, embaixo do passo.
   def stale_views
+    with_view = steps.select { |st| st["view"].present? }
+    return if with_view.empty?
+
+    dashboards = Dashboard.where(id: with_view.map { |st| st["dashboard_id"] }).index_by(&:id)
     steps.each_with_index do |st, i|
       next if st["view"].blank? || errors[:"step_#{i}_target"].any?
 
-      d = Dashboard.find_by(id: st["dashboard_id"]) or next
+      d = dashboards[st["dashboard_id"]] or next
       next if Dashboards::Rotation.views_of(d).any? { |v| v["id"] == st["view"] || v["path"] == st["view"] }
 
       errors.add(:"step_#{i}_target", I18n.t("panel_devices.rotation.errors.view"))
