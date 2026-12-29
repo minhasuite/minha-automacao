@@ -1684,3 +1684,101 @@ pt-BR:
       no_off: O conjunto não tem o código de desligar.
       no_modes: O conjunto não tem nenhum modo que o Minha Automação reconhece.
       no_combo: 'O conjunto não tem código para o modo %{mode}.'
+  # Assistente de aprender o ar IR botão a botão (issues#415).
+  ir_learn:
+    title: Aprender os códigos do ar
+    subtitle: '%{name} · um código por vez, pelo hub IR'
+    manufacturer: Aprendido no controle
+    set_label: 'Aprendidos no controle (%{learned} de %{total})'
+    entry: Meu modelo não está na lista
+    entry_hint: Se a marca ou o modelo não aparece na busca, o assistente aprende os códigos do seu controle, um por vez.
+    entry_progress: 'Códigos aprendidos no controle: %{learned} de %{total}. Continue de onde parou ou refaça um código.'
+    entry_resume: Abrir o assistente de aprender
+    steps:
+      choice: O que o controle tem
+      learn: Aprender os códigos
+      finish: Concluir
+    choice_intro: Marque só o que você usa. Cada combinação de modo, ventilação e temperatura é um código, e o primeiro é o Desligar.
+    transport_hint: O hub IR que vai ouvir o controle. Para aprender, o ouvinte Tuya deste hub precisa estar desligado.
+    modes_label: Modos
+    modes_hint: Os modos que o controle tem e você quer usar.
+    fans_label: Ventilação
+    fans_hint: As velocidades do ventilador.
+    temps_label: Temperatura
+    temps_hint: A faixa que você usa, de 1 em 1 grau.
+    temp_from: De
+    temp_to: Até
+    choice_total: Com o padrão (Refrigerar, ventilação Auto, 18 a 26 °C) são 10 códigos. O total aparece antes do primeiro código.
+    continue: Continuar
+    choice_saved:
+      one: 'Pronto: 1 código para aprender.'
+      other: 'Pronto: %{count} códigos para aprender.'
+    no_transport: Adicione o hub IR da Tuya (pela integração Tuya, com a chave local) ou um Broadlink para aprender os códigos do controle.
+    progress: Códigos aprendidos
+    progress_caption: 'Aprendidos: %{learned} · pulados: %{skipped} · faltam: %{missing}'
+    total_title:
+      one: São 1 código
+      other: 'São %{count} códigos'
+    total_text: 'Modos × ventilações × temperaturas + Desligar: %{modes} × %{fans} × %{temps} + 1. Comece pelo Desligar: com ele o ar já desliga pelo Minha Automação.'
+    total_long: 'Passa de %{max} códigos e vai demorar. Dá para parar e continuar depois, ou desmarcar o que você não usa.'
+    no_signal_title: Hub sem sinal
+    no_signal: '%{transport} está fora da rede. O código não chega até ele voltar.'
+    step_title: 'Código %{n} de %{total}: %{label}'
+    first: Primeiro código
+    how_off: Aponte o controle para o hub, clique em Aprender e aperte Desligar no controle.
+    how: 'Deixe o controle em %{label} (a tela dele mostra isso). Clique em Aprender e aperte Ligar apontando para o hub.'
+    states:
+      waiting: Esperando o controle. Aponte para o hub e aperte o botão; a tela atualiza sozinha (até 20 s).
+      retrying: 'O hub não respondeu (%{error}). Tentando de novo.'
+      received: Código recebido.
+      learned: Código já aprendido. Teste no ar ou refaça.
+      no_code_title: Nenhum código
+      no_code: Nenhum código recebido. Aponte o controle e tente de novo.
+      failed_title: O comando falhou
+      failed: 'O hub não aprendeu: %{error}'
+      expired: o comando não saiu a tempo.
+      skipped: Pulado
+      skipped_note: Você pulou este código. Aprenda agora ou siga para o próximo.
+    list:
+      learned: Aprendido
+      skipped: Pulado
+      missing: Falta
+    learn: Aprender
+    retry: Tentar de novo
+    skip: Pular
+    next: Próximo
+    test: Testar
+    redo: Refazer
+    back: Voltar
+    tested: Código mandado. Confira se o ar respondeu.
+    finish: Concluir
+    finish_blocked: Aprenda o código de Desligar para concluir. Sem ele, o ar não desliga pelo Minha Automação.
+    finished:
+      one: 'Pronto: o ar usa o código aprendido.'
+      other: 'Pronto: o ar usa os %{count} códigos aprendidos.'
+    all_codes: Todos os códigos
+    all_done: 'Nenhum código faltando (aprendidos: %{learned}, pulados: %{skipped}).'
+    skipped_title:
+      one: 1 código pulado
+      other: '%{count} códigos pulados'
+    'off': Desligar
+    modes:
+      frio: Refrigerar
+      quente: Aquecer
+      auto: Automático
+      ventilar: Ventilar
+      secar: Desumidificar
+    fans:
+      auto: Auto
+      baixa: Baixa
+      media: Média
+      alta: Alta
+    errors:
+      no_mode: Marque ao menos um modo.
+      no_fan: Marque ao menos uma ventilação.
+      temps: 'Escolha a faixa entre %{min} e %{max} °C, com o De menor ou igual ao Até.'
+      unknown_key: Este código não faz parte do que foi marcado.
+      busy: Espere o código anterior chegar (ou falhar) antes de pedir outro.
+      not_learned: Este código ainda não foi aprendido.
+      no_off: Aprenda o código de Desligar antes de concluir.
+      no_code: 'Sem código para %{combo}. Aprenda essa combinação no assistente ou escolha outra.'

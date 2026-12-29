@@ -1,0 +1,16 @@
+<%# Passo 3: nada faltando (aprendido ou pulado). Os pulados voltam a ser aprendidos pela lista. -%>
+<div class="grid gap-4">
+  <%= render Ss::NoteComponent.new(text: t("ir_learn.all_done", learned: @counts["learned"], skipped: @counts["skipped"]), icon: icon("check-circle", ""), tone: :success) %>
+  <% skipped = @keys.select { |k| IrClimate::Learn.skipped?(@device, k) } %>
+  <% if skipped.any? %>
+    <section class="grid gap-2" aria-labelledby="ir-learn-skipped">
+      <h2 id="ir-learn-skipped" class="text-sm font-semibold text-ink"><%= t("ir_learn.skipped_title", count: skipped.size) %></h2>
+      <div class="grid">
+        <% skipped.each do |k| %>
+          <%= render Ss::ListItemComponent.new(title: IrClimate::Learn.label(k), subtitle: t("ir_learn.states.skipped"), subtitle_tone: :warn, href: ir_learn_device_path(@device, passo: k)) %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+  <div class="flex flex-wrap items-center gap-3"><%= render "web/device_ir_learns/finish_button" %></div>
+</div>

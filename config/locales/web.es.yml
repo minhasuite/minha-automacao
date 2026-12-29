@@ -1684,3 +1684,101 @@ es:
       no_off: El conjunto no tiene el código de apagar.
       no_modes: El conjunto no tiene ningún modo que Minha Automação reconozca.
       no_combo: 'El conjunto no tiene código para el modo %{mode}.'
+  # Aprender los códigos del aire IR botón a botón (issues#415).
+  ir_learn:
+    title: Aprender los códigos del aire
+    subtitle: '%{name} · un código a la vez, por el hub IR'
+    manufacturer: Aprendido del control
+    set_label: 'Aprendidos del control (%{learned} de %{total})'
+    entry: Mi modelo no está en la lista
+    entry_hint: Si la marca o el modelo no aparece en la búsqueda, el asistente aprende los códigos de tu control, uno a la vez.
+    entry_progress: 'Códigos aprendidos del control: %{learned} de %{total}. Sigue donde lo dejaste o rehaz un código.'
+    entry_resume: Abrir el asistente de aprender
+    steps:
+      choice: Qué tiene el control
+      learn: Aprender los códigos
+      finish: Terminar
+    choice_intro: Marca solo lo que usas. Cada combinación de modo, ventilación y temperatura es un código, y el primero es Apagar.
+    transport_hint: El hub IR que va a escuchar el control. Para aprender, el oyente Tuya de este hub tiene que estar apagado.
+    modes_label: Modos
+    modes_hint: Los modos que tiene el control y quieres usar.
+    fans_label: Ventilación
+    fans_hint: Las velocidades del ventilador.
+    temps_label: Temperatura
+    temps_hint: El rango que usas, de 1 en 1 grado.
+    temp_from: Desde
+    temp_to: Hasta
+    choice_total: Con lo predeterminado (Enfriar, ventilación Auto, 18 a 26 °C) son 10 códigos. El total aparece antes del primer código.
+    continue: Continuar
+    choice_saved:
+      one: 'Listo: 1 código para aprender.'
+      other: 'Listo: %{count} códigos para aprender.'
+    no_transport: Agrega el hub IR de Tuya (por la integración Tuya, con la clave local) o un Broadlink para aprender los códigos del control.
+    progress: Códigos aprendidos
+    progress_caption: 'Aprendidos: %{learned} · saltados: %{skipped} · faltan: %{missing}'
+    total_title:
+      one: Es 1 código
+      other: 'Son %{count} códigos'
+    total_text: 'Modos × ventilaciones × temperaturas + Apagar: %{modes} × %{fans} × %{temps} + 1. Empieza por Apagar: con él, Minha Automação ya apaga el aire.'
+    total_long: 'Pasa de %{max} códigos y va a tardar. Puedes parar y seguir después, o desmarcar lo que no usas.'
+    no_signal_title: Hub sin señal
+    no_signal: '%{transport} está fuera de la red. El código no llega hasta que vuelva.'
+    step_title: 'Código %{n} de %{total}: %{label}'
+    first: Primer código
+    how_off: Apunta el control al hub, haz clic en Aprender y pulsa Apagar en el control.
+    how: 'Deja el control en %{label} (su pantalla lo muestra). Haz clic en Aprender y pulsa Encender apuntando al hub.'
+    states:
+      waiting: Esperando el control. Apunta al hub y pulsa el botón; la pantalla se actualiza sola (hasta 20 s).
+      retrying: 'El hub no respondió (%{error}). Intentando de nuevo.'
+      received: Código recibido.
+      learned: Código ya aprendido. Pruébalo en el aire o rehazlo.
+      no_code_title: Ningún código
+      no_code: Ningún código recibido. Apunta el control e inténtalo de nuevo.
+      failed_title: El comando falló
+      failed: 'El hub no aprendió: %{error}'
+      expired: el comando no salió a tiempo.
+      skipped: Saltado
+      skipped_note: Saltaste este código. Apréndelo ahora o sigue al siguiente.
+    list:
+      learned: Aprendido
+      skipped: Saltado
+      missing: Falta
+    learn: Aprender
+    retry: Intentar de nuevo
+    skip: Saltar
+    next: Siguiente
+    test: Probar
+    redo: Rehacer
+    back: Volver
+    tested: Código enviado. Revisa si el aire respondió.
+    finish: Terminar
+    finish_blocked: Aprende el código de Apagar para terminar. Sin él, Minha Automação no apaga el aire.
+    finished:
+      one: 'Listo: el aire usa el código aprendido.'
+      other: 'Listo: el aire usa los %{count} códigos aprendidos.'
+    all_codes: Todos los códigos
+    all_done: 'Ningún código pendiente (aprendidos: %{learned}, saltados: %{skipped}).'
+    skipped_title:
+      one: 1 código saltado
+      other: '%{count} códigos saltados'
+    'off': Apagar
+    modes:
+      frio: Enfriar
+      quente: Calentar
+      auto: Automático
+      ventilar: Ventilar
+      secar: Deshumidificar
+    fans:
+      auto: Auto
+      baixa: Baja
+      media: Media
+      alta: Alta
+    errors:
+      no_mode: Marca al menos un modo.
+      no_fan: Marca al menos una ventilación.
+      temps: 'Elige el rango entre %{min} y %{max} °C, con Desde menor o igual que Hasta.'
+      unknown_key: Este código no es parte de lo que se marcó.
+      busy: Espera a que llegue (o falle) el código anterior antes de pedir otro.
+      not_learned: Este código todavía no se aprendió.
+      no_off: Aprende el código de Apagar antes de terminar.
+      no_code: 'Sin código para %{combo}. Aprende esa combinación en el asistente o elige otra.'

@@ -1,0 +1,79 @@
+<%# Passo 2: um código por vez. Esperando o código, a seção recarrega sozinha (ss-reload; no app, o bloco reload):
+    o pedido web só põe o "aprender" na fila (Points::Command → ExecuteCommandJob → learn do transporte). -%>
+<% lrn = IrClimate::Learn %>
+<% key = @key %>
+<% index = @keys.index(key) %>
+<% prev = lrn.previous_key(@device, key) %>
+<% back = prev ? ir_learn_device_path(@device, passo: prev) : ir_learn_device_path(@device, escolha: 1) %>
+<% following = lrn.next_key(@device, after: key) %>
+<% forward = following ? ir_learn_device_path(@device, passo: following) : ir_learn_device_path(@device) %>
+<% offline = @transport && (@transport.quality == "unavailable" || @transport.device.status == "offline") %>
+<div class="grid gap-4">
+  <%= render Ss::ProgressRowComponent.new(label: t("ir_learn.progress"), value: @counts["learned"], limit: @counts["total"], kind: :goal, format: ->(v) { v.to_i.to_s },
+                                          caption: t("ir_learn.progress_caption", learned: @counts["learned"], skipped: @counts["skipped"], missing: @counts["missing"])) %>
+
+  <% if @counts["learned"].zero? && @counts["skipped"].zero? %>
+    <%= render(Ss::CalloutComponent.new(tone: lrn.long?(@device) ? :warn : :info, title: t("ir_learn.total_title", count: @counts["total"]))) do %>
+      <p><%= t("ir_learn.total_text", modes: @choice["modes"].size, fans: @choice["fans"].size, temps: lrn.temps(@device).size) %></p>
+      <% if lrn.long?(@device) %><p><%= t("ir_learn.total_long", max: lrn::WARN_AT) %></p><% end %>
+    <% end %>
+  <% end %>
+
+  <% if @transport.nil? %>
+    <%= render(Ss::CalloutComponent.new(tone: :warn)) { tag.p(t("ir_climate.errors.invalid_transport")) } %>
+  <% elsif offline %>
+    <%= render(Ss::CalloutComponent.new(tone: :warn, title: t("ir_learn.no_signal_title"))) { tag.p(t("ir_learn.no_signal", transport: IrClimate.transport_label(@transport))) } %>
+  <% end %>
+
+  <section id="ir-learn-step" class="ss-card ss-card-pad grid gap-4" aria-live="polite"
+           <%= tag.attributes(data: { controller: "ss-reload", ss_reload_every_value: 2000 }) if @state == :waiting %>>
+    <%= render Ss::CardHeaderComponent.new(title: t("ir_learn.step_title", n: index + 1, total: @keys.size, label: lrn.label(key)), heading: :h2, wrap: true,
+                                           eyebrow: (key == "off" ? t("ir_learn.first") : nil),
+                                           subtitle: key == "off" ? t("ir_learn.how_off") : t("ir_learn.how", label: lrn.label(key))) %>
+
+    <% case_state = @state %>
+    <% if case_state == :waiting %>
+      <% cmd = @pending["command"] %>
+      <%= render Ss::NoteComponent.new(text: t("ir_learn.states.waiting"), icon: icon("clock", ""), tone: :accent) %>
+      <% if cmd.error.present? %><%= render Ss::NoteComponent.new(text: t("ir_learn.states.retrying", error: cmd.error), icon: icon("refresh", ""), tone: :warn) %><% end %>
+    <% elsif case_state == :received || case_state == :learned %>
+      <%= render Ss::NoteComponent.new(text: t("ir_learn.states.#{case_state}"), icon: icon("check-circle", ""), tone: :success) %>
+    <% elsif case_state == :no_code %>
+      <%= render(Ss::CalloutComponent.new(tone: :warn, title: t("ir_learn.states.no_code_title"))) { tag.p(t("ir_learn.states.no_code")) } %>
+    <% elsif case_state == :failed %>
+      <% cmd = @pending["command"] %>
+      <%= render(Ss::CalloutComponent.new(tone: :danger, title: t("ir_learn.states.failed_title"))) { tag.p(t("ir_learn.states.failed", error: cmd.error.presence || t("ir_learn.states.expired"))) } %>
+    <% elsif case_state == :skipped %>
+      <%= render Ss::NoteComponent.new(text: t("ir_learn.states.skipped_note"), icon: icon("arrow-right", ""), tone: :warn) %>
+    <% end %>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <% if case_state == :received || case_state == :learned %>
+        <%= render Ss::ButtonComponent.new(label: t("ir_learn.next"), trailing_icon: icon("arrow-right", ""), href: forward) %>
+        <%= render Ss::ButtonComponent.new(label: t("ir_learn.test"), icon: icon("play", ""), href: ir_learn_test_device_path(@device), method: :post, params: { key: key }, variant: :outline) %>
+        <%= render Ss::ButtonComponent.new(label: t("ir_learn.redo"), icon: icon("refresh", ""), href: ir_learn_code_device_path(@device), method: :post, params: { key: key }, variant: :ghost) %>
+      <% elsif case_state != :waiting %>
+        <% retry_label = %i[no_code failed].include?(case_state) ? t("ir_learn.retry") : t("ir_learn.learn") %>
+        <%= render Ss::ButtonComponent.new(label: retry_label, icon: icon("status-online", ""), href: ir_learn_code_device_path(@device), method: :post, params: { key: key }, disabled: @transport.nil?) %>
+        <% if case_state == :skipped %>
+          <%= render Ss::ButtonComponent.new(label: t("ir_learn.next"), trailing_icon: icon("arrow-right", ""), href: forward, variant: :outline) %>
+        <% else %>
+          <%= render Ss::ButtonComponent.new(label: t("ir_learn.skip"), href: ir_learn_skip_device_path(@device), method: :post, params: { key: key }, variant: :outline) %>
+        <% end %>
+      <% end %>
+      <%= render Ss::ButtonComponent.new(label: t("ir_learn.back"), icon: icon("arrow-left", ""), href: back, variant: :ghost) %>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-3"><%= render "web/device_ir_learns/finish_button", variant: :outline %></div>
+
+  <%= render(Ss::CollapsibleComponent.new(title: t("ir_learn.all_codes"), count: @keys.size, icon: icon("view-list", ""))) do %>
+    <div class="grid">
+      <% @keys.each do |k| %>
+        <% st = lrn.learned?(@device, k) ? :learned : (lrn.skipped?(@device, k) ? :skipped : :missing) %>
+        <%= render Ss::ListItemComponent.new(title: lrn.label(k), subtitle: t("ir_learn.list.#{st}"), subtitle_tone: { learned: :success, skipped: :warn, missing: nil }[st],
+                                             href: ir_learn_device_path(@device, passo: k), aria: ({ current: "step" } if k == key)) %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

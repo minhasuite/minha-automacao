@@ -1684,3 +1684,101 @@ en:
       no_off: The code set has no power-off code.
       no_modes: The code set has no mode that Minha Automação recognizes.
       no_combo: 'The code set has no code for mode %{mode}.'
+  # Learn the IR air conditioner codes one by one (issues#415).
+  ir_learn:
+    title: Learn the air conditioner codes
+    subtitle: '%{name} · one code at a time, through the IR hub'
+    manufacturer: Learned from the remote
+    set_label: 'Learned from the remote (%{learned} of %{total})'
+    entry: My model is not on the list
+    entry_hint: If the brand or model is not in the search, the assistant learns the codes from your remote, one at a time.
+    entry_progress: 'Codes learned from the remote: %{learned} of %{total}. Pick up where you left off or redo a code.'
+    entry_resume: Open the learning assistant
+    steps:
+      choice: What the remote has
+      learn: Learn the codes
+      finish: Finish
+    choice_intro: Mark only what you use. Each combination of mode, fan and temperature is one code, and the first one is Off.
+    transport_hint: The IR hub that will listen to the remote. To learn, the Tuya listener of this hub must be off.
+    modes_label: Modes
+    modes_hint: The modes the remote has and you want to use.
+    fans_label: Fan
+    fans_hint: The fan speeds.
+    temps_label: Temperature
+    temps_hint: The range you use, in steps of 1 degree.
+    temp_from: From
+    temp_to: To
+    choice_total: With the default (Cool, Auto fan, 18 to 26 °C) there are 10 codes. The total shows up before the first code.
+    continue: Continue
+    choice_saved:
+      one: 'Done: 1 code to learn.'
+      other: 'Done: %{count} codes to learn.'
+    no_transport: Add the Tuya IR hub (through the Tuya integration, with the local key) or a Broadlink to learn the remote codes.
+    progress: Codes learned
+    progress_caption: 'Learned: %{learned} · skipped: %{skipped} · left: %{missing}'
+    total_title:
+      one: 1 code
+      other: '%{count} codes'
+    total_text: 'Modes × fan speeds × temperatures + Off: %{modes} × %{fans} × %{temps} + 1. Start with Off: with it, Minha Automação can already turn the air off.'
+    total_long: 'More than %{max} codes, so it takes a while. You can stop and continue later, or unmark what you do not use.'
+    no_signal_title: Hub offline
+    no_signal: '%{transport} is off the network. The code does not arrive until it is back.'
+    step_title: 'Code %{n} of %{total}: %{label}'
+    first: First code
+    how_off: Point the remote at the hub, click Learn and press Off on the remote.
+    how: 'Set the remote to %{label} (its screen shows it). Click Learn and press On pointing at the hub.'
+    states:
+      waiting: Waiting for the remote. Point at the hub and press the button; the screen updates by itself (up to 20 s).
+      retrying: 'The hub did not answer (%{error}). Trying again.'
+      received: Code received.
+      learned: Code already learned. Test it on the air conditioner or redo it.
+      no_code_title: No code
+      no_code: No code received. Point the remote and try again.
+      failed_title: The command failed
+      failed: 'The hub did not learn: %{error}'
+      expired: the command did not go out in time.
+      skipped: Skipped
+      skipped_note: You skipped this code. Learn it now or go to the next one.
+    list:
+      learned: Learned
+      skipped: Skipped
+      missing: Missing
+    learn: Learn
+    retry: Try again
+    skip: Skip
+    next: Next
+    test: Test
+    redo: Redo
+    back: Back
+    tested: Code sent. Check whether the air conditioner responded.
+    finish: Finish
+    finish_blocked: Learn the Off code to finish. Without it, Minha Automação cannot turn the air off.
+    finished:
+      one: 'Done: the air conditioner uses the learned code.'
+      other: 'Done: the air conditioner uses the %{count} learned codes.'
+    all_codes: All codes
+    all_done: 'No code left (learned: %{learned}, skipped: %{skipped}).'
+    skipped_title:
+      one: 1 skipped code
+      other: '%{count} skipped codes'
+    'off': 'Off'
+    modes:
+      frio: Cool
+      quente: Heat
+      auto: Auto
+      ventilar: Fan only
+      secar: Dry
+    fans:
+      auto: Auto
+      baixa: Low
+      media: Medium
+      alta: High
+    errors:
+      no_mode: Mark at least one mode.
+      no_fan: Mark at least one fan speed.
+      temps: 'Pick a range between %{min} and %{max} °C, with From lower than or equal to To.'
+      unknown_key: This code is not part of what was marked.
+      busy: Wait for the previous code to arrive (or fail) before asking for another.
+      not_learned: This code has not been learned yet.
+      no_off: Learn the Off code before finishing.
+      no_code: 'No code for %{combo}. Learn this combination in the assistant or pick another one.'

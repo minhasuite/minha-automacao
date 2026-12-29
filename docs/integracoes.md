@@ -649,8 +649,54 @@ desenho sai da capacidade do ponto.
     `Point#report!` do `remote`): hub fora da rede ou envio que falha =
     pontos do ar indisponíveis; a resposta local do hub devolve o "bom" com o
     último valor.
-  - Fora (parte 2): aprender os códigos botão a botão e criar ar IR do zero
-    sobre um hub sem sub-aparelho.
+  - **Modelo fora da biblioteca: aprender botão a botão** (issues#415;
+    `IrClimate::Learn`, `Web::DeviceIrLearnsController`). No cadastro do ar
+    IR (página do aparelho, abaixo da busca), **"Meu modelo não está na
+    lista"** abre o assistente em `/dispositivos/:id/ar-ir/aprender` (técnico
+    ou dono, mesma regra do cadastro; sem papel = 404). Volta a abrir pelo
+    mesmo lugar ("Abrir o assistente de aprender") para retomar ou refazer. No
+    app é a mesma tela pelo `/api/v1/screen` (Mais → Aparelhos → o ar), sem
+    tela nativa nova. Transporte = ponto `remote` cujo driver tem `learn`,
+    `send_code` e `IR_FORMAT` (hoje Tuya local e Broadlink), sem `case` por marca.
+    - **Passo 1, o que o controle tem:** transporte, modos e velocidades do
+      ar (os mesmos do `ir_acs`) e a faixa de temperatura de 1 em 1 grau. Vem
+      marcado Refrigerar + ventilação Auto + 18 a 26 °C (10 códigos). O total
+      (modos × velocidades × temperaturas + 1) aparece antes do primeiro
+      código; acima de 60 há um aviso de que demora, sem bloquear.
+    - **Passo 2, um código por vez, Desligar primeiro**, depois as combinações
+      na ordem modo → ventilação → temperatura. O texto diz como deixar o
+      controle ("Refrigerar, Auto, 22 °C"). Aprender = `Points::Command` "learn"
+      no ponto do transporte com o nome `ar-ir:<aparelho>:<chave>` → fila
+      (`ExecuteCommandJob`) → `learn` do driver → `Remotes`, que entrega o
+      código ao aparelho de ar (`IrClimate::Learn.capture`) em vez de virar botão
+      do controle. O pedido web só enfileira: a tela recarrega sozinha
+      (`ss-reload`, no app o bloco `reload`) até o comando terminar. Estados:
+      esperando, recebido, nenhum código ("Aponte o controle e tente de
+      novo", o `Remotes::NO_CODE`), hub sem sinal (ponto do transporte
+      indisponível) e falha do comando. Botões: Aprender/Tentar de novo,
+      Pular, Testar (manda o código aprendido pela fila; quem aperta é a
+      pessoa, no próprio ar), Refazer e Voltar; um aprender por vez.
+    - **Onde fica:** no endereço do aparelho de ar, `ir_learn` (escolha do
+      passo 1, `transport`, `encoding` = `IR_FORMAT` de quem aprendeu,
+      `commands` no **formato do JSON de climate do SmartIR** como a
+      biblioteca, `skipped`, `pending` e `done`). Sem tabela nova. Trocar o
+      transporte por outro formato converte o que já foi aprendido
+      (`IrCodes::Convert`). Ao reabrir, vai para o primeiro código que falta;
+      refazer troca só aquele código; desmarcar um modo tira ele do ar sem
+      apagar o código.
+    - **O ar:** com o Desligar aprendido, `ir_codes` = `learned` e
+      `ir_transport` = o transporte, e o ar é o mesmo da biblioteca
+      (`IrClimate::Driver`, mesmos 4 pontos e widget), concluído ou pela
+      metade. Os pontos só oferecem o que tem código (`options` do Modo e da
+      Ventilação, mín./máx. da Temperatura; `IrClimate::Learn.sync_points!`,
+      que devolve os do mapa ao escolher um conjunto da biblioteca ou tirar o
+      conjunto). Combinação sem código = `Points::Command::Error`
+      `no_ir_code` (422 na API) antes de criar o `Command`, sem cair na mais
+      próxima. Concluir fica bloqueado sem o Desligar, com a explicação.
+    - **Limite:** para aprender, o ouvinte Tuya do hub precisa estar desligado
+      (o `learn` abre conexão própria e espera o dp 202 por até 20 s).
+  - Fora: criar ar IR do zero sobre um hub sem sub-aparelho e mandar os
+    códigos aprendidos para a biblioteca aberta.
 - **Ar-condicionado IR da Tuya pela nuvem** (recurso para o ar **sem
   conjunto**; `infrared_ac` atrás do `wnykq`,
   issues#402; `Tuya::IrAc`, `Tuya::OpenApi`): a API de compartilhamento

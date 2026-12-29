@@ -42,6 +42,14 @@
       <% else %>
         <%= picker %>
       <% end %>
+      <%# Modelo fora da biblioteca (issues#415): o assistente aprende os códigos do controle, um por vez. -%>
+      <% if IrClimate::Learn.transports(device.site).any? %>
+        <% learn = summary["learn"] %>
+        <div class="grid gap-2 justify-items-start border-t border-line pt-4">
+          <%= render Ss::NoteComponent.new(text: learn ? t("ir_learn.entry_progress", learned: learn["learned"], total: learn["total"]) : t("ir_learn.entry_hint"), icon: icon("status-online", "")) %>
+          <%= render Ss::ButtonComponent.new(label: learn ? t("ir_learn.entry_resume") : t("ir_learn.entry"), icon: icon("status-online", ""), href: ir_learn_device_path(device), variant: :outline) %>
+        </div>
+      <% end %>
     <% end %>
     <% if summary["local"] %>
       <div>
