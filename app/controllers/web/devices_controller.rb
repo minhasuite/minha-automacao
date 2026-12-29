@@ -52,6 +52,7 @@ module Web
       @usages = @device.usages
       @replaced = Devices::Replace.last_event(@device) # "Substituído por…" com o desfazer
       @problems = Event.where(point_id: @points.map(&:id), kind: "quality").where("payload->>'to' <> 'good'").order(at: :desc).limit(5)
+      load_ir_climate
     end
 
     # "Reconectar": uma leitura pela fila; Tuya tenta as outras versões do protocolo.
@@ -115,6 +116,14 @@ module Web
     end
 
     private
+
+    # Ar IR pela rede local (issues#414): o conjunto e o transporte escolhidos, a busca na biblioteca e os hubs do local.
+    def load_ir_climate
+      @ir_climate = IrClimate.summary(@device) or return
+      @ir_query = params[:ir_q].to_s.squish.first(80)
+      @ir_results = IrCodes.search(@ir_query)
+      @ir_transports = IrClimate.transports(@site)
+    end
 
     def load_for(action, **)
       @device = Device.find(params[:id])

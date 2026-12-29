@@ -108,7 +108,10 @@ remotes:
   wnykq: { name: Controle, dps: "201", learn_dps: "202", key_prefix: "1" }
 # Ar-condicionado infravermelho (controle virtual atrás do hub IR, issues#402):
 # a API de compartilhamento devolve status e funções vazios para ele, então os
-# pontos vêm daqui e o comando e a leitura vão pela OpenAPI do projeto Tuya IoT
+# pontos vêm daqui. Caminho principal = local (issues#414, IrClimate): com um
+# conjunto de códigos (config/ir_codes/) e o transporte escolhidos no aparelho,
+# o código sai pelo hub IR na rede local; os pontos são estes mesmos. Sem
+# conjunto (recurso), comando e leitura vão pela OpenAPI do projeto Tuya IoT
 # (Tuya::OpenApi, Access ID/Secret na integração), como a API de IR de ar da
 # Tuya: um comando leva o estado inteiro (power, mode, temp, wind). Cada ponto
 # é um campo; `values` = opções na ordem do código da Tuya (0, 1, 2…);

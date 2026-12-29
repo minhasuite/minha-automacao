@@ -83,7 +83,7 @@ module Tuya
 
     # Releitura dos ares da integração. Uma falha não derruba as outras leituras.
     def refresh(integration, devices)
-      list = devices.select { |d| device?(d) }
+      list = devices.select { |d| device?(d) && !IrClimate.local?(d) } # com conjunto local (issues#414) não lê pela nuvem
       return if list.empty?
       return list.each { |d| Drivers::TuyaLocal.unavailable!(d) } unless OpenApi.configured?(integration)
 

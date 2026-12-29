@@ -45,10 +45,13 @@ module Drivers
       cloud ? TuyaCloud.seen!(device, at: at) : device.update_columns(status: "online", last_seen_at: at)
       held = cloud && device.local_address? && Reliability::NO_SIGNAL.include?(device.status)
       device.points.each do |point|
+        if point.capability == "remote" # o valor do controle remoto é dos botões aprendidos (Remotes), não do dp
+          point.report!(point.value, at: at) unless cloud || point.quality == "good" # a resposta local devolve a qualidade
+          next
+        end
+
         dp = point.address["dps"]&.to_s
         next unless dp && dps.key?(dp) && (push || !point.address["push_only"])
-        next if point.capability == "remote" # o valor do controle remoto é dos botões aprendidos (Remotes), não do dp
-
         # Correção manual ("Redefinir estado") vale até o aparelho empurrar um evento.
         next if !push && Points::Reset.held?(point)
 
@@ -87,6 +90,8 @@ module Drivers
     end
 
     def self.unavailable!(device)
+      return if IrClimate.local?(device) # ar IR com conjunto (issues#414): a qualidade segue o hub local, não a nuvem
+
       device.update_columns(status: "offline")
       device.points.each { |p| p.report!(p.value, quality: "unavailable") unless p.quality == "unavailable" }
     end
@@ -117,6 +122,7 @@ module Drivers
     # aprende, dp 202 traz o código aprendido; endereços vêm do `remotes` do
     # tuya.yml). Transporte do Remotes: `send_code` e `learn`.
     LEARN_S = 20
+    IR_FORMAT = "tuya" # código que o send_code aceita (IrCodes::Convert): pulsos em µs, 16 bits LE, em Base64
 
     def send_code(point, code)
       a = point.address

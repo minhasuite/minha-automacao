@@ -1,0 +1,99 @@
+# Índice dos conjuntos de códigos de ar (gerado dos JSON ao lado; linha nova = arquivo novo).
+# id = id do SmartIR; encoding = como o código está no JSON (broadlink = Base64 do Broadlink, raw = pulsos em µs);
+# unit = escala da temperatura no JSON (C ou F); models = modelos e controles que o SmartIR diz cobrir.
+climate:
+  - id: "1380"
+    manufacturer: Midea
+    models: []
+    encoding: broadlink
+    unit: C
+  - id: "1381"
+    manufacturer: Midea
+    models: []
+    encoding: broadlink
+    unit: C
+  - id: "1382"
+    manufacturer: Midea
+    models: ["MSY-12HRDN1"]
+    encoding: broadlink
+    unit: C
+  - id: "1383"
+    manufacturer: Midea
+    models: ["KFR-35G"]
+    encoding: broadlink
+    unit: C
+  - id: "1384"
+    manufacturer: Midea
+    models: ["MSMACU-18HRFN1-QRD0GW"]
+    encoding: broadlink
+    unit: C
+  - id: "1385"
+    manufacturer: Midea
+    models: ["R11HG/E"]
+    encoding: broadlink
+    unit: C
+  - id: "1386"
+    manufacturer: Midea
+    models: ["KFR-32GW"]
+    encoding: broadlink
+    unit: C
+  - id: "1387"
+    manufacturer: Midea
+    models: ["RG70E/BGEF (Remote)"]
+    encoding: broadlink
+    unit: C
+  - id: "1388"
+    manufacturer: Midea
+    models: ["42MAQA09S5"]
+    encoding: broadlink
+    unit: C
+  - id: "1389"
+    manufacturer: Midea
+    models: ["MAP05R1WWT"]
+    encoding: broadlink
+    unit: F
+  - id: "1390"
+    manufacturer: Midea
+    models: ["RG52C1/BGE (Remote)"]
+    encoding: broadlink
+    unit: C
+  - id: "1391"
+    manufacturer: Midea
+    models: ["RG58E3/BGEF"]
+    encoding: broadlink
+    unit: C
+  - id: "1392"
+    manufacturer: Midea
+    models: ["MPD-12CRN7"]
+    encoding: broadlink
+    unit: C
+  - id: "1393"
+    manufacturer: Midea
+    models: ["MPPHB-09CRN7-QB6-N"]
+    encoding: broadlink
+    unit: C
+  - id: "1394"
+    manufacturer: Midea
+    models: ["RG70C/BGEF (Remote)"]
+    encoding: broadlink
+    unit: C
+  - id: "1395"
+    manufacturer: Midea
+    models: ["RG10B(D1)/BGEFU1 (Remote)"]
+    encoding: broadlink
+    unit: C
+  - id: "1396"
+    manufacturer: Midea
+    models: ["MI2-56GDN1"]
+    encoding: broadlink
+    unit: C
+  - id: "1397"
+    manufacturer: Midea
+    models: ["RG51G5/CEU1"]
+    encoding: broadlink
+    unit: F
+  - id: "7386"
+    manufacturer: Midea
+    models: ["KFR-32GW"]
+    encoding: raw
+    unit: C

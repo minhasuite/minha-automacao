@@ -627,8 +627,19 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   vai pela nuvem). Estado depois da varredura/adoção pelo `Plugin.refresh`.
   Ponto `event` dispara a cada aviso (clique repetido). Login QR próprio: não
   derruba o HA. Nunca comande de teste fechadura, sirene ou AR pela nuvem.
-  Ar IR (`infrared_ac`, issues#402): pontos do bloco `ir_acs` do `tuya.yml`
-  (`address.ir_ac` = campo, `ir_hub`, `ir_remote`), comando e leitura pela
+  Ar IR (`infrared_ac`, issues#402 e #414): pontos do bloco `ir_acs` do `tuya.yml`
+  (`address.ir_ac` = campo, `ir_hub`, `ir_remote`). **Caminho principal = local**
+  (issues#414, `IrClimate`): conjunto da biblioteca aberta (`config/ir_codes/`,
+  JSON de climate do SmartIR, MIT; índice e mapa como dado; somar marca por PR)
+  e transporte (ponto `remote` com `send_code` + `IR_FORMAT` no driver) no
+  endereço do **aparelho** (`ir_codes`, `ir_transport`; a varredura não mexe);
+  `Drivers.for` devolve o `IrClimate::Driver`, o código passa pelo
+  `IrCodes::Convert` (Broadlink ↔ pulsos µs ↔ Tuya 16 bits LE), estado = último
+  comando (só o Ligado liga/desliga; desligado, mudar ajuste só grava;
+  combinação inexistente = a mais próxima) e a qualidade segue o hub
+  (`IrClimate.follow!`). Com conjunto nunca vai pela nuvem, o `IrAc.refresh` e a
+  Saúde `ir_ac_credential` pulam o ar. Web na página do aparelho, API
+  `/api/v1/devices/:id/ir_climate`. **Sem conjunto** (recurso): comando e leitura pela
   OpenAPI do projeto Tuya IoT (`Tuya::OpenApi`: Access ID/Secret/região nos
   `credentials` da integração Tuya, opcionais; `Tuya::IrAc`): o comando leva
   o estado inteiro e só o Ligado liga/desliga; a leitura é só GET (varredura,
