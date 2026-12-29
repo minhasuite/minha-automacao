@@ -59,6 +59,12 @@ RSpec.describe "Rodízio de painéis no aparelho" do
         expect(d.update(rotation: rot(*Array.new(20) { [ casa, nil, 5 ] }, resume_s: 10))).to be(true)
       end
       expect(AuditEvent.where(auditable_type: "PanelDevice", action: "update").last.details.to_s).to include("rotation")
+      # Painel do rodízio excluído depois não trava renomear o aparelho.
+      within(tenant) do
+        d.update!(rotation: rot([ cameras, nil, 10 ]))
+        cameras.destroy!
+        expect(d.reload.update(name: "Tablet da sala")).to be(true)
+      end
     end
 
     it "o exportar leva o rodízio" do

@@ -110,10 +110,13 @@ class PanelDevice < ApplicationRecord
     unless sec.is_a?(Integer) && ROTATION_SECONDS.cover?(sec)
       errors.add(self.class.step_error_key(index, :seconds), I18n.t("panel_devices.rotation.errors.seconds", min: ROTATION_SECONDS.min, max: ROTATION_SECONDS.max))
     end
+    # Painel e visão só são conferidos quando o rodízio muda: painel excluído ou editado depois não trava salvar o
+    # nome do aparelho (o passo que sumiu é pulado no quiosque e na API).
+    return unless will_save_change_to_rotation?
+
     dashboard = step["dashboard_id"] && Dashboard.find_by(id: step["dashboard_id"])
     return errors.add(self.class.step_error_key(index, :dashboard_id), I18n.t("panel_devices.rotation.errors.dashboard")) unless dashboard
-    # A visão só é conferida quando o rodízio muda (painel editado depois não trava salvar o nome do aparelho).
-    return unless step["view"] && will_save_change_to_rotation?
+    return unless step["view"]
 
     unless Dashboards::Rotation.views_of(dashboard).any? { |v| v["id"] == step["view"] || v["path"] == step["view"] }
       errors.add(self.class.step_error_key(index, :view), I18n.t("panel_devices.rotation.errors.view"))
