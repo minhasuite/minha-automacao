@@ -155,6 +155,17 @@ module PointsHelper
   # Situação do aparelho para a lista e o diagnóstico: [rótulo, tom, explicação].
   # "Conectado" sem nenhum contato ainda vira "Sem contato" (ex.: não informa o estado sozinho).
   DEVICE_TONES = { "online" => "success", "offline" => "danger", "error" => "danger", "new" => "accent", "removed" => "warn" }.freeze
+  # Selos do cabeçalho do aparelho: desativado e, no Tuya, "Rede local"/"Nuvem" (issues#416, qualquer papel).
+  def device_header_badges(device)
+    badges = []
+    badges << render(Ss::BadgeComponent.new(label: t("devices.disabled"), tone: :warn)) if device.disabled
+    case Tuya::GoLocal.connection_mode(device)
+    when "local" then badges << render(Ss::BadgeComponent.new(label: t("devices.go_local.badge_local"), tone: :success, icon: icon("status-online", "size-3.5")))
+    when "cloud" then badges << render(Ss::BadgeComponent.new(label: t("devices.go_local.badge_cloud"), icon: icon("cloud", "size-3.5")))
+    end
+    badges.any? ? safe_join(badges, " ") : nil
+  end
+
   def device_situation(device)
     s = device.situation
     note = { "offline" => I18n.t("points.situation.offline"), "error" => device.last_error.presence || I18n.t("points.situation.error") }[s]

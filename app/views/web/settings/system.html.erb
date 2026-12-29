@@ -115,6 +115,32 @@
   <% end %>
 </section>
 
+<%# issues#416: Tuya na rede local (Tuya::GoLocal, tenants.settings["tuya"]); só administrador ou dono muda. %>
+<% tuya = Tuya::GoLocal.settings(current_user.tenant) %>
+<section class="ss-card ss-card-pad mt-4" aria-labelledby="tuya-t">
+  <h2 id="tuya-t" class="flex items-center gap-2"><%= icon("status-online", "size-5 text-accent") %><%= t("settings.system.tuya.title") %></h2>
+  <p class="text-sm text-muted mt-1 max-w-3xl"><%= t("settings.system.tuya.text") %></p>
+  <% if current_user.admin? %>
+    <%= ss_form_with url: settings_tuya_path, method: :patch, class: "mt-3 grid gap-3 max-w-3xl", aria: { label: t("settings.system.tuya.title") } do |f| %>
+      <div>
+        <%= f.ss_check_box :auto_local, checked_value: "1", unchecked_value: "0", checked: tuya["auto_local"], id: "tuya-auto", label: t("settings.system.tuya.auto_local"), "aria-describedby": "tuya-auto-hint" %>
+        <p id="tuya-auto-hint" class="text-xs text-muted mt-1"><%= t("settings.system.tuya.auto_local_hint") %></p>
+      </div>
+      <div>
+        <%= f.ss_check_box :listen_on_local, checked_value: "1", unchecked_value: "0", checked: tuya["listen_on_local"], id: "tuya-listen", label: t("settings.system.tuya.listen_on_local"), "aria-describedby": "tuya-listen-hint" %>
+        <p id="tuya-listen-hint" class="text-xs text-muted mt-1"><%= t("settings.system.tuya.listen_on_local_hint") %></p>
+      </div>
+      <div><%= f.ss_submit t("settings.system.tuya.save"), variant: :ghost, name: nil %></div>
+    <% end %>
+  <% else %>
+    <dl class="mt-3 grid gap-3 sm:grid-cols-2 text-sm">
+      <% %w[auto_local listen_on_local].each do |k| %>
+        <div><dt class="text-muted"><%= t("settings.system.tuya.#{k}") %></dt><dd class="font-semibold text-ink"><%= tuya[k] ? t("settings.system.tuya.enabled") : t("settings.system.tuya.disabled") %></dd></div>
+      <% end %>
+    </dl>
+  <% end %>
+</section>
+
 <section class="ss-card ss-card-pad mt-4" aria-labelledby="shadow-t">
   <h2 id="shadow-t" class="flex items-center gap-2"><%= icon("moon", "size-5 text-accent") %><%= t("settings.system.shadow_title") %></h2>
   <p class="text-sm text-muted mt-1"><%= t("settings.system.shadow_text") %></p>

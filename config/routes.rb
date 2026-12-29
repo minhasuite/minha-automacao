@@ -362,6 +362,7 @@ Rails.application.routes.draw do
         post :bulk, on: :collection, path: "lote"
         post :refresh, on: :member, path: "atualizar"
         post :reconnect, on: :member, path: "reconectar"
+        post :go_local, on: :member, path: "rede-local" # "Usar a rede local" (issues#416, técnico+)
         post :read_log, on: :member, path: "ler-log" # "Ler agora" do log do DVR (issues#148, técnico+)
         # "Substituir aparelho" (técnico+): mapeia os pontos para o aparelho novo e desfaz.
         member do
@@ -393,6 +394,7 @@ Rails.application.routes.draw do
     get "configuracoes", to: "settings#show", as: :settings
     get "configuracoes/sistema", to: "settings#system", as: :settings_system
     patch "configuracoes/sistema", to: "settings#update_system"
+    patch "configuracoes/sistema/tuya", to: "settings#update_tuya", as: :settings_tuya # issues#416: Tuya na rede local (administrador)
     # Ligação com a central do integrador (issues#142): por código, ou desligar o que o registro gravou.
     post "configuracoes/sistema/central", to: "settings#link_integrator", as: :settings_integrator
     delete "configuracoes/sistema/central", to: "settings#unlink_integrator"
@@ -639,6 +641,7 @@ Rails.application.routes.draw do
         resources :devices, except: %i[new edit], shallow: true do
           # "Substituir aparelho": sugestão (GET), aplicar/prévia (POST) e desfazer.
           member do
+            post :go_local # "Usar a rede local" (issues#416, técnico+): 202, estado em local_search do GET
             get :replace, to: "device_replacements#show"
             post :replace, to: "device_replacements#create"
             post "replace/undo", to: "device_replacements#undo", as: :undo_replace

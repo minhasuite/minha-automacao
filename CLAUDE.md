@@ -383,7 +383,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `Transient.retryable?` (conexão que nem abriu ou 429/5xx marcado com
   `Transient::Busy`; ponto crítico só a conexão); erro de rede novo de
   cliente = embrulhe dentro do `rescue` (a `cause` fica) ou inclua
-  `Transient::NotSent`/`Busy`, nunca repita `ReadTimeout`. O comando volta a
+  `Transient::NotSent`/`Busy`, nunca repita `ReadTimeout`. Tuya local ligado à
+  conta cai na nuvem quando não tem IP ou a conexão nem abriu (`NotSent`); depois
+  de algo sair, o erro sobe. O reparo das 07:30 tem o passo `probe` (sonda da
+  sub-rede, uma por instalação por dia) para o IP que o DHCP trocou. O comando volta a
   `pending` (`attempts`) e o `ExecuteCommandJob` se reagenda dentro do TTL;
   push repete só o aparelho que falhou (`deliver_some`). Alexa: vários
   `alexa:<ponto>` da mesma conta = um `announce` (`call_group`, `batch_id` =
@@ -425,9 +428,13 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `rake 'tuya:importar[arquivo.json,Casa]'` (JSON de `core.config_entries` →
   `data.devices` do LocalTuya; área "Importados do HA"; idempotente por
   device_id; nome com portão/sirene vira risco crítico).
-- **Ouvinte Tuya (`devices.listen`) fica DESLIGADO por padrão até a migração
-  (F10)**: o LocalTuya do HA está conectado nos mesmos aparelhos e muitos
-  aceitam uma conexão só. Ligue só para teste e desligue no fim. Ele roda no
+- **Ouvinte Tuya (`devices.listen`)**: o corte da F10 foi em 09/11/2026; o
+  ouvinte é **ligado ao levar o aparelho da nuvem para a rede local**
+  (`Tuya::GoLocal`, issues#416), salvo com o ajuste da instalação
+  `tenants.settings["tuya"]["listen_on_local"]` desligado (quem ainda tem o
+  LocalTuya do HA conectado: muitos aparelhos aceitam uma conexão só). Ouvinte
+  que não conecta não derruba nada: o comando cai na nuvem e o MQTT da conta
+  segue atualizando. Em teste, nunca ligue o ouvinte num aparelho real. Ele roda no
   processo worker (`SolidQueue.on_worker_start`, `TUYA_LISTENER=off`
   desliga), uma thread por aparelho, heartbeat 10 s, reconexão até 60 s; caiu
   = pontos `unavailable`. Com ele ligado o comando sai pela conexão aberta.
@@ -624,7 +631,12 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   adotável com `address.via`, tempo real pelo MQTT da conta
   (`Tuya::CloudListener`, `TUYA_CLOUD_LISTENER=off`), `match_drivers` casa
   com o `tuya_local` do mesmo device_id (não duplica; comando local, sem IP
-  vai pela nuvem). Estado depois da varredura/adoção pelo `Plugin.refresh`.
+  vai pela nuvem). O `tuya_cloud` com local_key (sem `via`) achado na rede
+  (anúncio UDP ou sonda da 6668 pela `MDNS_SUBNET`/`APP_HOST`) **vira
+  `tuya_local`** com host, versão e ouvinte, mesmos pontos (`Tuya::GoLocal`,
+  `Tuya::Probe`, `GoLocalJob`; adoção, varredura, anúncio, reparo e o botão
+  "Usar a rede local"; ajustes `auto_local`/`listen_on_local` em
+  `tenants.settings["tuya"]`; selo `connection_mode`; `docs/integracoes.md`). Estado depois da varredura/adoção pelo `Plugin.refresh`.
   Ponto `event` dispara a cada aviso (clique repetido). Login QR próprio: não
   derruba o HA. Nunca comande de teste fechadura, sirene ou AR pela nuvem.
   Ar IR (`infrared_ac`, issues#402 e #414): pontos do bloco `ir_acs` do `tuya.yml`

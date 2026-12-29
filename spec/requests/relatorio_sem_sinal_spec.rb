@@ -100,10 +100,10 @@ RSpec.describe "Relatório de aparelhos sem sinal" do # rubocop:disable RSpec/De
       expect(portao.reload.announced_host).to be_nil
     end
 
-    it "local fora da chave não casa; só driver tuya_local" do
+    it "local fora da chave não casa; só driver tuya_local ou tuya_cloud (issues#416)" do
       announce(key(%w[write], [ other.id ]), [ { device_id: "gate-1", ip: "192.168.68.77" } ])
       expect(response.parsed_body["data"]).to eq("matched" => 0, "ignored" => 1)
-      portao.update_columns(driver: "tuya_cloud")
+      portao.update_columns(driver: "virtual")
       announce(key(%w[write]), [ { device_id: "gate-1", ip: "192.168.68.77" } ])
       expect(portao.reload.announced_host).to be_nil
     end

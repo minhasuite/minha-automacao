@@ -228,6 +228,18 @@ en:
       delete_aria: Delete confirmation
       delete_button: Delete account
     system:
+      tuya:
+        title: "Tuya on the local network"
+        text: "A Tuya device adopted through the account that has the local key and is on the home network starts getting commands over the local network. The cloud stays as a fallback."
+        auto_local: "Move to the local network automatically"
+        auto_local_hint: "On adoption, on the account scan, when the device announces itself and on the 07:30 repair. The Use the local network button always works."
+        listen_on_local: "Turn on the listener when moving"
+        listen_on_local_hint: "Turn it off if Home Assistant's LocalTuya is still connected: many devices accept only one connection."
+        save: "Save"
+        saved: "Tuya settings saved."
+        admin_only: "Only an administrator or the owner can change this."
+        enabled: "On"
+        disabled: "Off"
       integrator:
         title: Integrator hub
         text: 'Whoever installed it follows the server health on a hub (only counts and states, never images or names). To link, type the registration code your integrator gave you.'
@@ -332,6 +344,20 @@ en:
     removed: Disappeared from the integration account on %{at}. Nothing was deleted; remove it here if it won't come back.
     last_error: 'Last error:'
     tuya_no_ip: 'No IP: the Tuya account does not report the local IP. Fill it in Edit (check your router) and use Reconnect.'
+    go_local:
+      badge_local: "Local network"
+      badge_cloud: "Cloud"
+      action: "Use the local network"
+      searching: "Looking for the device on the network…"
+      searching_hint: "This can take up to 2 minutes. Read only: no command is sent to the device."
+      ok: "Now on the local network"
+      ok_ip: "At IP %{host}."
+      not_found: "Not found on the network"
+      not_found_hint: "Check that the device is on and on the home Wi-Fi. Commands keep going through the cloud."
+      started: "Looking for the device on the local network."
+      busy: "A network search is already running in this installation. Try again in a few minutes."
+      not_tuya: "This device is not Tuya."
+      not_eligible: "This device has no Tuya local key or sits behind a hub: it only works through the cloud."
     failures: Recent failures
     no_answer: no answer
     usages: Where it is used
@@ -784,6 +810,9 @@ en:
       scan:
         requested: "Account scan requested"
         already: "Account scan already requested today"
+      probe:
+        ok: "Found on the network: %{detail}"
+        none: "Not found on the network"
     see_device: "Open %{name}"
     push:
       title:

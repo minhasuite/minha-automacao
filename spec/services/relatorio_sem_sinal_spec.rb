@@ -292,4 +292,38 @@ RSpec.describe SignalReport do
       expect(point.events.where(kind: "quality").count).to eq(1)
     end
   end
+
+  # issues#416: o passo "probe" reencontra o IP do tuya_local pela sonda da sub-rede (DHCP mudou).
+  describe "passo probe" do
+    before do
+      stub_const("ENV", ENV.to_h.merge("MDNS_SUBNET" => "192.168.68.0/24"))
+      allow(Tuya::Probe).to receive(:port_open?) { |ip, *| ip == "192.168.68.150" }
+      allow(Tuya::Probe).to receive(:read_status) { |d, ip, v| { "1" => true } if ip == "192.168.68.150" && v == "3.5" && d.name == "Teste Mudou" }
+    end
+
+    it "uma sonda para todos da instalação: achou grava o IP (AuditEvent source probe) e reconecta; o outro fica none" do
+      mudou = device("Teste Mudou")
+      sumiu = device("Teste Sumiu")
+      stub_reconnect(back: [])
+      allow(Polling).to receive(:poll_device) { |id, **| Device.find(id).host == "192.168.68.150" }
+      described_class.repair!(tenant, now)
+      expect(mudou.reload.address).to eq("host" => "192.168.68.150", "version" => "3.5")
+      ev = AuditEvent.find_by(action: "device.ip_update", auditable_id: mudou.id)
+      expect(ev.details).to eq("from" => "192.168.68.10", "to" => "192.168.68.150", "source" => "probe")
+      steps = DeviceRepair.find_by(device: mudou).steps.map { |x| x.values_at("step", "result", "detail") }
+      expect(steps).to include([ "probe", "ok", "192.168.68.10 → 192.168.68.150" ], [ "reconnect", "ok", nil ])
+      expect(DeviceRepair.find_by(device: sumiu).steps.map { |x| x.values_at("step", "result") }).to include(%w[probe none])
+      expect(Tuya::Probe).to have_received(:port_open?).exactly(254).times
+      expect(tenant.reload.settings.dig("signal_report", "probed_on")).to eq(now.to_date.iso8601)
+    end
+
+    it "no máximo uma sonda por instalação por dia" do
+      device("Teste Sumiu")
+      stub_reconnect(back: [])
+      store = tenant.settings.merge("signal_report" => { "probed_on" => now.to_date.iso8601 })
+      tenant.update!(settings: store)
+      described_class.repair!(tenant, now)
+      expect(Tuya::Probe).not_to have_received(:port_open?)
+    end
+  end
 end

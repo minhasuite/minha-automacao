@@ -228,6 +228,18 @@ es:
       delete_aria: Confirmación para eliminar
       delete_button: Eliminar cuenta
     system:
+      tuya:
+        title: "Tuya en la red local"
+        text: "Un dispositivo Tuya adoptado por la cuenta que tiene la clave local y está en la red de la casa pasa a recibir comandos por la red local. La nube queda de respaldo."
+        auto_local: "Llevar a la red local automáticamente"
+        auto_local_hint: "En la adopción, en el escaneo de la cuenta, cuando el dispositivo se anuncia y en la reparación de las 07:30. El botón Usar la red local funciona siempre."
+        listen_on_local: "Encender el oyente al llevar"
+        listen_on_local_hint: "Apágalo si el LocalTuya de Home Assistant sigue conectado: muchos dispositivos aceptan una sola conexión."
+        save: "Guardar"
+        saved: "Ajustes de Tuya guardados."
+        admin_only: "Solo un administrador o el dueño puede cambiar esto."
+        enabled: "Encendido"
+        disabled: "Apagado"
       integrator:
         title: Central del integrador
         text: 'Quien lo instaló sigue la salud del servidor en una central (solo conteos y estados, nunca imágenes ni nombres). Para unir, escribe el código de registro que te dio el integrador.'
@@ -332,6 +344,20 @@ es:
     removed: Desapareció de la cuenta de la integración el %{at}. No se borró nada; quítalo aquí si no va a volver.
     last_error: 'Último error:'
     tuya_no_ip: 'Sin IP: la cuenta de Tuya no informa la IP de la red local. Complétala en Editar (mírala en el router) y usa Reconectar.'
+    go_local:
+      badge_local: "Red local"
+      badge_cloud: "Nube"
+      action: "Usar la red local"
+      searching: "Buscando el dispositivo en la red…"
+      searching_hint: "Puede tardar hasta 2 minutos. Solo lectura: no se envía ningún comando al dispositivo."
+      ok: "Ahora por la red local"
+      ok_ip: "En la IP %{host}."
+      not_found: "No lo encontré en la red"
+      not_found_hint: "Comprueba que el dispositivo esté encendido y en el Wi-Fi de la casa. Los comandos siguen por la nube."
+      started: "Buscando el dispositivo en la red local."
+      busy: "Ya hay una búsqueda en la red en esta instalación. Inténtalo de nuevo en unos minutos."
+      not_tuya: "Este dispositivo no es Tuya."
+      not_eligible: "Este dispositivo no tiene la clave local de Tuya o está detrás de un hub: solo funciona por la nube."
     failures: Fallas recientes
     no_answer: sin respuesta
     usages: Dónde se usa
@@ -784,6 +810,9 @@ es:
       scan:
         requested: "Escaneo de la cuenta solicitado"
         already: "Escaneo de la cuenta ya solicitado hoy"
+      probe:
+        ok: "Encontrado en la red: %{detail}"
+        none: "No lo encontré en la red"
     see_device: "Abrir %{name}"
     push:
       title:
