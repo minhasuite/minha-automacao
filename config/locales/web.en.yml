@@ -1782,3 +1782,9 @@ en:
       not_learned: This code has not been learned yet.
       no_off: Learn the Off code before finishing.
       no_code: 'No code for %{combo}. Learn this combination in the assistant or pick another one.'
+  # Segurar para confirmar (issues#364): excluir cena/automação e acionar ponto crítico.
+  hold_confirm:
+    delete: "Hold to delete"
+    delete_named: "Hold to delete %{name}"
+    deleted: "Deleted"
+    fire: "Hold to run"

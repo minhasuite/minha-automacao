@@ -159,8 +159,13 @@
         <%= render Ss::ButtonComponent.new(label: t("automations.edit.discard"), icon: icon("reply", "size-4"), href: discard_automation_path(@automation), method: :post, variant: :ghost, size: :sm,
                                            form: { class: "contents" }, confirm: t("automations.edit.discard_confirm")) %>
       <% end %>
-      <%= render Ss::ButtonComponent.new(label: t("automations.common.delete"), icon: icon("trash", "size-4"), href: automation_path(@automation), method: :delete, variant: :ghost, size: :sm, css: "text-danger",
-                                         form: { class: "contents" }, confirm: t("automations.edit.delete_confirm", noun: noun, name: @automation.name), confirm_tone: :danger, confirm_button: t("shared.confirm.delete")) %>
+      <%# Excluir: segurar até encher (issues#364); um clique não apaga, soltar antes volta ao começo. Linha própria; o
+          nome é o título da página (no aside estreito, no rótulo ele cortava). %>
+      <div class="basis-full">
+        <%= render Ss::HoldToConfirmComponent.new(label: t("hold_confirm.delete"), url: automation_path(@automation), method: :delete,
+                                                  danger: true, icon: "trash", done_label: t("hold_confirm.deleted"),
+                                                  data: { app_confirm: t("automations.edit.delete_confirm", noun: noun, name: @automation.name) }) %>
+      </div>
     </section>
   </aside>
 </div>

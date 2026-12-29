@@ -1782,3 +1782,9 @@ es:
       not_learned: Este código todavía no se aprendió.
       no_off: Aprende el código de Apagar antes de terminar.
       no_code: 'Sin código para %{combo}. Aprende esa combinación en el asistente o elige otra.'
+  # Segurar para confirmar (issues#364): excluir cena/automação e acionar ponto crítico.
+  hold_confirm:
+    delete: "Mantén pulsado para eliminar"
+    delete_named: "Mantén pulsado para eliminar %{name}"
+    deleted: "Eliminado"
+    fire: "Mantén para accionar"

@@ -11,7 +11,7 @@
       <%= render Ss::DeviceTileComponent.new(name: p["title"].presence || p["name"], state: p["text"], on: p["on"], icon: icon(p["display_icon"].presence || "light-bulb", ""),
                                              url: point_path(id), link_data: { turbo_frame: "_top" },
                                              toggle_url: (command_point_path(id) if toggle), toggle_params: { command: "toggle" },
-                                             confirm: confirm[:turbo_confirm], confirm_title: confirm[:turbo_confirm_title],
+                                             confirm: confirm[:turbo_confirm], confirm_title: confirm[:turbo_confirm_title], **confirm_hold_opts(confirm),
                                              status: (p["quality"] == "unavailable" ? :unavailable : (p["locked"] ? :locked : :ready))) %>
     <% end %>
   </div>
