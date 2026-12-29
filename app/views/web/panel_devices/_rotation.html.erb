@@ -19,7 +19,7 @@
           <% targets = @rotation_targets.map { |label, opts| [ label, opts.dup ] } %>
           <% unless targets.any? { |_, opts| opts.any? { |_, v| v == value } } %>
             <% group = targets.find { |_, opts| opts.first&.last == st["dashboard_id"] } || (targets << [ "—", [] ]).last %>
-            <% group[1] << [ t("#{rt}.missing_view", view: st["view"]), value ] %>
+            <% group[1] << [ t("#{rt}.missing_view", view: st["view"].presence || t("#{rt}.open_view")), value ] %>
           <% end %>
           <li class="grid gap-2 grid-cols-[8rem_auto] items-start sm:grid-cols-[minmax(0,26rem)_8rem_auto]">
             <%= f.ss_select :"step_#{i}_target", grouped_options_for_select(targets, value), label: t("#{rt}.target", n: i + 1),

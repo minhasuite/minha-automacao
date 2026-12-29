@@ -122,6 +122,14 @@ RSpec.describe "Rodízio de painéis no aparelho" do
       expect(response.body).to include("Essa visão não existe mais no painel. Escolha outra.")
     end
 
+    it "passo de painel que sumiu, sem visão, ganha rótulo no seletor" do
+      within(tenant) { d.update_columns(rotation: { "steps" => [ { "dashboard_id" => 999_999, "view" => nil, "seconds" => 30 } ] }) }
+      login
+      get "/configuracoes/paineis/aparelhos"
+      expect(response.body).to include("visão que abre (não existe mais)")
+      expect(response.body).not_to include("> (não existe mais)")
+    end
+
     it "painel que a pessoa não vê é descartado no salvar; membro não mexe no aparelho de outra pessoa" do
       member = create(:user, tenant: tenant, role: "member")
       within(tenant) do
