@@ -360,9 +360,6 @@ en:
     edl:
       save_failed: 'Couldn''t save the widget'
       loading_form: 'Loading the widget settings…'
-      load_failed: 'The settings didn''t load'
-      load_failed_hint: 'Check the connection to the server and try again.'
-      retry: 'Try again'
       the_widget: 'the widget %{name}'
       more: 'More'
       settings: 'Settings'
