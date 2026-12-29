@@ -38,7 +38,11 @@ module Push
       []
     end
 
-    def payload(message)
+    # O SendPushJob roda sem tenant (require_tenant): os botões e o alerta consultam Point e Alert, então o payload
+    # é montado no tenant de quem recebe.
+    def payload(message) = ActsAsTenant.with_tenant(message.user.tenant) { build_payload(message) }
+
+    def build_payload(message)
       h = message.to_h(capabilities)
       priority = message.priority
       n = message.notification

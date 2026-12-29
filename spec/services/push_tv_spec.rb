@@ -106,6 +106,30 @@ RSpec.describe Push::Tv do
     expect { n.mark_read! }.not_to have_broadcasted_to("tv:#{tv.id}")
   end
 
+  describe "botões de comando e alerta sem tenant atual (minha-automacao-app#40)" do
+    it "o payload monta actions com confirm, o filtro por papel e o alert_id no tenant de quem recebe" do
+      device = within(tenant) { create(:device, site: site, name: "Teste Virtual", driver: "virtual") }
+      gate = within(tenant) { create(:point, device: device, site: site, key: "garagem.portao", name: "Portão", capability: "onoff", writable: true, value: false, risk: "critical") }
+      alert = within(tenant) do
+        rule = AlertRule.create!(site: site, point: gate, name: "Portão aberto", operator: "eq", value: true, severity: "critical")
+        Alert.create!(site: site, alert_rule: rule, point: gate, opened_at: 5.minutes.ago)
+      end
+      guest = create(:user, tenant: tenant, role: "member")
+      within(tenant) { create(:site_membership, site: site, user: guest, role: "guest") }
+      actions = [ { "id" => "abrir", "title" => "Abrir", "point_id" => gate.id, "command" => "on" }, { "id" => "nada", "title" => "Agora não" } ]
+      n = within(tenant) { Notification.create!(kind: "aviso", title: "Portão", data: { "site_id" => site.id, "alert_id" => alert.id, "actions" => actions }) }
+
+      ActsAsTenant.current_tenant = nil # require_tenant: Point e Alert levantariam NoTenantSet sem o with_tenant do payload
+      msg = described_class.payload(Push::Message.new(n, owner))
+      expect(msg["alert_id"]).to eq(alert.id)
+      expect(msg["actions"].map { |a| a["id"] }).to eq(%w[abrir nada])
+      expect(msg["actions"].first.values_at("confirm", "confirm_title")).to all(be_present)
+      expect(msg["actions"].last.values_at("confirm", "confirm_title")).to eq([ nil, nil ])
+      expect(described_class.payload(Push::Message.new(n, guest))["actions"].map { |a| a["id"] }).to eq(%w[nada])
+      expect(ActsAsTenant.current_tenant).to be_nil
+    end
+  end
+
   describe "câmera ao vivo no cartão (minha-automacao-app#39)" do
     let(:cam) { within(tenant) { create(:point, site: site, device: create(:device, site: site, name: "DVR", driver: "virtual"), key: "cam.portao", name: "Portão", capability: "stream") } }
 
