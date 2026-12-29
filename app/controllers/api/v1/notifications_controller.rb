@@ -11,7 +11,7 @@ module Api
         records, meta = paginate(scope)
         choices = Notifications::Filter.choices(current_user)
         filters = choices.transform_values { |list| list.map { |v, l| { value: v, label: l } } }
-        render_data(NotificationSerializer.new(records).to_h,
+        render_data(NotificationSerializer.for(records, current_user).to_h,
                     meta: meta.merge(unread_count: Notification.for_user(current_user).unread.count, filters: filters,
                                      mutes: Notifications::Settings.show(current_user)["mutes"], mute_hours: Notifications::MUTE_HOURS))
       end
@@ -30,13 +30,17 @@ module Api
       # pelo app. A primeira resposta vale (409 already_responded depois) e
       # vira o evento `notification_action` das automações. `ma-ia-ok`/`ma-ia-falso`
       # é a avaliação (uma vez, 409 depois), independente da resposta.
+      # minha-automacao-app#40: o 409 traz o aviso relido em details.notification (response_title e responded_by,
+      # para a TV mostrar quem respondeu); botão de comando sem o papel do ponto = 403 forbidden (o rescue_from do
+      # SiteMembership::Forbidden), sem gravar a resposta.
       def respond
         notification = Notification.for_user(current_user).find(params[:id])
         unless notification.respond!(params.require(:action_id), current_user)
-          return render_error(:already_responded, "Este aviso já foi respondido.", status: :conflict)
+          return render_error(:already_responded, "Este aviso já foi respondido.", status: :conflict,
+                                                                                    details: { notification: NotificationSerializer.for(notification.reload, current_user).to_h })
         end
 
-        render_data(NotificationSerializer.new(notification).to_h)
+        render_data(NotificationSerializer.for(notification, current_user).to_h)
       rescue ArgumentError
         render_error(:invalid_action, "Botão inválido.", status: :unprocessable_content)
       end
@@ -77,21 +81,21 @@ module Api
       def archive
         notification = Notification.for_user(current_user).find(params[:id])
         notification.archive!
-        render_data(NotificationSerializer.new(notification).to_h, meta: { unread_count: Notification.for_user(current_user).unread.count })
+        render_data(NotificationSerializer.for(notification, current_user).to_h, meta: { unread_count: Notification.for_user(current_user).unread.count })
       end
 
       # POST /notifications/:id/unarchive — o desfazer do arquivar.
       def unarchive
         notification = Notification.for_user(current_user).find(params[:id])
         notification.unarchive!
-        render_data(NotificationSerializer.new(notification).to_h, meta: { unread_count: Notification.for_user(current_user).unread.count })
+        render_data(NotificationSerializer.for(notification, current_user).to_h, meta: { unread_count: Notification.for_user(current_user).unread.count })
       end
 
       # PATCH /notifications/:id/read
       def read
         notification = Notification.for_user(current_user).find(params[:id])
         notification.update!(read_at: notification.read_at || Time.current)
-        render_data(NotificationSerializer.new(notification).to_h)
+        render_data(NotificationSerializer.for(notification, current_user).to_h)
       end
 
       private
