@@ -47,6 +47,39 @@ RSpec.describe "Central de notificações com menos ruído" do
       expect(sistema.reload.archived_at).to be_nil
     end
 
+    # componentes_ui v1.110.0 (issues#373): no toque, o arrastar mostra Lida, Silenciar e Arquivar; nas Arquivadas,
+    # Desarquivar. Os botões chamam as rotas de sempre; o Silenciar de baixo do aviso continua.
+    it "arrastar com ações: Lida, Silenciar (com as horas) e Arquivar; nas Arquivadas, Desarquivar" do
+      get "/notificacoes"
+      doc = Nokogiri::HTML(response.body)
+      item = doc.at_css("li#notificacoes-item-#{aviso.id}")
+      faixa = item.at_css("> div.ss-ncenter-actions.ss-row-actions.is-swipe[data-controller='ss-row-swipe']")
+      expect(faixa).to be_present
+      filhos = faixa.element_children
+      expect(filhos.size).to eq(3)
+      expect(filhos[0]["action"]).to eq("/notificacoes/#{aviso.id}/lida")
+      expect(filhos[0].at_css("button")["aria-label"]).to eq("Marcar como lida")
+      expect(filhos[0].at_css(".ss-row-swipe-label").text).to eq("Lida")
+      # Com o mouse, abrir o aviso já marca como lido: o Lida é só do gesto.
+      expect(filhos[0]["class"]).to include("ss-row-swipe-only")
+      expect(filhos[1]["class"]).to include("ss-row-swipe-only")
+      expect(filhos[1].at_css(".ss-popover-host > button[popovertarget]")["aria-label"]).to eq("Silenciar")
+      horas = filhos[1].css("[popover] form").map { |f| f["action"] }
+      expect(horas).to eq(Notifications::MUTE_HOURS.map { |h| "/notificacoes/#{aviso.id}/silenciar?hours=#{h}" })
+      expect(filhos[2]["action"]).to eq("/notificacoes/#{aviso.id}/arquivar")
+      expect(filhos[2]["data-action"]).to include("ss-undoable#remove")
+      expect(item.at_css(".ss-ncenter-extra details.ss-ncenter-mute")).to be_present
+      # "Sistema" não tem silenciar: Lida e Arquivar.
+      outro = doc.at_css("li#notificacoes-item-#{sistema.id} > div.ss-ncenter-actions.is-swipe")
+      expect(outro.element_children.map { |f| f["action"] }).to eq([ "/notificacoes/#{sistema.id}/lida", "/notificacoes/#{sistema.id}/arquivar" ])
+
+      post "/notificacoes/#{sistema.id}/arquivar"
+      get "/notificacoes", params: { arquivadas: 1 }
+      arq = Nokogiri::HTML(response.body).at_css("li#notificacoes-item-#{sistema.id} > div.ss-ncenter-actions.is-swipe[data-controller='ss-row-swipe']")
+      expect(arq.element_children.map { |f| f["action"] }).to eq([ "/notificacoes/#{sistema.id}/desarquivar" ])
+      expect(arq.at_css(".ss-row-swipe-label").text).to eq("Desarquivar")
+    end
+
     it "aviso rico na central do pacote: nível, silenciar e o Ciente do alerta aberto" do
       alert = within(tenant) do
         rule = AlertRule.create!(site: site, point: gate, name: "Portão aberto", operator: "eq", value: true, severity: "critical")

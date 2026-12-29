@@ -1090,7 +1090,7 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   Tela nova no layout `auth` segue o mesmo molde (`spec/requests/titulo_decifra_spec.rb`).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
-- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.118.0`, minha-automacao-app#40: o `confirm:`/`confirm_title:` nos botões de resposta da central de avisos, ver "Botões de comando do aviso" abaixo; v1.113.0, minhasuite/issues#398: o título que se decifra nas telas de entrada, ver abaixo; v1.112.1: os avisos empilhados da v1.83.0, minhasuite/issues#357, sem ajuste de API: o `AppScreen` lê `#ss-toasts .ss-toast` igual; o carrossel de cenas (`depth: true`, sem `select:`) não muda; v1.105.0: o coração de curtir dos favoritos, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.86.0: o número que gira com desfoque nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; v1.112.0: o botão-barra que cabe o texto do fim em `block: false` e o `confirm:` do `SsMorphButton`, minhasuite/issues#391; o app usa o pacote na `v1.119.0`, que inclui a `v1.118.0`).
+- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.118.0`, minha-automacao-app#40: o `confirm:`/`confirm_title:` nos botões de resposta da central de avisos, ver "Botões de comando do aviso" abaixo; v1.113.0, minhasuite/issues#398: o título que se decifra nas telas de entrada, ver abaixo; v1.112.1: os avisos empilhados da v1.83.0, minhasuite/issues#357, sem ajuste de API: o `AppScreen` lê `#ss-toasts .ss-toast` igual; o carrossel de cenas (`depth: true`, sem `select:`) não muda; v1.110.0: o arrastar com ações na central de avisos, minhasuite/issues#373; v1.105.0: o coração de curtir dos favoritos, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.86.0: o número que gira com desfoque nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; v1.112.0: o botão-barra que cabe o texto do fim em `block: false` e o `confirm:` do `SsMorphButton`, minhasuite/issues#391; o app usa o pacote na `v1.119.0`, que inclui a `v1.118.0`).
 - **Botões de comando do aviso (minha-automacao-app#40):** o botão com `point_id` + `command` só aparece para quem
   pode comandar o ponto (`Notification#action_allowed?`, a regra papel x risco do `run_command`), na API
   (`NotificationSerializer.for(records, current_user)`, pontos da página numa consulta por `Notification.action_points`),
@@ -1104,6 +1104,10 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   volta com `flash.now[:alert]` e render da tela com 422, porque o ss-morph só dá ✗ com o `turbo:submit-end` sem
   sucesso (redirect conta como sucesso). O ícone do componente é o **nome** da gem (`icon: "download"`), não o SVG do
   `icon()`. O `AppScreen` manda o submit com `morph: "bar"`, `done` e `failed` (rótulo pelo `data-ss-morph-label-value`).
+  **Avisos com arrastar:** `/notificacoes` usa `Ss::NotificationCenterComponent(swipe: true)`: no toque, arrastar o aviso
+  para a esquerda mostra Lida (`read_swipe_only: true`, porque abrir já marca como lido e o mouse não tem o ✓),
+  Silenciar (as horas num balão) e Arquivar (com o desfazer); nas Arquivadas, Desarquivar. Com o mouse nada muda.
+  No app, `SsNotificationCenter(swipeActions: true)` na tela de Avisos.
   **Slider:** `Ss::RangeComponent(bubble: true)` só nos ranges de linha (controle de ponto `points/_control`, recurso
   `dashboards/features/_slider` e desfoque/escurecer do `_theme_form`): o balão com o mesmo texto do `<output>`
   (`dw_range_format`) segue o polegar e o `submit: :release` continua mandando um comando só, ao soltar
