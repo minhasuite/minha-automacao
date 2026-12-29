@@ -154,6 +154,9 @@ RSpec.describe Tuya::GoLocal do
       expect(described_class.run([ d.id ])).to eq([])
       expect(Tuya::Probe).not_to have_received(:port_open?)
       expect(Tuya::Probe.hosts("10.0.0.0/16")).to eq([])
+      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      expect(Tuya::Probe.hosts("10.0.0.0/8")).to eq([])
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0).to be < 1 # recusa sem percorrer os 16 milhões de endereços
       expect(Tuya::Probe.hosts("192.168.68.0/22").size).to eq(1022)
     end
 
@@ -185,6 +188,7 @@ RSpec.describe Tuya::GoLocal do
       expect(described_class.queue_announce(d)).to be(false)
       expect(described_class.run([ d.id ], mode: "manual")).to eq([ d.id ])
       expect(described_class.search(d)).to include("status" => "ok", "host" => "192.168.68.142")
+      expect(AuditEvent.find_by(action: "device.go_local").details).to include("source" => "manual", "found_by" => "probe")
     end
   end
 

@@ -6,7 +6,10 @@ class GoLocalJob < ApplicationJob
   def perform(device_ids, mode = "auto", versions = {}, claimed = false, user_id = nil)
     ActsAsTenant.without_tenant do
       tenant = Device.find_by(id: device_ids)&.tenant
-      next [] unless tenant
+      unless tenant
+        Tuya::GoLocal.release(claimed) unless claimed.in?([ true, false, nil ]) # aparelho apagado antes do job: solta a trava do botão
+        next []
+      end
 
       ActsAsTenant.with_tenant(tenant) do
         Tuya::GoLocal.run(device_ids, mode: mode, versions: versions, claimed: claimed, user: (User.find_by(id: user_id) if user_id))

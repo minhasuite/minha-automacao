@@ -265,7 +265,8 @@ driver e grava `address.host`/`version` (porta só se não for 6668), liga o
 ouvinte (`listen`, com o ajuste) e mantém id, integração, `external_id`, chave,
 os pontos (mesmos ids) e o `address.code` de cada ponto, que é a nuvem de
 reserva do comando. AuditEvent `device.go_local` com `from_driver`,
-`to_driver`, `host`, `version` e `source` (`udp`, `probe`). A varredura seguinte
+`to_driver`, `host`, `version` e `source` (`udp`, `probe`, ou `manual` pelo
+botão, com `found_by` dizendo onde achou). A varredura seguinte
 não desfaz: `match_drivers` casa o `tuya_local` e não mexe no driver.
 
 Onde achar o IP, nesta ordem:
@@ -294,7 +295,7 @@ roda no máximo uma vez por dia por instalação (`probed_on` em
 `tenants.settings["tuya"]`; a do reparo é à parte); a do botão, sempre. O
 estado do botão fica 10 min no cache por aparelho e sai no GET do aparelho
 (`local_search` `{status: searching|ok|not_found, at, host}`, o IP só para
-técnico+); a web se recarrega e o app relê a cada 3 s enquanto procura.
+técnico+; só no GET do aparelho, não na lista); a web se recarrega e o app relê a cada 3 s enquanto procura.
 
 A página do aparelho (web e app) mostra o selo **Rede local** ou **Nuvem** em
 todo Tuya, para qualquer papel, pelo campo `connection_mode` (`local`|`cloud`,

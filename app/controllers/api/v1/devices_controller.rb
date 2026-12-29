@@ -16,7 +16,7 @@ module Api
       def show
         device = Device.find(params[:id])
         authorize_site!(device.site, :view)
-        render_data(DeviceSerializer.new(device, params: { reveal: reveal_sensitive?, manage: can_manage?(device) }).to_h)
+        render_data(DeviceSerializer.new(device, params: { reveal: reveal_sensitive?, manage: can_manage?(device), detail: true }).to_h)
       end
 
       # "Usar a rede local" (issues#416, técnico+): a busca (anúncio e sonda) roda no GoLocalJob;
@@ -28,7 +28,7 @@ module Api
         return render_error(:unprocessable_content, I18n.t("devices.go_local.not_eligible"), status: :unprocessable_content) unless Tuya::GoLocal.eligible?(device)
         return render_error(:conflict, I18n.t("devices.go_local.busy"), status: :conflict) unless Tuya::GoLocal.start_search!(device, user: current_user)
 
-        render_data(DeviceSerializer.new(device, params: { reveal: reveal_sensitive?, manage: true }).to_h, status: :accepted)
+        render_data(DeviceSerializer.new(device, params: { reveal: reveal_sensitive?, manage: true, detail: true }).to_h, status: :accepted)
       end
 
       def create

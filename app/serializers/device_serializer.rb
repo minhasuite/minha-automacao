@@ -15,7 +15,8 @@ class DeviceSerializer < ApplicationSerializer
   # issues#416: selo "Rede local"/"Nuvem" para qualquer papel (texto comum, não o driver); nil fora do Tuya.
   attribute(:connection_mode) { |d| Tuya::GoLocal.connection_mode(d) }
   # Busca do "Usar a rede local" ({status: searching|ok|not_found, at, host}); o IP só com `reveal`.
-  attribute(:local_search) do |d|
+  # Só no aparelho sozinho (`detail`): na lista seria uma leitura do cache por aparelho.
+  attribute(:local_search, if: proc { params[:detail] }) do |d|
     s = Tuya::GoLocal.tuya?(d) ? Tuya::GoLocal.search(d) : nil
     s && (params[:reveal] ? s : s.except("host"))
   end

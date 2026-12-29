@@ -39,6 +39,10 @@ RSpec.describe "Tuya na rede local" do # rubocop:disable RSpec/DescribeClass
       get "/api/v1/devices/#{nuvem.id}", headers: auth_headers(member("technician"))
       expect(response.parsed_body["data"]).to include("connection_mode" => "cloud", "can_go_local" => true)
 
+      get "/api/v1/sites/#{site.id}/devices", headers: auth_headers(morador) # na lista não lê o cache por aparelho
+      expect(response.parsed_body["data"].first).to include("connection_mode" => "cloud")
+      expect(response.parsed_body["data"].first).not_to have_key("local_search")
+
       other = within(tenant) { create(:device, site: site, name: "Teste Virtual", driver: "virtual") }
       get "/api/v1/devices/#{other.id}", headers: auth_headers(morador)
       expect(response.parsed_body["data"]["connection_mode"]).to be_nil
@@ -53,6 +57,9 @@ RSpec.describe "Tuya na rede local" do # rubocop:disable RSpec/DescribeClass
 
       post "/api/v1/devices/#{nuvem.id}/go_local", headers: auth_headers(tech)
       expect(response).to have_http_status(:conflict)
+
+      within(tenant) { GoLocalJob.perform_now([ -1 ], "manual", {}, tenant.id) } # aparelho apagado antes do job: solta a trava
+      expect(Tuya::GoLocal.busy?(tenant.id)).to be(false)
 
       Tuya::GoLocal.store_search(nuvem, "ok", host: "192.168.68.142")
       get "/api/v1/devices/#{nuvem.id}", headers: auth_headers(tech)

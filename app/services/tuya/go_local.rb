@@ -62,14 +62,15 @@ module Tuya
     end
 
     # Tenta pelo anúncio fresco (a versão anunciada primeiro). → true se promoveu.
-    def try_announce(device, version: nil, user: nil)
+    def try_announce(device, version: nil, user: nil, manual: false)
       host = fresh_host(device) or return false
       hit = Probe.match(device, host, [ version.presence, *Probe::VERSIONS ].compact) or return false
-      promote!(device, host: host, version: hit[0], source: "udp", dps: hit[1], user: user)
+      promote!(device, host: host, version: hit[0], source: "udp", dps: hit[1], user: user, manual: manual)
     end
 
     # Grava a promoção (só depois de uma leitura de estado bem-sucedida com a chave).
-    def promote!(device, host:, version:, source:, dps: nil, user: nil)
+    # `source` no AuditEvent: udp|probe, ou manual pelo botão (aí `found_by` diz onde achou).
+    def promote!(device, host:, version:, source:, dps: nil, user: nil, manual: false)
       device.reload
       return false unless eligible?(device)
 
@@ -77,10 +78,12 @@ module Tuya
       attrs = { driver: "tuya_local", address: address }
       attrs[:listen] = true if listen?(device.tenant)
       from = device.driver
+      details = { "from_driver" => from, "to_driver" => "tuya_local", "host" => host, "version" => version.to_s, "source" => manual ? "manual" : source }
+      details["found_by"] = source if manual
       Device.transaction do
         device.update!(attrs)
         AuditEvent.create!(tenant_id: device.tenant_id, user_id: user&.id, action: ACTION, auditable_type: "Device", auditable_id: device.id,
-                           details: { "from_driver" => from, "to_driver" => "tuya_local", "host" => host, "version" => version.to_s, "source" => source })
+                           details: details)
       end
       Drivers::TuyaLocal.report(device, dps) if dps.present?
       true
@@ -110,7 +113,7 @@ module Tuya
       return false unless claim(device.tenant_id)
 
       store_search(device, "searching")
-      GoLocalJob.perform_later([ device.id ], "manual", {}, true, user&.id)
+      GoLocalJob.perform_later([ device.id ], "manual", {}, device.tenant_id, user&.id) # `claimed` leva o tenant para soltar a trava
       true
     end
 
@@ -133,7 +136,7 @@ module Tuya
     # --- a busca (GoLocalJob) ---
 
     # `mode`: "auto" (sonda no máximo uma vez por dia) ou "manual" (sonda sempre).
-    # `versions`: {id → versão anunciada}. → ids promovidos.
+    # `versions`: {id → versão anunciada}. `claimed`: a trava já foi pega (o id da instalação). → ids promovidos.
     def run(device_ids, mode: "auto", versions: {}, claimed: false, user: nil)
       all = Device.where(id: device_ids).to_a
       devices = all.select { |d| eligible?(d) }
@@ -142,9 +145,10 @@ module Tuya
       return [] unless claimed || claim(tenant.id)
 
       begin
-        promoted = devices.select { |d| try_announce(d, version: versions.to_h[d.id], user: user) }
+        manual = mode == "manual"
+        promoted = devices.select { |d| try_announce(d, version: versions.to_h[d.id], user: user, manual: manual) }
         rest = (devices - promoted).reject { |d| fresh_host(d) } # anúncio fresco que não respondeu: chave errada, a sonda não ajuda
-        promoted += probe(tenant, rest, user: user) if rest.any? && probe_allowed?(tenant, mode)
+        promoted += probe(tenant, rest, user: user, manual: manual) if rest.any? && probe_allowed?(tenant, mode)
         finish_manual(device_ids, mode, promoted)
         promoted.map(&:id)
       ensure
@@ -174,9 +178,9 @@ module Tuya
       true
     end
 
-    def probe(_tenant, devices, user: nil)
+    def probe(_tenant, devices, user: nil, manual: false)
       Probe.scan(devices).filter_map do |device, hit|
-        device if promote!(device, host: hit[:host], version: hit[:version], source: "probe", dps: hit[:dps], user: user)
+        device if promote!(device, host: hit[:host], version: hit[:version], source: "probe", dps: hit[:dps], user: user, manual: manual)
       end
     end
   end

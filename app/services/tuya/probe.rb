@@ -52,7 +52,7 @@ module Tuya
         Rails.logger.warn("[tuya-probe] faixa #{cidr} recusada: só rede privada")
         return []
       end
-      if range.count > MAX_HOSTS
+      if range.last.to_i - range.first.to_i + 1 > MAX_HOSTS # O(1): o Range de IPAddr não tem size
         Rails.logger.warn("[tuya-probe] faixa #{cidr} recusada: mais de #{MAX_HOSTS} endereços")
         return []
       end
