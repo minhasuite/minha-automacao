@@ -1,0 +1,12 @@
+<%# Assistente de aprender o ar IR botão a botão (issues#415). No app, a mesma tela pelo AppScreen (ss-reload vira o bloco reload). -%>
+<%= render "web/shared/header", title: t("ir_learn.title"), subtitle: t("ir_learn.subtitle", name: @device.name), back: device_path(@device, anchor: "ar-ir") %>
+
+<% started = IrClimate::Learn.started?(@device) %>
+<div class="max-w-3xl">
+  <%= render(Ss::WizardComponent.new(current: @step, done: [ (0 if started), (1 if started && @step == 2) ].compact)) do |w| %>
+    <% w.with_step(title: t("ir_learn.steps.choice"), url: (ir_learn_device_path(@device, escolha: 1) if started)) %>
+    <% w.with_step(title: t("ir_learn.steps.learn"), url: (ir_learn_device_path(@device, passo: IrClimate::Learn.next_key(@device) || @keys.first) if started)) %>
+    <% w.with_step(title: t("ir_learn.steps.finish"), url: (ir_learn_device_path(@device) if started && IrClimate::Learn.next_key(@device).nil?)) %>
+    <%= render "web/device_ir_learns/#{%w[choice learn finish][@step]}" %>
+  <% end %>
+</div>

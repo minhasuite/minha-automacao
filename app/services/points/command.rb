@@ -133,7 +133,9 @@ module Points
       end
       raise Error.new(:driver_unavailable, "O driver #{@point.device.driver} ainda não executa comandos.") unless Drivers.supported?(@point.device)
 
-      (plugin = @point.helper_type) ? plugin.new_value(self) : by_capability
+      value = (plugin = @point.helper_type) ? plugin.new_value(self) : by_capability
+      IrClimate::Learn.check!(@point, value) # ar IR com códigos aprendidos: combinação sem código não sai (issues#415)
+      value
     end
 
     # Valor pela regra da capacidade (o plugin de helper parte dele).
@@ -200,7 +202,7 @@ module Points
       @value = @value.to_s.squish
       raise Error.new(:invalid_value, "Informe o nome do botão.") if @value.empty?
       raise Error.new(:invalid_value, "Nome longo demais (máximo 60).") if @value.length > 60
-      return true if @command == "learn"
+      return true if @command == "learn" || IrClimate::Learn.sendable?(@point, @value) # código do ar aprendido (issues#415)
       raise Error.new(:invalid_value, "Botão \"#{@value}\" não foi aprendido.") unless self.class.remote_buttons(@point).include?(@value)
 
       true

@@ -639,7 +639,13 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   combinação inexistente = a mais próxima) e a qualidade segue o hub
   (`IrClimate.follow!`). Com conjunto nunca vai pela nuvem, o `IrAc.refresh` e a
   Saúde `ir_ac_credential` pulam o ar. Web na página do aparelho, API
-  `/api/v1/devices/:id/ir_climate`. **Sem conjunto** (recurso): comando e leitura pela
+  `/api/v1/devices/:id/ir_climate`. Modelo fora da biblioteca (issues#415,
+  `IrClimate::Learn`): assistente `/dispositivos/:id/ar-ir/aprender` (técnico+;
+  no app pelo AppScreen) aprende um código por vez, Desligar primeiro, pela fila
+  (`learn` com nome `ar-ir:<aparelho>:<chave>`, que o `Remotes` entrega ao
+  aparelho); códigos em `address.ir_learn.commands` no formato do SmartIR,
+  `ir_codes` = `learned` com o Desligar, pontos só com o que tem código e
+  combinação sem código = 422 `no_ir_code` (`docs/integracoes.md`). **Sem conjunto** (recurso): comando e leitura pela
   OpenAPI do projeto Tuya IoT (`Tuya::OpenApi`: Access ID/Secret/região nos
   `credentials` da integração Tuya, opcionais; `Tuya::IrAc`): o comando leva
   o estado inteiro e só o Ligado liga/desliga; a leitura é só GET (varredura,

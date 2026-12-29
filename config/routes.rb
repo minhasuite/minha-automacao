@@ -371,6 +371,13 @@ Rails.application.routes.draw do
           # Ar IR pela rede local (issues#414, técnico+): conjunto de códigos e transporte.
           patch "ar-ir", to: "device_ir_climates#update", as: :ir_climate
           delete "ar-ir", to: "device_ir_climates#destroy"
+          # Assistente de aprender o ar IR botão a botão (issues#415, técnico+): "Meu modelo não está na lista".
+          get "ar-ir/aprender", to: "device_ir_learns#show", as: :ir_learn
+          patch "ar-ir/aprender", to: "device_ir_learns#update"
+          post "ar-ir/aprender/codigo", to: "device_ir_learns#learn", as: :ir_learn_code
+          post "ar-ir/aprender/pular", to: "device_ir_learns#skip", as: :ir_learn_skip
+          post "ar-ir/aprender/testar", to: "device_ir_learns#check", as: :ir_learn_test
+          post "ar-ir/aprender/concluir", to: "device_ir_learns#finish", as: :ir_learn_finish
         end
         resources :points, path: "pontos", except: :index, shallow: true do
           post :command, on: :member, path: "comando"

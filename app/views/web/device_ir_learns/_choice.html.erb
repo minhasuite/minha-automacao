@@ -1,0 +1,35 @@
+<%# Passo 1: o transporte e o que o controle tem (modos, ventilações e a faixa de temperatura). -%>
+<% if @transports.empty? %>
+  <%= render(Ss::CalloutComponent.new(tone: :warn, title: t("ir_climate.no_transport_title"))) { tag.p(t("ir_learn.no_transport")) } %>
+<% else %>
+  <%= ss_form_with url: ir_learn_device_path(@device), method: :patch, class: "grid gap-6" do |f| %>
+    <%= render Ss::NoteComponent.new(text: t("ir_learn.choice_intro"), icon: icon("information-circle", "")) %>
+    <%= f.ss_select :transport_id, @transports.map { |p| [ IrClimate.transport_label(p), p.id ] }, label: t("ir_climate.transport"), help: t("ir_learn.transport_hint"),
+                    selected: (@transport || @transports.find { |p| p.quality != "unavailable" } || @transports.first).id, id: "ir-learn-transport", wrapper_class: "max-w-md" %>
+    <%= f.ss_fieldset legend: t("ir_learn.modes_label"), help: t("ir_learn.modes_hint") do %>
+      <div class="ss-chips flex-wrap overflow-visible">
+        <% IrClimate::Learn.mode_values(@device).each do |m| %>
+          <%= f.ss_chip_check_box :modes, multiple: true, label: IrClimate::Learn.mode_label(m), checked_value: m, unchecked_value: nil,
+                                  checked: @choice["modes"].include?(m), id: "ir-learn-mode-#{IrCodes.fold(m)}" %>
+        <% end %>
+      </div>
+    <% end %>
+    <%= f.ss_fieldset legend: t("ir_learn.fans_label"), help: t("ir_learn.fans_hint") do %>
+      <div class="ss-chips flex-wrap overflow-visible">
+        <% IrClimate::Learn.fan_values(@device).each do |v| %>
+          <%= f.ss_chip_check_box :fans, multiple: true, label: IrClimate::Learn.fan_label(v), checked_value: v, unchecked_value: nil,
+                                  checked: @choice["fans"].include?(v), id: "ir-learn-fan-#{IrCodes.fold(v)}" %>
+        <% end %>
+      </div>
+    <% end %>
+    <% lo, hi = IrClimate::Learn.temp_bounds(@device) %>
+    <%= f.ss_fieldset legend: t("ir_learn.temps_label"), help: t("ir_learn.temps_hint") do %>
+      <div class="grid grid-cols-2 gap-4 max-w-xs">
+        <%= f.ss_select :temp_min, (lo..hi).map { |t| [ "#{t} °C", t ] }, selected: @choice["temp_min"], label: t("ir_learn.temp_from"), id: "ir-learn-temp-min" %>
+        <%= f.ss_select :temp_max, (lo..hi).map { |t| [ "#{t} °C", t ] }, selected: @choice["temp_max"], label: t("ir_learn.temp_to"), id: "ir-learn-temp-max" %>
+      </div>
+    <% end %>
+    <%= render Ss::NoteComponent.new(text: t("ir_learn.choice_total"), icon: icon("calculator", "")) %>
+    <%= render Ss::FormActionsComponent.new(form: f, submit: t("ir_learn.continue"), cancel: false, dialog: false, align: :start) %>
+  <% end %>
+<% end %>

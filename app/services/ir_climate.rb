@@ -19,7 +19,11 @@ module IrClimate
   module_function
 
   def local?(device) = device.address.to_h["ir_codes"].present?
-  def set_for(device) = IrCodes.climate(device.address.to_h["ir_codes"])
+  # Conjunto da biblioteca ou o aprendido no assistente (issues#415, IrClimate::Learn).
+  def set_for(device)
+    id = device.address.to_h["ir_codes"]
+    id == Learn::SET_ID ? Learn.climate(device) : IrCodes.climate(id)
+  end
   def eligible?(device) = Tuya::IrAc.device?(device)
 
   # Pontos `remote` do local que mandam código (o driver tem `send_code` e diz o formato em IR_FORMAT).
@@ -45,12 +49,14 @@ module IrClimate
     transport = transports(device.site).find { |p| p.id.to_s == transport_id.to_s } or raise Error, I18n.t("ir_climate.errors.invalid_transport")
     device.update!(address: device.address.to_h.merge("ir_codes" => set_id.to_s, "ir_transport" => transport.id.to_s))
     sync!(device, transport.quality)
+    Learn.sync_points!(device) # o modo, a ventilação e a faixa voltam às do mapa (o aprendido fica guardado)
     device
   end
 
   # Tira o conjunto: o ar volta ao caminho sem conjunto (OpenAPI, issues#402), que relê na próxima varredura.
   def clear!(device)
     device.update!(address: device.address.to_h.except(*KEYS))
+    Learn.sync_points!(device)
     device
   end
 
@@ -121,9 +127,14 @@ module IrClimate
 
     set = set_for(device)
     remote = transport_point(device)
-    { "local" => local?(device), "set_id" => device.address.to_h["ir_codes"], "set_label" => (IrCodes.label(set.entry) if set),
+    learn = Learn.summary(device)
+    { "local" => local?(device), "set_id" => device.address.to_h["ir_codes"], "set_label" => (set_label(device, set, learn) if set), "learn" => learn,
       "transport_point_id" => remote&.id, "transport_label" => (transport_label(remote) if remote),
       "transport_available" => remote ? remote.quality != "unavailable" : nil }
+  end
+
+  def set_label(device, set, learn)
+    Learn.active?(device) ? I18n.t("ir_learn.set_label", learned: learn["learned"], total: learn["total"]) : IrCodes.label(set.entry)
   end
 
   def transport_label(point) = "#{point.device.name} · #{point.name}"
