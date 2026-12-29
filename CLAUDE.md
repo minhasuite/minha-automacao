@@ -627,8 +627,19 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   vai pela nuvem). Estado depois da varredura/adoção pelo `Plugin.refresh`.
   Ponto `event` dispara a cada aviso (clique repetido). Login QR próprio: não
   derruba o HA. Nunca comande de teste fechadura, sirene ou AR pela nuvem.
-  Ar IR (`infrared_ac`, issues#402): pontos do bloco `ir_acs` do `tuya.yml`
-  (`address.ir_ac` = campo, `ir_hub`, `ir_remote`), comando e leitura pela
+  Ar IR (`infrared_ac`, issues#402 e #414): pontos do bloco `ir_acs` do `tuya.yml`
+  (`address.ir_ac` = campo, `ir_hub`, `ir_remote`). **Caminho principal = local**
+  (issues#414, `IrClimate`): conjunto da biblioteca aberta (`config/ir_codes/`,
+  JSON de climate do SmartIR, MIT; índice e mapa como dado; somar marca por PR)
+  e transporte (ponto `remote` com `send_code` + `IR_FORMAT` no driver) no
+  endereço do **aparelho** (`ir_codes`, `ir_transport`; a varredura não mexe);
+  `Drivers.for` devolve o `IrClimate::Driver`, o código passa pelo
+  `IrCodes::Convert` (Broadlink ↔ pulsos µs ↔ Tuya 16 bits LE), estado = último
+  comando (só o Ligado liga/desliga; desligado, mudar ajuste só grava;
+  combinação inexistente = a mais próxima) e a qualidade segue o hub
+  (`IrClimate.follow!`). Com conjunto nunca vai pela nuvem, o `IrAc.refresh` e a
+  Saúde `ir_ac_credential` pulam o ar. Web na página do aparelho, API
+  `/api/v1/devices/:id/ir_climate`. **Sem conjunto** (recurso): comando e leitura pela
   OpenAPI do projeto Tuya IoT (`Tuya::OpenApi`: Access ID/Secret/região nos
   `credentials` da integração Tuya, opcionais; `Tuya::IrAc`): o comando leva
   o estado inteiro e só o Ligado liga/desliga; a leitura é só GET (varredura,
@@ -1073,14 +1084,7 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   Tela nova no layout `auth` segue o mesmo molde (`spec/requests/titulo_decifra_spec.rb`).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
-- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.118.0`, minha-automacao-app#40: o `confirm:`/`confirm_title:` nos botões de resposta da central de avisos, ver "Botões de comando do aviso" abaixo; v1.113.0, minhasuite/issues#398: o título que se decifra nas telas de entrada, ver abaixo; v1.112.1: os avisos empilhados da v1.83.0, minhasuite/issues#357, sem ajuste de API: o `AppScreen` lê `#ss-toasts .ss-toast` igual; o carrossel de cenas (`depth: true`, sem `select:`) não muda; v1.105.0: o coração de curtir dos favoritos, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.86.0: o número que gira com desfoque nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; v1.112.0: o botão-barra que cabe o texto do fim em `block: false` e o `confirm:` do `SsMorphButton`, minhasuite/issues#391; o app usa o pacote na `v1.119.0`, que inclui a `v1.118.0`).
-- **Botões de comando do aviso (minha-automacao-app#40):** o botão com `point_id` + `command` só aparece para quem
-  pode comandar o ponto (`Notification#action_allowed?`, a regra papel x risco do `run_command`), na API
-  (`NotificationSerializer.for(records, current_user)`, pontos da página numa consulta por `Notification.action_points`),
-  na central da web e na TV (`Push::Tv.payload` leva `actions` e `alert_id`). Responder um deles sem o papel levanta
-  `SiteMembership::Forbidden` antes de gravar: 403 na API e no `/push/resposta`, alerta na web, nada gravado. Cada
-  botão leva `confirm`/`confirm_title` pelo risco do ponto (`Notification#action_confirm`, a regra do `dw_confirm`).
-  Contrato em `docs/push.md`; specs em `spec/requests/aviso_botao_comando_spec.rb`.
+- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.113.0`, a mesma do app, minhasuite/issues#398: o título que se decifra nas telas de entrada, ver abaixo; v1.112.1: os avisos empilhados da v1.83.0, minhasuite/issues#357, sem ajuste de API: o `AppScreen` lê `#ss-toasts .ss-toast` igual; o carrossel de cenas (`depth: true`, sem `select:`) não muda; v1.105.0: o coração de curtir dos favoritos, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.86.0: o número que gira com desfoque nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; v1.112.0: o botão-barra que cabe o texto do fim em `block: false` e o `confirm:` do `SsMorphButton`, minhasuite/issues#391; o app usa o pacote na mesma `v1.113.0`).
   **Botão-barra** (`Ss::MorphButtonComponent(variant: :bar, block: false)`, issues#391) em "Fazer backup" (Backups) e
   "Atualizar agora" (Sistema, um `ss_form_with` com o `tag` oculto e o `data-turbo-confirm`): o wrap do botão leva id
   fixo e `data-turbo-permanent` (o ✓/✗ fica os 1,6 s depois do morph), e o erro (`Backups::Error`/`Updates::Error`)

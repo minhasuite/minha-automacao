@@ -1650,3 +1650,37 @@ es:
     denied:
       title: "Entrada rechazada"
       text: "La TV no entró en tu cuenta. Muestra un código nuevo para intentarlo de nuevo."
+  # Aire IR por la red local (issues#414).
+  ir_climate:
+    title: Control por la red local
+    intro: Por el hub IR de la casa, sin nube.
+    set: Conjunto de códigos
+    choose_set: Marca y modelo
+    transport: Transporte (hub IR)
+    transport_hint: Controles remotos de este lugar que envían código IR.
+    no_model: modelo no informado
+    cloud: Sin conjunto, el aire sigue por el proyecto Tuya IoT (nube), si está completo en la integración.
+    state_note: El estado aquí es el último comando enviado. Si alguien usa el control a mano, el aire puede quedar distinto de lo que aparece.
+    no_transport_title: Ningún hub IR en este lugar
+    no_transport: Agrega el hub IR de Tuya (por la integración Tuya, con la clave local) o un Broadlink para controlar el aire por la red local.
+    search: Buscar marca o modelo
+    search_placeholder: 'Ej.: Midea, MSY-12HRDN1'
+    search_button: Buscar
+    no_results: 'Ningún conjunto para “%{q}”. Hoy la biblioteca tiene los aparatos Midea; otra marca entra por PR (config/ir_codes/README.md).'
+    save: Usar este conjunto
+    change: Cambiar conjunto
+    remove: Quitar conjunto
+    remove_confirm: El aire vuelve al camino sin conjunto (por la nube, si hay proyecto Tuya IoT).
+    saved: Conjunto guardado. Los comandos del aire salen por la red local.
+    removed: Conjunto quitado. El aire volvió al camino sin conjunto.
+    hub_offline: '%{transport} está fuera de la red: los comandos del aire fallan hasta que vuelva.'
+    errors:
+      not_ir: Este aparato no es un aire acondicionado IR.
+      invalid_set: Conjunto de códigos inválido o fuera de la biblioteca.
+      invalid_transport: Elige un hub IR de este lugar.
+      empty_code: Código IR vacío.
+      invalid_code: Código IR inválido.
+      format: 'Formato de código IR desconocido: %{name}.'
+      no_off: El conjunto no tiene el código de apagar.
+      no_modes: El conjunto no tiene ningún modo que Minha Automação reconozca.
+      no_combo: 'El conjunto no tiene código para el modo %{mode}.'

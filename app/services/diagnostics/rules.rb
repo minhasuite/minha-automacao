@@ -168,7 +168,7 @@ module Diagnostics
                   reason_denied: "Tuya rechazó el proyecto Tuya IoT de la integración. Revisa el Access ID, el Access Secret, la región y si la cuenta Smart Life está vinculada al proyecto." }
 
       def self.applies?(device, ctx)
-        device.removed_at.nil? && ctx.points_of(device).any? { |p| Tuya::IrAc.ir?(p) } &&
+        device.removed_at.nil? && !IrClimate.local?(device) && ctx.points_of(device).any? { |p| Tuya::IrAc.ir?(p) } &&
           (!Tuya::OpenApi.configured?(device.integration) || Tuya::OpenApi.denied?(device.integration))
       end
 

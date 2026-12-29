@@ -148,8 +148,10 @@ varredura e da adoção o plugin grava o estado atual (`Plugin.refresh`).
     virtual (`infrared_tv`) entra sem pontos, como no HA (a API de
     compartilhamento não manda tecla IR). O **ar IR** (`infrared_ac`,
     issues#402) ganha Ligado, Modo, Temperatura desejada e Ventilação pelo
-    bloco `ir_acs` do `tuya.yml` (risco sensível), com comando e leitura pela
-    OpenAPI do projeto Tuya IoT (ver "Ar-condicionado IR da Tuya"). **Câmera** (`sp`): ajustes, sirene crítica e movimento;
+    bloco `ir_acs` do `tuya.yml` (risco sensível). O caminho principal é o
+    **local** (conjunto de códigos da biblioteca aberta pelo hub IR, issues#414);
+    sem conjunto, comando e leitura pela OpenAPI do projeto Tuya IoT (ver
+    "Ar-condicionado IR da Tuya"). **Câmera** (`sp`): ajustes, sirene crítica e movimento;
     o vídeo continua pelo go2rtc (RTSP/ONVIF).
   - **Conectar no MA não derruba o HA**: cada login por QR gera um par de
     tokens próprio (terminal próprio) e o MQTT usa linkId próprio; nada
@@ -607,7 +609,50 @@ desenho sai da capacidade do ponto.
   (`infrared_tv`) continua sem pontos (a nuvem de compartilhamento não manda
   tecla IR; ver d61fd1b). Fora: aprender com o ouvinte Tuya ligado no mesmo
   hub.
-- **Ar-condicionado IR da Tuya** (`infrared_ac` atrás do `wnykq`,
+- **Ar-condicionado IR pela rede local** (issues#414; `IrClimate`, `IrCodes`,
+  `IrCodes::Convert`): o **caminho principal** do ar IR. Na página do aparelho
+  (web) ou na tela do aparelho (app, `GET/PUT/DELETE /api/v1/devices/:id/ir_climate`,
+  `?q=` busca), o técnico ou dono escolhe o **transporte** (ponto `remote` do
+  local cujo driver tem `send_code` e diz o formato em `IR_FORMAT`: hub IR da
+  Tuya local `tuya`, Broadlink `broadlink`) e o **conjunto** (marca/modelo).
+  Grava `ir_codes` (id) e `ir_transport` (id do ponto) no endereço do aparelho:
+  os 4 pontos do ar são os mesmos (ids, chaves, painel, Assist, Alexa, Matter
+  seguem achando), e a varredura/Sincronizar não mexem nessas chaves. Com
+  conjunto, o `Drivers.for` do ar devolve o `IrClimate::Driver` (comando pela
+  fila de sempre: papel x risco, sombra, Reliability), **nunca** a OpenAPI,
+  mesmo com Access ID/Secret; o `IrAc.refresh` pula o ar, a nuvem dizendo
+  offline não derruba e a Saúde `ir_ac_credential` não acusa.
+  - **Códigos:** `config/ir_codes/climate/<id>.json` (JSON de climate do
+    SmartIR, MIT, sem mudança; hoje todos os da Midea em Broadlink Base64 e
+    Raw do ESPHome), `index.yml` (a busca só lê ele) e `mapping.yml` (nomes do
+    SmartIR → valores do MA: cool→frio, heat→quente, auto/heat_cool→auto,
+    dry→secar, fan_only→ventilar; low→baixa, mid/med/medium→média, high→alta,
+    auto; o que não casa fica fora). Somar marca = copiar o JSON + linha no
+    índice, por PR (`config/ir_codes/README.md`).
+  - **Conversor:** tudo passa por pulsos em µs. Broadlink (unidade 269/8192 ms
+    ≈ 32,84 µs, 0x00 + 2 bytes big-endian acima de 255) ↔ pulsos ↔ Tuya
+    (Base64 de inteiros de 16 bits little-endian, o mesmo do aprender pelo dp
+    202; pulso acima de 65535 µs é cortado, só a pausa final passa disso).
+    Código vazio ou inválido = erro, nunca manda nada. O Tuya local manda pelo
+    dp 201 (`send_ir`, `head` vazio, `key1` = `key_prefix` + código), pela
+    conexão viva do ouvinte quando ele está ligado.
+  - **Estado = último comando** (IR não tem volta): só o Ligado liga/desliga;
+    com o ar ligado, mudar ajuste manda o código do estado inteiro (modo →
+    ventilação → temperatura; irmão sem valor = `default` do mapa) e grava o
+    que de fato foi; com o ar desligado, mudar ajuste só grava (vai junto no
+    próximo ligar); desligar manda o `off`. Combinação que o conjunto não tem:
+    temperatura mais próxima, modo/ventilação = o primeiro disponível; nada
+    serve = comando `failed` com a mensagem. Erro de envio não grava. Conjunto
+    em °F escolhe pelo °C convertido. Controle físico usado na mão deixa o MA
+    desatualizado.
+  - **Qualidade:** acompanha o ponto do transporte (`IrClimate.follow!` no
+    `Point#report!` do `remote`): hub fora da rede ou envio que falha =
+    pontos do ar indisponíveis; a resposta local do hub devolve o "bom" com o
+    último valor.
+  - Fora (parte 2): aprender os códigos botão a botão e criar ar IR do zero
+    sobre um hub sem sub-aparelho.
+- **Ar-condicionado IR da Tuya pela nuvem** (recurso para o ar **sem
+  conjunto**; `infrared_ac` atrás do `wnykq`,
   issues#402; `Tuya::IrAc`, `Tuya::OpenApi`): a API de compartilhamento
   devolve status e funções vazios para o controle virtual, então o ar vai pela
   **OpenAPI do projeto Tuya IoT**. A pessoa cria o projeto no Tuya IoT

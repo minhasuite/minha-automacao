@@ -1650,3 +1650,37 @@ en:
     denied:
       title: "Sign-in declined"
       text: "The TV did not sign in to your account. It shows a new code to try again."
+  # IR air conditioner over the local network (issues#414).
+  ir_climate:
+    title: Local network control
+    intro: Through the home IR hub, no cloud.
+    set: Code set
+    choose_set: Brand and model
+    transport: Transport (IR hub)
+    transport_hint: Remote controls in this location that send IR codes.
+    no_model: model not given
+    cloud: Without a code set, the air conditioner goes through the Tuya IoT project (cloud), if it is filled in on the integration.
+    state_note: The state here is the last command sent. If someone uses the physical remote, the air conditioner may differ from what is shown.
+    no_transport_title: No IR hub in this location
+    no_transport: Add the Tuya IR hub (through the Tuya integration, with the local key) or a Broadlink to control the air conditioner over the local network.
+    search: Search brand or model
+    search_placeholder: 'E.g.: Midea, MSY-12HRDN1'
+    search_button: Search
+    no_results: 'No code set for “%{q}”. The library has Midea units today; another brand comes in by PR (config/ir_codes/README.md).'
+    save: Use this code set
+    change: Change code set
+    remove: Remove code set
+    remove_confirm: The air conditioner goes back to the path without a code set (cloud, if there is a Tuya IoT project).
+    saved: Code set saved. Air conditioner commands go over the local network.
+    removed: Code set removed. The air conditioner is back on the path without a code set.
+    hub_offline: '%{transport} is off the network: air conditioner commands fail until it is back.'
+    errors:
+      not_ir: This device is not an IR air conditioner.
+      invalid_set: Invalid code set or not in the library.
+      invalid_transport: Choose an IR hub in this location.
+      empty_code: Empty IR code.
+      invalid_code: Invalid IR code.
+      format: 'Unknown IR code format: %{name}.'
+      no_off: The code set has no power-off code.
+      no_modes: The code set has no mode that Minha Automação recognizes.
+      no_combo: 'The code set has no code for mode %{mode}.'

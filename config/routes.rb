@@ -368,6 +368,9 @@ Rails.application.routes.draw do
           get "substituir", to: "device_replacements#show", as: :replace
           post "substituir", to: "device_replacements#create"
           post "desfazer-substituicao", to: "device_replacements#undo", as: :undo_replace
+          # Ar IR pela rede local (issues#414, técnico+): conjunto de códigos e transporte.
+          patch "ar-ir", to: "device_ir_climates#update", as: :ir_climate
+          delete "ar-ir", to: "device_ir_climates#destroy"
         end
         resources :points, path: "pontos", except: :index, shallow: true do
           post :command, on: :member, path: "comando"
@@ -629,6 +632,10 @@ Rails.application.routes.draw do
             get :replace, to: "device_replacements#show"
             post :replace, to: "device_replacements#create"
             post "replace/undo", to: "device_replacements#undo", as: :undo_replace
+            # Ar IR pela rede local (issues#414): estado + busca (?q=), gravar e tirar o conjunto.
+            get :ir_climate, to: "device_ir_climates#show"
+            put :ir_climate, to: "device_ir_climates#update"
+            delete :ir_climate, to: "device_ir_climates#destroy"
           end
           resources :points, except: %i[new edit], shallow: true do
             post :commands, on: :member, action: :command
