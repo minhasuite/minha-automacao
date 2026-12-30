@@ -852,6 +852,42 @@ aparelho em Configurações → Painéis → Aparelhos (`/configuracoes/paineis/
 `GET /dashboards/:id` devolve a visão do aparelho em `open_view`. Cada pessoa gerencia os aparelhos que nomeou;
 dono e administrador, todos. Auditado (`AuditEvent`).
 
+#### Rodízio de painéis (`rotation`, minhasuite/issues#409)
+
+Num aparelho de parede (tablet, monitor, Fire TV), os painéis e visões se alternam sozinhos, cada um no seu tempo.
+Só no **modo quiosque** (web `?quiosque=1`, app no modo quiosque); fora dele nada muda.
+
+- **Formato** (`panel_devices.rotation`, jsonb, vazio por padrão): `{"steps": [{"dashboard_id", "view", "seconds"}],
+  "effect", "resume_s"}`. `view` nulo = a visão que abre (`open_if`/inicial); `seconds` de 5 a 3600; no máximo 20
+  passos; `effect` é uma chave do registro de efeitos (padrão `fade`); `resume_s` de 10 a 1800 (padrão 60). O model
+  valida (erro por passo: `rotation_step_<i>_seconds/_view/_dashboard_id`); a visão só é conferida quando o rodízio
+  muda. Sem passos = o painel/visão fixos de sempre. Auditado (`audited_attributes`) e no exportar.
+- **Tela**: Configurações → Painéis → Aparelhos, seção "Rodízio" de cada aparelho, um formulário do servidor sem JS
+  (o `AppScreen` desenha no app): cada passo é um select "painel e visão" (grupo por painel; só as visões publicadas,
+  sem aba-link) e o tempo; os botões subir/descer/remover e "Adicionar passo" mandam `op` (`up-<i>`, `down-<i>`,
+  `remove-<i>`, `add`); o submit escondido do Enter é `save`. Painel que a pessoa não vê é descartado ao salvar.
+- **Regra de pular** (`Dashboards::Rotation`): passo cujo painel sumiu, num local que a pessoa não vê, num painel que o
+  papel dela não vê, ou numa visão que sumiu, que o papel não vê ou que virou aba-link, é pulado sem erro. Todos
+  inválidos = o painel de sempre.
+- **Prioridade**: no passo, a visão do passo vence o `open_if`. `?view=`/`?local=` aberto pela pessoa desliga o
+  rodízio até recarregar a página sem eles; a navegação do próprio rodízio usa `?rodizio=<n>` (n = posição na lista
+  válida, com laço).
+- **Web**: o conteúdo do Início vai num `Ss::SwapComponent` (`#ma-rotation`); o `kiosk_controller` busca o próximo
+  passo e troca só o painel (`el.ssSwap`), com o efeito do aparelho. O painel que sai deixa o DOM e as câmeras ao
+  vivo dele fecham (nada fica aberto no go2rtc entre voltas); o ao vivo do passo novo segue o `autoplay` do widget.
+- **Pausa**: toque, mouse ou tecla pausa (o toque que pausa não aciona nada); cada toque reinicia a contagem e, depois
+  de `resume_s` parado, o rodízio volta do mesmo passo, com o tempo inteiro dele. Igual na web e no app. Mouse conta só
+  pelo movimento do ponteiro de mouse (`pointerType === "mouse"`); na TV com controle remoto (Fire TV) quem pausa é a
+  tecla.
+- **Protetor de tela**: não muda (segue o ajuste do quiosque). Enquanto ele está ativo o rodízio para e, quando a tela
+  acorda, volta do mesmo passo. Quem quer rodízio contínuo desliga o protetor (a tela de configuração avisa).
+- **App**: `GET /api/v1/panel_devices/current` (`docs/app.md`) devolve os passos já filtrados; o app só obedece e
+  relê o rodízio ao voltar do segundo plano (sem mudança, segue do mesmo passo).
+- **Registro de efeitos**: `none`, `fade`, `slide`, `zoom` vêm do componentes-ui (v1.117.0): `Ss::SwapComponent.effects`
+  e o `registerSwapEffect` do `ss_swap_controller` no web, `SsSwapEffects` no app. **Efeito novo = uma entrada nos
+  dois lados** (`Ss::SwapComponent.register` + `registerSwapEffect` e `SsSwapEffects.register`, no componentes-ui);
+  o quiosque e a validação leem do registro, sem `case` por efeito. Reduzir movimento = `none`.
+
 #### Modo leve de câmeras (`camera_lite`, minha-automacao-app#29)
 
 Chave "Modo leve de câmeras" no aparelho (desligada por padrão), para aparelho fraco (TV box, Fire TV, tablet
