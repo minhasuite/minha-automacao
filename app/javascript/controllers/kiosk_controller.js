@@ -87,6 +87,7 @@ export default class extends Controller {
     this.slide()
     if (this.slidesValue.length) this.slideTimer = setInterval(() => this.slide(), 8000)
     this.rotationStop()
+    clearTimeout(this.jumpTimer)
   }
 
   wake() {
@@ -202,8 +203,10 @@ export default class extends Controller {
     this.jumpCount()
   }
 
+  // Com o protetor na tela o salto fica parado; o wake() conta de novo o tempo inteiro.
   jumpCount() {
     clearTimeout(this.jumpTimer)
+    if (!this.saverTarget.hidden) return
     this.jumpTimer = setTimeout(() => this.jumpBack(), this.jump.seconds * 1000)
   }
 

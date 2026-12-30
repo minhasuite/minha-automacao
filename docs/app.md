@@ -335,6 +335,7 @@ lista dos pontos (`/paineis/:id/w/:wid/pontos`) como tela do servidor.
   papel de quem está logado (erro ou 404 = ignora), volta depois de `seconds` ao passo do rodízio ou ao painel fixo;
   vale o último. Só no modo quiosque, como o rodízio.
 
+## Rodízio do quiosque (minhasuite/issues#409)
 
 - `GET /panel_devices/current` (com o `X-MA-Device` de sempre) → `{id, name, steps: [{dashboard_id, site_id, view,
   seconds}], effect, resume_s}`: o rodízio do aparelho atual, já filtrado pelo papel da pessoa em cada local
