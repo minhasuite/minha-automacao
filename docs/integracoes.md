@@ -140,7 +140,10 @@ varredura e da adoção o plugin grava o estado atual (`Plugin.refresh`).
   - **Convivência com o LocalTuya**: o mesmo device_id já no local como
     `tuya_local` (importado do HA) não duplica: a varredura liga à conta,
     atualiza a chave, grava o `code` em cada ponto e o estado da nuvem; o
-    comando continua **local** (sem IP no aparelho, vai pela nuvem).
+    comando continua **local** (sem IP no aparelho, ou com a conexão local
+    que nem abriu, vai pela nuvem; `docs/confiabilidade.md`).
+  - **Da nuvem para a rede local** (issues#416): o `tuya_cloud` com local_key
+    achado na rede vira `tuya_local` (seção "Tuya da nuvem para a rede local").
   - **Fechadura** (`videolock`/`jtmspro`): só estado, bateria e eventos
     (campainha, alarme, destravou por digital/senha/cartão…). Destravar pela
     nuvem não existe na API de compartilhamento (o HA também não oferece); o
@@ -251,6 +254,62 @@ em 24 h, execuções em andamento, pontos sem sinal, a versão do Minha Automaç
 `installed_version` dos tiles "Core" e "Sistema" do HA). Lê a cada 5 min. Medida
 nova = uma entrada em `SystemPlugin::METRICS`; medida sem leitura no servidor
 não cria ponto.
+
+## Tuya da nuvem para a rede local (issues#416, `Tuya::GoLocal`)
+
+O aparelho adotado pela conta entra como `tuya_cloud`. Com local_key e sem
+`address.via` (o sub-dispositivo do hub fica na nuvem: o comando local dele é
+pelo hub), ele vira `tuya_local` quando é achado na rede **e** responde a uma
+leitura de estado com a chave (só leitura, nunca comando). A promoção muda só o
+driver e grava `address.host`/`version` (porta só se não for 6668), liga o
+ouvinte (`listen`, com o ajuste) e mantém id, integração, `external_id`, chave,
+os pontos (mesmos ids) e o `address.code` de cada ponto, que é a nuvem de
+reserva do comando. AuditEvent `device.go_local` com `from_driver`,
+`to_driver`, `host`, `version` e `source` (`udp`, `probe`, ou `manual` pelo
+botão, com `found_by` dizendo onde achou). A varredura seguinte
+não desfaz: `match_drivers` casa o `tuya_local` e não mexe no driver.
+
+Onde achar o IP, nesta ordem:
+
+1. **Anúncio UDP** fresco (`announced_host` das últimas 24 h, o `POST
+   /tuya/announces` agora grava também no `tuya_cloud`), a versão anunciada
+   primeiro e depois 3.5, 3.4, 3.3. Anúncio fresco que não respondeu = chave
+   errada: a sonda não ajuda.
+2. **Sonda da sub-rede** (`Tuya::Probe`), para quem não tem anúncio fresco.
+   O worker roda na rede bridge do Docker e não enxerga a LAN pela própria
+   interface: a faixa vem de `MDNS_SUBNET` e, sem ela, do /24 do `APP_HOST`
+   quando é IPv4 privado; sem nenhum dos dois, só vale o anúncio. Só faixa
+   privada (10/8, 172.16/12, 192.168/16) e até 1024 endereços (maior é
+   recusada com log). Etapa 1: TCP na 6668 com 300 ms, até 32 ao mesmo tempo,
+   pulando o IP de aparelho com o ouvinte conectado (aparelho de conexão
+   única). Etapa 2: leitura de estado com a chave em 3.5, 3.4 e 3.3; IP casado
+   sai da lista. Tetos: 120 s e 200 tentativas por varredura.
+
+Quem pede, sempre pelo `GoLocalJob` (fila slow, uma busca por instalação por
+vez): a adoção e a varredura da conta (`TuyaPlugin.refresh`), o anúncio (uma
+vez por hora por aparelho), o reparo das 07:30 (`docs/confiabilidade.md`, passo
+`probe`) e o botão **Usar a rede local** da página do aparelho (técnico+, web
+`POST /dispositivos/:id/rede-local`, API `POST /api/v1/devices/:id/go_local`
+→ 202, 409 com outra busca, 422 fora do Tuya ou sem chave). A sonda automática
+roda no máximo uma vez por dia por instalação (`probed_on` em
+`tenants.settings["tuya"]`; a do reparo é à parte); a do botão, sempre. O
+estado do botão fica 10 min no cache por aparelho e sai no GET do aparelho
+(`local_search` `{status: searching|ok|not_found, at, host}`, o IP só para
+técnico+; só no GET do aparelho, não na lista); a web se recarrega e o app relê a cada 3 s enquanto procura.
+
+A página do aparelho (web e app) mostra o selo **Rede local** ou **Nuvem** em
+todo Tuya, para qualquer papel, pelo campo `connection_mode` (`local`|`cloud`,
+nil fora do Tuya; `tuya_local` sem IP = `cloud`): é texto comum, o driver
+continua só com `reveal`. `can_go_local` diz se o botão aparece.
+
+Ajustes da instalação em `tenants.settings["tuya"]`, Configurações → Sistema
+(só administrador muda; chega ao app pelo AppScreen): `auto_local` (levar para a
+rede local sozinho) e `listen_on_local` (ligar o ouvinte ao levar; desligue se o
+LocalTuya do HA ainda estiver conectado), os dois ligados quando ausentes. Com
+`auto_local` desligado, adoção, varredura, anúncio e reparo não promovem; o
+botão funciona sempre. Sem o ouvinte, a promoção não mexe no `poll_s` (a
+entrada da nuvem vem com 0); o MQTT da conta segue atualizando
+(`TuyaLocal.report` com `cloud: true`).
 
 ## Lista de dispositivos e página do dispositivo
 

@@ -83,6 +83,14 @@ module Integrations
         Rails.logger.warn("[tuya] estado de #{device.name}: #{ex.message}")
       end
       refresh_ir(integration)
+      go_local(integration)
+    end
+
+    # issues#416: depois da varredura e da adoção, os da nuvem com local_key vão para a fila da rede local.
+    def self.go_local(integration)
+      Tuya::GoLocal.queue_auto(devices(integration).where(driver: "tuya_cloud").to_a)
+    rescue StandardError => e
+      Rails.logger.warn("[tuya] rede local: #{e.class}: #{e.message}")
     end
 
     # Ar IR (issues#402): só leitura pela OpenAPI; falha aqui não derruba o resto.

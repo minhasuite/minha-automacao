@@ -1,0 +1,18 @@
+<%# locals: (device:, search:) -%>
+<%# issues#416: o resultado do "Usar a rede local" (Tuya::GoLocal.search, 10 min). Procurando: a página se recarrega até acabar. %>
+<% status = search["status"] %>
+<% if status == "searching" %>
+  <div data-controller="ss-reload" data-ss-reload-every-value="3000" role="status" aria-live="polite">
+    <%= render(Ss::CalloutComponent.new(tone: :info, title: t("devices.go_local.searching"), css: "mb-4")) { tag.p(t("devices.go_local.searching_hint")) } %>
+  </div>
+<% elsif status == "ok" %>
+  <div role="status">
+    <%= render(Ss::CalloutComponent.new(tone: :success, title: t("devices.go_local.ok"), css: "mb-4")) do %>
+      <% if reveal_sensitive? && search["host"].present? %><p class="num"><%= t("devices.go_local.ok_ip", host: search["host"]) %></p><% end %>
+    <% end %>
+  </div>
+<% elsif status == "not_found" %>
+  <div role="status">
+    <%= render(Ss::CalloutComponent.new(tone: :warn, title: t("devices.go_local.not_found"), css: "mb-4")) { tag.p(t("devices.go_local.not_found_hint")) } %>
+  </div>
+<% end %>

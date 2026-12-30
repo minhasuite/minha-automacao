@@ -23,6 +23,9 @@ module Tuya
         conn if conn&.open?
       end
 
+      # Aparelhos com a conexão do ouvinte aberta agora (a sonda não mexe no IP deles).
+      def connected_ids = @connections.keys.select { |id| connection(id) }
+
       def start
         return if @supervisor&.alive?
 

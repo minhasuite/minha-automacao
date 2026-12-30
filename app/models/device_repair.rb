@@ -1,6 +1,8 @@
 # O que a rotina diária de aparelhos sem sinal (SignalReport) tentou num
 # aparelho num dia local da instalação: `steps` = [{"step", "result", "detail", "at"}]
-# na ordem (reconnect, apply_ip, scan); `recovered` = voltou depois do reparo.
+# na ordem (reconnect, apply_ip, scan e, no fim da rotina, probe: a sonda da
+# sub-rede de todos os tuya_local daquela instalação numa varredura só, issues#416);
+# `recovered` = voltou depois do reparo.
 # Retenção curta (SignalReport::KEEP).
 class DeviceRepair < ApplicationRecord
   acts_as_tenant :tenant

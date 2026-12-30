@@ -44,13 +44,16 @@ module Diagnostics
         text(:done, name: device.name, host: host)
       end
 
-      # Troca o IP (→ o IP novo ou nil se não há outro).
-      def self.apply!(device, user: nil)
-        host, source = candidate(device)
-        return nil unless host
+      # Troca o IP (→ o IP novo ou nil se não há outro). `host:` = IP achado pela sonda da
+      # sub-rede (Tuya::Probe, reparo das 07:30), com a `version:` que respondeu e `source: "probe"`.
+      def self.apply!(device, user: nil, host: nil, source: nil, version: nil)
+        host, source = host.present? ? [ host, source || "probe" ] : candidate(device)
+        return nil unless host && host != device.address.to_h["host"]
 
         before = device.address.to_h["host"]
-        device.update!(address: device.address.to_h.merge("host" => host))
+        address = device.address.to_h.merge("host" => host)
+        address["version"] = version.to_s if version.present?
+        device.update!(address: address)
         AuditEvent.create!(tenant_id: device.tenant_id, user_id: user&.id, action: ACTION, auditable_type: "Device", auditable_id: device.id,
                            details: { "from" => before, "to" => host, "source" => source })
         host

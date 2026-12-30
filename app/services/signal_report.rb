@@ -8,7 +8,12 @@
 #   reparo "Reconectar", só leitura); (2) usar o IP novo que a conta ou o
 #   anúncio UDP trouxe (`Diagnostics::Fixes::ApplyIp`, com AuditEvent) e
 #   reconectar de novo; (3) varrer a conta, no máximo uma vez por integração
-#   por dia. Nunca manda comando a aparelho. O que tentou fica em
+#   por dia; (4) no fim, para os `tuya_local` com chave em que o IP novo deu
+#   "none", uma sonda da sub-rede (`Tuya::Probe`, uma por instalação por dia,
+#   todos numa varredura só) e, achou, troca o IP pelo ApplyIp (source probe);
+#   no mesmo passo leva para a rede local os `tuya_cloud` com chave e anúncio
+#   fresco (`Tuya::GoLocal`, com o ajuste ligado). Nunca manda comando a
+#   aparelho. O que tentou fica em
 #   `DeviceRepair` (por aparelho e dia, retenção de KEEP);
 # - às 08:00 (ou quando o servidor voltar, depois do reparo) manda **um aviso**
 #   a dono e administradores com quem segue sem sinal; sem pendência, nada.
@@ -147,12 +152,19 @@ module SignalReport
     day = local(tenant, now).to_date
     store!(tenant) { |s| s.update("started_on" => day.iso8601, "started_at" => now.iso8601) }
     scanned = state(tenant)["scanned"].to_h.select { |_id, d| d == day.iso8601 }
+    to_probe = []
     Site.order(:name).each do |site|
       pending(site, now).each do |device, _since|
-        repair_device(device, day, scanned)
+        rec = repair_device(device, day, scanned)
+        to_probe << [ device, rec ] if probe?(device, rec)
       rescue StandardError => e
         Rails.error.report(e, handled: true)
       end
+    end
+    begin
+      probe!(tenant, day, to_probe)
+    rescue StandardError => e
+      Rails.error.report(e, handled: true)
     end
     store!(tenant) do |s|
       s["repaired_on"] = day.iso8601
@@ -187,6 +199,44 @@ module SignalReport
       end
     end
     rec
+  end
+
+  # tuya_local com chave em que nem a conta nem o anúncio trouxeram IP novo hoje.
+  def probe?(device, rec)
+    device.tuya_local? && device.credential.present? && device.external_id.present? && !rec.recovered &&
+      rec.step("apply_ip")&.dig("result") == "none" && rec.step("probe").nil?
+  end
+
+  # Passo "probe" (issues#416): uma sonda da sub-rede por instalação por dia, com todos os
+  # aparelhos dela; achou = IP novo pelo ApplyIp (AuditEvent, source probe) e reconectar.
+  # No mesmo passo, os tuya_cloud com chave e anúncio fresco vão para a rede local.
+  def probe!(tenant, day, list)
+    promote_announced(tenant)
+    return if list.empty? || Tuya::Probe.subnet.blank? || state(tenant)["probed_on"] == day.iso8601
+
+    store!(tenant) { |s| s["probed_on"] = day.iso8601 }
+    found = Tuya::Probe.scan(list.map(&:first))
+    list.each do |device, rec|
+      hit = found[device]
+      from = device.address.to_h["host"]
+      host = hit && Diagnostics::Fixes::ApplyIp.apply!(device, host: hit[:host], version: hit[:version], source: "probe")
+      if host
+        rec.step!("probe", "ok", "#{from} → #{host}")
+        reconnect(device.reload, rec)
+      else
+        rec.step!("probe", "none")
+      end
+    end
+  end
+
+  def promote_announced(tenant)
+    return unless Tuya::GoLocal.auto?(tenant)
+
+    Device.where(driver: "tuya_cloud", removed_at: nil, disabled: false).where(announced_at: Diagnostics::Fixes::ApplyIp::ANNOUNCE_FRESH.ago..).find_each do |d|
+      Tuya::GoLocal.try_announce(d) if Tuya::GoLocal.eligible?(d)
+    rescue StandardError => e
+      Rails.error.report(e, handled: true)
+    end
   end
 
   # Leitura com "Reconectar" (só leitura). true = voltou.

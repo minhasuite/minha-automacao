@@ -228,6 +228,18 @@ pt-BR:
       delete_aria: Confirmação para excluir
       delete_button: Excluir conta
     system:
+      tuya:
+        title: "Tuya na rede local"
+        text: "Aparelho Tuya adotado pela conta que tem a chave local e está na rede da casa passa a receber comando pela rede local. A nuvem fica de reserva."
+        auto_local: "Levar para a rede local sozinho"
+        auto_local_hint: "Na adoção, na varredura da conta, no anúncio do aparelho e no reparo das 07:30. O botão Usar a rede local funciona sempre."
+        listen_on_local: "Ligar o ouvinte ao levar"
+        listen_on_local_hint: "Desligue se o LocalTuya do Home Assistant ainda estiver conectado: muitos aparelhos aceitam uma conexão só."
+        save: "Salvar"
+        saved: "Ajustes do Tuya salvos."
+        admin_only: "Só administrador ou dono muda isso."
+        enabled: "Ligado"
+        disabled: "Desligado"
       integrator:
         title: Central do integrador
         text: 'Quem instalou acompanha a saúde do servidor por uma central (só contagens e situações, nunca imagens ou nomes). Para ligar, digite o código de registro que o integrador passou.'
@@ -332,6 +344,20 @@ pt-BR:
     removed: Sumiu da conta da integração em %{at}. Nada foi apagado; remova aqui se não for voltar.
     last_error: 'Último erro:'
     tuya_no_ip: 'Sem IP: a conta da Tuya não informa o IP da rede local. Preencha em Editar (veja no roteador) e use Reconectar.'
+    go_local:
+      badge_local: "Rede local"
+      badge_cloud: "Nuvem"
+      action: "Usar a rede local"
+      searching: "Procurando o aparelho na rede…"
+      searching_hint: "Pode levar até 2 minutos. Só leitura: nenhum comando é enviado ao aparelho."
+      ok: "Agora pela rede local"
+      ok_ip: "No IP %{host}."
+      not_found: "Não achei na rede"
+      not_found_hint: "Confira se o aparelho está ligado e no Wi-Fi da casa. Os comandos continuam pela nuvem."
+      started: "Procurando o aparelho na rede local."
+      busy: "Já há uma busca na rede nesta instalação. Tente de novo em alguns minutos."
+      not_tuya: "Este aparelho não é Tuya."
+      not_eligible: "Este aparelho não tem a chave local da Tuya ou fica atrás de um hub: só funciona pela nuvem."
     failures: Falhas recentes
     no_answer: sem resposta
     usages: Onde é usado
@@ -784,6 +810,9 @@ pt-BR:
       scan:
         requested: "Varredura da conta pedida"
         already: "Varredura da conta já pedida hoje"
+      probe:
+        ok: "Achado na rede: %{detail}"
+        none: "Não achei na rede"
     see_device: "Abrir %{name}"
     push:
       title:
