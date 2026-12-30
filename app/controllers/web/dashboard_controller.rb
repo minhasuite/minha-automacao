@@ -9,7 +9,8 @@ module Web
       @sites = Site.visible_to(current_user).order(:name).to_a
       device = panel_device
       load_kiosk
-      step = rotation_step(device)
+      load_jump(device)
+      step = jump_step || rotation_step(device)
       @site = (step.site if step) || @sites.find { |s| s.id == params[:local] } || (@sites.find { |s| s.id == device.dashboard.site_id } if device&.dashboard) ||
               @sites.find { |s| s.id == current_user.dashboard_prefs["site"] } || @sites.first
       return render(:welcome) unless @site
@@ -34,6 +35,29 @@ module Web
     # Ideia 10: o aparelho deste pedido (cookie da web ou cabeçalho do app), marcado como visto.
     def panel_device
       PanelDevice.current(request, cookies)&.tap { |d| d.seen!(request.user_agent) }
+    end
+
+    # Salto (minhasuite/issues#411): o quiosque do aparelho com "Pontos que chamam um painel" assina o stream dele
+    # (`panel_jump`) e o kiosk_controller troca o painel; sem rodízio, o conteúdo também vai no Ss::SwapComponent.
+    def load_jump(device)
+      return unless kiosk && device&.jumps?
+
+      @jump_device = device
+      @jump = { "url" => root_path, "effect" => device.rotation_effect, "resume_s" => device.rotation_resume_s }
+      @swap = { "effect" => device.rotation_effect }
+    end
+
+    # O painel de um salto (`?salto=<painel>&visao=<visão>`), com o papel de quem está logado: painel que a pessoa não
+    # vê é 404 e o quiosque ignora o salto. Vira um "passo" para o resto do Início (local, painel e visão).
+    def jump_step
+      return unless @jump && params[:salto].present?
+
+      dash = Dashboard.find_by(id: params[:salto])
+      site = dash && @sites.find { |s| s.id == dash.site_id }
+      raise ActiveRecord::RecordNotFound unless site && dash.visible_to?(site.role_for(current_user), current_user)
+
+      view = params[:visao].to_s[PanelDevice::VIEW_FORMAT]
+      Dashboards::Rotation::Step.new(dashboard: dash, site: site, view: view, seconds: nil)
     end
 
     # Rodízio do aparelho (minhasuite/issues#409): só no quiosque, no aparelho do cookie com passos válidos para a

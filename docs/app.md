@@ -327,7 +327,14 @@ contador usam `data.caption` e `data.drill_url`, qualquer widget pode trazer
 `hero_now` (título e linha de cima do topo). Tocar num item ou número abre a
 lista dos pontos (`/paineis/:id/w/:wid/pontos`) como tela do servidor.
 
-## Rodízio do quiosque (minhasuite/issues#409)
+## Salto do quiosque (minhasuite/issues#411)
+
+- `GET /panel_devices/current` ganha `jump_stream`: o nome assinado do stream só do aparelho (nulo para aparelho
+  desconhecido ou sem "Pontos que chamam um painel"). O app assina no `/cable` (`PointsChannel`, o mesmo socket do
+  local) e recebe `<turbo-stream action="panel_jump" dashboard-id site-id view seconds>`. Abre o painel/visão com o
+  papel de quem está logado (erro ou 404 = ignora), volta depois de `seconds` ao passo do rodízio ou ao painel fixo;
+  vale o último. Só no modo quiosque, como o rodízio.
+
 
 - `GET /panel_devices/current` (com o `X-MA-Device` de sempre) → `{id, name, steps: [{dashboard_id, site_id, view,
   seconds}], effect, resume_s}`: o rodízio do aparelho atual, já filtrado pelo papel da pessoa em cada local

@@ -411,6 +411,7 @@ Rails.application.routes.draw do
     patch "configuracoes/paineis/aparelhos/:id", to: "panel_devices#update", as: :settings_panel_device
     delete "configuracoes/paineis/aparelhos/:id", to: "panel_devices#destroy"
     patch "configuracoes/paineis/aparelhos/:id/rodizio", to: "panel_devices#rotation", as: :settings_panel_device_rotation
+    patch "configuracoes/paineis/aparelhos/:id/saltos", to: "panel_devices#jumps", as: :settings_panel_device_jumps
     # Ideia 11: links de convidado (temporários, revogáveis, auditados).
     get "configuracoes/paineis/convidados", to: "guest_links#index", as: :settings_guest_links
     post "configuracoes/paineis/convidados", to: "guest_links#create"

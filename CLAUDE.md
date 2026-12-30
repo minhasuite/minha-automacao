@@ -800,7 +800,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   busca e favoritos pós-cache em `Dashboards::Personal`; painel por aparelho = `PanelDevice` (cookie
   `ma_device` / cabeçalho `X-MA-Device`); rodízio no quiosque = `PanelDevice#rotation` (passos, efeito, pausa),
   filtrado pelo `Dashboards::Rotation`, web por `?rodizio=<n>` + `Ss::SwapComponent`, app por
-  `GET /api/v1/panel_devices/current`; efeito novo = entrada no registro do componentes-ui, nunca `case` (issues#409); link de convidado = `GuestLink` (`viewer`/`guest`, só widgets com
+  `GET /api/v1/panel_devices/current`; efeito novo = entrada no registro do componentes-ui, nunca `case` (issues#409);
+  salto = `PanelDevice#jumps` ("Pontos que chamam um painel" em Aparelhos), decidido pelo servidor no `Automations.on_change`
+  (`PanelJumps`, só valor fresco), avisado por `panel_jump` no stream `[aparelho, :jump]` (web `turbo_stream_from` no
+  quiosque, app `jump_stream` do `panel_devices/current`), vale o último e volta sozinho depois dos segundos (issues#411); link de convidado = `GuestLink` (`viewer`/`guest`, só widgets com
   `guest: true`, nunca crítico, auditado); "Saúde da casa" = `Presets::HealthPreset`. Ver
   `docs/dashboards.md` ("Painel do dia a dia").
 - **Beleza dos painéis (aberto/fechado, `docs/dashboards.md` "Beleza")**: noite do tema pelo sol

@@ -1810,6 +1810,34 @@ pt-BR:
       no_code: 'Sem código para %{combo}. Aprenda essa combinação no assistente ou escolha outra.'
   # Rodízio de painéis do aparelho (minhasuite/issues#409); o resto de panel_devices está em experiencia.*.yml.
   panel_devices:
+    # Pontos que chamam um painel (minhasuite/issues#411).
+    jumps:
+      title: "Pontos que chamam um painel"
+      subtitle: "Quando um destes pontos acende ou a campainha toca, o quiosque abre o painel por alguns segundos e depois volta."
+      empty: "Nenhum ponto chama um painel"
+      empty_hint: "Adicione a campainha ou um sensor de movimento para o painel certo aparecer sozinho."
+      point: "Ponto %{n}"
+      target: "Painel e visão"
+      seconds: "Tempo (s)"
+      add: "Adicionar ponto"
+      remove: "Remover o ponto %{n}"
+      save: "Salvar pontos"
+      saved: "Pontos que chamam um painel em \"%{name}\" salvos."
+      full: "Já são %{max} pontos, o máximo."
+      no_points: "Nenhum ponto de liga, movimento, porta ou campainha nos locais dos painéis que você vê."
+      invalid: "Confira os campos marcados em Pontos que chamam um painel."
+      missing_point: "Ponto que não existe mais"
+      missing_target: "Painel ou visão que não existe mais"
+      note: "Vale o último aviso: outro ponto que acende no meio troca o painel e reinicia o tempo. Um toque na tela segura o painel, como no rodízio."
+      errors:
+        too_many: "Use no máximo %{max} pontos."
+        seconds: "Use de %{min} a %{max} segundos."
+        point: "Escolha um ponto de liga, movimento, porta ou campainha de um local que você vê."
+        other_site: "O ponto precisa ser do mesmo local do painel."
+        dashboard: "Escolha um painel que você vê."
+        view: "Visão inválida."
+        gone_point: "Esse ponto não existe mais. Escolha outro ou remova a linha."
+        gone_dashboard: "Esse painel não existe mais. Escolha outro ou remova a linha."
     rotation:
       title: "Rodízio"
       subtitle: "Painéis que se alternam sozinhos no quiosque, cada um no seu tempo."

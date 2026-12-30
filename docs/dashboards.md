@@ -888,6 +888,27 @@ Só no **modo quiosque** (web `?quiosque=1`, app no modo quiosque); fora dele na
   dois lados** (`Ss::SwapComponent.register` + `registerSwapEffect` e `SsSwapEffects.register`, no componentes-ui);
   o quiosque e a validação leem do registro, sem `case` por efeito. Reduzir movimento = `none`.
 
+#### Pontos que chamam um painel (`jumps`, minhasuite/issues#411)
+
+- **Onde**: Configurações → Painéis → Aparelhos, seção "Pontos que chamam um painel" de cada aparelho (com ou sem
+  rodízio), formulário do servidor sem JS (o app desenha pelo AppScreen). Cada linha: ponto (liga, movimento, porta
+  ou `event`, dos locais dos painéis que a pessoa vê), painel e visão de destino (do mesmo local do ponto) e tempo
+  (padrão 30, de 5 a 600 s); até 20 linhas. `PanelDevice#jumps` (jsonb), auditado e no exportar; ponto ou painel
+  apagado depois fica marcado na tela e a linha é ignorada no disparo.
+- **Quem decide é o servidor**: `PanelJumps.fire` no `Automations.primitives` (só valor fresco, com rescue próprio):
+  liga/movimento/porta ao passar a verdadeiro, `event` (campainha) a cada aviso, repetido também; desligar e o valor
+  que volta com a conexão não saltam. Não depende do `point_changed` nem da janela do `Points::Broadcast`; na sombra
+  sai igual (não comanda nada).
+- **Stream por aparelho**: `panel_jump` (atributos `dashboard-id`, `site-id`, `view`, `seconds`) em
+  `[aparelho, :jump]` pelo `PointsChannel` (papel no local de um painel do aparelho). A web assina no quiosque do
+  Início (`turbo_stream_from`); o app recebe o nome assinado em `jump_stream` do `GET /api/v1/panel_devices/current`
+  e assina pelo `PointsCable`.
+- **No aparelho**: o painel abre na hora com o efeito do rodízio (web pelo Início `?salto=<painel>&visao=<visão>`,
+  404 = ignorado; app pelo `HomeController.openJump`, erro = ignorado), e depois dos segundos volta para onde estava
+  (o passo do rodízio em que parou ou o painel fixo). **Vale o último**: outro salto no meio reinicia o tempo e troca
+  o destino se for outro. Toque no salto segue a regra do rodízio (pausa; `resume_s` parado e volta). Recarregar ou
+  reabrir volta ao normal. Movimento contínuo mantém o painel na tela (decisão: sem trava extra).
+
 #### Modo leve de câmeras (`camera_lite`, minha-automacao-app#29)
 
 Chave "Modo leve de câmeras" no aparelho (desligada por padrão), para aparelho fraco (TV box, Fire TV, tablet

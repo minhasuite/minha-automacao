@@ -1810,6 +1810,34 @@ es:
       no_code: 'Sin código para %{combo}. Aprende esa combinación en el asistente o elige otra.'
   # Rodízio de painéis do aparelho (minhasuite/issues#409); o resto de panel_devices está em experiencia.*.yml.
   panel_devices:
+    # Puntos que llaman a un panel (minhasuite/issues#411).
+    jumps:
+      title: "Puntos que llaman a un panel"
+      subtitle: "Cuando uno de estos puntos se enciende o suena el timbre, el quiosco abre el panel unos segundos y después vuelve."
+      empty: "Ningún punto llama a un panel"
+      empty_hint: "Agregue el timbre o un sensor de movimiento para que el panel correcto aparezca solo."
+      point: "Punto %{n}"
+      target: "Panel y vista"
+      seconds: "Tiempo (s)"
+      add: "Agregar punto"
+      remove: "Quitar el punto %{n}"
+      save: "Guardar puntos"
+      saved: "Puntos que llaman a un panel en \"%{name}\" guardados."
+      full: "Ya son %{max} puntos, el máximo."
+      no_points: "Ningún punto de encendido, movimiento, puerta o timbre en los lugares de los paneles que usted ve."
+      invalid: "Revise los campos marcados en Puntos que llaman a un panel."
+      missing_point: "Punto que ya no existe"
+      missing_target: "Panel o vista que ya no existe"
+      note: "Vale el último aviso: otro punto que se enciende en medio cambia el panel y reinicia el tiempo. Un toque en la pantalla retiene el panel, como en la rotación."
+      errors:
+        too_many: "Use como máximo %{max} puntos."
+        seconds: "Use de %{min} a %{max} segundos."
+        point: "Elija un punto de encendido, movimiento, puerta o timbre de un lugar que usted ve."
+        other_site: "El punto debe ser del mismo lugar que el panel."
+        dashboard: "Elija un panel que usted ve."
+        view: "Vista inválida."
+        gone_point: "Ese punto ya no existe. Elija otro o quite la línea."
+        gone_dashboard: "Ese panel ya no existe. Elija otro o quite la línea."
     rotation:
       title: "Rotación"
       subtitle: "Paneles que se alternan solos en el quiosco, cada uno en su tiempo."

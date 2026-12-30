@@ -1810,6 +1810,34 @@ en:
       no_code: 'No code for %{combo}. Learn this combination in the assistant or pick another one.'
   # Rodízio de painéis do aparelho (minhasuite/issues#409); o resto de panel_devices está em experiencia.*.yml.
   panel_devices:
+    # Points that call a dashboard (minhasuite/issues#411).
+    jumps:
+      title: "Points that call a dashboard"
+      subtitle: "When one of these points turns on or the doorbell rings, the kiosk opens the dashboard for a few seconds and then goes back."
+      empty: "No point calls a dashboard"
+      empty_hint: "Add the doorbell or a motion sensor so the right dashboard shows up on its own."
+      point: "Point %{n}"
+      target: "Dashboard and view"
+      seconds: "Time (s)"
+      add: "Add point"
+      remove: "Remove point %{n}"
+      save: "Save points"
+      saved: "Points that call a dashboard on \"%{name}\" saved."
+      full: "You already have %{max} points, the maximum."
+      no_points: "No switch, motion, door or doorbell point in the places of the dashboards you can see."
+      invalid: "Check the marked fields in Points that call a dashboard."
+      missing_point: "Point that no longer exists"
+      missing_target: "Dashboard or view that no longer exists"
+      note: "The latest one wins: another point turning on in the meantime switches the dashboard and restarts the time. A tap on the screen holds the dashboard, as in the rotation."
+      errors:
+        too_many: "Use at most %{max} points."
+        seconds: "Use %{min} to %{max} seconds."
+        point: "Choose a switch, motion, door or doorbell point from a place you can see."
+        other_site: "The point must be in the same place as the dashboard."
+        dashboard: "Choose a dashboard you can see."
+        view: "Invalid view."
+        gone_point: "This point no longer exists. Choose another or remove the line."
+        gone_dashboard: "This dashboard no longer exists. Choose another or remove the line."
     rotation:
       title: "Rotation"
       subtitle: "Dashboards that switch on their own in kiosk mode, each for its own time."
