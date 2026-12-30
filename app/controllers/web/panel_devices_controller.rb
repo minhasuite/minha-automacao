@@ -5,7 +5,7 @@ module Web
   # telas do servidor). Cada pessoa gerencia os aparelhos que nomeou;
   # dono e administrador gerenciam todos (o tablet da parede é da casa).
   class PanelDevicesController < ApplicationController
-    before_action :load_device, only: %i[update destroy rotation]
+    before_action :load_device, only: %i[update destroy rotation jumps]
 
     def index
       load_index
@@ -57,6 +57,35 @@ module Web
       end
     end
 
+    # Pontos que chamam um painel (minhasuite/issues#411): o mesmo formulário do servidor sem JS do rodízio, com uma
+    # linha por ponto (ponto, painel e visão, tempo). `op`: "add" acrescenta uma linha, remove-<i> tira, "save" (o
+    # padrão do Enter) só salva. Ponto fora dos locais dos painéis que a pessoa vê, painel que ela não vê e tempo fora
+    # de 5 a 600 voltam com o erro embaixo do campo (422). Quem edita é o de sempre (quem gerencia o aparelho).
+    def jumps
+      lines = jumps_params
+      case params[:op].to_s
+      when "add"
+        if lines.size >= PanelDevice::JUMP_MAX
+          flash.now[:alert] = t("panel_devices.jumps.full", max: PanelDevice::JUMP_MAX)
+        elsif (line = new_jump_line)
+          lines << line
+        else
+          flash.now[:alert] = t("panel_devices.jumps.no_points")
+        end
+      when /\Aremove-(\d+)\z/ then lines.delete_at($1.to_i)
+      end
+      @device.jumps = lines
+      @device.jump_access = jump_access
+      if flash.now[:alert].nil? && @device.save
+        notice = (t("panel_devices.jumps.saved", name: @device.name) if params[:op].to_s == "save")
+        redirect_to settings_panel_devices_path(anchor: "pd-#{@device.id}-jumps"), notice: notice
+      else
+        flash.now[:alert] ||= t("panel_devices.jumps.invalid")
+        load_index(@device)
+        render :index, status: :unprocessable_content
+      end
+    end
+
     def destroy
       @device.destroy!
       redirect_to settings_panel_devices_path, notice: t("panel_devices.removed", name: @device.name)
@@ -74,6 +103,11 @@ module Web
       # Painéis dos passos com visão de todos os aparelhos numa consulta (a conferência de visão que sumiu).
       ids = @devices.flat_map { |d| d.rotation_steps.select { |st| st["view"].present? }.map { |st| st["dashboard_id"] } }
       @rotation_dashboards = ids.empty? ? {} : Dashboard.where(id: ids.uniq).index_by(&:id)
+      @jump_points = jump_points
+      # Pontos e painéis das linhas de todos os aparelhos numa consulta (a marca de "não existe mais").
+      lines = @devices.flat_map { |d| Array(d.jumps) }
+      @jump_known = { points: Point.where(id: lines.filter_map { _1["point_id"] }).pluck(:id).to_set,
+                      dashboards: Dashboard.where(id: lines.filter_map { _1["dashboard_id"] }).pluck(:id).to_set }
     end
 
     def manageable = current_user.admin? ? PanelDevice.all : PanelDevice.where(user: current_user)
@@ -113,6 +147,40 @@ module Web
         { "dashboard_id" => dash, "view" => view.presence, "seconds" => st[:seconds] } if ids.include?(dash)
       end
       { "steps" => steps, "effect" => raw[:effect], "resume_s" => raw[:resume_s] }
+    end
+
+    # Os pontos que podem chamar um painel: liga, movimento, porta e evento dos locais dos painéis que a pessoa vê,
+    # um grupo por local ([[local, [[rótulo, id]]]]).
+    def jump_points
+      @jump_points ||= visible_dashboards.map(&:first).uniq.filter_map do |site|
+        points = site.points.where(capability: PanelDevice::JUMP_CAPABILITIES, disabled: false).includes(:device, :area).order(:name).to_a
+        next if points.empty?
+
+        [ site.name, points.map { |p| [ [ p.area&.name || p.device&.name, p.name ].compact.uniq.join(" · "), p.id ] }.sort_by(&:first) ]
+      end
+    end
+
+    def jump_access
+      { dashboards: visible_dashboards.map { |_, d, _| d.id }, sites: visible_dashboards.map { |s, _, _| s.id }.uniq }
+    end
+
+    # Linha nova: o primeiro ponto da lista e o primeiro painel do local dele.
+    def new_jump_line
+      point_id = jump_points.first&.last&.first&.last or return
+      site_id = Point.where(id: point_id).pick(:site_id)
+      dash = visible_dashboards.find { |s, _, _| s.id == site_id }&.dig(1) or return
+      { "point_id" => point_id, "dashboard_id" => dash.id, "view" => nil, "seconds" => PanelDevice::JUMP_SECONDS_DEFAULT }
+    end
+
+    # As linhas do formulário: `point_id`, `target` ("<painel>" ou "<painel>|<visão>") e `seconds`, como vieram (o model
+    # valida e confere o acesso pelo `jump_access`).
+    def jumps_params
+      raw = params.fetch(:jumps, {}).permit(lines: %i[point_id target seconds])
+      list = raw[:lines].is_a?(ActionController::Parameters) ? raw[:lines].values : Array(raw[:lines])
+      list.map do |l|
+        dash, view = l[:target].to_s.split("|", 2)
+        { "point_id" => l[:point_id], "dashboard_id" => dash, "view" => view.presence, "seconds" => l[:seconds] }
+      end
     end
 
     def move(steps, index, delta)

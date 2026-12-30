@@ -91,8 +91,9 @@
 </div>
 
 <% end %>
-<% if @rotation %>
-  <%= render(Ss::SwapComponent.new(effect: @rotation["effect"], id: "ma-rotation")) { page_body } %>
+<%# Salto (minhasuite/issues#411): o aparelho com pontos que chamam um painel também troca dentro do mesmo swap. %>
+<% if @rotation || @swap %>
+  <%= render(Ss::SwapComponent.new(effect: (@rotation || @swap)["effect"], id: "ma-rotation")) { page_body } %>
 <% else %>
   <%= page_body %>
 <% end %>

@@ -48,6 +48,12 @@ Turbo.StreamActions.point_changed = function () {
   staleTimer = setTimeout(flushStale, Math.max(0, Math.min(250, staleSince + 1000 - now)))
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && stale.size) flushStale() })
+// Salto do aparelho (minhasuite/issues#411): o servidor decidiu que um ponto chamou um painel; o quiosque abre.
+Turbo.StreamActions.panel_jump = function () {
+  document.dispatchEvent(new CustomEvent("ma:panel-jump", {
+    detail: { dashboard: this.getAttribute("dashboard-id"), view: this.getAttribute("view") || null, seconds: Number(this.getAttribute("seconds")) },
+  }))
+}
 
 // Comando de ponto (POST /pontos/:id/comando): o aparelho leva segundos, então a tela
 // responde no toque. A chave (ss-switch) já vira sozinha; aqui o tile de aperto (portão,

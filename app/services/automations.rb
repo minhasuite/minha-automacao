@@ -36,6 +36,8 @@ module Automations
     safely { StateReport.changed(point) }
     # Entradas da loja para o Meu Gestor (issues#325): só valor fresco conta.
     safely { FootTraffic.record(point, value_was) } if fresh
+    # Ponto que chama um painel no aparelho (issues#411): só valor fresco; na sombra sai igual (não comanda nada).
+    safely { PanelJumps.fire(point, value_was) } if fresh
   end
 
   def self.safely

@@ -44,6 +44,7 @@
               <div class="sm:col-span-3"><%= f.ss_submit t("panel_devices.save"), variant: :outline, small: true %></div>
             <% end %>
             <%= render "web/panel_devices/rotation", device: d %>
+            <%= render "web/panel_devices/jumps", device: d %>
           </div>
         <% end %>
       <% end %>

@@ -1,0 +1,55 @@
+<%# Pontos que chamam um painel (minhasuite/issues#411): cada linha = o ponto, o painel e a visão de destino e o tempo.
+    Formulário do servidor sem JS, como o do rodízio (o AppScreen do app desenha igual): os botões mandam `op`, o
+    primeiro submit (escondido) é o "save" do Enter. Tempo sem min/max no HTML: a faixa e a mensagem são do servidor. %>
+<% form = PanelDevice::JumpsForm.new(device, known: @jump_known) %>
+<% jt = "panel_devices.jumps" %>
+<% n = form.lines.size %>
+<section class="grid gap-3 border-t border-line pt-4" id="pd-<%= device.id %>-jumps" aria-labelledby="pd-<%= device.id %>-jumps-title">
+  <%= render Ss::SectionHeaderComponent.new(title: t("#{jt}.title"), subtitle: t("#{jt}.subtitle"), icon: icon("lightning-bolt", ""), id: "pd-#{device.id}-jumps-title") %>
+  <%= ss_form_with model: form, scope: :jumps, url: settings_panel_device_jumps_path(device), method: :patch, class: "grid gap-3" do |f| %>
+    <%= render Ss::ButtonComponent.new(label: t("#{jt}.save"), type: :submit, name: "op", value: "save", css: "sr-only", tabindex: -1, aria: { hidden: true }) %>
+    <% if form.errors[:base].any? %><%= render Ss::NoteComponent.new(text: form.errors[:base].to_sentence, tone: :danger, icon: icon("exclamation-circle", "")) %><% end %>
+    <% if n.zero? %>
+      <%= render Ss::EmptyStateComponent.new(title: t("#{jt}.empty"), text: t("#{jt}.empty_hint"), compact: true, art: false) %>
+    <% else %>
+      <%# No celular cada linha vira três campos: o divisor separa uma linha da outra. %>
+      <ol class="grid gap-3 list-none p-0 m-0 divide-y divide-line sm:divide-y-0">
+        <% form.lines.each_with_index do |l, i| %>
+          <% value = form.target(i) %>
+          <% targets = @rotation_targets.map { |label, opts| [ label, opts.dup ] } %>
+          <% unless value.blank? || targets.any? { |_, opts| opts.any? { |_, v| v == value } } %>
+            <% group = targets.find { |_, opts| opts.first&.last == l["dashboard_id"] } || (targets << [ "—", [] ]).last %>
+            <% group[1] << [ t("#{jt}.missing_target"), value ] %>
+          <% end %>
+          <% points = @jump_points.map { |label, opts| [ label, opts.dup ] } %>
+          <% if l["point_id"] && points.none? { |_, opts| opts.any? { |_, v| v == l["point_id"] } } %>
+            <% points << [ "—", [ [ t("#{jt}.missing_point"), l["point_id"] ] ] ] %>
+          <% end %>
+          <li class="grid gap-2 grid-cols-[8rem_auto] items-start pt-3 first:pt-0 sm:pt-0 sm:grid-cols-[minmax(0,18rem)_minmax(0,22rem)_8rem_auto]">
+            <%= f.ss_select :"line_#{i}_point_id", grouped_options_for_select(points, l["point_id"]), label: t("#{jt}.point", n: i + 1),
+                            name: "jumps[lines][#{i}][point_id]", id: "pd-#{device.id}-j#{i}-point", wrapper_class: "col-span-2 sm:col-span-1" %>
+            <%= f.ss_select :"line_#{i}_target", grouped_options_for_select(targets, value), label: t("#{jt}.target"),
+                            name: "jumps[lines][#{i}][target]", id: "pd-#{device.id}-j#{i}-target", wrapper_class: "col-span-2 sm:col-span-1" %>
+            <%= f.ss_number_field :"line_#{i}_seconds", label: t("#{jt}.seconds"), name: "jumps[lines][#{i}][seconds]", id: "pd-#{device.id}-j#{i}-sec",
+                                  required: true, class: "num" %>
+            <div class="flex gap-1 pt-6">
+              <% label = t("#{jt}.remove", n: i + 1) %>
+              <%= render(Ss::IconButtonComponent.new(icon: icon("trash", ""), label: label, type: :submit, name: "op", value: "remove-#{i}", formnovalidate: true,
+                                                     css: "text-danger")) { tag.span(label, class: "sr-only") } %>
+            </div>
+          </li>
+        <% end %>
+      </ol>
+    <% end %>
+    <div class="flex flex-wrap gap-2">
+      <% if n < PanelDevice::JUMP_MAX && @jump_points.any? %>
+        <%= render Ss::ButtonComponent.new(label: t("#{jt}.add"), icon: icon("plus", "size-4"), type: :submit, variant: :ghost, size: :sm, name: "op", value: "add", formnovalidate: true) %>
+      <% end %>
+      <% if n.positive? %>
+        <%= render Ss::ButtonComponent.new(label: t("#{jt}.save"), type: :submit, variant: :outline, size: :sm, name: "op", value: "save") %>
+      <% end %>
+    </div>
+    <% if @jump_points.empty? %><p class="text-xs text-muted"><%= t("#{jt}.no_points") %></p><% end %>
+    <%= render Ss::NoteComponent.new(text: t("#{jt}.note"), icon: icon("information-circle", "")) if n.positive? %>
+  <% end %>
+</section>

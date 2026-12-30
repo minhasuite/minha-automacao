@@ -1083,7 +1083,8 @@ CREATE TABLE public.panel_devices (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     camera_lite boolean DEFAULT false NOT NULL,
-    rotation jsonb DEFAULT '{}'::jsonb NOT NULL
+    rotation jsonb DEFAULT '{}'::jsonb NOT NULL,
+    jumps jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 
@@ -6025,6 +6026,7 @@ ALTER TABLE ONLY public.foot_traffic_hours
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261229120000'),
 ('20261224180000'),
 ('20261224150000'),
 ('20261224140000'),
