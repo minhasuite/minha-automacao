@@ -11,8 +11,8 @@ module Api
         def index = render_data(::Eva::Ferramentas.lista)
 
         def executar
-          unless params[:conta_id].to_s == current_user.id.to_s
-            return render_error(:forbidden, "Esta conta não é a dona da chave do Minha Automação.", status: :forbidden)
+          unless params[:conta_id].to_s == current_user.tenant.eva_instalacao_id
+            return render_error(:forbidden, "Esta conta não é a desta instalação do Minha Automação.", status: :forbidden)
           end
 
           site = visible_sites.find_by(id: params[:empresa_id].to_s)

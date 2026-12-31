@@ -26,14 +26,15 @@ RSpec.describe "API v1 · Minha Eva", type: :request do
   let(:headers) { { "X-Api-Key" => plain, "Content-Type" => "application/json" } }
 
   def chamar(nome, corpo = {}, h = headers)
-    post "/api/v1/eva/ferramentas/#{nome}", params: { conta_id: owner.id.to_s, empresa_id: site.id.to_s }.merge(corpo).to_json, headers: h
+    post "/api/v1/eva/ferramentas/#{nome}", params: { conta_id: tenant.eva_instalacao_id, empresa_id: site.id.to_s }.merge(corpo).to_json, headers: h
   end
 
   describe "GET /eva/conta" do
     it "responde pela chave, sem e-mail, com o dono e os locais da chave" do
       get "/api/v1/eva/conta", params: { email: "outra@exemplo.com" }, headers: headers
       expect(response).to have_http_status(:ok)
-      expect(data).to eq("existe" => true, "email_verified" => true, "vinculo" => "confirmado", "conta_id" => owner.id.to_s,
+      expect(data).to eq("existe" => true, "email_verified" => true, "vinculo" => "confirmado", "conta_id" => tenant.reload.eva_instalacao_id,
+                         "nome" => tenant.name,
                          "empresas" => [ { "id" => site.id.to_s, "nome" => "Casa" } ])
     end
 
@@ -141,26 +142,27 @@ RSpec.describe "API v1 · Minha Eva", type: :request do
     end
 
     it "local fora da chave: 403 sem dado do local" do
-      post "/api/v1/eva/ferramentas/resumo_do_local", params: { conta_id: owner.id.to_s, empresa_id: outro.id.to_s }.to_json, headers: headers
+      post "/api/v1/eva/ferramentas/resumo_do_local", params: { conta_id: tenant.eva_instalacao_id, empresa_id: outro.id.to_s }.to_json, headers: headers
       expect(response).to have_http_status(:forbidden)
       expect(json.dig("error", "code")).to eq("forbidden")
       expect(response.body).not_to include("Loja", outro.id.to_s)
-      post "/api/v1/eva/ferramentas/resumo_do_local", params: { conta_id: owner.id.to_s, empresa_id: "nao-existe" }.to_json, headers: headers
+      post "/api/v1/eva/ferramentas/resumo_do_local", params: { conta_id: tenant.eva_instalacao_id, empresa_id: "nao-existe" }.to_json, headers: headers
       expect(response).to have_http_status(:forbidden)
     end
 
     it "local da chave sem papel do dono da chave: 403" do
       membro = create(:user, tenant: tenant, role: "member")
       _, chave = within(tenant) { ServiceApiKey.issue(membro, name: "Eva", scopes: %w[read], site_ids: [ site.id ]) }
-      post "/api/v1/eva/ferramentas/resumo_do_local", params: { conta_id: membro.id.to_s, empresa_id: site.id.to_s }.to_json,
+      post "/api/v1/eva/ferramentas/resumo_do_local", params: { conta_id: tenant.eva_instalacao_id, empresa_id: site.id.to_s }.to_json,
                                                       headers: { "X-Api-Key" => chave, "Content-Type" => "application/json" }
       expect(response).to have_http_status(:forbidden)
       expect(response.body).not_to include("Casa")
     end
 
-    it "conta_id de outro usuário: 403" do
-      outra = create(:user, tenant: tenant)
-      chamar("resumo_do_local", conta_id: outra.id.to_s)
+    it "conta_id que não é o desta instalação (o id do dono, outra instalação): 403" do
+      chamar("resumo_do_local", conta_id: owner.id.to_s)
+      expect(response).to have_http_status(:forbidden)
+      chamar("resumo_do_local", conta_id: "ma-#{SecureRandom.uuid}")
       expect(response).to have_http_status(:forbidden)
       expect(json.dig("error", "code")).to eq("forbidden")
     end

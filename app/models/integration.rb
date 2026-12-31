@@ -19,6 +19,9 @@ class Integration < ApplicationRecord
   secret_attribute :credentials
   encrypts :inventory
 
+  # Minha Eva (minhasuite/issues#323): a chave de leitura que a instalação deu à Eva morre com a integração.
+  after_destroy { Integrations::EvaPlugin.revoke_key(self) if driver == "eva" }
+
   validates :name, presence: true
   validates :driver, inclusion: { in: ->(_) { Integrations.drivers } }
   validates :status, inclusion: { in: STATUSES }

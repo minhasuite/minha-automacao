@@ -154,23 +154,33 @@ Sem login (o token é o segredo), até 10 KB, 60/min. O corpo chega em
 ### Minha Eva pergunta o estado da casa ou da loja (`/api/v1/eva`)
 
 A Minha Eva (a assistente da suíte) lê o estado da instalação pelo contrato
-dela (`minha-eva/docs/INTEGRACAO.md`, "Produto por instalação"). Como cada
-instalação tem o próprio endereço, quem liga é a pessoa:
+dela (`minha-eva/docs/INTEGRACAO.md`, seção 7, "Produto por instalação"). A
+ligação é a mesma dos avisos (docs/push.md, "Minha Eva"): **um código só**,
+sem copiar endereço nem chave.
 
-1. No MA, **Configurações → Chaves** (Dono): nova chave com o nome
-   "Minha Eva", **só a permissão `read`** e os locais que a Eva pode ver. A
-   chave (`svc_...`) aparece uma vez.
-2. Na Eva, **Produtos ligados → Minha Automação**: cole o endereço https da
-   instalação (o do acesso remoto, ex. `https://ma-casa.minhasuite.com`) e a
-   chave. A Eva testa `/eva/conta` e `/eva/ferramentas` e só salva se os dois
-   responderem.
+1. Na Eva, **Produtos ligados → Ligar Minha Automação** gera um código de 6
+   caracteres.
+2. No MA, **Integrações → Minha Eva** (dono ou administrador): cole o código.
+   Na troca (`POST /api/v1/instalacoes`) o MA manda junto quem é a instalação
+   (`instalacao: {id, nome}`: `Tenant#eva_instalacao_id`, `ma-<uuid>`, que vira
+   o `conta_id` do vínculo) e, quando há endereço público sob
+   `*.minhasuite.com` (acesso remoto ou `APP_HOST`), o `endereco`, uma chave
+   **só `read`** nos locais que quem ligou vê (nome "Minha Eva (perguntas)",
+   aparece em Configurações → Chaves) e os `locais`. Sem endereço público a
+   Eva só recebe avisos.
+3. Uma vez por dia (`EvaInboxSyncJob`) o MA reenvia o mesmo por
+   `PATCH /api/v1/instalacao` (chave da instalação): endereço novo, locais
+   novos e a migração dos vínculos ligados antes (conta aleatória do #322 →
+   id da instalação).
 
-Revogar a chave no MA desliga a Eva na hora (401). Chave com `command` ou
-`write` não muda nada aqui: as rotas da Eva só leem.
+Revogar a chave "Minha Eva (perguntas)" no MA corta as perguntas na hora
+(401) e ela não volta sozinha (o reenvio vai sem chave; só ligando de novo
+com código). Remover a integração Minha Eva revoga a chave. As rotas da Eva
+só leem.
 
 | Rota | O que faz |
 |---|---|
-| `GET /eva/conta` | `{existe, email_verified, vinculo: "confirmado", conta_id, empresas}`: a conta é o dono da chave e as empresas são os locais da chave que ele vê. Ignora `?email` |
+| `GET /eva/conta` | `{existe, email_verified, vinculo: "confirmado", conta_id, nome, empresas}`: a conta é a instalação (`ma-<uuid>`, com o nome) e as empresas são os locais da chave que o dono dela vê. Ignora `?email` |
 | `GET /eva/ferramentas` | `estado_dos_pontos` e `resumo_do_local`, as duas `acesso: "le"`, papel `guest` |
 | `POST /eva/ferramentas/<nome>` | `{conta_id, empresa_id (o local), argumentos}` → `{resultado, link}` |
 
@@ -184,7 +194,7 @@ Revogar a chave no MA desliga a Eva na hora (401). Chave com `command` ou
   host, chave técnica, driver, credencial) sai, nem para o dono. Nada é
   gravado nem comandado.
 - Erros: sem chave, inválida ou revogada 401; chave sem `read` ou **Bearer do
-  app** 403; `conta_id` que não é o dono da chave, local fora da chave ou sem
+  app** 403; `conta_id` que não é o desta instalação, local fora da chave ou sem
   papel 403 `forbidden` (sem dado do local); ferramenta que não existe 404;
   argumento fora do schema 422 `validation_failed`.
 - `link`: `https://` do acesso remoto, senão o `APP_HOST` (nome, não IP);
