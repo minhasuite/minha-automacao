@@ -258,6 +258,10 @@ es:
     wf:
       camera_autoplay: En vivo automático
       camera_autoplay_hint: "Abre el video solo cuando la tarjeta aparece en pantalla y lo cierra al salir (hasta %{max} por página; las demás quedan en la foto)."
+      camera_mode: Modo de la cámara
+      camera_mode_live: En vivo
+      camera_mode_still: Foto actualizada
+      camera_mode_hint: "Foto actualizada: la imagen se renueva cada %{s} s, nada abre solo y el en vivo abre solo en la cámara que toques, una a la vez. Bueno para aparatos lentos."
       web_only: Esta tarjeta solo funciona en la web (código de terceros en un iframe aislado). La app muestra un aviso con el botón "Abrir en la web".
       label: Etiqueta
       label_hint: Usa el nombre del punto
@@ -349,6 +353,8 @@ es:
         tag: Etiqueta
         tag_placeholder: iluminacion
         unchanged: Sin cambios hace (min)
+        signal_below: "Señal por debajo de (%)"
+        per_device: "Uno por aparato"
         exclude: Dejar fuera nombres con
         exclude_placeholder: prueba, reserva
         sort: Orden
@@ -358,6 +364,8 @@ es:
           value_desc: Mayor valor
           oldest: Cambió hace más tiempo
           newest: Cambió por último
+          signal: "Señal (peor primero)"
+          area_signal: "Área y señal"
         empty_text: Texto cuando está vacío
       scenes_hint: (ninguna marcada = todas)
       show: Mostrar
@@ -407,6 +415,7 @@ es:
       ago_d: "%{n} d"
       never_ran: Aún no se ejecutó
       no_signal: Sin señal
+      signal: "Señal %{n}%"
       no_reading: Sin lectura
       offline: Sin conexión
       turn_on: Encender

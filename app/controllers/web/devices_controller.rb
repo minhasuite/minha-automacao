@@ -51,7 +51,9 @@ module Web
       @points = @device.points.ordered
       @usages = @device.usages
       @replaced = Devices::Replace.last_event(@device) # "Substituído por…" com o desfazer
+      @local_search = Tuya::GoLocal.search(@device) if Tuya::GoLocal.tuya?(@device)
       @problems = Event.where(point_id: @points.map(&:id), kind: "quality").where("payload->>'to' <> 'good'").order(at: :desc).limit(5)
+      load_ir_climate
     end
 
     # "Reconectar": uma leitura pela fila; Tuya tenta as outras versões do protocolo.
@@ -61,6 +63,15 @@ module Web
 
       PollDeviceJob.perform_later(@device.id, reconnect: true)
       redirect_to @device, notice: t("notices.reconnecting")
+    end
+
+    # "Usar a rede local" (issues#416, técnico+): a mesma promoção da varredura, pela fila (GoLocalJob).
+    def go_local
+      load_for(:manage)
+      return redirect_to(@device, alert: t("devices.go_local.not_eligible")) unless Tuya::GoLocal.eligible?(@device)
+      return redirect_to(@device, alert: t("devices.go_local.busy")) unless Tuya::GoLocal.start_search!(@device, user: current_user)
+
+      redirect_to @device, notice: t("devices.go_local.started")
     end
 
     def new
@@ -115,6 +126,14 @@ module Web
     end
 
     private
+
+    # Ar IR pela rede local (issues#414): o conjunto e o transporte escolhidos, a busca na biblioteca e os hubs do local.
+    def load_ir_climate
+      @ir_climate = IrClimate.summary(@device) or return
+      @ir_query = params[:ir_q].to_s.squish.first(80)
+      @ir_results = IrCodes.search(@ir_query)
+      @ir_transports = IrClimate.transports(@site)
+    end
 
     def load_for(action, **)
       @device = Device.find(params[:id])

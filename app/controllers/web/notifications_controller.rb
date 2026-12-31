@@ -19,6 +19,8 @@ module Web
       # Alertas ainda abertos dos avisos desta página: o "Ciente" vai no próprio aviso.
       ids = @notifications.filter_map { |n| n.data.to_h["alert_id"] if n.kind == "alerta" }
       @alerts = Alert.where(id: ids, site_id: Site.visible_to(current_user).select(:id)).includes(:site).index_by(&:id)
+      # Os pontos dos botões de comando da página, numa consulta (quem pode tocar e a confirmação, minha-automacao-app#40).
+      @action_points = Notification.action_points(@notifications)
     end
 
     # Sino: os últimos avisos (frame do popover; os links vão para a página inteira).
@@ -57,7 +59,9 @@ module Web
 
     def read_all
       filters = Notifications::Filter.active(filter_params)
-      Notifications::Filter.apply(Notification.for_user(current_user), filters).unread.update_all(read_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+      ids = Notifications::Filter.apply(Notification.for_user(current_user), filters).unread.ids
+      Notification.where(id: ids, read_at: nil).update_all(read_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+      Push::Tv.read_ids(ids) # o cartão some da TV (minha-automacao-app#30)
       # Pelo sino (`back=1`): fica na tela em que a pessoa estava.
       return redirect_back_or_to(notifications_path, notice: t("automations.flash.all_read")) if params[:back].present?
 

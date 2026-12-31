@@ -50,6 +50,9 @@ en:
     person_default: The default of whoever signs in
     view: View (optional)
     view_hint: view path or id
+    camera_lite: Light camera mode
+    camera_lite_hint: 'For low-end devices (TV box, Fire TV, old tablet): cameras show a refreshing still and only the one you tap opens live.'
+    camera_lite_on: light camera mode
     save_this: Save this device
     save: Save
     list: Devices

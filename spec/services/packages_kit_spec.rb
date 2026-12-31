@@ -55,7 +55,10 @@ RSpec.describe "Pacotes: kits com de-para" do
 
     board = site.dashboards.find(package.ref("dashboard", "painel")["id"])
     widgets = board.definition["views"].first["sections"].flat_map { |s| s["widgets"] }
-    expect(widgets.filter_map { |w| w["bind"] }).to eq([ gate.id, pump.id, cam1.id, cam2.id ]) # a 3ª câmera saiu
+    binds = widgets.filter_map { |w| w["bind"] }
+    # A 3ª câmera saiu; as duas que ficam seguem o id (UUID) no empate do nome, como acima.
+    expect(binds.first(2)).to eq([ gate.id, pump.id ])
+    expect(binds.drop(2)).to contain_exactly(cam1.id, cam2.id)
     expect(pump.reload.value).to be false
   end
 

@@ -52,6 +52,9 @@ Rails.application.routes.draw do
   get "criar-conta", to: "web/sessions#new_signup", as: :signup
   post "criar-conta", to: "web/sessions#signup"
   delete "sair", to: "web/sessions#destroy", as: :logout
+  # minha-automacao-app#35: confirmar a entrada da TV (o GET só mostra; aprovar é o POST).
+  get "tv", to: "web/tv_logins#show", as: :tv_login
+  post "tv", to: "web/tv_logins#create"
   get "convite/:token", to: "web/invites#show", as: :invite_link
   post "convite/:token", to: "web/invites#accept"
   get "esqueci-a-senha", to: "web/passwords#new", as: :forgot_password
@@ -359,12 +362,23 @@ Rails.application.routes.draw do
         post :bulk, on: :collection, path: "lote"
         post :refresh, on: :member, path: "atualizar"
         post :reconnect, on: :member, path: "reconectar"
+        post :go_local, on: :member, path: "rede-local" # "Usar a rede local" (issues#416, técnico+)
         post :read_log, on: :member, path: "ler-log" # "Ler agora" do log do DVR (issues#148, técnico+)
         # "Substituir aparelho" (técnico+): mapeia os pontos para o aparelho novo e desfaz.
         member do
           get "substituir", to: "device_replacements#show", as: :replace
           post "substituir", to: "device_replacements#create"
           post "desfazer-substituicao", to: "device_replacements#undo", as: :undo_replace
+          # Ar IR pela rede local (issues#414, técnico+): conjunto de códigos e transporte.
+          patch "ar-ir", to: "device_ir_climates#update", as: :ir_climate
+          delete "ar-ir", to: "device_ir_climates#destroy"
+          # Assistente de aprender o ar IR botão a botão (issues#415, técnico+): "Meu modelo não está na lista".
+          get "ar-ir/aprender", to: "device_ir_learns#show", as: :ir_learn
+          patch "ar-ir/aprender", to: "device_ir_learns#update"
+          post "ar-ir/aprender/codigo", to: "device_ir_learns#learn", as: :ir_learn_code
+          post "ar-ir/aprender/pular", to: "device_ir_learns#skip", as: :ir_learn_skip
+          post "ar-ir/aprender/testar", to: "device_ir_learns#check", as: :ir_learn_test
+          post "ar-ir/aprender/concluir", to: "device_ir_learns#finish", as: :ir_learn_finish
         end
         resources :points, path: "pontos", except: :index, shallow: true do
           post :command, on: :member, path: "comando"
@@ -380,6 +394,7 @@ Rails.application.routes.draw do
     get "configuracoes", to: "settings#show", as: :settings
     get "configuracoes/sistema", to: "settings#system", as: :settings_system
     patch "configuracoes/sistema", to: "settings#update_system"
+    patch "configuracoes/sistema/tuya", to: "settings#update_tuya", as: :settings_tuya # issues#416: Tuya na rede local (administrador)
     # Ligação com a central do integrador (issues#142): por código, ou desligar o que o registro gravou.
     post "configuracoes/sistema/central", to: "settings#link_integrator", as: :settings_integrator
     delete "configuracoes/sistema/central", to: "settings#unlink_integrator"
@@ -395,6 +410,8 @@ Rails.application.routes.draw do
     post "configuracoes/paineis/aparelhos", to: "panel_devices#create"
     patch "configuracoes/paineis/aparelhos/:id", to: "panel_devices#update", as: :settings_panel_device
     delete "configuracoes/paineis/aparelhos/:id", to: "panel_devices#destroy"
+    patch "configuracoes/paineis/aparelhos/:id/rodizio", to: "panel_devices#rotation", as: :settings_panel_device_rotation
+    patch "configuracoes/paineis/aparelhos/:id/saltos", to: "panel_devices#jumps", as: :settings_panel_device_jumps
     # Ideia 11: links de convidado (temporários, revogáveis, auditados).
     get "configuracoes/paineis/convidados", to: "guest_links#index", as: :settings_guest_links
     post "configuracoes/paineis/convidados", to: "guest_links#create"
@@ -511,6 +528,8 @@ Rails.application.routes.draw do
     resources :push_subscriptions, path: "configuracoes/aparelhos", only: %i[index create destroy] do
       post :test, on: :collection, path: "teste"
     end
+    # Aparelhos do app (celular e TV): "Mostrar na TV" e remover (minha-automacao-app#30).
+    resources :device_tokens, path: "configuracoes/aparelhos/app", only: %i[update destroy]
     scope "configuracoes" do
       resources :people, path: "pessoas", only: %i[index show create update destroy] do
         post :toggle, on: :member, path: "ativar"
@@ -552,6 +571,8 @@ Rails.application.routes.draw do
       end
       # Central do integrador (Integrator): resumo das instalações, com o token de cada uma.
       post "integrador/resumo", to: "integrator_reports#create", as: :integrator_report
+      # Rodízio de painéis do aparelho atual (X-MA-Device), minhasuite/issues#409.
+      get "panel_devices/current", to: "panel_devices#current", as: :current_panel_device
       # Beta apta à estável (issues#144), lida pelo promover-estavel.yml com o INTEGRATOR_PROMOTION_TOKEN.
       get "integrador/promocao", to: "integrator_promotions#show", as: :integrator_promotion
       # Registro por código (issues#142): a instalação troca o código de uso único por um token novo.
@@ -572,6 +593,11 @@ Rails.application.routes.draw do
       # appweb2: passkey pelo Credential Manager do Android (entrar e criar).
       post "auth/passkey/options", to: "auth#passkey_options"
       post "auth/passkey", to: "auth#passkey"
+      # minha-automacao-app#35: entrar na TV com código ou QR confirmado no celular ou na web.
+      post "auth/tv/start", to: "auth#tv_start"
+      post "auth/tv/poll", to: "auth#tv_poll"
+      get "auth/tv/lookup", to: "auth#tv_lookup"
+      post "auth/tv/approve", to: "auth#tv_approve"
       get "me/passkeys/options", to: "me#passkey_options"
       post "me/passkeys", to: "me#create_passkey"
       post "me/google", to: "me#link_google"
@@ -622,9 +648,14 @@ Rails.application.routes.draw do
         resources :devices, except: %i[new edit], shallow: true do
           # "Substituir aparelho": sugestão (GET), aplicar/prévia (POST) e desfazer.
           member do
+            post :go_local # "Usar a rede local" (issues#416, técnico+): 202, estado em local_search do GET
             get :replace, to: "device_replacements#show"
             post :replace, to: "device_replacements#create"
             post "replace/undo", to: "device_replacements#undo", as: :undo_replace
+            # Ar IR pela rede local (issues#414): estado + busca (?q=), gravar e tirar o conjunto.
+            get :ir_climate, to: "device_ir_climates#show"
+            put :ir_climate, to: "device_ir_climates#update"
+            delete :ir_climate, to: "device_ir_climates#destroy"
           end
           resources :points, except: %i[new edit], shallow: true do
             post :commands, on: :member, action: :command

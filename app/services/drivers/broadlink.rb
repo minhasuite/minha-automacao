@@ -5,6 +5,8 @@ module Drivers
   # `address.sensor` (temperature/humidity). Cada uso abre uma sessão curta
   # (auth + comando): o aparelho não guarda conexão.
   class Broadlink
+    IR_FORMAT = "broadlink" # código que o send_code aceita (IrCodes::Convert)
+
     def self.client(device)
       a = device.address
       ::Broadlink::Client.new(host: a["host"], port: (a["port"].presence || ::Broadlink::PORT).to_i, mac: a["mac"].to_s, devtype: a["devtype"].to_i).auth!

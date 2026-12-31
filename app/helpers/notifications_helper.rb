@@ -30,16 +30,19 @@ module NotificationsHelper
 
   # Um aviso da central (Ss::NotificationCenterComponent): o tipo dá o ícone (e o tom, sem nível), o nível dá o tom e o
   # selo; embaixo, a foto, os botões de resposta (ou quem respondeu), o "Ciente" do alerta aberto, o abrir e o silenciar.
-  def notification_center_item(n, alerts = {})
+  # `points` (Notification.action_points da página) evita uma consulta por aviso nos botões de comando.
+  def notification_center_item(n, alerts = {}, points = nil)
     ico, tone = ApplicationHelper::NOTIFICATION_KINDS.fetch(n.kind, [ "bell", "is-muted" ])
     level = CENTER_LEVELS[n.level]
     { id: n.id, title: with_money(n.title), text: notification_center_text(n), at: n.created_at, unread: n.read_at.nil?,
       icon: icon(ico, ""), tone: (tone.delete_prefix("is-").to_sym unless level), level: level,
       href: read_notification_path(n), method: :patch,
+      # O Lida do arrastar (componentes_ui v1.110.0, issues#373): só no gesto; com o mouse, abrir o aviso já marca como lido.
+      read_href: read_notification_path(n), read_swipe_only: true,
       archive_href: archive_notification_path(n), archive_method: :post,
       unarchive_href: unarchive_notification_path(n), unarchive_method: :post,
       image: n.image_url, image_alt: t("automations.notifications.image"),
-      actions: notification_center_actions(n, alerts[n.data.to_h["alert_id"]]),
+      actions: notification_center_actions(n, alerts[n.data.to_h["alert_id"]], points),
       mute: (notification_center_mute(n) if n.mute_key) }
   end
 
@@ -68,8 +71,15 @@ module NotificationsHelper
     safe_join(parts) if parts.any?
   end
 
-  def notification_center_actions(n, alert)
-    list = n.pending_actions.map { |a| { label: a["title"], href: respond_notification_path(n), params: { action_id: a["id"], **@filters.to_h } } }
+  # minha-automacao-app#40: sem os botões de comando que a pessoa não pode tocar (Notification#action_allowed?, a
+  # mesma regra da API) e, no de ponto sensível/crítico, a confirmação do Ss::ConfirmDialogComponent.
+  def notification_center_actions(n, alert, points = nil)
+    @notification_roles ||= {}
+    list = n.pending_actions.select { |a| n.action_allowed?(a, current_user, points:, roles: @notification_roles) }.map do |a|
+      c = n.action_confirm(a, points:)
+      { label: a["title"], href: respond_notification_path(n), params: { action_id: a["id"], **@filters.to_h },
+        confirm: c[:confirm], confirm_title: c[:confirm_title] }.compact
+    end
     if alert && !alert.resolved? && !alert.acked? && SiteMembership.allowed?(alert.site.role_for(current_user), :command, risk: "sensitive")
       list << { label: t("automations.alerts.ack"), href: ack_alert_path(alert, back: "notificacoes"), method: :post, icon: icon("check", "") }
     end

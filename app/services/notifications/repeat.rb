@@ -45,7 +45,7 @@ module Notifications
       n = ActsAsTenant.without_tenant { Notification.find_by(id: notification_id) } or return
       return unless n.data.to_h[KEY].to_i == step && pending?(n)
 
-      SendPushJob.perform_later(n.id) if FeatureFlag.on?("push")
+      SendPushJob.perform_later(n.id, repeat: step) if FeatureFlag.on?("push") # a TV não reabre a câmera no reenvio
       schedule(n, step + 1, from: step)
     end
 

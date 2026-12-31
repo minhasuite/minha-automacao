@@ -1,0 +1,103 @@
+<%# locals: (integration:) -%>
+<%# Meu Gestor · Horário da loja (issues#329): loja, situação agora, próximas aberturas, feriados e a última leitura. Só
+    o que está guardado (nenhum pedido ao Gestor ao abrir a tela). -%>
+<% plugin = Integrations::MeuGestorHoursPlugin %>
+<% s = integration.settings %>
+<% zone = plugin.zone(integration) %>
+<% now = Time.current.in_time_zone(zone) %>
+<% opening = plugin.opening(integration) %>
+<% value, quality = plugin.state(integration, now) %>
+<% valid_until = plugin.time(opening["valid_until"])&.in_time_zone(zone) %>
+<% read_at = plugin.time(opening["read_at"])&.in_time_zone(zone) %>
+<% day = lambda do |at|
+     d = at.to_date
+     d == now.to_date ? t("meu_gestor_hours.connect.today") : (d == now.to_date + 1 ? t("meu_gestor_hours.connect.tomorrow") : l(d, format: "%a, %d/%m"))
+   end %>
+<section class="ss-card ss-card-pad grid gap-4" id="horario-da-loja">
+  <h2 class="font-bold"><%= t("meu_gestor_hours.connect.title") %></h2>
+  <%# Sem lojas no Gestor: o recado fica só em Dados da conta, onde a loja é escolhida. -%>
+  <% if s["store_id"].blank? && plugin.stores(integration).any? %>
+    <%= render Ss::NoteComponent.new(text: t("meu_gestor_hours.connect.no_store"), icon: icon("exclamation-circle", ""), tone: :warn) %>
+  <% end %>
+  <% if integration.status == "error" && integration.last_error.present? %>
+    <div role="alert">
+      <%= render Ss::NoteComponent.new(text: t("meu_gestor_hours.connect.error", error: integration.last_error), icon: icon("exclamation-circle", ""), tone: :danger) %>
+    </div>
+  <% end %>
+  <% if s["store_id"].present? %>
+    <dl class="grid gap-4 text-sm sm:gap-3">
+      <div class="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-4">
+        <dt class="text-muted"><%= t("meu_gestor_hours.connect.store") %></dt>
+        <dd class="font-semibold"><%= s["store_name"] %></dd>
+      </div>
+      <div class="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-4">
+        <dt class="text-muted"><%= t("meu_gestor_hours.connect.now") %></dt>
+        <dd class="grid gap-1" role="status">
+          <% if quality == "good" && value %>
+            <% _, finish = plugin.current_interval(integration, now) %>
+            <% finish = finish.in_time_zone(zone) %>
+            <span class="flex flex-wrap items-center gap-2">
+              <%= render Ss::BadgeComponent.new(label: t("meu_gestor_hours.connect.open"), tone: :success, dot: true) %>
+              <span><%= finish.to_date == now.to_date ? t("meu_gestor_hours.connect.open_until", time: l(finish, format: "%H:%M")) : t("meu_gestor_hours.connect.open_until_day", day: day.call(finish), time: l(finish, format: "%H:%M")) %></span>
+            </span>
+          <% elsif quality == "good" %>
+            <% nxt = plugin.upcoming(integration, now, limit: 1).first %>
+            <span class="flex flex-wrap items-center gap-2">
+              <%= render Ss::BadgeComponent.new(label: t("meu_gestor_hours.connect.closed"), tone: :neutral, dot: true) %>
+              <span><%= nxt ? t("meu_gestor_hours.connect.closed_opens", day: day.call(nxt[0].in_time_zone(zone)), time: l(nxt[0].in_time_zone(zone), format: "%H:%M")) : t("meu_gestor_hours.connect.closed_none") %></span>
+            </span>
+          <% else %>
+            <span class="flex flex-wrap items-center gap-2">
+              <%= render Ss::BadgeComponent.new(label: t("meu_gestor_hours.connect.unavailable"), tone: :warn, dot: true) %>
+              <span><%= opening["configured"] == false ? t("meu_gestor_hours.connect.not_configured") : (valid_until ? t("meu_gestor_hours.connect.expired", at: l(valid_until, format: :short)) : t("meu_gestor_hours.connect.never_read")) %></span>
+            </span>
+          <% end %>
+          <% if quality == "good" && integration.status == "error" && valid_until %>
+            <span class="text-xs text-muted"><%= t("meu_gestor_hours.connect.offline", at: l(valid_until, format: :short)) %></span>
+          <% end %>
+        </dd>
+      </div>
+      <% if opening["configured"] == true %>
+        <div class="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-4">
+          <dt class="text-muted"><%= t("meu_gestor_hours.connect.upcoming") %></dt>
+          <dd>
+            <% list = plugin.upcoming(integration, now) %>
+            <% if list.empty? %>
+              <span class="text-muted"><%= t("meu_gestor_hours.connect.no_upcoming") %></span>
+            <% else %>
+              <ul class="grid gap-1">
+                <% list.each do |from, to| %>
+                  <% from = from.in_time_zone(zone) %>
+                  <% to = to.in_time_zone(zone) %>
+                  <li><span class="inline-block min-w-[6.5rem]"><%= day.call(from).capitalize %></span> <span class="num"><%= l(from, format: "%H:%M") %>–<%= l(to, format: "%H:%M") %></span></li>
+                <% end %>
+              </ul>
+            <% end %>
+          </dd>
+        </div>
+        <div class="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-4">
+          <dt class="text-muted"><%= t("meu_gestor_hours.connect.holidays") %></dt>
+          <dd>
+            <% holidays = plugin.next_holidays(integration, now) %>
+            <% if holidays.empty? %>
+              <span class="text-muted"><%= t("meu_gestor_hours.connect.no_holidays") %></span>
+            <% else %>
+              <ul class="grid gap-1">
+                <% holidays.each do |h| %>
+                  <li><span class="inline-block min-w-[6.5rem]"><%= l(Date.iso8601(h["date"]), format: "%a, %d/%m").capitalize %></span> <%= h["name"].presence || t("meu_gestor_hours.points.holidays") %></li>
+                <% end %>
+              </ul>
+            <% end %>
+          </dd>
+        </div>
+      <% end %>
+      <% if read_at %>
+        <div class="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-4">
+          <dt class="text-muted"><%= t("meu_gestor_hours.connect.read_at") %></dt>
+          <dd><%= l(read_at, format: :short) %></dd>
+        </div>
+      <% end %>
+    </dl>
+  <% end %>
+  <p class="text-xs text-muted"><%= t("meu_gestor_hours.connect.how") %></p>
+</section>

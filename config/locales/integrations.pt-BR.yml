@@ -577,6 +577,21 @@ pt-BR:
         step3_html: Entre em <strong>Conta e segurança</strong> e copie o <strong>Código de usuário</strong> (diferencia maiúsculas).
         step4: Cole aqui. Na próxima tela aparece um QR code para escanear com o próprio app.
         user_code: Código de usuário
+        ir_title: Ar-condicionado infravermelho
+        ir_help: Só para o ar atrás do controle IR. Crie um projeto no Tuya IoT Platform (iot.tuya.com) com o serviço de controle IR, ligue a ele a conta do app Smart Life e cole aqui o Access ID e o Access Secret. Ficam cifrados, e o login pelo QR continua o mesmo.
+        ir_saved: Projeto Tuya IoT guardado. O ar é lido a cada 10 minutos.
+        ir_denied: A Tuya recusou o projeto. Confira o Access ID, o Access Secret, a região e se a conta Smart Life está ligada ao projeto.
+        access_id: Access ID
+        access_secret: Access Secret
+        region: Região do projeto
+        regions:
+          us: Américas (oeste)
+          us_e: Américas (leste)
+          eu: Europa (central)
+          eu_w: Europa (oeste)
+          in: Índia
+          sg: Singapura
+          cn: China
       unifi_protect:
         note: Use um usuário local (não a conta Ubiquiti na nuvem) com acesso só de leitura ao Protect. O certificado do console não é conferido.
         username: Usuário local do console
@@ -692,6 +707,12 @@ pt-BR:
       ok: Conectada
       pending: Aguardando login
       syncing: Sincronizando
+  tuya_ir:
+    missing: 'Falta o projeto Tuya IoT: preencha o Access ID e o Access Secret na integração Tuya para comandar o ar.'
+    http: A Tuya respondeu %{code}.
+    offline: Sem conexão com a Tuya (%{error}).
+    refused: 'A Tuya recusou: %{msg}.'
+    no_hub: 'Ar sem o controle IR na varredura: sincronize a integração Tuya.'
   oauth:
     allow: Permitir
     bad_redirect: URL de retorno não cadastrada em Expor para a Alexa.

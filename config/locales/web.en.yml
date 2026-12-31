@@ -228,6 +228,18 @@ en:
       delete_aria: Delete confirmation
       delete_button: Delete account
     system:
+      tuya:
+        title: "Tuya on the local network"
+        text: "A Tuya device adopted through the account that has the local key and is on the home network starts getting commands over the local network. The cloud stays as a fallback."
+        auto_local: "Move to the local network automatically"
+        auto_local_hint: "On adoption, on the account scan, when the device announces itself and on the 07:30 repair. The Use the local network button always works."
+        listen_on_local: "Turn on the listener when moving"
+        listen_on_local_hint: "Turn it off if Home Assistant's LocalTuya is still connected: many devices accept only one connection."
+        save: "Save"
+        saved: "Tuya settings saved."
+        admin_only: "Only an administrator or the owner can change this."
+        enabled: "On"
+        disabled: "Off"
       integrator:
         title: Integrator hub
         text: 'Whoever installed it follows the server health on a hub (only counts and states, never images or names). To link, type the registration code your integrator gave you.'
@@ -332,6 +344,20 @@ en:
     removed: Disappeared from the integration account on %{at}. Nothing was deleted; remove it here if it won't come back.
     last_error: 'Last error:'
     tuya_no_ip: 'No IP: the Tuya account does not report the local IP. Fill it in Edit (check your router) and use Reconnect.'
+    go_local:
+      badge_local: "Local network"
+      badge_cloud: "Cloud"
+      action: "Use the local network"
+      searching: "Looking for the device on the network…"
+      searching_hint: "This can take up to 2 minutes. Read only: no command is sent to the device."
+      ok: "Now on the local network"
+      ok_ip: "At IP %{host}."
+      not_found: "Not found on the network"
+      not_found_hint: "Check that the device is on and on the home Wi-Fi. Commands keep going through the cloud."
+      started: "Looking for the device on the local network."
+      busy: "A network search is already running in this installation. Try again in a few minutes."
+      not_tuya: "This device is not Tuya."
+      not_eligible: "This device has no Tuya local key or sits behind a hub: it only works through the cloud."
     failures: Recent failures
     no_answer: no answer
     usages: Where it is used
@@ -360,9 +386,6 @@ en:
     edl:
       save_failed: 'Couldn''t save the widget'
       loading_form: 'Loading the widget settings…'
-      load_failed: 'The settings didn''t load'
-      load_failed_hint: 'Check the connection to the server and try again.'
-      retry: 'Try again'
       the_widget: 'the widget %{name}'
       more: 'More'
       settings: 'Settings'
@@ -448,6 +471,7 @@ en:
     how: Before switching, the server backs up the database; if /up doesn't answer within 5 minutes, it rolls back by itself.
     bad_tag: Invalid version.
     started: Update started. Follow it here.
+    started_short: Update started
     bad_channel: Invalid channel.
     bad_window: Invalid time.
     saved: Update settings saved.
@@ -786,6 +810,9 @@ en:
       scan:
         requested: "Account scan requested"
         already: "Account scan already requested today"
+      probe:
+        ok: "Found on the network: %{detail}"
+        none: "Not found on the network"
     see_device: "Open %{name}"
     push:
       title:
@@ -1498,6 +1525,91 @@ en:
       status: "Meu Gestor answered %{status}."
       unavailable: "Meu Gestor is down right now (%{status})."
       network: "No connection to Meu Gestor: %{error}"
+  # Meu Gestor · Store traffic (issues#325).
+  meu_gestor_traffic:
+    kinds:
+      line: line crossing
+      person: person
+      counter: counter
+      motion: motion
+    form:
+      api_key_hint: Create it in Meu Gestor under Settings › Integrations, with the “Send store traffic” permission (foot_traffic:write).
+      store: Destination store
+      store_blank: Choose the store
+      store_hint: Without a store, nothing is sent.
+      no_stores: Add the store in Meu Gestor (Team › People › Stores) and save here again.
+      points: Points that count entries
+      points_hint: Each time the point turns on counts 1 entry; for a counter, the amount it went up. Prefer the door camera's line crossing or person detection.
+      no_points: No point fits yet. Add the door camera (line or person event) or create a Counter helper.
+      motion_warning: "Motion is not a person: the count will be inflated."
+    connect:
+      title: Store traffic in Meu Gestor
+      ok: "Sending entries to %{store} in Meu Gestor (%{n} point(s) counting)."
+      no_store: Choose the destination store. Without a store, nothing is sent.
+      no_points: Choose the points that count entries.
+      sent: "Sent up to %{at}."
+      what: "What leaves this server:"
+      hourly: Every hour, how many people came in during each closed hour (zero included), with the time in the site's time zone.
+      privacy: Only the number. No image, face or person identifier leaves the server.
+      how: If the internet goes down, the next send catches up, up to 7 days.
+    flash:
+      connected: Meu Gestor connected. Choose the store and the points that count entries.
+      saved: Store traffic saved.
+      test_failed: "Could not connect: %{error}"
+    errors:
+      need_key: Enter the Meu Gestor integration key.
+      store: Choose a store from the list.
+      forbidden: The key lacks the “Send store traffic” permission. Create a key with it in Meu Gestor.
+      not_found: The store no longer exists in Meu Gestor. Choose another one.
+      refused: Meu Gestor refused the hours sent.
+  # Meu Gestor · Store hours (issues#329).
+  meu_gestor_hours:
+    device: Store hours
+    points:
+      open: Store open
+      holidays: Store holidays
+    form:
+      api_key_hint: Create it in Meu Gestor under Settings › Integrations, with the “Read the schedule” or “Read the team” access.
+      store: Store
+      store_blank: Choose the store
+      store_hint: Hours and holidays come from this store's record in Meu Gestor.
+      no_stores: Add the store in Meu Gestor (Team › People › Stores) and save here again.
+    connect:
+      title: Store hours
+      error: "The last read failed: %{error}"
+      store: Store
+      now: Now
+      read_at: Last read
+      no_store: Choose the store in Account details. Without a store, the Store open point isn't created.
+      open: Open
+      closed: Closed
+      unavailable: Unavailable
+      open_until: "Open now until %{time}"
+      open_until_day: "Open now until %{day} at %{time}"
+      closed_opens: "Closed, opens %{day} at %{time}"
+      closed_none: Closed, no opening in the next 30 days
+      not_configured: Store hours aren't set in Meu Gestor. Set them under Team › People › Stores; until then the Store open point is unavailable.
+      never_read: Hours unavailable. Not read from Meu Gestor yet; use Sync or wait for the next read (every 30 min).
+      expired: "Hours unavailable. The saved hours were valid until %{at}; the point comes back on the next successful read."
+      offline: "No new read: following the saved hours, valid until %{at}."
+      upcoming: Next openings
+      no_upcoming: No openings in the next 30 days.
+      holidays: Next holidays
+      no_holidays: No holidays with the store closed in the next 30 days.
+      today: today
+      tomorrow: tomorrow
+      how: The Store open point and the Store holidays calendar work as triggers and conditions in automations (Point is, Point changed, Event now). Without valid hours the point is unavailable, never off.
+    flash:
+      connected: Meu Gestor connected. Choose the store.
+      connected_store: Meu Gestor connected. Store hours read.
+      saved: Store hours saved.
+      test_failed: "Couldn't connect: %{error}"
+      read_failed: "Store saved, but reading the hours failed: %{error}"
+    errors:
+      store: Choose a store from the list.
+      forbidden: The key needs the “Read the schedule” or “Read the team” access. Create a key with one of them in Meu Gestor.
+      not_found: The store no longer exists in Meu Gestor. Choose another one.
+      invalid: Meu Gestor sent hours that couldn't be read.
   # Etiquetas e-ink do OpenEPaperLink (issues#333).
   e_paper_tags:
     nav: "Labels"
@@ -1543,3 +1655,216 @@ en:
     invalid_money: "Use the format %{example}."
     no_refresh: "This label has no Resend point."
     time_format: "%m/%d at %H:%M"
+  tv_logins:
+    title: "Sign in on a TV"
+    subtitle: "Confirm the code shown on the TV screen to sign it in to your account."
+    code_label: "TV code"
+    code_help: "8 letters and numbers, with or without the dash."
+    code_on_tv: "Code on the TV"
+    continue: "Continue"
+    invalid: "Invalid or expired code. Check the TV or get a new code there."
+    confirm_title: "Sign in on the TV %{name}?"
+    confirm_hint: "Only confirm if you are in front of this TV. If someone sent you this code or QR, decline."
+    until: "Valid until %{time}"
+    signed_in: "The TV will sign in as %{email}."
+    approve: "Sign in on the TV"
+    deny: "Decline"
+    another: "Sign in on another TV"
+    approved:
+      title: "Done, the TV is signed in"
+      text: "It opens Home in a few seconds. To remove the TV from your account, end its session in Security."
+    denied:
+      title: "Sign-in declined"
+      text: "The TV did not sign in to your account. It shows a new code to try again."
+  # IR air conditioner over the local network (issues#414).
+  ir_climate:
+    title: Local network control
+    intro: Through the home IR hub, no cloud.
+    set: Code set
+    choose_set: Brand and model
+    transport: Transport (IR hub)
+    transport_hint: Remote controls in this location that send IR codes.
+    no_model: model not given
+    cloud: Without a code set, the air conditioner goes through the Tuya IoT project (cloud), if it is filled in on the integration.
+    state_note: The state here is the last command sent. If someone uses the physical remote, the air conditioner may differ from what is shown.
+    no_transport_title: No IR hub in this location
+    no_transport: Add the Tuya IR hub (through the Tuya integration, with the local key) or a Broadlink to control the air conditioner over the local network.
+    search: Search brand or model
+    search_placeholder: 'E.g.: Midea, MSY-12HRDN1'
+    search_button: Search
+    no_results: 'No code set for “%{q}”. The library has Midea units today; another brand comes in through the server.'
+    save: Use this code set
+    change: Change code set
+    remove: Remove code set
+    remove_confirm: The air conditioner goes back to the path without a code set (cloud, if there is a Tuya IoT project).
+    saved: Code set saved. Air conditioner commands go over the local network.
+    removed: Code set removed. The air conditioner is back on the path without a code set.
+    hub_offline: '%{transport} is off the network: air conditioner commands fail until it is back.'
+    errors:
+      not_ir: This device is not an IR air conditioner.
+      invalid_set: Invalid code set or not in the library.
+      invalid_transport: Choose an IR hub in this location.
+      empty_code: Empty IR code.
+      invalid_code: Invalid IR code.
+      format: 'Unknown IR code format: %{name}.'
+      no_off: The code set has no power-off code.
+      no_modes: The code set has no mode that Minha Automação recognizes.
+      no_combo: 'The code set has no code for mode %{mode}.'
+  # Learn the IR air conditioner codes one by one (issues#415).
+  ir_learn:
+    title: Learn the air conditioner codes
+    subtitle: '%{name} · one code at a time, through the IR hub'
+    manufacturer: Learned from the remote
+    set_label: 'Learned from the remote (%{learned} of %{total})'
+    entry: My model is not on the list
+    entry_hint: If the brand or model is not in the search, the assistant learns the codes from your remote, one at a time.
+    entry_progress: 'Codes learned from the remote: %{learned} of %{total}. Pick up where you left off or redo a code.'
+    entry_resume: Open the learning assistant
+    steps:
+      choice: What the remote has
+      learn: Learn the codes
+      finish: Finish
+    choice_intro: Mark only what you use. Each combination of mode, fan and temperature is one code, and the first one is Off.
+    transport_hint: The IR hub that will listen to the remote. To learn, the Tuya listener of this hub must be off.
+    modes_label: Modes
+    modes_hint: The modes the remote has and you want to use.
+    fans_label: Fan
+    fans_hint: The fan speeds.
+    temps_label: Temperature
+    temps_hint: The range you use, in steps of 1 degree.
+    temp_from: From
+    temp_to: To
+    choice_total: With the default (Cool, Auto fan, 18 to 26 °C) there are 10 codes. The total shows up before the first code.
+    continue: Continue
+    choice_saved:
+      one: 'Done: 1 code to learn.'
+      other: 'Done: %{count} codes to learn.'
+    no_transport: Add the Tuya IR hub (through the Tuya integration, with the local key) or a Broadlink to learn the remote codes.
+    progress: Codes learned
+    progress_caption: 'Learned: %{learned} · skipped: %{skipped} · left: %{missing}'
+    total_title:
+      one: 1 code
+      other: '%{count} codes'
+    total_text: 'Modes × fan speeds × temperatures + Off: %{modes} × %{fans} × %{temps} + 1. Start with Off: with it, Minha Automação can already turn the air off.'
+    total_long: 'More than %{max} codes, so it takes a while. You can stop and continue later, or unmark what you do not use.'
+    no_signal_title: Hub offline
+    no_signal: '%{transport} is off the network. The code does not arrive until it is back.'
+    step_title: 'Code %{n} of %{total}: %{label}'
+    first: First code
+    how_off: Point the remote at the hub, click Learn and press Off on the remote.
+    how: 'Set the remote to %{label} (its screen shows it). Click Learn and press On pointing at the hub.'
+    states:
+      waiting: Waiting for the remote. Point at the hub and press the button; the screen updates by itself (up to 20 s).
+      retrying: 'The hub did not answer (%{error}). Trying again.'
+      received: Code received.
+      learned: Code already learned. Test it on the air conditioner or redo it.
+      no_code_title: No code
+      no_code: No code received. Point the remote and try again.
+      failed_title: The command failed
+      failed: 'The hub did not learn: %{error}'
+      expired: the command did not go out in time.
+      skipped: Skipped
+      skipped_note: You skipped this code. Learn it now or go to the next one.
+    list:
+      learned: Learned
+      skipped: Skipped
+      missing: Missing
+    learn: Learn
+    retry: Try again
+    skip: Skip
+    next: Next
+    test: Test
+    redo: Redo
+    back: Back
+    tested: Code sent. Check whether the air conditioner responded.
+    finish: Finish
+    finish_blocked: Learn the Off code to finish. Without it, Minha Automação cannot turn the air off.
+    finished:
+      one: 'Done: the air conditioner uses the learned code.'
+      other: 'Done: the air conditioner uses the %{count} learned codes.'
+    all_codes: All codes
+    all_done: 'No code left (learned: %{learned}, skipped: %{skipped}).'
+    skipped_title:
+      one: 1 skipped code
+      other: '%{count} skipped codes'
+    'off': 'Off'
+    modes:
+      frio: Cool
+      quente: Heat
+      auto: Auto
+      ventilar: Fan only
+      secar: Dry
+    fans:
+      auto: Auto
+      baixa: Low
+      media: Medium
+      alta: High
+    errors:
+      no_mode: Mark at least one mode.
+      no_fan: Mark at least one fan speed.
+      temps: 'Pick a range between %{min} and %{max} °C, with From lower than or equal to To.'
+      unknown_key: This code is not part of what was marked.
+      busy: Wait for the previous code to arrive (or fail) before asking for another.
+      not_learned: This code has not been learned yet.
+      no_off: Learn the Off code before finishing.
+      no_code: 'No code for %{combo}. Learn this combination in the assistant or pick another one.'
+  # Rodízio de painéis do aparelho (minhasuite/issues#409); o resto de panel_devices está em experiencia.*.yml.
+  panel_devices:
+    # Points that call a dashboard (minhasuite/issues#411).
+    jumps:
+      title: "Points that call a dashboard"
+      subtitle: "When one of these points turns on or the doorbell rings, the kiosk opens the dashboard for a few seconds and then goes back."
+      empty: "No point calls a dashboard"
+      empty_hint: "Add the doorbell or a motion sensor so the right dashboard shows up on its own."
+      point: "Point %{n}"
+      target: "Dashboard and view"
+      seconds: "Time (s)"
+      add: "Add point"
+      remove: "Remove point %{n}"
+      save: "Save points"
+      saved: "Points that call a dashboard on \"%{name}\" saved."
+      full: "You already have %{max} points, the maximum."
+      no_points: "No switch, motion, door or doorbell point in the places of the dashboards you can see."
+      invalid: "Check the marked fields in Points that call a dashboard."
+      missing_point: "Point that no longer exists"
+      missing_target: "Dashboard or view that no longer exists"
+      note: "The latest one wins: another point turning on in the meantime switches the dashboard and restarts the time. A tap on the screen holds the dashboard, as in the rotation."
+      errors:
+        too_many: "Use at most %{max} points."
+        seconds: "Use %{min} to %{max} seconds."
+        point: "Choose a switch, motion, door or doorbell point from a place you can see."
+        other_site: "The point must be in the same place as the dashboard."
+        dashboard: "Choose a dashboard you can see."
+        view: "Invalid view."
+        gone_point: "This point no longer exists. Choose another or remove the line."
+        gone_dashboard: "This dashboard no longer exists. Choose another or remove the line."
+    rotation:
+      title: "Rotation"
+      subtitle: "Dashboards that switch on their own in kiosk mode, each for its own time."
+      empty: "No rotation, opens the chosen dashboard."
+      target: "Step %{n} · dashboard and view"
+      open_view: "view that opens"
+      missing_view: "%{view} (no longer exists)"
+      seconds: "Time (s)"
+      add: "Add step"
+      up: "Move step %{n} up"
+      down: "Move step %{n} down"
+      remove: "Remove step %{n}"
+      effect: "Transition effect"
+      resume: "Pause on touch (s)"
+      resume_hint: "A touch pauses the rotation; it resumes from the same step after this long without touches."
+      saver_note: "With the kiosk screen saver on, the rotation stops while it shows and resumes from the same step when the screen wakes."
+      save: "Save rotation"
+      saved: "Rotation of \"%{name}\" saved."
+      full: "Already %{max} steps, the maximum."
+      summary:
+        one: "rotation of 1 step"
+        other: "rotation of %{count} steps"
+      invalid: "Check the highlighted fields in the rotation."
+      errors:
+        too_many: "Use at most %{max} steps."
+        effect: "Choose an effect from the list."
+        resume: "Use %{min} to %{max} seconds."
+        seconds: "Use %{min} to %{max} seconds."
+        dashboard: "Choose a dashboard."
+        view: "That view no longer exists in the dashboard. Choose another."

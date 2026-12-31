@@ -11,6 +11,9 @@ module Integrations
   # endereço público da instalação é `*.minhasuite.com` (túnel da central ou APP_HOST). Sem imagem nem botões.
   # Título e texto nunca vão para log nem para o meulog. Ligar e desligar: só dono ou administrador
   # (`manage_action :admin`). Remover a integração aqui não avisa a Eva. docs/push.md, "Minha Eva".
+  #
+  # Caixa da Eva (minhasuite/issues#328): alertas abertos e avisos com botões vão como itens pelo EvaInbox
+  # (`POST /api/v1/caixa/itens`), com a resolução voltando da casa; ao ligar, o EvaInboxSyncJob manda os abertos.
   class EvaPlugin < Plugin
     DEFAULT_URL = "https://eva.minhasuite.com".freeze
     CODE = /\A[A-Z0-9]{6}\z/
@@ -102,8 +105,12 @@ module Integrations
       def urgency(n) = n.kind == "alerta" || n.data.to_h["alert_id"].present? || n.critical? ? "alta" : "normal"
 
       # Link absoluto https da tela, só sob *.minhasuite.com e até 500 caracteres (a Eva recusa outro link); fora disso, sem link.
-      def link(n, tenant)
-        url = n.open_url or return nil
+      def link(n, tenant) = absolute_link(n.open_url, tenant)
+
+      # Caminho da tela ("/alertas") ou URL → link https sob *.minhasuite.com, ou nil (itens da Caixa, EvaInbox).
+      def absolute_link(url, tenant)
+        return nil if url.blank?
+
         if url.start_with?("/")
           base = public_base(tenant) or return nil
           url = "#{base}#{url}"
@@ -140,6 +147,7 @@ module Integrations
         integration.credentials = integration.secrets.merge("chave" => data["chave"].to_s, "conta" => data["conta"].to_s).to_json
         integration.save!
         integration.ok!
+        EvaInboxSyncJob.perform_later(integration.id) # os itens abertos vão para a Caixa da Eva (issues#328)
         outcome(:index, integration: integration, notice: text(:ready, name: "#{title}: #{integration.name}"))
       rescue SafeHttp::Error
         failed(integration, back, :unavailable)

@@ -54,13 +54,21 @@ module Points
       "above" => ->(q, p, v) { (x = q.value(p)).is_a?(Numeric) && x > v.to_f },
       "below" => ->(q, p, v) { (x = q.value(p)).is_a?(Numeric) && x < v.to_f },
       "unchanged_min" => ->(q, p, v) { p.changed_at.nil? || p.changed_at <= q.now - v.to_f.minutes },
-      "changed_min" => ->(q, p, v) { p.changed_at.present? && p.changed_at > q.now - v.to_f.minutes }
+      "changed_min" => ->(q, p, v) { p.changed_at.present? && p.changed_at > q.now - v.to_f.minutes },
+      # issues#400: sinal do aparelho abaixo de N% (LQI do Zigbee × 100 / 255, o último gravado). Sem sinal medido não entra.
+      "signal_below" => ->(_q, p, v) { (s = signal(p)) && s < v.to_f }
     }.freeze
     # Ordem e corte (não filtram).
     SORTS = { "name" => ->(_q, p) { p.name.downcase }, "value" => ->(q, p) { q.value(p).is_a?(Numeric) ? q.value(p) : Float::INFINITY },
               "changed_at" => ->(_q, p) { p.changed_at || Time.zone.at(0) },
-              "ran_at" => ->(q, p) { q.ran_at(p) || Time.zone.at(0) } }.freeze
-    OPTIONS = %w[sort limit].freeze
+              "ran_at" => ->(q, p) { q.ran_at(p) || Time.zone.at(0) },
+              # issues#400: do pior sinal para o melhor e por nome da área; sem sinal/área no fim (também com `-`).
+              "signal" => ->(_q, p) { signal(p) }, "area" => ->(q, p) { q.area_names[p.effective_area_id]&.downcase } }.freeze
+    # Chaves cujo vazio vai para o fim nas duas direções.
+    LAST_WHEN_NIL = %w[signal area].freeze
+    MAX_SORT_KEYS = 2
+    # `per_device=true`: um ponto por aparelho (o primeiro na ordem), antes do `limit`.
+    OPTIONS = %w[sort limit per_device].freeze
     KEYS = (FILTERS.keys + OPTIONS).freeze
     MAX = 500
 
@@ -86,6 +94,16 @@ module Points
       d = p.device
       d.nil? || (d.removed_at.nil? && !d.disabled)
     end
+
+    # Sinal do aparelho em % (0–100) pelo último LQI gravado (`devices.address.mesh.lqi`, Mqtt::Z2m::Bridge); nil sem LQI.
+    def self.lqi(p)
+      x = p.device&.address.to_h.dig("mesh", "lqi")
+      x.is_a?(Numeric) ? x : nil
+    end
+
+    def self.signal(p) = (x = lqi(p)) && (x * 100.0 / 255).round
+
+    def self.on?(v) = [ true, "true", "1" ].include?(v)
 
     def self.list(v) = Array(v).flat_map { |x| x.to_s.split(",") }.map(&:strip).compact_blank
 
@@ -131,6 +149,7 @@ module Points
         list = list.select { |p| f.call(self, p, v) }
       end
       list = sort(list, q["sort"])
+      list = per_device(list) if self.class.on?(q["per_device"])
       q["limit"].present? ? list.first(q["limit"].to_i.clamp(1, MAX)) : list
     end
 
@@ -145,12 +164,36 @@ module Points
       end
     end
 
+    # Até duas chaves (`area,signal`), cada uma com seu `-`; a segunda desempata a primeira. Chave desconhecida é ignorada.
     def sort(list, key)
-      return list if key.blank?
+      keys = self.class.list(key).first(MAX_SORT_KEYS).filter_map { |k| (by = SORTS[name = k.delete_prefix("-")]) && [ by, k.start_with?("-"), name ] }
+      return list if keys.empty?
+      return sort_one(list, *keys.first) if keys.size == 1
 
-      by = SORTS[key.delete_prefix("-")] or return list
-      list = list.sort_by { |p| by.call(self, p) }
-      key.start_with?("-") ? list.reverse : list
+      list.each_with_index.sort do |(a, ia), (b, ib)|
+        keys.lazy.map { |by, desc, name| compare(by.call(self, a), by.call(self, b), desc, name) }.find(&:nonzero?) || (ia <=> ib)
+      end.map(&:first)
+    end
+
+    # Um ponto por aparelho (o primeiro de cada um, na ordem da lista); ponto sem aparelho fica.
+    def per_device(list)
+      seen = Set.new
+      list.select { |p| p.device_id.nil? || seen.add?(p.device_id) }
+    end
+
+    private def sort_one(list, by, desc, name)
+      known, unknown = LAST_WHEN_NIL.include?(name) ? list.partition { |p| !by.call(self, p).nil? } : [ list, [] ]
+      known = known.sort_by { |p| by.call(self, p) }
+      (desc ? known.reverse : known) + unknown
+    end
+
+    private def compare(x, y, desc, name)
+      return 0 if x.nil? && y.nil?
+      return (LAST_WHEN_NIL.include?(name) ? 1 : -1) if x.nil?
+      return (LAST_WHEN_NIL.include?(name) ? -1 : 1) if y.nil?
+
+      c = (x <=> y).to_i
+      desc ? -c : c
     end
 
     # Os que existem, uma vez por consulta (o painel faz dezenas de consultas sobre os mesmos ~500 pontos).

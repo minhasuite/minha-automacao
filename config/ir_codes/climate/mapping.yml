@@ -1,0 +1,18 @@
+# Nomes do SmartIR → valores dos pontos do ar no MA (bloco `ir_acs` do
+# config/device_maps/tuya.yml). A comparação ignora maiúsculas. Nome que não
+# casa fica fora do conjunto (o ar não oferece aquele modo ou ventilação).
+# heat_cool (o "automático" do Home Assistant) vira auto quando o JSON não tem auto.
+modes:
+  cool: frio
+  heat: quente
+  auto: auto
+  heat_cool: auto
+  dry: secar
+  fan_only: ventilar
+fans:
+  auto: auto
+  low: baixa
+  mid: média
+  med: média
+  medium: média
+  high: alta

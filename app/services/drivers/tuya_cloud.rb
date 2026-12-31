@@ -32,6 +32,9 @@ module Drivers
     end
 
     def execute(point, command, value)
+      # Ar IR (issues#402): estado inteiro pela OpenAPI do projeto Tuya IoT.
+      return Tuya::IrAc.execute(point, Points::Command.new(point, command, value).new_value) if Tuya::IrAc.ir?(point)
+
       code = point.address["code"].presence or raise Error, "Ponto sem código Tuya no endereço: sincronize a integração."
       new_value = Points::Command.new(point, command, value).new_value
       writes = point.raw_writes(new_value, "tuya_cloud")&.map { |a, raw| { "code" => a["code"], "value" => raw } } || [ { "code" => code, "value" => point.to_raw(new_value) } ]

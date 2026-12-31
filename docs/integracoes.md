@@ -140,13 +140,21 @@ varredura e da adoção o plugin grava o estado atual (`Plugin.refresh`).
   - **Convivência com o LocalTuya**: o mesmo device_id já no local como
     `tuya_local` (importado do HA) não duplica: a varredura liga à conta,
     atualiza a chave, grava o `code` em cada ponto e o estado da nuvem; o
-    comando continua **local** (sem IP no aparelho, vai pela nuvem).
+    comando continua **local** (sem IP no aparelho, ou com a conexão local
+    que nem abriu, vai pela nuvem; `docs/confiabilidade.md`).
+  - **Da nuvem para a rede local** (issues#416): o `tuya_cloud` com local_key
+    achado na rede vira `tuya_local` (seção "Tuya da nuvem para a rede local").
   - **Fechadura** (`videolock`/`jtmspro`): só estado, bateria e eventos
     (campainha, alarme, destravou por digital/senha/cartão…). Destravar pela
     nuvem não existe na API de compartilhamento (o HA também não oferece); o
-    motor é `read_only` e de risco crítico. **Controle IR** (`wnykq`, TV e AR
-    virtuais): entram sem pontos, como no HA (a API de compartilhamento não
-    manda tecla IR). **Câmera** (`sp`): ajustes, sirene crítica e movimento;
+    motor é `read_only` e de risco crítico. **Controle IR** (`wnykq`): a TV
+    virtual (`infrared_tv`) entra sem pontos, como no HA (a API de
+    compartilhamento não manda tecla IR). O **ar IR** (`infrared_ac`,
+    issues#402) ganha Ligado, Modo, Temperatura desejada e Ventilação pelo
+    bloco `ir_acs` do `tuya.yml` (risco sensível). O caminho principal é o
+    **local** (conjunto de códigos da biblioteca aberta pelo hub IR, issues#414);
+    sem conjunto, comando e leitura pela OpenAPI do projeto Tuya IoT (ver
+    "Ar-condicionado IR da Tuya"). **Câmera** (`sp`): ajustes, sirene crítica e movimento;
     o vídeo continua pelo go2rtc (RTSP/ONVIF).
   - **Conectar no MA não derruba o HA**: cada login por QR gera um par de
     tokens próprio (terminal próprio) e o MQTT usa linkId próprio; nada
@@ -246,6 +254,62 @@ em 24 h, execuções em andamento, pontos sem sinal, a versão do Minha Automaç
 `installed_version` dos tiles "Core" e "Sistema" do HA). Lê a cada 5 min. Medida
 nova = uma entrada em `SystemPlugin::METRICS`; medida sem leitura no servidor
 não cria ponto.
+
+## Tuya da nuvem para a rede local (issues#416, `Tuya::GoLocal`)
+
+O aparelho adotado pela conta entra como `tuya_cloud`. Com local_key e sem
+`address.via` (o sub-dispositivo do hub fica na nuvem: o comando local dele é
+pelo hub), ele vira `tuya_local` quando é achado na rede **e** responde a uma
+leitura de estado com a chave (só leitura, nunca comando). A promoção muda só o
+driver e grava `address.host`/`version` (porta só se não for 6668), liga o
+ouvinte (`listen`, com o ajuste) e mantém id, integração, `external_id`, chave,
+os pontos (mesmos ids) e o `address.code` de cada ponto, que é a nuvem de
+reserva do comando. AuditEvent `device.go_local` com `from_driver`,
+`to_driver`, `host`, `version` e `source` (`udp`, `probe`, ou `manual` pelo
+botão, com `found_by` dizendo onde achou). A varredura seguinte
+não desfaz: `match_drivers` casa o `tuya_local` e não mexe no driver.
+
+Onde achar o IP, nesta ordem:
+
+1. **Anúncio UDP** fresco (`announced_host` das últimas 24 h, o `POST
+   /tuya/announces` agora grava também no `tuya_cloud`), a versão anunciada
+   primeiro e depois 3.5, 3.4, 3.3. Anúncio fresco que não respondeu = chave
+   errada: a sonda não ajuda.
+2. **Sonda da sub-rede** (`Tuya::Probe`), para quem não tem anúncio fresco.
+   O worker roda na rede bridge do Docker e não enxerga a LAN pela própria
+   interface: a faixa vem de `MDNS_SUBNET` e, sem ela, do /24 do `APP_HOST`
+   quando é IPv4 privado; sem nenhum dos dois, só vale o anúncio. Só faixa
+   privada (10/8, 172.16/12, 192.168/16) e até 1024 endereços (maior é
+   recusada com log). Etapa 1: TCP na 6668 com 300 ms, até 32 ao mesmo tempo,
+   pulando o IP de aparelho com o ouvinte conectado (aparelho de conexão
+   única). Etapa 2: leitura de estado com a chave em 3.5, 3.4 e 3.3; IP casado
+   sai da lista. Tetos: 120 s e 200 tentativas por varredura.
+
+Quem pede, sempre pelo `GoLocalJob` (fila slow, uma busca por instalação por
+vez): a adoção e a varredura da conta (`TuyaPlugin.refresh`), o anúncio (uma
+vez por hora por aparelho), o reparo das 07:30 (`docs/confiabilidade.md`, passo
+`probe`) e o botão **Usar a rede local** da página do aparelho (técnico+, web
+`POST /dispositivos/:id/rede-local`, API `POST /api/v1/devices/:id/go_local`
+→ 202, 409 com outra busca, 422 fora do Tuya ou sem chave). A sonda automática
+roda no máximo uma vez por dia por instalação (`probed_on` em
+`tenants.settings["tuya"]`; a do reparo é à parte); a do botão, sempre. O
+estado do botão fica 10 min no cache por aparelho e sai no GET do aparelho
+(`local_search` `{status: searching|ok|not_found, at, host}`, o IP só para
+técnico+; só no GET do aparelho, não na lista); a web se recarrega e o app relê a cada 3 s enquanto procura.
+
+A página do aparelho (web e app) mostra o selo **Rede local** ou **Nuvem** em
+todo Tuya, para qualquer papel, pelo campo `connection_mode` (`local`|`cloud`,
+nil fora do Tuya; `tuya_local` sem IP = `cloud`): é texto comum, o driver
+continua só com `reveal`. `can_go_local` diz se o botão aparece.
+
+Ajustes da instalação em `tenants.settings["tuya"]`, Configurações → Sistema
+(só administrador muda; chega ao app pelo AppScreen): `auto_local` (levar para a
+rede local sozinho) e `listen_on_local` (ligar o ouvinte ao levar; desligue se o
+LocalTuya do HA ainda estiver conectado), os dois ligados quando ausentes. Com
+`auto_local` desligado, adoção, varredura, anúncio e reparo não promovem; o
+botão funciona sempre. Sem o ouvinte, a promoção não mexe no `poll_s` (a
+entrada da nuvem vem com 0); o MQTT da conta segue atualizando
+(`TuyaLocal.report` com `cloud: true`).
 
 ## Lista de dispositivos e página do dispositivo
 
@@ -600,10 +664,119 @@ desenho sai da capacidade do ponto.
   linha no `broadlink.yml`. Fora: varredura de RF (0x19–0x1E).
 - **IR da Tuya** (hub `wnykq`): `remotes` no `tuya.yml` dá ao hub o ponto
   "Controle"; envio pelo dp 201 (`send_ir`) e aprendizado pelo `study`, com o
-  código no dp 202, pela rede local (`tuya_local`). Os controles virtuais
-  `infrared_tv`/`infrared_ac` continuam sem pontos (a nuvem de
-  compartilhamento não manda tecla IR; ver d61fd1b). Fora: aprender com o
-  ouvinte Tuya ligado no mesmo hub.
+  código no dp 202, pela rede local (`tuya_local`). O controle virtual de TV
+  (`infrared_tv`) continua sem pontos (a nuvem de compartilhamento não manda
+  tecla IR; ver d61fd1b). Fora: aprender com o ouvinte Tuya ligado no mesmo
+  hub.
+- **Ar-condicionado IR pela rede local** (issues#414; `IrClimate`, `IrCodes`,
+  `IrCodes::Convert`): o **caminho principal** do ar IR. Na página do aparelho
+  (web) ou na tela do aparelho (app, `GET/PUT/DELETE /api/v1/devices/:id/ir_climate`,
+  `?q=` busca), o técnico ou dono escolhe o **transporte** (ponto `remote` do
+  local cujo driver tem `send_code` e diz o formato em `IR_FORMAT`: hub IR da
+  Tuya local `tuya`, Broadlink `broadlink`) e o **conjunto** (marca/modelo).
+  Grava `ir_codes` (id) e `ir_transport` (id do ponto) no endereço do aparelho:
+  os 4 pontos do ar são os mesmos (ids, chaves, painel, Assist, Alexa, Matter
+  seguem achando), e a varredura/Sincronizar não mexem nessas chaves. Com
+  conjunto, o `Drivers.for` do ar devolve o `IrClimate::Driver` (comando pela
+  fila de sempre: papel x risco, sombra, Reliability), **nunca** a OpenAPI,
+  mesmo com Access ID/Secret; o `IrAc.refresh` pula o ar, a nuvem dizendo
+  offline não derruba e a Saúde `ir_ac_credential` não acusa.
+  - **Códigos:** `config/ir_codes/climate/<id>.json` (JSON de climate do
+    SmartIR, MIT, sem mudança; hoje todos os da Midea em Broadlink Base64 e
+    Raw do ESPHome), `index.yml` (a busca só lê ele) e `mapping.yml` (nomes do
+    SmartIR → valores do MA: cool→frio, heat→quente, auto/heat_cool→auto,
+    dry→secar, fan_only→ventilar; low→baixa, mid/med/medium→média, high→alta,
+    auto; o que não casa fica fora). Somar marca = copiar o JSON + linha no
+    índice, por PR (`config/ir_codes/README.md`).
+  - **Conversor:** tudo passa por pulsos em µs. Broadlink (unidade 269/8192 ms
+    ≈ 32,84 µs, 0x00 + 2 bytes big-endian acima de 255) ↔ pulsos ↔ Tuya
+    (Base64 de inteiros de 16 bits little-endian, o mesmo do aprender pelo dp
+    202; pulso acima de 65535 µs é cortado, só a pausa final passa disso).
+    Código vazio ou inválido = erro, nunca manda nada. O Tuya local manda pelo
+    dp 201 (`send_ir`, `head` vazio, `key1` = `key_prefix` + código), pela
+    conexão viva do ouvinte quando ele está ligado.
+  - **Estado = último comando** (IR não tem volta): só o Ligado liga/desliga;
+    com o ar ligado, mudar ajuste manda o código do estado inteiro (modo →
+    ventilação → temperatura; irmão sem valor = `default` do mapa) e grava o
+    que de fato foi; com o ar desligado, mudar ajuste só grava (vai junto no
+    próximo ligar); desligar manda o `off`. Combinação que o conjunto não tem:
+    temperatura mais próxima, modo/ventilação = o primeiro disponível; nada
+    serve = comando `failed` com a mensagem. Erro de envio não grava. Conjunto
+    em °F escolhe pelo °C convertido. Controle físico usado na mão deixa o MA
+    desatualizado.
+  - **Qualidade:** acompanha o ponto do transporte (`IrClimate.follow!` no
+    `Point#report!` do `remote`): hub fora da rede ou envio que falha =
+    pontos do ar indisponíveis; a resposta local do hub devolve o "bom" com o
+    último valor.
+  - **Modelo fora da biblioteca: aprender botão a botão** (issues#415;
+    `IrClimate::Learn`, `Web::DeviceIrLearnsController`). No cadastro do ar
+    IR (página do aparelho, abaixo da busca), **"Meu modelo não está na
+    lista"** abre o assistente em `/dispositivos/:id/ar-ir/aprender` (técnico
+    ou dono, mesma regra do cadastro; sem papel = 404). Volta a abrir pelo
+    mesmo lugar ("Abrir o assistente de aprender") para retomar ou refazer. No
+    app é a mesma tela pelo `/api/v1/screen` (Mais → Aparelhos → o ar), sem
+    tela nativa nova. Transporte = ponto `remote` cujo driver tem `learn`,
+    `send_code` e `IR_FORMAT` (hoje Tuya local e Broadlink), sem `case` por marca.
+    - **Passo 1, o que o controle tem:** transporte, modos e velocidades do
+      ar (os mesmos do `ir_acs`) e a faixa de temperatura de 1 em 1 grau. Vem
+      marcado Refrigerar + ventilação Auto + 18 a 26 °C (10 códigos). O total
+      (modos × velocidades × temperaturas + 1) aparece antes do primeiro
+      código; acima de 60 há um aviso de que demora, sem bloquear.
+    - **Passo 2, um código por vez, Desligar primeiro**, depois as combinações
+      na ordem modo → ventilação → temperatura. O texto diz como deixar o
+      controle ("Refrigerar, Auto, 22 °C"). Aprender = `Points::Command` "learn"
+      no ponto do transporte com o nome `ar-ir:<aparelho>:<chave>` → fila
+      (`ExecuteCommandJob`) → `learn` do driver → `Remotes`, que entrega o
+      código ao aparelho de ar (`IrClimate::Learn.capture`) em vez de virar botão
+      do controle. O pedido web só enfileira: a tela recarrega sozinha
+      (`ss-reload`, no app o bloco `reload`) até o comando terminar. Estados:
+      esperando, recebido, nenhum código ("Aponte o controle e tente de
+      novo", o `Remotes::NO_CODE`), hub sem sinal (ponto do transporte
+      indisponível) e falha do comando. Botões: Aprender/Tentar de novo,
+      Pular, Testar (manda o código aprendido pela fila; quem aperta é a
+      pessoa, no próprio ar), Refazer e Voltar; um aprender por vez.
+    - **Onde fica:** no endereço do aparelho de ar, `ir_learn` (escolha do
+      passo 1, `transport`, `encoding` = `IR_FORMAT` de quem aprendeu,
+      `commands` no **formato do JSON de climate do SmartIR** como a
+      biblioteca, `skipped`, `pending` e `done`). Sem tabela nova. Trocar o
+      transporte por outro formato converte o que já foi aprendido
+      (`IrCodes::Convert`). Ao reabrir, vai para o primeiro código que falta;
+      refazer troca só aquele código; desmarcar um modo tira ele do ar sem
+      apagar o código.
+    - **O ar:** com o Desligar aprendido, `ir_codes` = `learned` e
+      `ir_transport` = o transporte, e o ar é o mesmo da biblioteca
+      (`IrClimate::Driver`, mesmos 4 pontos e widget), concluído ou pela
+      metade. Os pontos só oferecem o que tem código (`options` do Modo e da
+      Ventilação, mín./máx. da Temperatura; `IrClimate::Learn.sync_points!`,
+      que devolve os do mapa ao escolher um conjunto da biblioteca ou tirar o
+      conjunto). Combinação sem código = `Points::Command::Error`
+      `no_ir_code` (422 na API) antes de criar o `Command`, sem cair na mais
+      próxima. Concluir fica bloqueado sem o Desligar, com a explicação.
+    - **Limite:** para aprender, o ouvinte Tuya do hub precisa estar desligado
+      (o `learn` abre conexão própria e espera o dp 202 por até 20 s).
+  - Fora: criar ar IR do zero sobre um hub sem sub-aparelho e mandar os
+    códigos aprendidos para a biblioteca aberta.
+- **Ar-condicionado IR da Tuya pela nuvem** (recurso para o ar **sem
+  conjunto**; `infrared_ac` atrás do `wnykq`,
+  issues#402; `Tuya::IrAc`, `Tuya::OpenApi`): a API de compartilhamento
+  devolve status e funções vazios para o controle virtual, então o ar vai pela
+  **OpenAPI do projeto Tuya IoT**. A pessoa cria o projeto no Tuya IoT
+  Platform, liga a conta Smart Life a ele e preenche Access ID, Access Secret
+  e região (campos opcionais no formulário da integração Tuya; ficam em
+  `credentials`, cifrados; o Secret nunca volta à tela; trocar só eles não
+  pede o QR de novo). Pontos do bloco `ir_acs` (Ligado, Modo frio/quente/auto/
+  ventilar/secar = 0..4, Temperatura desejada 16–30 °C, Ventilação
+  auto/baixa/média/alta = 0..3), com `ir_hub` (o `via` da varredura) e
+  `ir_remote` no endereço. Comando: `POST /v2.0/infrareds/{hub}/air-conditioners/{controle}/scenes/command`
+  com o estado inteiro (power, mode, temp, wind): o valor novo junto do valor
+  atual dos irmãos (sem valor = `default` do mapa); mudar modo, temperatura ou
+  vento mantém o power. Leitura (varredura, Sincronizar e a conferência de
+  10 min do `Tuya::CloudListener`): só `GET /v2.0/infrareds/{hub}/remotes/{controle}/ac/status`,
+  o último estado que a Tuya mandou (comando pelo controle físico não
+  aparece). Sem credencial, sem estado ou com erro = pontos indisponíveis; a
+  Saúde (`ir_ac_credential`) diz o que falta. Na ponte Matter a Temperatura
+  desejada vira termostato e o Ligado, tomada (systemMode pela Alexa fica para
+  a parte 2).
 - **Spotify** (`SpotifyPlugin`, `Spotify`): OAuth com o app da própria
   pessoa (client id e secret cifrados; retorno genérico
   `/integracoes/oauth/retorno`). Aparelho virtual `spotify:<integração>` com
@@ -827,6 +1000,11 @@ local**, na web e no app pelo AppScreen) monta esses grupos a partir das áreas.
   sensores (abertura, presença, temperatura, umidade); seguem como estão em
   `ecosystems` no `Bridges::MatterBridge::TYPES`. Também não foi testado o
   Google Home nem o Apple Casa.
+- **A confirmar no piloto (issues#403)**: ligar, desligar e trocar o modo do ar
+  pelo termostato da ponte (`systemMode`, regra em "Ar-condicionado", no
+  Ecossistema 2): "Alexa, desligue o ar", "Alexa, ponha o ar no aquecer" e se a
+  Alexa mostra o ar desligado como desligado. Coberto só por spec
+  (`integ_bridges_spec.rb`) e pelo `matter-bridge/test.js`.
 - **Na casa** a Alexa vai pela skill Smart Home (decisão de 05/12): o mesmo
   ponto na ponte e na skill aparece duas vezes na Alexa com o mesmo nome. Depois
   da validação, descomissionar (tirar o ponto da ponte, remover a ponte no app
@@ -930,6 +1108,38 @@ Tudo como plugin de `Integrations::PLUGINS` + driver em `Drivers::REGISTRY`
 - **LG ThinQ** (`LgThinqPlugin`): API oficial ThinQ Connect (região Américas),
   token de acesso pessoal (PAT) cifrado, país em `x-country`. Só os
   `DEVICE_AIR_CONDITIONER` da conta; o comando grava o pedido sem reler.
+- **Liga/desliga e modo pela ponte Matter** (issues#403): o termostato da ponte
+  (a Temperatura alvo exposta na aba Matter) também leva o `systemMode` do ar,
+  lido dos pontos irmãos **Liga/desliga** e **Modo** do mesmo aparelho. O Modo é
+  o enum com `address.field == "mode"` (base `climate`) ou, sem ele, o enum cujas
+  opções têm um rótulo de modo (o ar IR da Tuya); a Ventilação nunca é lida como
+  modo. A regra fica em `Bridges::MatterBridge::SYSTEM_MODES`, pelos rótulos,
+  sem código por fabricante:
+
+  | Modo no MA | systemMode (Matter) | Na Alexa |
+  |---|---|---|
+  | ar desligado (qualquer modo) | 0 Off | desligado |
+  | Refrigerar (frio, cool) | 3 Cool | refrigerar |
+  | Aquecer (quente, heat) | 4 Heat | aquecer |
+  | Ventilar (ventilar, fan) | 7 Fan only | ventilar |
+  | Desumidificar (secar, dry) | 8 Dry | desumidificar |
+  | Automático, modo sem rótulo conhecido ou vazio | 3 Cool | refrigerar |
+
+  - **Comando**: 0 desliga (nada se já desligado); 3/4/7/8 liga se estiver
+    desligado e põe o Modo com a opção do aparelho para aquele modo, só se
+    mudar (dois `Command` com origem `bridge`, na ordem liga → modo).
+  - **Automático não se escolhe pela Alexa**: o endpoint não tem a feature
+    AutoMode do Matter (ela exige folga entre os setpoints de aquecer e
+    refrigerar, e o MA manda os dois iguais). Automático aparece como
+    Refrigerar, e o systemMode 1 (Auto) vindo de fora é ignorado.
+  - **Modo que o ar não tem** (não está nas opções do Modo do aparelho) é
+    ignorado, sem erro: o MA não manda nada.
+  - **Sem Liga/desliga ou sem Modo** no aparelho, o termostato fica como antes
+    (sem `systemMode` no estado; o padrão 3 do `matter-bridge/index.js`).
+  - **Ar duas vezes na Alexa**: o Liga/desliga do ar continua podendo ser
+    exposto também como tomada (`on_off_plug`) na aba Matter. Com as duas
+    exposições ligadas, a Alexa mostra o ar duas vezes; para ligar e desligar
+    pelo termostato, basta expor a Temperatura alvo.
 
 ### Solar (alimenta os painéis de energia)
 
@@ -1085,5 +1295,90 @@ chamado que o Gestor não conhece (404) só não repete.
 **Sombra:** local ou instalação em sombra não envia (`Shadow.for_site` + `Shadow.block!`; vira "teria feito" no
 relatório da sombra).
 
-**Ainda não:** concluir ou cancelar o chamado no Gestor não volta para cá (parte 2: o MA consultará o Gestor a cada
-5 min com a mesma chave, sem webhook do Gestor para a casa).
+**A volta: chamado concluído ou cancelado fecha o alerta** (issues#327). O MA roda na casa e não recebe chamada de
+fora, então é ele que pergunta: o `MeuGestorLookupJob` (`config/recurring.yml`, a cada 5 min) percorre os locais com a
+integração conectada e, se houver alerta ativo de regra com "Abrir chamado no Meu Gestor", manda as refs pela mesma
+chave em `POST /api/v1/maintenance_calls/lookup { refs: [...] }` (lotes de até 100; sem alerta elegível não chama o
+Gestor). O Gestor responde a situação de cada chamado que conhece (`closed`, `outcome` done|cancelled pela kind da
+fase, `closed_by`).
+
+- **Fecha:** chamado concluído ou cancelado. Alerta sem ciente ganha o ciente e o fechamento juntos (`acked_at` =
+  `resolved_at`, sem `acked_by`); alerta que já tinha ciente aqui (regra com `auto_resolve`) mantém quem deu ciente e
+  só fecha. Fecha mesmo com `auto_resolve`. Grava a origem em `alerts.closed_source = "meu_gestor"`,
+  `closed_outcome` (done|cancelled) e `closed_by_name` (quem concluiu ou cancelou lá; vazio se foi automação). O
+  escalonamento para (o `AlertStepJob` pendente não avisa alerta com ciente ou fechado).
+- **Não fecha:** chamado ainda aberto (Aberto, Em andamento) ou que o Gestor não conhece; alerta que alguém fechou
+  aqui durante a consulta (só atualiza o que continua aberto na hora).
+- **Sem eco:** o fechamento vindo do Gestor não devolve `ack` nem `resolved` (o callback do `Alert` olha o
+  `closed_source`); o ciente manual aqui continua mandando `ack`. Os gatilhos de automação "alerta: ciente" e
+  "alerta: fechou" disparam normalmente.
+- **Onde aparece:** a central de alertas mostra "Fechado pelo Meu Gestor (concluído por Fulano)" ou "(cancelado)",
+  além do "ciente por" de quem deu ciente aqui; no Diário, o Meu Gestor é o autor do ciente e do fechamento que vieram
+  de lá; a API (`/api/v1/alerts`) traz os três campos. O app mostra o alerta como ciente e fechado, sem a origem.
+- **O problema continua:** se o ponto segue fora do normal depois de concluído, a regra abre um **alerta novo** na
+  próxima leitura (como no ciente manual de uma regra sem `auto_resolve`), e ele abre um **chamado novo** no Gestor.
+  O chamado antigo não reabre.
+- **Falhas:** Gestor fora do ar, conexão, 429 ou 5xx não marcam erro nem reenfileiram: tenta no próximo ciclo. 401,
+  403 e 404 (fluxo não adotado) marcam a integração "Com erro" com a mensagem nossa (sem o corpo nem a chave); a
+  consulta que dá certo volta para "OK". Um local com erro não impede os outros.
+- **Sombra:** local ou instalação em sombra não consulta (nem registra "teria feito", para não encher o relatório a
+  cada 5 min).
+
+## Meu Gestor: movimento da loja (issues#325, 12/2026)
+
+Plugin `Integrations::MeuGestorTrafficPlugin` (`meu_gestor_traffic`), à parte do dos chamados. A câmera da porta conta
+as entradas e o Meu Gestor mostra as entradas por hora em Equipe › Movimento da loja.
+
+**Como ligar** (técnico ou dono do local): no Meu Gestor, crie a chave em Configurações › Integrações com a permissão
+"Enviar o movimento da loja" (`foot_traffic:write`). Aqui, em Integrações › Meu Gestor · Movimento da loja, o endereço já
+vem preenchido; cole a chave e conecte. A tela seguinte lista as lojas do Gestor (sem loja cadastrada lá: "Cadastre a
+loja no Meu Gestor") e os pontos que contam: cruzamento de linha (ONVIF), pessoa (ONVIF ou o "Pessoa · <câmera>" do DVR)
+ou um helper Contador. Movimento comum também serve, com o aviso de que a contagem fica inflada. Sem loja, nada sai.
+
+**Contagem:** cada subida falso → verdadeiro conta 1 (no contador, o incremento); valor que volta com a conexão não
+conta. Fica no banco (`foot_traffic_hours`, por integração e hora), sobrevive a reinício e entra no Zerar e no exportar.
+
+**Envio:** aos 3 min de cada hora, as horas fechadas das últimas 48 h, uma por hora (zero inclusive), com `starts_at`
+no fuso do local. Sem internet, o envio seguinte manda desde o último que deu certo, até 7 dias, em lotes de 200.
+Falha fica em "Com erro" (Saúde) com o motivo; sombra não manda. Só número sai: nenhuma imagem, rosto ou identificação.
+
+## Meu Gestor: horário da loja (issues#329, 12/2026)
+
+Plugin `Integrations::MeuGestorHoursPlugin` (`meu_gestor_hours`), à parte dos chamados e do movimento (cada um com a sua
+chave e o escopo mínimo). Traz o horário de funcionamento e os feriados da loja cadastrados no Meu Gestor (Equipe ›
+Pessoas › Lojas) para as automações: "movimento fora do horário dispara o alarme" sem hora fixa, acompanhando feriado e
+mudança de horário. O Meu Gestor é o dono do dado; aqui só se lê.
+
+**Como ligar** (técnico ou dono do local): no Meu Gestor, crie a chave em Configurações › Integrações com o acesso
+"Ler a escala" (`shifts:read`) ou "Ler a equipe" (`people:read`) (`Api::V1::StoresController::READ_SCOPES`). Aqui, em
+Integrações › Meu Gestor · Horário da loja, o endereço já vem preenchido (só `https://`); cole a chave e conecte. As
+lojas vêm do `GET /api/v1/stores`; com uma só, ela já vem escolhida, senão escolha em Dados da conta (só vale loja da
+lista; trocar de loja apaga o horário da anterior). Recusas: 401 = chave inválida, 403 = "a chave precisa do acesso
+Ler a escala ou Ler a equipe", 404 = a loja não existe mais no Gestor (o ponto fica indisponível na hora). A chave fica
+cifrada e nunca vai para tela, flash, log, trace nem AuditEvent.
+
+**O que cria:** o aparelho "Horário da loja" (sem cômodo) com dois pontos:
+- **Loja aberta** (`onoff`, `writable: false`): ligado com a loja aberta. Não recebe comando de tela, painel,
+  assistente nem ponte (`Points::Command` recusa com `not_writable`).
+- **Feriados da loja** (`calendar`, gravado por `Calendars.store!`): um evento de dia inteiro, no fuso do local, para
+  cada dia fechado por feriado (`closed_days` com `reason: "holiday"`, com o nome do feriado). Dia fechado só pelo dia da
+  semana não entra; loja com "abre nos feriados" não tem o feriado (o Gestor já não manda).
+
+**Leitura:** `GET /api/v1/stores/:id/opening?from=<hoje>&to=<hoje+30>` (o Gestor aceita até 31 dias) pelo
+`MeuGestorHoursJob`, na fila aos 7 e aos 37 min de cada hora, no Sincronizar e ao salvar a loja. Os intervalos
+(`starts_at`/`ends_at` ISO com offset; faixa que passa da meia-noite e feriado já vêm prontos) e o fim da janela lida
+(`valid_until`) ficam em `settings["opening"]`. Resposta fora do formato (hora sem offset, por exemplo) conta como erro.
+
+**Virada:** o `tick` de cada minuto (`Integrations.tick`, cada integração no tenant dela) compara `Time.current` com os
+intervalos guardados, sem HTTP, e só chama `Point#report!` quando o valor ou a situação mudam.
+
+**Sem dado:** horário não cadastrado no Gestor (`configured: false`) ou janela lida vencida (sem conexão até o fim dela)
+deixa o ponto **indisponível com valor nil**, nunca "desligado": o `StateCondition` compara só o valor, e "está
+desligado" passaria e dispararia o alarme com a loja aberta. Sem conexão, o ponto segue pelos intervalos guardados até
+`valid_until`, com o erro em `last_error` (a tela mostra "seguindo o horário guardado até …"). Ao voltar o dado, volta a
+"good" com o valor certo. Só leitura: em sombra também lê, e nada sai da instalação além do pedido.
+
+**Tela** (Integrações › Meu Gestor · Horário da loja, a mesma no app pelo AppScreen): loja, situação agora ("Aberta
+agora até 18:00", "Fechada, abre amanhã às 08:00" ou "Indisponível" com o motivo), próximas aberturas, próximos
+feriados e a última leitura; estados de lista de lojas vazia, sem loja escolhida, horário não cadastrado, erro de chave
+ou de escopo e sem conexão. Exemplo de automação em `docs/automacoes.md` ("Movimento fora do horário").

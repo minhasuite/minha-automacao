@@ -646,11 +646,16 @@ pt-BR:
     remove_confirm: Remover %{name}? Ele para de receber avisos.
     app: App Minha Automação (%{platform})
     native: App nativo · desde %{at}
+    tv: TV com o app Minha Automação
+    tv_hint: Aviso na tela da TV · desde %{at}
+    show_on_tv: Mostrar na TV
+    show_on_tv_named: Mostrar os avisos em %{name}
     none: Nenhum aparelho ainda. Inscreva este navegador acima.
     how: Como receber no celular
     how_android_html: '<strong>Android (Chrome):</strong> abra este endereço pelo acesso externo (https), toque no menu e em "Instalar app" ou "Adicionar à tela inicial". Abra pelo ícone, venha até aqui e toque em "Receber avisos neste aparelho".'
     how_ios_html: '<strong>iPhone (iOS 16.4 ou mais novo):</strong> no Safari, toque em Compartilhar e em "Adicionar à Tela de Início". O push só funciona abrindo pelo ícone da tela inicial; no Safari comum o botão não aparece.'
     how_https: 'O push exige https: pelo endereço da rede de casa (http://192.168...) o navegador não deixa inscrever.'
+    how_tv: 'TV (Fire TV ou Android TV): instale o app, entre com a sua conta e deixe aberto ou em segundo plano. A TV mostra os avisos da conta que entrou nela; conta de membro só recebe os avisos dela, os da casa vão para dono e administradores.'
     js:
       https: 'O push exige https: abra pelo acesso externo para inscrever este aparelho.'
       unsupported: Este navegador não recebe push. No iPhone, adicione à Tela de Início e abra pelo ícone.
@@ -724,6 +729,8 @@ pt-BR:
     owner_locked: O dono não pode ser alterado, desativado nem removido aqui.
     invite_canceled: Convite cancelado.
     push_removed: Aparelho removido.
+    tv_on: Os avisos voltam a aparecer nesta TV.
+    tv_off: Esta TV não mostra mais os avisos.
     push_off: Push desligado no servidor (faltam as chaves VAPID).
     push_test: Teste enviado para os seus aparelhos.
     allowed_saved: Endereços liberados salvos.

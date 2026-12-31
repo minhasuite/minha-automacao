@@ -27,7 +27,7 @@
       <%= ss_form_with url: command_point_path(point), data: confirm, class: "flex items-center gap-2" do %>
         <%= hidden_field_tag :command, "set", id: nil %>
         <%= render Ss::RangeComponent.new(name: "value", label: t("points.adjust", name: point.name), hide_label: true, value: dw_plain(point.value || point.min), min: dw_plain(point.min),
-                                          max: dw_plain(point.max), step: dw_plain(point.step || 1), format: dw_range_format(point.unit), submit: :release, id: fid, css: "w-36 sm:w-48") %>
+                                          max: dw_plain(point.max), step: dw_plain(point.step || 1), format: dw_range_format(point.unit), submit: :release, bubble: true, id: fid, css: "w-36 sm:w-48") %>
       <% end %>
     <% elsif cmds.include?("set") && actions.empty? %>
       <%= ss_form_with url: command_point_path(point), data: confirm, class: "flex items-center gap-2" do |f| %>

@@ -118,6 +118,7 @@ module Tuya
         Integrations::TuyaPlugin.devices(integration).find_each do |d|
           Integrations::TuyaPlugin.apply(d, states[d.external_id]) if states[d.external_id]
         end
+        Integrations::TuyaPlugin.refresh_ir(integration)
       end
 
       # Mensagem do MQTT (JSON do SDK) → pontos do aparelho.

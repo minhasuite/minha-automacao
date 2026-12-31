@@ -1,6 +1,8 @@
 module Integrations
   # Meu Gestor (minhasuite/issues#319): alerta aberto vira chamado no fluxo "Manutenção" do Gestor, com o
-  # responsável e o prazo da fase de lá. Só sai: o MA manda (POST) e o Gestor não chama a casa.
+  # responsável e o prazo da fase de lá. Só sai: o MA manda (POST) e o Gestor não chama a casa. A volta
+  # (issues#327) também é pedido do MA: o MeuGestorLookupJob consulta a cada 5 min e concluir ou cancelar o chamado
+  # no Gestor dá ciente e fecha o alerta aqui, sem devolver evento.
   #
   # O dono informa o endereço https do Gestor e uma chave de integração com o escopo `maintenance:write` (criada lá
   # em Configurações › Integrações). A chave fica cifrada em `credentials` e nunca vai para tela, flash, log, trace
@@ -12,9 +14,9 @@ module Integrations
   # Transient (429/502/503/504 ou conexão que nem abriu); 4xx não repete e marca a integração "Com erro".
   class MeuGestorPlugin < Plugin
     describe key: "meu_gestor", title: "Meu Gestor", icon: "briefcase",
-             description: "Alerta escolhido abre chamado no fluxo Manutenção do Meu Gestor, com responsável e prazo. Ciente aqui põe o chamado em andamento."
-    texts en: { title: "Meu Gestor", description: "A chosen alert opens a ticket in the Meu Gestor Maintenance flow, with an owner and a deadline. Acknowledging here moves the ticket to in progress." },
-          es: { title: "Meu Gestor", description: "La alerta elegida abre una solicitud en el flujo Mantenimiento de Meu Gestor, con responsable y plazo. El enterado aquí la pone en curso." }
+             description: "Alerta escolhido abre chamado no fluxo Manutenção do Meu Gestor, com responsável e prazo. Ciente aqui põe o chamado em andamento; concluir ou cancelar o chamado no Gestor fecha o alerta."
+    texts en: { title: "Meu Gestor", description: "A chosen alert opens a ticket in the Meu Gestor Maintenance flow, with an owner and a deadline. Acknowledging here moves the ticket to in progress; completing or cancelling it in Meu Gestor closes the alert." },
+          es: { title: "Meu Gestor", description: "La alerta elegida abre una solicitud en el flujo Mantenimiento de Meu Gestor, con responsable y plazo. El enterado aquí la pone en curso; concluirla o cancelarla en Meu Gestor cierra la alerta." }
 
     PATH = "/api/v1/maintenance_calls".freeze
     HTTPS = %r{\Ahttps://[^\s/?#]+(:\d+)?(/[^\s?#]*)?\z}i
@@ -104,6 +106,12 @@ module Integrations
         else
           call(integration, "POST", "/events", { ref: ref(integration, alert), event: event, by: (alert.acked_by&.name if event == "ack") }.compact)
         end
+      end
+
+      # Situação dos chamados pelas refs (até 100; a volta, issues#327) → [{ref, closed, outcome, closed_by, ...}].
+      # Ref que o Gestor não conhece fica de fora da resposta.
+      def lookup!(integration, refs)
+        Array(call(integration, "POST", "/lookup", { refs: refs })["data"]).select { _1.is_a?(Hash) }
       end
 
       def ref(integration, alert) = "ma:#{integration.settings['instance_ref']}:#{alert.id}"

@@ -155,7 +155,10 @@ CREATE TABLE public.alerts (
     acked_at timestamp(6) without time zone,
     resolved_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    closed_source character varying,
+    closed_outcome character varying,
+    closed_by_name character varying
 );
 
 
@@ -681,7 +684,8 @@ CREATE TABLE public.device_tokens (
     platform character varying DEFAULT 'android'::character varying NOT NULL,
     last_seen_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    show_on_tv boolean DEFAULT true NOT NULL
 );
 
 
@@ -802,6 +806,21 @@ CREATE TABLE public.feature_flags (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     key character varying NOT NULL,
     enabled boolean DEFAULT true NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: foot_traffic_hours; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.foot_traffic_hours (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    integration_id uuid NOT NULL,
+    starts_at timestamp(6) without time zone NOT NULL,
+    entries integer DEFAULT 0 NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -1062,7 +1081,10 @@ CREATE TABLE public.panel_devices (
     user_agent character varying,
     last_seen_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    camera_lite boolean DEFAULT false NOT NULL,
+    rotation jsonb DEFAULT '{}'::jsonb NOT NULL,
+    jumps jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 
@@ -1989,6 +2011,25 @@ CREATE TABLE public.tenants (
 
 
 --
+-- Name: tv_logins; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.tv_logins (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    device_code_digest character varying NOT NULL,
+    user_code_digest character varying NOT NULL,
+    device_name character varying NOT NULL,
+    expires_at timestamp(6) without time zone NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    user_id uuid,
+    decided_at timestamp(6) without time zone,
+    used_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2469,6 +2510,14 @@ ALTER TABLE ONLY public.feature_flags
 
 
 --
+-- Name: foot_traffic_hours foot_traffic_hours_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.foot_traffic_hours
+    ADD CONSTRAINT foot_traffic_hours_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: guest_links guest_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2810,6 +2859,14 @@ ALTER TABLE ONLY public.tags
 
 ALTER TABLE ONLY public.tenants
     ADD CONSTRAINT tenants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tv_logins tv_logins_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tv_logins
+    ADD CONSTRAINT tv_logins_pkey PRIMARY KEY (id);
 
 
 --
@@ -3617,6 +3674,20 @@ CREATE INDEX index_external_refs_on_target_type_and_target_id ON public.external
 --
 
 CREATE UNIQUE INDEX index_feature_flags_on_key ON public.feature_flags USING btree (key);
+
+
+--
+-- Name: index_foot_traffic_hours_on_integration_id_and_starts_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_foot_traffic_hours_on_integration_id_and_starts_at ON public.foot_traffic_hours USING btree (integration_id, starts_at);
+
+
+--
+-- Name: index_foot_traffic_hours_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_foot_traffic_hours_on_tenant_id ON public.foot_traffic_hours USING btree (tenant_id);
 
 
 --
@@ -4450,6 +4521,34 @@ CREATE INDEX index_tags_on_tenant_id ON public.tags USING btree (tenant_id);
 --
 
 CREATE UNIQUE INDEX index_tags_on_tenant_id_and_name ON public.tags USING btree (tenant_id, name);
+
+
+--
+-- Name: index_tv_logins_on_device_code_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_tv_logins_on_device_code_digest ON public.tv_logins USING btree (device_code_digest);
+
+
+--
+-- Name: index_tv_logins_on_expires_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tv_logins_on_expires_at ON public.tv_logins USING btree (expires_at);
+
+
+--
+-- Name: index_tv_logins_on_user_code_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_tv_logins_on_user_code_digest ON public.tv_logins USING btree (user_code_digest);
+
+
+--
+-- Name: index_tv_logins_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tv_logins_on_user_id ON public.tv_logins USING btree (user_id);
 
 
 --
@@ -5817,6 +5916,14 @@ ALTER TABLE ONLY public.packages
 
 
 --
+-- Name: tv_logins fk_rails_f7276c87d9; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tv_logins
+    ADD CONSTRAINT fk_rails_f7276c87d9 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: panel_devices fk_rails_f9ba09ecb1; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5897,12 +6004,35 @@ ALTER TABLE ONLY public.support_accesses
 
 
 --
+-- Name: foot_traffic_hours fk_rails_5b95ec8187; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.foot_traffic_hours
+    ADD CONSTRAINT fk_rails_5b95ec8187 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: foot_traffic_hours fk_rails_d25e5a53f4; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.foot_traffic_hours
+    ADD CONSTRAINT fk_rails_d25e5a53f4 FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE CASCADE;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261229120000'),
+('20261224180000'),
+('20261224150000'),
+('20261224140000'),
+('20261224120000'),
+('20261222130000'),
+('20261222120000'),
 ('20261221120000'),
 ('20261218120000'),
 ('20261209120000'),

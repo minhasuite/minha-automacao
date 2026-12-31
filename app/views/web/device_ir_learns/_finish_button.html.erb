@@ -1,0 +1,9 @@
+<%# Concluir: só com o Desligar aprendido (sem ele, o botão fica parado e diz por quê). -%>
+<% if IrClimate::Learn.learned?(@device, "off") %>
+  <%= render Ss::ButtonComponent.new(label: t("ir_learn.finish"), icon: icon("check", ""), href: ir_learn_finish_device_path(@device), method: :post, variant: local_assigns.fetch(:variant, :primary)) %>
+<% else %>
+  <div class="grid gap-2 justify-items-start">
+    <%= render Ss::ButtonComponent.new(label: t("ir_learn.finish"), icon: icon("check", ""), variant: :outline, disabled: true, aria: { describedby: "ir-learn-finish-why" }) %>
+    <%= render Ss::NoteComponent.new(text: t("ir_learn.finish_blocked"), icon: icon("lock-closed", ""), id: "ir-learn-finish-why") %>
+  </div>
+<% end %>

@@ -83,6 +83,14 @@ confirmado. Fora: virtual, desativado, removido. **Novo** = último contato nas
    `user_id` nulo, de/para e `source` = `udp` ou `account`) e reconecta de novo;
 3. varrer a conta (`Integrations.start_sync!`), no máximo uma vez por
    integração por dia, só da integração com aparelho sem sinal.
+4. sonda da sub-rede (issues#416, passo `probe`, no fim da rotina): os
+   `tuya_local` com chave em que o IP novo deu `none` entram numa varredura só
+   por instalação (`Tuya::Probe`, no máximo uma por dia: `probed_on` em
+   `tenants.settings["signal_report"]`). Achou = troca o IP pelo mesmo
+   `ApplyIp.apply!` (AuditEvent `device.ip_update` com `source` = `probe`, a
+   versão que respondeu junto), grava `ok` com "de → para" e reconecta; não
+   achou = `none`. No mesmo passo, os `tuya_cloud` com chave e anúncio fresco
+   vão para a rede local (`Tuya::GoLocal`, com o ajuste `auto_local` ligado).
 
 Nunca manda comando a aparelho. O que tentou fica em `DeviceRepair` (por
 aparelho e dia local, `steps` na ordem, `recovered`), guardado 30 dias
@@ -138,10 +146,13 @@ O aparelho Tuya anuncia o próprio IP em broadcast a cada poucos segundos
 3.5 em AES-GCM). O sidecar `tuya-udp-watch` (Ruby puro; decodificador em
 `app/services/tuya_announce.rb`) só ouve e manda device_id, IP e versão para
 `POST /api/v1/tuya/announces` quando vê IP novo para o device_id ou a cada 30
-min por aparelho; pacote que não decodifica é ignorado. A API casa só com
-aparelho `tuya_local` já cadastrado (`external_id`) nos locais da chave e grava
-`devices.announced_host`/`announced_at`, sem trocar o `address.host`; device_id
-desconhecido é ignorado. A troca é do reparo da rotina e do "Usar o IP novo"
+min por aparelho; pacote que não decodifica é ignorado. A API casa com
+aparelho `tuya_local` ou `tuya_cloud` já cadastrado (`external_id`) nos locais
+da chave e grava `devices.announced_host`/`announced_at`, sem trocar o
+`address.host`; device_id desconhecido é ignorado. O `tuya_cloud` com local_key
+vai para a fila da rede local (`Tuya::GoLocal`, no máximo uma vez por hora por
+aparelho, a versão anunciada primeiro; ver `docs/integracoes.md`, "Tuya da
+nuvem para a rede local"). A troca é do reparo da rotina e do "Usar o IP novo"
 (anúncio das últimas 24 h vence a conta). Sem o sidecar, a rotina segue sem
 esse passo.
 
@@ -231,3 +242,15 @@ administradores: **ficou sem internet** (ao voltar, com início, fim e duração
 (2 minutos seguidos em 95 °C ou mais; no máximo um por hora). Aparecem também na Saúde (verificação "Servidor") e
 na integração Sistema (pontos "Temperatura do servidor", "Servidor sem internet" e "Última queda do servidor").
 Estado em `storage/server-vitals.json`. É a etapa 1 da `docs/PROPOSTA-integrador.md`.
+
+## Tuya: a nuvem de reserva do comando local (issues#416)
+
+O `tuya_local` ligado à conta (ponto com `address.code` e aparelho com
+integração) manda pela nuvem (`Drivers::TuyaCloud`) quando não tem IP **ou**
+quando a conexão local nem abriu (`Transient::NotSent`, o
+`Tuya::Connection::ConnectError`, também na conexão do ouvinte). Depois que algo
+saiu pela rede (set enviado e a leitura estourou, ou erro do `write_dps` que não
+é `NotSent`), o erro sobe como sempre: a nuvem nunca repete um comando que pode
+ter chegado. Ponto crítico segue a mesma regra. Sem `address.code` ou sem
+integração, sobe o erro local.
+

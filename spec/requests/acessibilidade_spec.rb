@@ -140,7 +140,7 @@ RSpec.describe "Acessibilidade das telas do cliente" do
 
     it "ponto: favorito com estado, campo do valor com rótulo e unidade" do
       page = audit("/pontos/#{luz.id}")
-      expect(page.at_css("[aria-pressed]")).to be_present
+      expect(page.at_css(".ss-like[aria-pressed]")).to be_present
       page = audit("/pontos/#{brilho.id}")
       input = page.at_css("input[name=value][type=number]")
       expect(input["aria-label"]).to be_nil

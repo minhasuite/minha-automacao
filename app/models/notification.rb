@@ -47,6 +47,22 @@ class Notification < ApplicationRecord
   scope :evaluation_pending, -> { where("notifications.data->>'evaluate' = 'true' AND notifications.data->'evaluation' IS NULL") }
   scope :evaluation_requested, -> { where("notifications.data->>'evaluate' = 'true'") }
 
+  # Caixa da Minha Eva (issues#328, EvaInbox): aviso com botões pendentes vira item; respondido, avaliado sem botão
+  # restante ou arquivado sai; desarquivado volta; agrupado (Notifications::Merge) manda o título novo. Só marcar lido
+  # (tag, ma-read) não muda nada, igual à lista do produto. respond!/evaluate! gravam com update_all e chamam à mão.
+  EVA_INBOX_FIELDS = %w[archived_at title data created_at responded_at].freeze
+  after_create_commit { EvaInbox.enqueue(self) if EvaInbox.candidate?(self) && EvaInbox.open?(self) }
+  after_update_commit do
+    next unless EvaInbox.candidate?(self) && saved_changes.keys.intersect?(EVA_INBOX_FIELDS)
+
+    EvaInbox.enqueue(self, reopen: saved_change_to_archived_at? && archived_at.nil?)
+  end
+  after_destroy_commit { EvaInbox.enqueue(self) if EvaInbox.candidate?(self) }
+
+  # Lido em qualquer aparelho (minha-automacao-app#30): o cartão some da TV de quem recebeu (Push::Tv.read).
+  # respond!/evaluate! e o "marcar todas" gravam com update_all e chamam à mão.
+  after_update_commit { Push::Tv.read(self) if saved_change_to_read_at? && read_at && read_at_before_last_save.nil? }
+
   def archive! = archived_at.present? || update!(archived_at: Time.current)
 
   # Visto pelo push (`ma-read`): só `read_at`, uma vez; não conta como resposta nem dispara automação.
@@ -100,6 +116,50 @@ class Notification < ApplicationRecord
 
   def response_title = response && actions.find { |a| a["id"] == response["action"] }&.dig("title") || response&.dig("action")
 
+  # Quem respondeu (o nome gravado na resposta).
+  def responded_by = response&.dig("user")
+
+  # Botão que comanda um ponto (`point_id` + `command`, o mesmo do run_command). Sem isso (só dispara automação) e a
+  # avaliação (`ma-ia-*`) não pedem confirmação nem são filtrados (minha-automacao-app#40).
+  def self.command_action?(action) = action["point_id"].present? && action["command"].present?
+
+  # Os pontos dos botões de comando de uma página de avisos, numa consulta só: { "id" => Point }.
+  def self.action_points(notifications)
+    ids = Array(notifications).flat_map { |n| n.actions.filter_map { |a| a["point_id"].to_s if command_action?(a) } }.uniq
+    return {} if ids.empty?
+
+    Point.where(id: ids).includes(:site).index_by { |p| p.id.to_s }
+  end
+
+  # A pessoa pode tocar o botão? O de comando só com o papel que comanda o ponto pelo risco (a regra do run_command);
+  # o resto vale para todos. Ponto apagado: o botão fica (o run_command só não manda nada). `points:` (de
+  # .action_points) e `roles:` (papel por local, preenchido aqui) evitam uma consulta por aviso.
+  def action_allowed?(action, user, points: nil, roles: {})
+    return true unless self.class.command_action?(action)
+
+    point = action_point(action, points) or return true
+    role = roles.key?(point.site_id) ? roles[point.site_id] : (roles[point.site_id] = point.site.role_for(user))
+    role.present? && SiteMembership.allowed?(role, :command, risk: point.risk)
+  end
+
+  # Confirmação do botão de comando, pelo risco do ponto (a mesma regra do dw_confirm e do point_confirm_data):
+  # { confirm:, confirm_title: }, nulos no botão sem ponto, no ponto normal sem texto próprio e na avaliação.
+  def action_confirm(action, points: nil)
+    point = (action_point(action, points) if self.class.command_action?(action))
+    return { confirm: nil, confirm_title: nil } if point.nil? || (point.confirm.blank? && point.risk == "normal")
+
+    { confirm: point.confirm.presence || I18n.t("points.confirm", name: point.name),
+      confirm_title: Point::RISKS.fetch(point.risk, I18n.t("shared.confirm.ok")).to_s }
+  end
+
+  # Os botões ainda tocáveis para a API e a TV: {id, title, confirm, confirm_title}. Com `user`, sem os de comando que
+  # a pessoa não pode tocar; sem `user`, todos (como antes). `evaluation: false` deixa de fora o Correto/Falso alarme.
+  def api_actions(user = nil, points: nil, roles: {}, evaluation: true)
+    list = evaluation ? pending_actions : (actionable? ? actions : [])
+    list = list.select { |a| action_allowed?(a, user, points:, roles:) } if user
+    list.map { |a| { id: a["id"], title: a["title"] }.merge(action_confirm(a, points:)) }
+  end
+
   # Só caminho interno ("/paineis/...") ou http(s).
   def open_url
     url = data["url"].to_s.strip
@@ -137,12 +197,19 @@ class Notification < ApplicationRecord
     return evaluate!(action_id, user) if EVALUATIONS.key?(action_id.to_s)
 
     action = actions.find { |a| a["id"] == action_id.to_s } or raise ArgumentError, I18n.t("automations.notifications.unknown_action")
+    # Botão de comando sem o papel do ponto: não grava, não dispara o evento e o aviso segue aberto para os outros
+    # (403 na API, minha-automacao-app#40).
+    raise SiteMembership::Forbidden, I18n.t("notices.forbidden") unless action_allowed?(action, user)
+
     now = Time.current
     resp = { "action" => action["id"], "user_id" => user.id, "user" => user.name, "at" => now.iso8601 }
+    unread = read_at.nil?
     taken = self.class.where(id: id, responded_at: nil).update_all(responded_at: now, read_at: read_at || now, response: resp, updated_at: now) # rubocop:disable Rails/SkipsModelValidations
     return false unless taken == 1
 
     reload
+    EvaInbox.enqueue(self)
+    Push::Tv.read(self) if unread
     run_command(action, user)
     run_integration(action, user)
     site_id = data["site_id"]
@@ -160,11 +227,14 @@ class Notification < ApplicationRecord
 
     now = Time.current
     value = { "result" => result, "user_id" => user.id, "user" => user.name, "at" => now.iso8601 }
+    unread = read_at.nil?
     taken = self.class.where(id: id).where("notifications.data->'evaluation' IS NULL")
                 .update_all([ "data = jsonb_set(data, '{evaluation}', ?::jsonb), read_at = COALESCE(read_at, ?), updated_at = ?", value.to_json, now, now ]) # rubocop:disable Rails/SkipsModelValidations
     return false unless taken == 1
 
     reload
+    EvaInbox.enqueue(self)
+    Push::Tv.read(self) if unread
     Notifications::Evaluation.record(self)
     site_id = data["site_id"]
     action = evaluation_buttons.find { |a| a["id"] == action_id.to_s }
@@ -176,6 +246,11 @@ class Notification < ApplicationRecord
   # pessoa que tocou, com a mesma regra de papel x risco da API. Tocar no
   # botão é a confirmação; sem permissão ou com erro, só não manda (a
   # resposta e o evento seguem valendo).
+  # O ponto do botão: do mapa já carregado (uma página) ou uma consulta (um aviso).
+  def action_point(action, points)
+    points ? points[action["point_id"].to_s] : Point.find_by(id: action["point_id"])
+  end
+
   def run_command(action, user)
     return if action["point_id"].blank? || action["command"].blank?
 

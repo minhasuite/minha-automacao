@@ -34,12 +34,24 @@
         </li>
       <% end %>
       <% @apps.each do |d| %>
-        <li class="py-3 flex items-center gap-3 min-w-0">
-          <span class="ss-icon-tile is-muted"><%= icon("cube", "") %></span>
+        <% name = d.tv? ? t("push.tv") : t("push.app", platform: d.platform == "ios" ? "iPhone" : "Android") %>
+        <li class="py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 min-w-0">
+          <span class="ss-icon-tile <%= d.tv? ? "is-accent" : "is-muted" %>"><%= icon(d.tv? ? "mdi:television" : "cube", "") %></span>
           <div class="min-w-0 flex-1">
-            <p class="font-semibold text-ink"><%= t("push.app", platform: d.platform == "ios" ? "iPhone" : "Android") %></p>
-            <p class="text-xs text-muted"><%= t("push.native", at: l(d.created_at, format: :short)) %></p>
+            <p class="font-semibold text-ink break-words"><%= name %></p>
+            <p class="text-xs text-muted"><%= d.tv? ? t("push.tv_hint", at: l(d.created_at, format: :short)) : t("push.native", at: l(d.created_at, format: :short)) %></p>
           </div>
+          <% if d.tv? %>
+            <%# No celular a chave desce para uma linha própria, alinhada ao texto (o nome não fica espremido). %>
+            <div class="order-last w-full pl-13 flex items-center gap-2 sm:order-none sm:w-auto sm:pl-0">
+              <span class="text-sm text-ink-2"><%= t("push.show_on_tv") %></span>
+              <%= render Ss::SwitchComponent.new(url: device_token_path(d), method: :patch, params: { show_on_tv: !d.show_on_tv }, on: d.show_on_tv,
+                                                 label: t("push.show_on_tv_named", name: name), id: "tv-switch-#{d.id}") %>
+            </div>
+          <% end %>
+          <%= render Ss::ButtonComponent.new(icon: icon("trash", ""), href: device_token_path(d), method: :delete, variant: :ghost, size: :sm, css: "text-danger",
+                                             title: t("push.remove", name: name), aria: { label: t("push.remove", name: name) }, confirm_tone: :danger, confirm_button: t("shared.confirm.remove"),
+                                             confirm: t("push.remove_confirm", name: name)) %>
         </li>
       <% end %>
     </ul>
@@ -54,6 +66,7 @@
     <li><%= t("push.how_android_html") %></li>
     <li><%= t("push.how_ios_html") %></li>
     <li><%= t("push.how_https") %></li>
+    <li><%= t("push.how_tv") %></li>
   </ul>
 </section>
 <% end %>

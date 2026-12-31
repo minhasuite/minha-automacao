@@ -23,8 +23,26 @@ suporta.
 Botão que comanda (app2): `fechar: Fechar -> garagem.portao pulse` no editor
 (ou `{id, title, point, command, value}` no JSON). Ao tocar, o servidor manda
 o comando como a pessoa, com a regra de papel x risco da API (origem "botão
-do aviso"); sem permissão a resposta vale, mas o comando não sai. Vale para o
-app, a PWA e o sino, porque tudo passa por `Notification#respond!`.
+do aviso"). Vale para o app, a PWA e o sino, porque tudo passa por
+`Notification#respond!`.
+
+**Permissão e confirmação dos botões de comando** (minha-automacao-app#40): quem não
+pode comandar o ponto do botão (`Notification#action_allowed?`, a mesma regra papel x
+risco do `run_command`) **não vê** o botão (o `NotificationSerializer` recebe a pessoa
+pelos `params` nos endpoints de `/api/v1/notifications`, a central da web usa o mesmo
+método e a TV recebe já filtrado) e, se responder mesmo assim, a resposta **não é
+gravada**: sem `responded_at`, sem o evento `notification_action` e o aviso segue
+aberto para os outros. `POST /api/v1/notifications/:id/respond` devolve **403
+`forbidden`**, `POST /push/resposta` devolve 403, a web mostra o alerta "Seu papel
+neste local não permite isso" e nos mensageiros (`Messenger.respond` → `:forbidden`,
+pela pessoa que ligou a integração) o Telegram responde "Sem permissão para isso." no
+botão, o ntfy recebe 403 e o WhatsApp segue 200 para a Meta, sem gravar. Cada item de `actions` traz `confirm` e
+`confirm_title`: preenchidos quando o botão comanda um ponto sensível ou crítico ou com
+`point.confirm` (`confirm` = `point.confirm` ou "Acionar <nome>?",
+`confirm_title` = o rótulo do risco, a mesma regra do `dw_confirm`), nulos no botão sem
+ponto (só dispara automação) e no `ma-ia-*`. O app e a web pedem confirmação com esses
+textos antes de responder. Sem campo novo no editor nem na DSL; sem pessoa (outros usos
+do serializer), os botões saem todos, como antes.
 
 Destinatário (`to`): `admins` (padrão, dono e administradores), `user:<id>`
 (todos os aparelhos da pessoa) ou `role:<papel>` (quem tem pelo menos o papel
@@ -37,7 +55,7 @@ no local; `role:guest` = todos do local). Uma notificação por pessoa.
   `deliver(canal, notificações)` (+ `clear(notificação, tag)` e `default`
   opcionais). Telegram, e-mail, SMS ou WhatsApp entram assim, sem tocar no
   Notifier, na ação "Avisar" nem no editor (as opções vêm de `choices`).
-- **Transporte de push** = módulo em `Push::TRANSPORTS` (`Browser`, `Fcm`):
+- **Transporte de push** = módulo em `Push::TRANSPORTS` (`Browser`, `Fcm`, `Tv`):
   `configured?`, `capabilities`, `deliver(user, message)` e `clear(user, tag)`.
   `Push::Message#to_h(capabilities)` corta o que o transporte não suporta.
   O FCM leva ao app F7 (Android) uma mensagem **só de dados** (`type:
@@ -50,6 +68,69 @@ no local; `role:guest` = todos do local). Uma notificação por pessoa.
   segundo plano e com o processo encerrado, resposta pelo botão registrada.
 - Spec: `spec/services/lote1_spec.rb` registra um canal e um transporte falsos
   por `stub_const` e prova que funcionam sem mudar o núcleo.
+
+## Avisos na tela da TV (`Push::Tv`, minha-automacao-app#30)
+
+O Fire TV não tem FCM e o Android TV não mostra notificação por cima do que está
+passando. A TV recebe o aviso pelo **/cable**, com o app aberto ou em segundo plano.
+
+- **Registro**: a TV é um `DeviceToken` com `platform: "tv"` e, como token, o id de
+  instalação gerado pelo app (`POST /api/v1/device_tokens {token, platform: "tv"}`,
+  `DELETE` remove, como no celular). Na TV o app não pede token FCM, e o `Push::Fcm`
+  só lê `android`/`ios` (`DeviceToken.mobile`). Assim não chega aviso em dobro no
+  Android TV que tem Play Services.
+- **Stream por aparelho**: o app assina `TvChannel` com `{token: <id de instalação>}`
+  na conexão do app (`?access_token=`). Aparelho de outra pessoa ou que não é TV é
+  recusado. A cada minuto, como no `ApiChannel`, pessoa desativada ou aparelho removido
+  ou reatribuído para o stream (`tv:<id do DeviceToken>`). `User#disable!` derruba a
+  conexão.
+- **Mensagem** (`Push::Tv.payload`): `{type: "notification", notification_id, title,
+  body, image, tag, priority, display_s, action_token, actions, alert_id}`. `display_s` = 8 para normal e
+  importante, nulo para crítico (fica até o OK). `actions` (minha-automacao-app#40): os
+  botões próprios ainda respondíveis que a pessoa da TV pode tocar, `{id, title, confirm,
+  confirm_title}`, sem o Correto/Falso alarme; `alert_id`: o alerta do aviso, só se
+  ainda aberto e sem ciente. O app responde pelo `POST /api/v1/notifications/:id/respond`
+  e dá ciente pelo `POST /api/v1/alerts/:id/ack`; o aviso com botões fica na TV até o OK
+  ou o Voltar. O "Ciente" do crítico manda
+  `ma-read` em `POST /push/resposta` com o `action_token`. O reenvio do
+  `CriticalRepeatJob` vem com a mesma tag e o app troca o cartão sem duplicar.
+- **Regras**: o transporte passa pelo `Push.deliver`, então silêncio, "silenciar",
+  "só no resumo" e prioridade valem como no celular (crítico fura). Só transmite para
+  TV com **"Mostrar na TV"** ligado (`device_tokens.show_on_tv`, em Meus aparelhos, na
+  web e no app pelo AppScreen). Pessoa sem TV não escreve nada no Solid Cable.
+- **Lido em outro aparelho**: ao gravar `read_at` (`after_update_commit` do
+  `Notification`; `respond!`/`evaluate!` e os "marcar todas" da API e da web chamam
+  `Push::Tv.read`/`read_ids` à mão, porque gravam com `update_all`), a TV de quem
+  recebeu ganha `{type: "clear", tag, notification_id}` e o cartão some. Web Push e FCM
+  não mudam.
+- **Quem recebe**: o que a pessoa logada na TV recebe (`Push.recipients`). Aviso sem
+  pessoa vai só para dono e administradores, então uma conta de **membro** na TV da sala
+  recebe só os avisos dela, não os da casa.
+- **Reconexão**: o app reconecta sozinho (espera crescente até 30 s, token novo) e, ao
+  voltar, pede `GET /api/v1/notifications?level=critical&unread=1` para mostrar o
+  crítico não lido perdido (o mais recente das últimas 24 h).
+- **Câmera ao vivo no cartão** (minha-automacao-app#39): a ação "Avisar" das
+  automações tem "Na TV, abrir a câmera ao vivo" (`tv_camera`) e "Tempo aberta (s)"
+  (`tv_camera_s`, de 10 a 120, padrão 30), gravados no `data` do aviso. O payload ganha
+  `camera: {point_id, name, open_s}` só quando o ponto existe, tem capacidade `stream` e
+  a pessoa da TV tem papel no local dele (`site.role_for(user)`, qualquer papel: a mesma
+  regra da tela de câmeras). Senão o aviso sai sem `camera`, igual ao de cima. FCM, Web
+  Push e o `Message#to_h` não mudam; as regras simples (NotifyRule/AlertRule) não têm
+  esse campo.
+  - **Reenvio do crítico sem câmera**: o `Notifications::Repeat.run` chama o
+    `SendPushJob` com `repeat: <passo>` (vira `Push::Message#repeat?`) e o `Push::Tv`
+    não põe `camera`. Não dá para usar o `data["repeat"]` como marca: ele já vale 1
+    antes do primeiro push (o `Repeat.start` grava junto). Assim a câmera não reabre
+    nem reinicia a cada repetição.
+  - **No app**: o vídeo abre no `image:` do cartão (384 dp) pelo mesmo `LiveCamera` da
+    tela de câmeras (`POST /points/:id/webrtc` ou `GET /cameras/:id/hls`, que já exigem
+    papel no local). Fecha no `open_s`, pelo Voltar, pelo `clear` (lido em outro
+    aparelho ou "só apagar" pela tag) e pelo Ciente; ao fechar, a conexão e o player
+    saem, sem segurar vaga do `Cameras::Streams` nem RTSP. Mesma tag e mesma câmera
+    reiniciam a contagem; tag ou câmera diferente troca; no máximo uma aberta na TV.
+    Sem a permissão de sobrepor, a notificação do sistema sai sem câmera.
+- Specs: `spec/services/push_tv_spec.rb`, `spec/channels/tv_channel_spec.rb`,
+  `spec/requests/tv_avisos_spec.rb` e `spec/services/tv_camera_aviso_spec.rb`.
 
 ## Mensageiros: Telegram, WhatsApp e gateway HTTP (Pacote 4)
 
@@ -158,6 +239,44 @@ app da Minha Eva (a assistente da suíte). É um mensageiro como os outros
 - Specs: `spec/services/eva_plugin_spec.rb` e `spec/requests/eva_integration_spec.rb`
   (WebMock; nunca chamam a Eva de verdade).
 
+### Caixa da Minha Eva (issues#328)
+
+A Eva não alcança a casa, então a instalação manda à Caixa única da Eva o que pede
+ação e avisa quando foi resolvido (`EvaInbox`, `EvaInboxJob`, `EvaInboxSyncJob`;
+contrato em `minha-eva/docs/INTEGRACAO.md` §7.4).
+
+- **O que vai**: alerta aberto (sem ciente e sem resolução), chave `alerta:<id>`;
+  aviso com botões ainda não respondidos ou avaliação pendente (`pending_actions`)
+  e não arquivado, chave `aviso:<id>`, de qualquer nível. Só o que o dono do
+  vínculo (quem ligou a Eva, `settings["user_id"]`) vê: `Notification.for_user`
+  (aviso sem pessoa entra se ele é admin) e alerta de local em que ele tem papel.
+- **Corpo**: `POST {MINHA_EVA_URL}/api/v1/caixa/itens` com a mesma chave da
+  instalação, `{chave, acao: abrir|resolver, titulo, tipo: alerta|aviso, criado_em,
+  link?}`. Título = nome da regra (alerta) ou título do aviso, até 200; `link` =
+  `/alertas` ou `/notificacoes` no endereço público sob `*.minhasuite.com` (fora
+  disso, sem link: o app da Eva diz "Resolva no Minha Automação"). Nada de corpo,
+  dado, ponto, aparelho ou imagem.
+- **Quando**: o gancho é no model, então web, app, API e push dão o mesmo efeito.
+  Alerta criado → abrir; ciente (`ack!`) ou resolvido (`resolve!`, auto_resolve) →
+  resolver. Aviso criado com botões → abrir; respondido (`respond!`), avaliado
+  (`evaluate!`) sem botão restante ou arquivado → resolver; desarquivado com botões →
+  abrir com `criado_em` = hora da mudança (a Eva só reabre o resolvido com
+  `criado_em` mais novo); título mudado (agrupado pelo `Notifications::Merge`) →
+  abrir de novo com a mesma chave. Só marcar lido (tag, `ma-read`) não muda nada.
+- **O job lê o estado na hora** (recebe só ids) e manda `abrir` ou `resolver`: a
+  fila atrasada nunca reabre o que já foi resolvido. Registro apagado → resolver.
+- **Falhas**: conexão 3 s, leitura 5 s. Rede, 429 e 5xx: nova tentativa em 30 s,
+  2 min, 10 min, 30 min, 1 h, 2 h, 4 h, 8 h e 8 h (~24 h). 401/403: erro de
+  credencial na integração, sem nova tentativa (e os próximos nem chamam). Outro
+  4xx: só o status no log. Sem Eva ligada ou em sombra (local ou instalação;
+  `Shadow.block!`): não chama.
+- **Reenvio**: ao ligar (troca do código) e todo dia às 06:10
+  (`eva_inbox_sync` no `config/recurring.yml`), até 50 abertos dos mais novos por
+  Eva ligada. Mantém vivo na Eva o que segue aberto (ela apaga o aberto parado depois
+  de 7 dias) e recupera a abertura perdida com a casa sem internet.
+- Responder os botões ou dar ciente pela Eva fica de fora (a Eva não alcança a casa).
+- Spec: `spec/jobs/eva_inbox_job_spec.rb`.
+
 ## Resposta aos botões
 
 A primeira resposta vale (`responded_at`/`response`) e vira o evento
@@ -170,7 +289,10 @@ outro aviso e só vale uma vez (409 depois). O app usa o mesmo `POST
 /push/resposta` com o `token` que veio no FCM (botão tocado com o app
 fechado, sem sessão) e, na lista de avisos, `POST
 /api/v1/notifications/:id/respond {action_id}`. Na web, `PATCH
-/notificacoes/:id/responder`.
+/notificacoes/:id/responder`. O 409 `already_responded` da API traz o aviso relido em
+`error.details.notification` (com `response_title` e `responded_by`, quem respondeu);
+botão de comando sem permissão = 403 (ver "Permissão e confirmação dos botões de
+comando" acima).
 
 ## Avaliar alertas: Correto / Falso alarme (issues#128)
 

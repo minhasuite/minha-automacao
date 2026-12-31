@@ -646,11 +646,16 @@ en:
     remove_confirm: Remove %{name}? It will stop getting notifications.
     app: Minha Automação app (%{platform})
     native: Native app · since %{at}
+    tv: TV with the Minha Automação app
+    tv_hint: Alerts on the TV screen · since %{at}
+    show_on_tv: Show on TV
+    show_on_tv_named: Show alerts on %{name}
     none: No devices yet. Subscribe this browser above.
     how: How to get them on your phone
     how_android_html: '<strong>Android (Chrome):</strong> open this address through the external access (https), tap the menu and "Install app" or "Add to home screen". Open it from the icon, come back here and tap "Get notifications on this device".'
     how_ios_html: '<strong>iPhone (iOS 16.4 or newer):</strong> in Safari, tap Share and "Add to Home Screen". Push only works when opened from the home screen icon; in regular Safari the button doesn''t show up.'
     how_https: "Push requires https: from the home network address (http://192.168...) the browser won't let you subscribe."
+    how_tv: 'TV (Fire TV or Android TV): install the app, sign in with your account and leave it open or in the background. The TV shows the alerts of the account signed in on it; a member account only gets its own alerts, the house alerts go to the owner and admins.'
     js:
       https: 'Push requires https: open it through the external access to subscribe this device.'
       unsupported: This browser doesn't support push. On iPhone, add it to the Home Screen and open it from the icon.
@@ -724,6 +729,8 @@ en:
     owner_locked: The owner can't be changed, disabled or removed here.
     invite_canceled: Invite canceled.
     push_removed: Device removed.
+    tv_on: Alerts show on this TV again.
+    tv_off: This TV no longer shows alerts.
     push_off: Push is turned off on the server (the VAPID keys are missing).
     push_test: Test sent to your devices.
     allowed_saved: Allowed addresses saved.

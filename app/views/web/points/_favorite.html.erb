@@ -1,0 +1,7 @@
+<%# locals: (point:, favorite:) -%>
+<%# Favorito do ponto (issues#371): Ss::LikeButtonComponent dentro de um form que se envia na troca. Em erro, o
+    controller troca este form pelo estado real (id point-favorite), para o coração não ficar preso no otimista. %>
+<%= ss_form_with url: favorite_point_path(point), id: "point-favorite", class: "flex",
+                 data: { controller: "ss-autosubmit", action: "ss:like-change->ss-autosubmit#now" } do %>
+  <%= render Ss::LikeButtonComponent.new(checked: favorite, name: "favorite", label: t("favorites.add")) %>
+<% end %>

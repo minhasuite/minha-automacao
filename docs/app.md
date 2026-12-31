@@ -14,12 +14,13 @@ não conhece nenhuma casa, aparelho ou automação; desenha o painel resolvido
 | Locais, áreas, aparelhos | `GET /sites` (com `my_role` e `points_stream`), `/sites/:id/areas`, `/sites/:id/devices` |
 | Pontos de um aparelho como o app desenha | `GET /devices/:id/points?view=app` (texto, `commands`, `actions`, `can_command` pelo papel) |
 | Painel | `GET /sites/:id/dashboards`, `GET /dashboards/:id` (resolvido, `points` com `can_command`) |
+| Menu lateral do app (minha-automacao-app#23) | Cada painel do `GET /sites/:id/dashboards` (e do create/update/publish/revert) traz `sidebar` (booleano, "Mostrar no menu"). `GET /me` → `sidebar: {order: [...], hidden: [...]}` lido de `dashboard_prefs["sidebar"]` (a escolha de Aparência, na web; listas vazias sem escolha), com as chaves do menu da web: `home` = o painel padrão, `dash:<id>` = os outros. O app põe no topo do menu o padrão do celular (`default: true`) e os marcados, na ordem do `order` (sem chave, depois, na ordem do servidor) e sem os `hidden`; sem nenhum marcado, só o padrão. Sem os campos (servidor antigo): todos os painéis da lista. O app só lê; ordenar e esconder continua na web |
 | Comando | `POST /points/:id/commands` (papel x risco no servidor; o app pede confirmação quando `risk` ≠ normal ou `confirm`) |
 | Histórico | `GET /points/:id/history` |
 | Câmera | `GET /points/:id/snapshot[?w=largura]` (JPEG pelo Rails; o go2rtc nunca fica exposto; `X-Frame-At`, `X-Camera-Offline`) |
 | Cenas e automações | `GET /sites/:id/scenes`, `POST /scenes/:id/activate`, `GET /sites/:id/automations`, `PATCH /automations/:id {enabled}`, `POST /automations/:id/run` (`confirm_critical`) |
-| Alertas e avisos | `GET /alerts`, `POST /alerts/:id/ack`, `GET /notifications` (com `actions`, `url`, `image_url`, `level`, `count`, `mute_key`; filtros `kind`/`area_id`/`level` e as opções em `meta.filters`), `POST /notifications/:id/respond {action_id}`, `POST /notifications/:id/mute {hours}`, `DELETE /notifications/mutes?key=`, `GET /notifications/digest`, `GET|PATCH /notifications/preferences` (`docs/push.md`, "Menos ruído") |
-| Push | `POST/DELETE /device_tokens` (FCM) |
+| Alertas e avisos | `GET /alerts`, `POST /alerts/:id/ack`, `GET /notifications` (com `actions`, `url`, `image_url`, `level`, `count`, `mute_key`; filtros `kind`/`area_id`/`level` e as opções em `meta.filters`), `POST /notifications/:id/respond {action_id}` (cada botão de `actions` com `confirm`/`confirm_title`, nulos sem confirmação; os de comando que a pessoa não pode tocar não vêm e responder um deles dá 403 `forbidden` sem gravar; 409 `already_responded` com o aviso relido em `error.details.notification`, `responded_by` = quem respondeu; minha-automacao-app#40), `POST /notifications/:id/mute {hours}`, `DELETE /notifications/mutes?key=`, `GET /notifications/digest`, `GET|PATCH /notifications/preferences` (`docs/push.md`, "Menos ruído") |
+| Push | `POST/DELETE /device_tokens` (FCM no celular; `platform: "tv"` com o id de instalação na TV, que recebe pelo `TvChannel`) |
 | Sensores do celular | `POST /sites/:id/mobile_devices`, `POST /mobile_devices/:id/sensors`, `DELETE /mobile_devices/:id` |
 | Pontos do local (widgets, atalhos e controles do Android) | `GET /sites/:id/points?view=app[&commandable=1]`, `GET /points/:id?view=app` |
 | Editor do painel no app (técnico/dono) | `GET /dashboards/:id/definition` (rascunho + `meta.catalog` dos plugins de widget), `PUT /dashboards/:id {definition, publish}` |
@@ -37,6 +38,11 @@ com o cabeçalho `Origin` igual ao endereço do servidor
 `<turbo-stream action="point_changed" target="<id>">`; se o ponto está nas
 dependências do painel aberto, relê `GET /dashboards/:id`. O access vence em
 30 min: a conexão aberta segue; a reconexão usa o token renovado.
+
+**TV** (minha-automacao-app#30, `docs/push.md` "Avisos na tela da TV"): na mesma conexão a TV assina
+`{"channel":"TvChannel","token":"<id de instalação>"}` e recebe `{type: "notification", notification_id, title,
+body, image, tag, priority, display_s, action_token}` e `{type: "clear", tag, notification_id}` (lido em outro
+aparelho). Ao conectar e reconectar, pede `GET /notifications?level=critical&unread=1` e mostra o crítico perdido.
 
 ## Push com botões (FCM)
 
@@ -232,7 +238,12 @@ tela fixa por tipo no app, e plugin novo aparece no app sem versão nova.
   `code`, `divider`, `link` (`kind` de botão, `method`, `confirm`, `ext`,
   `bridge`), `form` (`action`, `method`, `hidden`, `confirm`), `field`
   (`kind` = tipo do input, `name`, `label`, `hint`, `options`, `value`,
-  `checked`, `required`), `submit`, `subnav`, `frame` (turbo-frame com src),
+  `checked`, `required`), `submit` (`s`, `icon`, `name`, `value`, `kind`,
+  `confirm`; o botão-barra `Ss::MorphButtonComponent(variant: :bar)` vem com
+  `morph: "bar"`, `done` e `failed`, e o `s` sai do `data-ss-morph-label-value`:
+  o app desenha o `SsMorphButton(variant: bar)`, com a confirmação antes, e
+  termina em ✗ quando a resposta tem status 400+ ou aviso de erro, como o 422
+  do backup e do atualizar; issues#391), `subnav`, `frame` (turbo-frame com src),
   `poll` e `reload` (o que a web faz por JS). Tipo desconhecido: o app desenha
   os filhos.
 - Troca de local (Diário, Histórico, Mapa): na web fica no menu da moldura
@@ -316,9 +327,35 @@ contador usam `data.caption` e `data.drill_url`, qualquer widget pode trazer
 `hero_now` (título e linha de cima do topo). Tocar num item ou número abre a
 lista dos pontos (`/paineis/:id/w/:wid/pontos`) como tela do servidor.
 
+## Salto do quiosque (minhasuite/issues#411)
+
+- `GET /panel_devices/current` ganha `jump_stream`: o nome assinado do stream só do aparelho (nulo para aparelho
+  desconhecido ou sem "Pontos que chamam um painel"). O app assina no `/cable` (`PointsChannel`, o mesmo socket do
+  local) e recebe `<turbo-stream action="panel_jump" dashboard-id site-id view seconds>`. Abre o painel/visão com o
+  papel de quem está logado (erro ou 404 = ignora), volta depois de `seconds` ao passo do rodízio ou ao painel fixo;
+  vale o último. Só no modo quiosque, como o rodízio.
+
+## Rodízio do quiosque (minhasuite/issues#409)
+
+- `GET /panel_devices/current` (com o `X-MA-Device` de sempre) → `{id, name, steps: [{dashboard_id, site_id, view,
+  seconds}], effect, resume_s}`: o rodízio do aparelho atual, já filtrado pelo papel da pessoa em cada local
+  (`Dashboards::Rotation`: painel ou visão que sumiu ou que a pessoa não vê não vem). Aparelho desconhecido ou sem
+  passos = `steps: []` (200), com `effect: "fade"` e `resume_s: 60`. Só o token do app; chave de integração = 403.
+  O `GET /dashboards/:id` não muda (nem o ETag): o app antigo segue igual.
+- O app só obedece, e só no modo quiosque: cada passo abre o painel (troca de local se precisar) e a visão do passo
+  (nula = a que abre), fica `seconds` e passa ao próximo, com laço. A troca usa o `SsSwap` do componentes_ui com o
+  `effect` (registro `SsSwapEffects`; animações do sistema desligadas = sem efeito). Toque pausa (o toque não aciona
+  o painel); `resume_s` sem toque volta do mesmo passo. Com o protetor ativo (tela escurecida), para e volta do mesmo
+  passo ao acordar. O painel que sai deixa a árvore e a câmera ao vivo dele fecha.
+
 ## Câmeras (cameras2)
 
 - `GET /sites/:id/cameras` → `[{id, name, device, area, quality, features: {live, talk, ptz, playback}}]`.
+  Aparelho (`X-MA-Device`) em modo leve de câmeras (minha-automacao-app#29): mais
+  `meta: {camera_mode: "still", snapshot_interval: 5}` (grade no quadro, ao vivo um por vez, HLS primeiro, sem
+  WebRTC). Sem `meta` = `live` (o de sempre). No painel, o widget `camera` com `mode: "still"` (pedido pelo widget
+  ou forçado pelo aparelho, depois do cache) traz `snapshot_interval` e não abre o ao vivo sozinho
+  (`docs/dashboards.md`, "Modo leve de câmeras").
 - `GET /cameras/:id/hls` → `{url}`: caminho assinado (`/cameras/:id/hls/<token>/stream.m3u8`,
   6 h) do ao vivo; o app soma a raiz do servidor e toca no `video_player`. É o caminho de fora
   de casa (o WebRTC só tem mídia na rede de casa): `LiveCamera` tenta WebRTC e, sem vídeo em
@@ -337,3 +374,34 @@ lista dos pontos (`/paineis/:id/w/:wid/pontos`) como tela do servidor.
   ao abrir/executar. Formato em `docs/busca.md`.
 - O Início pede `GET /api/v1/dashboards/:id?lazy=1`: só a visão aberta vem resolvida; a aba
   com `lazy: true` pede `?lazy=1&view=<id>` ao aparecer e junta visão e `points`.
+
+## Entrar na TV sem digitar (minha-automacao-app#35)
+
+Na TV, digitar e-mail e senha com o controle é lento, e o Google não abre no Fire TV. A TV mostra um código curto e
+um QR; alguém já logado confirma no celular (app: Mais → "Entrar numa TV") ou no computador (`/tv`), e a TV recebe
+os tokens sozinha. É o fluxo de aparelho do RFC 8628, com o envelope de sempre (`{data}` / `{error:{code,message}}`).
+
+| Passo | Pedido | Resposta |
+|---|---|---|
+| A TV pede o código (público) | `POST /api/v1/auth/tv/start {device_name?}` | `201 {device_code, user_code: "ABCD-1234", verification_url: ".../tv", verification_url_complete: ".../tv?codigo=ABCD-1234", device_name, expires_in: 600, interval: 5}` |
+| A TV consulta a cada `interval` s (público) | `POST /api/v1/auth/tv/poll {device_code}` | pendente `400 authorization_pending`; recusado `403 access_denied`; vencido, já usado ou desconhecido `410 expired_token`; aprovado `200` com o corpo do login (`access_token`, `refresh_token`, `token_type`, `access_expires_at`, `refresh_expires_at`, `user`) |
+| O celular mostra o nome da TV (token do app) | `GET /api/v1/auth/tv/lookup?user_code=` (ou o approve com `decision: "lookup"`) | `{device_name, expires_at}` de código pendente |
+| O celular confirma ou recusa (token do app) | `POST /api/v1/auth/tv/approve {user_code, decision: approve\|deny}` | `{status: approved\|denied, device_name}` |
+
+- **Códigos:** `user_code` tem 8 caracteres de um alfabeto sem 0/O/1/I, mostrado como `ABCD-1234`; o servidor aceita
+  com ou sem hífen e em minúsculas. `device_code` é secreto (só a TV vê). Os dois ficam só em digest SHA-256
+  (`tv_logins`, sem tenant). Vencem em 10 min; linhas vencidas há mais de um dia somem no próximo start.
+- **Erros do approve/lookup:** sem login `401`; chave de integração (`X-Api-Key`) `403`; código desconhecido, vencido
+  ou já decidido `422 invalid_code` com a mesma mensagem ("Código inválido ou vencido…"), sem dizer se existiu;
+  `decision` fora da lista `422 invalid_decision`.
+- **Uso único:** aprovar e trocar por token são UPDATE condicionais; dois polls ao mesmo tempo dão um token só (o
+  segundo leva 410). Pessoa desativada entre o approve e o poll: 410 e nenhum token.
+- **Limites (Rack::Attack, por IP, 429 `rate_limited`):** start 10/min; poll 30/min (folga para mais de uma TV na
+  mesma rede); approve + lookup da API + o POST de `/tv` (e o GET `/tv?codigo=`, que também consulta) somados
+  10 a cada 5 min.
+- **Sessão:** o token sai pelo mesmo `issue` do login (`method: "tv"`, `device_name` = o nome que a TV mandou no
+  start), então aparece em `GET /api/v1/me/sessions` com o nome da TV e se encerra por `DELETE /me/sessions/:id`;
+  o `SecurityWatch` avisa da entrada nova como em qualquer login.
+- **Por que não pede a senha de novo:** quem confirma já está logado, o approve é um pedido autenticado como os
+  outros e o aviso de entrada nova chega na hora. O risco de phishing (alguém manda o QR para a pessoa aprovar) fica
+  coberto pela confirmação com o nome da TV e por o GET de `/tv` nunca aprovar nada (só o POST com CSRF).

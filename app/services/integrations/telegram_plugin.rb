@@ -119,7 +119,7 @@ module Integrations
       return unless cb.dig("message", "chat", "id").to_s == integration.settings["chat_id"].to_s
 
       result = Notifier::Channels::Messenger.respond(integration, cb["data"])
-      text = { ok: "Resposta registrada.", taken: "Este aviso já foi respondido." }.fetch(result, "Aviso não encontrado.")
+      text = { ok: "Resposta registrada.", taken: "Este aviso já foi respondido.", forbidden: "Sem permissão para isso." }.fetch(result, "Aviso não encontrado.")
       call(integration, "answerCallbackQuery", "callback_query_id" => cb["id"], "text" => text)
       return unless result == :ok
 

@@ -1,0 +1,61 @@
+<%# locals: (device:, summary:, results:, transports:, query:) -%>
+<section id="ar-ir" class="ss-card ss-card-pad mt-6 grid gap-4" aria-label="<%= t("ir_climate.title") %>">
+  <%= render Ss::CardHeaderComponent.new(title: t("ir_climate.title"), subtitle: t("ir_climate.intro"), icon: icon("status-online", ""), heading: :h2) %>
+
+  <% if summary["local"] %>
+    <dl class="grid gap-3 text-sm sm:grid-cols-2">
+      <div><dt class="text-muted"><%= t("ir_climate.set") %></dt><dd class="font-semibold text-ink"><%= summary["set_label"] || t("ir_climate.errors.invalid_set") %></dd></div>
+      <div><dt class="text-muted"><%= t("ir_climate.transport") %></dt><dd class="font-semibold text-ink"><%= summary["transport_label"] || t("ir_climate.errors.invalid_transport") %></dd></div>
+    </dl>
+    <% if summary["transport_available"] == false %>
+      <%= render(Ss::CalloutComponent.new(tone: :warn)) { tag.p(t("ir_climate.hub_offline", transport: summary["transport_label"])) } %>
+    <% end %>
+    <%= render Ss::NoteComponent.new(text: t("ir_climate.state_note"), icon: icon("information-circle", "")) %>
+  <% else %>
+    <%= render Ss::NoteComponent.new(text: t("ir_climate.cloud"), icon: icon("cloud", "")) %>
+  <% end %>
+
+  <% if can?(:manage) %>
+    <% if transports.empty? %>
+      <%= render(Ss::CalloutComponent.new(tone: :warn, title: t("ir_climate.no_transport_title"))) { tag.p(t("ir_climate.no_transport")) } %>
+    <% else %>
+      <% picker = capture do %>
+        <%= ss_form_with url: device_path(device, anchor: "ar-ir"), method: :get, class: "grid gap-3 sm:grid-cols-[minmax(0,24rem)_max-content] justify-start items-end", role: "search" do |f| %>
+          <%= f.ss_search_field :ir_q, label: t("ir_climate.search"), value: query, id: "ir-q", maxlength: 80, placeholder: t("ir_climate.search_placeholder") %>
+          <%= render Ss::ButtonComponent.new(label: t("ir_climate.search_button"), icon: icon("search", ""), type: :submit, variant: :outline) %>
+        <% end %>
+        <% if results.empty? %>
+          <%= render Ss::NoteComponent.new(text: t("ir_climate.no_results", q: query), icon: icon("search", ""), tone: :warn) %>
+        <% else %>
+          <%= ss_form_with url: ir_climate_device_path(device), method: :patch, class: "grid gap-4" do |f| %>
+            <%= hidden_field_tag :ir_q, query, id: nil %>
+            <%= f.ss_select :transport_id, transports.map { |p| [ IrClimate.transport_label(p), p.id ] }, label: t("ir_climate.transport"), help: t("ir_climate.transport_hint"),
+                            selected: summary["transport_point_id"] || transports.first.id, id: "ir-transport", wrapper_class: "max-w-md" %>
+            <%= f.ss_radio_buttons :set_id, results.map { |e| [ IrCodes.label(e), e["id"], { id: "ir-set-#{e['id']}" } ] }, label: t("ir_climate.choose_set"), inline: false,
+                                   checked: summary["set_id"].presence_in(results.map { |e| e["id"] }) || results.first["id"] %>
+            <%= render Ss::FormActionsComponent.new(form: f, submit: t("ir_climate.save"), cancel: false, dialog: false, align: :start) %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <% if summary["local"] %>
+        <%= render(Ss::CollapsibleComponent.new(title: t("ir_climate.change"), open: query.present?)) { picker } %>
+      <% else %>
+        <%= picker %>
+      <% end %>
+      <%# Modelo fora da biblioteca (issues#415): o assistente aprende os códigos do controle, um por vez. -%>
+      <% if IrClimate::Learn.transports(device.site).any? %>
+        <% learn = summary["learn"] %>
+        <div class="grid gap-2 justify-items-start border-t border-line pt-4">
+          <%= render Ss::NoteComponent.new(text: learn ? t("ir_learn.entry_progress", learned: learn["learned"], total: learn["total"]) : t("ir_learn.entry_hint"), icon: icon("status-online", "")) %>
+          <%= render Ss::ButtonComponent.new(label: learn ? t("ir_learn.entry_resume") : t("ir_learn.entry"), icon: icon("status-online", ""), href: ir_learn_device_path(device), variant: :outline) %>
+        </div>
+      <% end %>
+    <% end %>
+    <% if summary["local"] %>
+      <div>
+        <%= render Ss::ButtonComponent.new(label: t("ir_climate.remove"), icon: icon("x", ""), href: ir_climate_device_path(device), method: :delete, variant: :ghost,
+                                           confirm: t("ir_climate.remove_confirm"), confirm_button: t("ir_climate.remove"), confirm_tone: :danger) %>
+      </div>
+    <% end %>
+  <% end %>
+</section>

@@ -24,7 +24,7 @@
       <%= f.ss_file_field "theme[upload]", label: safe_join([ t("dashboards.theme.wallpaper"), " ", tag.span(t("dashboards.theme.formats"), class: "font-normal") ]), accept: "image/png,image/jpeg,image/webp", id: "thu-#{uid}" %>
       <%= hidden_field_tag "theme[image]", theme["image"], id: nil %>
       <% if theme["image"].present? %><%= f.ss_check_box "theme[remove_image]", label: t("dashboards.theme.remove_wallpaper"), unchecked_value: nil, checked: false, id: "thr-#{uid}", wrapper_class: "mt-1 text-sm" %><% end %></div>
-    <div><%= render Ss::RangeComponent.new(name: "theme[blur]", label: t("dashboards.theme.blur"), value: (theme["blur"] || 0).to_i, min: 0, max: 40, format: "%s px", id: "thb-#{uid}") %></div>
+    <div><%= render Ss::RangeComponent.new(name: "theme[blur]", label: t("dashboards.theme.blur"), value: (theme["blur"] || 0).to_i, min: 0, max: 40, format: "%s px", bubble: true, id: "thb-#{uid}") %></div>
   </div>
   <%# Beleza (ideia 15 e P2.4): noite pelo sol ou por horário, fundo por hora do dia e escurecer à noite. %>
   <div class="grid gap-3 grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]">
@@ -33,7 +33,7 @@
     <%= f.ss_time_field "theme[night_to]", label: t("dashboards.theme.night_to"), value: theme["night_to"] || Dashboards::Themes::WINDOW[1], class: "num", id: "thnt-#{uid}" %>
   </div>
   <p class="text-xs text-muted"><%= t("dashboards.theme.night_hint") %></p>
-  <div><%= render Ss::RangeComponent.new(name: "theme[dim]", label: t("dashboards.theme.dim"), value: theme["dim"].to_i, min: 0, max: 80, step: 5, format: "%s%%", id: "thdm-#{uid}") %></div>
+  <div><%= render Ss::RangeComponent.new(name: "theme[dim]", label: t("dashboards.theme.dim"), value: theme["dim"].to_i, min: 0, max: 80, step: 5, format: "%s%%", bubble: true, id: "thdm-#{uid}") %></div>
   <%= ss_fieldset legend: t("dashboards.theme.backgrounds"), help: t("dashboards.theme.backgrounds_hint") do %>
     <% bgs = Array(theme["backgrounds"]).select { |b| b.is_a?(Hash) } %>
     <% (bgs + [ {} ] * [ Dashboards::Themes::MAX_BACKGROUNDS - bgs.size, 2 ].min).each_with_index do |b, i| %>

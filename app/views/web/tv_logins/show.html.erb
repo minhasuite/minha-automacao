@@ -1,0 +1,31 @@
+<%# Entrar numa TV (minha-automacao-app#35): campo do código, confirmação com o nome da TV ou o resultado. -%>
+<%= render "web/shared/header", title: t("tv_logins.title"), subtitle: t("tv_logins.subtitle") %>
+<div class="grid gap-4 max-w-xl">
+  <% if @result %>
+    <%= render(Ss::CalloutComponent.new(tone: @result == "approved" ? :success : :info, title: t("tv_logins.#{@result}.title"))) { t("tv_logins.#{@result}.text") } %>
+    <div><%= render Ss::ButtonComponent.new(label: t("tv_logins.another"), href: tv_login_path, variant: :outline, icon: icon("mdi:television", "")) %></div>
+  <% elsif @login %>
+    <%= render Ss::KpiCardComponent.new(label: t("tv_logins.code_on_tv"), value: TvLogin.format_code(TvLogin.normalize_code(@form.codigo)), icon: icon("mdi:television", ""), animate: false,
+                                        caption: t("tv_logins.until", time: l(@login.expires_at.in_time_zone(current_user.tenant.timezone), format: "%H:%M"))) %>
+    <section class="ss-card ss-card-pad grid gap-4" aria-labelledby="tv-confirm-title">
+      <%= render Ss::CardHeaderComponent.new(title: t("tv_logins.confirm_title", name: @login.device_name), id: "tv-confirm-title") %>
+      <%= render Ss::NoteComponent.new(text: t("tv_logins.confirm_hint"), icon: "shield-check") %>
+      <%= render Ss::NoteComponent.new(text: t("tv_logins.signed_in", email: current_user.email), icon: "user") %>
+      <div class="flex flex-wrap gap-2">
+        <% { "approve" => [ t("tv_logins.approve"), :primary ], "deny" => [ t("tv_logins.deny"), :ghost ] }.each do |decision, (label, variant)| %>
+          <%= ss_form_with url: tv_login_path do |f| %>
+            <%= hidden_field_tag :codigo, @form.codigo, id: nil %>
+            <%= hidden_field_tag :decision, decision, id: nil %>
+            <%= f.ss_submit label, variant: variant %>
+          <% end %>
+        <% end %>
+      </div>
+    </section>
+  <% else %>
+    <%= ss_form_with model: @form, url: tv_login_path, method: :get, class: "ss-card ss-card-pad grid gap-4" do |f| %>
+      <%= f.ss_text_field :codigo, name: "codigo", label: t("tv_logins.code_label"), help: t("tv_logins.code_help"), placeholder: "ABCD-1234", required: true,
+                                   autofocus: true, autocomplete: "off", autocapitalize: "characters", spellcheck: false, maxlength: 9, wrapper_class: "max-w-xs" %>
+      <div><%= f.ss_submit t("tv_logins.continue") %></div>
+    <% end %>
+  <% end %>
+</div>

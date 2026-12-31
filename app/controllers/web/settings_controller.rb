@@ -32,7 +32,10 @@ module Web
       Updates.start!(params[:tag])
       redirect_to settings_system_path, notice: t("updates.started")
     rescue Updates::Error => e
-      redirect_to settings_system_path, alert: e.message
+      # issues#391: erro com 422 na mesma tela, para o botão-barra terminar em ✗ (redirect conta como sucesso).
+      flash.now[:alert] = e.message
+      system
+      render :system, status: :unprocessable_content
     end
 
     # Distribuição: canal (estável/beta), atualizar sozinho e a janela de horário.
@@ -76,6 +79,14 @@ module Web
 
       tenant.update!(http_allow_text: params[:http_allow])
       redirect_to settings_system_path, notice: t("notices.allowed_saved")
+    end
+
+    # issues#416: Tuya na rede local (levar sozinho e ligar o ouvinte ao levar). Só administrador ou dono.
+    def update_tuya
+      return redirect_to(settings_system_path, alert: t("settings.system.tuya.admin_only")) unless current_user.admin?
+
+      Tuya::GoLocal.configure!(current_user.tenant, params.permit(*Tuya::GoLocal::SETTINGS).to_h)
+      redirect_to settings_system_path(anchor: "tuya-t"), notice: t("settings.system.tuya.saved")
     end
 
     def account; end

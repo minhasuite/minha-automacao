@@ -11,6 +11,8 @@ module ClientMode
     # Sem pessoa logada, ou da própria sessão.
     "web/sessions" => nil, "web/passwords" => nil, "web/invites" => nil, "web/oauth" => nil, "web/onboarding" => nil,
     "web/locales" => nil, "web/pwa" => nil, "web/guest" => nil,
+    # Entrar numa TV (minha-automacao-app#35): quem mora também põe a TV da sala na própria conta.
+    "web/tv_logins" => nil,
     # Painéis, widgets e o ponto (comando pelo papel x risco).
     # Do `web/dashboards`, só o uso: a lista em `/locais/:id/paineis` é tela técnica (filha de Locais).
     "web/dashboard" => nil, "web/dashboards" => %w[show widget widget_points batch prefer kiosk_settings],
@@ -26,7 +28,7 @@ module ClientMode
     "web/energy" => nil, "web/maps" => nil, "web/presence" => nil, "web/since_last_visit" => nil, "web/search" => nil,
     # Conta, Segurança, Aparência e Notificações.
     "web/settings" => %w[show account update_account destroy_account],
-    "web/security" => nil, "web/appearance" => nil, "web/push_subscriptions" => nil,
+    "web/security" => nil, "web/appearance" => nil, "web/push_subscriptions" => nil, "web/device_tokens" => nil,
     # Aprenda e Novidades do "?" (issues#166).
     "web/portal" => nil
   }.freeze
@@ -36,7 +38,7 @@ module ClientMode
     api/v1/auth api/v1/me api/v1/screens api/v1/companies api/v1/since_last_visit api/v1/notifications
     api/v1/device_tokens api/v1/mobile_devices api/v1/sites api/v1/areas api/v1/devices api/v1/points api/v1/commands
     api/v1/dashboards api/v1/cameras api/v1/talks api/v1/asks api/v1/assist api/v1/scenes api/v1/alerts
-    api/v1/search api/v1/people api/v1/maps api/v1/portal api/v1/news api/v1/e_paper_tags
+    api/v1/search api/v1/people api/v1/maps api/v1/portal api/v1/news api/v1/e_paper_tags api/v1/panel_devices
   ].to_set.freeze
 
   module_function

@@ -113,6 +113,20 @@ RSpec.describe "Paridade: resto (telas e API)" do
       end
     end
 
+    it "Fazer backup agora usa o botão-barra; erro do backup volta na tela com 422 (issues#391)" do
+      get "/configuracoes/backups"
+      doc = Nokogiri::HTML(response.body)
+      form = doc.at_css("form[action='/configuracoes/backups/agora']")
+      expect(form["data-turbo-submits-with"]).to be_nil
+      btn = form.at_css("#backup-now-submit[data-turbo-permanent] button.ss-morph.is-bar[type=submit]")
+      expect(btn["data-ss-morph-label-value"]).to eq(I18n.t("resto.backup.now"))
+
+      allow(Backups::Partial).to receive(:create!).and_raise(Backups::Error, "Sem espaço no disco para o backup.")
+      post "/configuracoes/backups/agora", params: { parts: %w[runs] }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Sem espaço no disco para o backup.", I18n.t("resto.backup.now"))
+    end
+
     it "Hardware mostra o formulário de rede e manda ao supervisor" do
       stub_const("ENV", ENV.to_h.merge("SUPERVISOR_URL" => "http://sup:8099", "SUPERVISOR_TOKEN" => "x" * 40))
       stub_request(:get, "http://sup:8099/system/host").to_return(body: { data: { hostname: "casa", interfaces: [ { name: "eth0", state: "up" } ] } }.to_json)

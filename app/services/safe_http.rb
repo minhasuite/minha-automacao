@@ -24,7 +24,7 @@ module SafeHttp
   module_function
 
   # → Response. Levanta Blocked (endereço interno) ou Error (rede, timeout, resposta grande).
-  def request(method, url, headers: {}, body: nil, timeout: 10, allow: current_allow, redirects: MAX_REDIRECTS)
+  def request(method, url, headers: {}, body: nil, timeout: 10, open_timeout: nil, allow: current_allow, redirects: MAX_REDIRECTS)
     method = method.to_s.upcase
     raise Error, "Método inválido." unless METHODS.include?(method)
 
@@ -34,14 +34,14 @@ module SafeHttp
     raise Error, "Endereço precisa começar com http:// ou https://." unless uri.is_a?(URI::HTTP) && uri.host.present?
 
     ip = check!(uri.host, allow)
-    res = perform(uri, ip, method, headers, body, timeout)
+    res = perform(uri, ip, method, headers, body, timeout, open_timeout)
     if res.is_a?(Net::HTTPRedirection) && res["location"].present?
       raise Error, "Redirecionamentos demais." if redirects.zero?
 
       next_method = res.code == "307" || res.code == "308" ? method : "GET"
       target = uri.merge(res["location"])
       return request(next_method, target.to_s, headers: redirect_headers(headers, uri, target), body: (body if next_method == method),
-                                                                   timeout: timeout, allow: allow, redirects: redirects - 1)
+                                                                   timeout: timeout, open_timeout: open_timeout, allow: allow, redirects: redirects - 1)
     end
     Response.new(status: res.code.to_i, body: res.body.to_s, headers: res.to_hash)
   rescue URI::InvalidURIError
@@ -96,11 +96,12 @@ module SafeHttp
 
   def current_allow = ActsAsTenant.current_tenant.try(:http_allow) || []
 
-  def perform(uri, ip, method, headers, body, timeout)
+  # `open_timeout` (opcional): conexão mais curta que a leitura (ex. 3 s e 5 s nos itens da Caixa da Eva).
+  def perform(uri, ip, method, headers, body, timeout, open_timeout = nil)
     http = Net::HTTP.new(uri.host, uri.port)
     http.ipaddr = ip
     http.use_ssl = uri.scheme == "https"
-    http.open_timeout = timeout
+    http.open_timeout = open_timeout || timeout
     http.read_timeout = timeout
     http.write_timeout = timeout
     req = Net::HTTPGenericRequest.new(method, !body.nil?, method != "HEAD", uri.request_uri)

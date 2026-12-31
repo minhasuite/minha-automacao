@@ -27,7 +27,7 @@ module Diagnostics
   end
 
   RULES = %w[IntegrationDown HubDown Offline IpChanged RemovedFromAccount NoPoints Duplicate CameraNoStream
-             NoArea ChannelNoName BatteryLow ZeroReading ValueStuck ValueJump Rebooted Unstable DoubleNotice].freeze
+             IrAcCredential NoArea ChannelNoName BatteryLow ZeroReading ValueStuck ValueJump Rebooted Unstable DoubleNotice].freeze
   FIXES = %w[ApplyIp Reconnect Scan Reconfigure Pair Replace SetArea NamePoint Edit DeleteDevice OpenRules].freeze
   SEVERITIES = %w[info warn error].freeze
   TONES = { "info" => "info", "warn" => "warn", "error" => "danger" }.freeze

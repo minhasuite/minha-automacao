@@ -78,6 +78,7 @@ pt-BR:
         bridge: "pelo link do app"
         signup: "ao criar a conta"
         invite: "pelo convite"
+        tv: "pelo código da TV, confirmado em outro aparelho"
         onboarding: "na primeira configuração"
       new_login:
         title: "Entrada de um aparelho novo"
@@ -176,6 +177,7 @@ en:
         bridge: "through the app link"
         signup: "when creating the account"
         invite: "through an invite"
+        tv: "with the TV code, confirmed on another device"
         onboarding: "in the first setup"
       new_login:
         title: "Sign-in from a new device"
@@ -274,6 +276,7 @@ es:
         bridge: "por el enlace de la app"
         signup: "al crear la cuenta"
         invite: "por la invitación"
+        tv: "con el código de la TV, confirmado en otro aparato"
         onboarding: "en la primera configuración"
       new_login:
         title: "Ingreso desde un dispositivo nuevo"

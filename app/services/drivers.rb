@@ -38,5 +38,10 @@ module Drivers
     end
   end
 
-  def self.for(device) = (klass(device.driver) or raise(KeyError, "driver #{device.driver}")).new
+  # Ar IR com conjunto de códigos (issues#414): o comando sai pelo transporte local escolhido, não pelo driver do aparelho.
+  def self.for(device)
+    return IrClimate::Driver.new if IrClimate.local?(device)
+
+    (klass(device.driver) or raise(KeyError, "driver #{device.driver}")).new
+  end
 end

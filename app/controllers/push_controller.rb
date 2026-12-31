@@ -1,7 +1,8 @@
 # O que o service worker chama sem sessão (Lote 1):
 # - POST /push/resposta {token, action_id}: botão tocado na notificação. O token
 #   é assinado com a notificação e a pessoa (Notification#action_token) e vale
-#   uma vez: 409 se o aviso já foi respondido, 404 se o token não vale.
+#   uma vez: 409 se o aviso já foi respondido, 404 se o token não vale, 403 se o
+#   botão comanda um ponto que a pessoa não pode comandar (nada gravado).
 #   `ma-mute` (Notification::MUTE_ACTION) silencia a origem do aviso para a pessoa;
 #   `ma-read` (Notification::READ_ACTION, toque no corpo do crítico) só marca como lido.
 # - GET /push/imagem?t=: quadro de câmera do aviso por id assinado com
@@ -22,6 +23,8 @@ class PushController < ActionController::API
     end
   rescue ArgumentError
     head :unprocessable_content
+  rescue SiteMembership::Forbidden # botão de comando sem o papel do ponto: não grava (minha-automacao-app#40)
+    head :forbidden
   end
 
   def image

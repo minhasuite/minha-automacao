@@ -3,7 +3,7 @@ module Api
     # Cadastro, login (e-mail/senha e Google), refresh e logout. Signup, login,
     # google e refresh rodam SEM tenant.
     class AuthController < BaseController
-      PUBLIC = %i[signup login providers google refresh password_forgot password_reset passkey_options passkey].freeze
+      PUBLIC = %i[signup login providers google refresh password_forgot password_reset passkey_options passkey tv_start tv_poll].freeze
       FORGOT_PER_EMAIL_HOUR = 3
       skip_before_action :authenticate_request!, only: PUBLIC
       skip_before_action :set_tenant, only: PUBLIC
@@ -121,6 +121,47 @@ module Api
         render_error(:invalid_credentials, I18n.t("security.passkeys.failed"), status: :unauthorized)
       end
 
+      # --- Entrar na TV sem digitar (minha-automacao-app#35; docs/app.md, "Entrar na TV") -------------------------
+      # POST /auth/tv/start { device_name? } — público. A TV mostra o user_code e o QR do verification_url_complete.
+      def tv_start
+        login, device_code, user_code = TvLogin.start!(params[:device_name])
+        url = "#{request.base_url}/tv"
+        render_data({ device_code: device_code, user_code: user_code, verification_url: url,
+                      verification_url_complete: "#{url}?codigo=#{user_code}", device_name: login.device_name,
+                      expires_in: TvLogin::TTL.to_i, interval: TvLogin::INTERVAL }, status: :created)
+      end
+
+      # POST /auth/tv/poll { device_code } — público. Pendente 400, recusado 403, vencido/usado/desconhecido 410;
+      # aprovado = o corpo do login, uma vez só.
+      def tv_poll
+        result, login = TvLogin.redeem!(params[:device_code].to_s)
+        case result
+        when :pending then render_error(:authorization_pending, "Esperando a confirmação no celular ou no computador.", status: :bad_request)
+        when :denied then render_error(:access_denied, "A entrada nesta TV foi recusada.", status: :forbidden)
+        when :approved then issue(login.user, :ok, method: "tv", device_name: login.device_name)
+        else render_error(:expired_token, "O código venceu. Gere outro.", status: :gone)
+        end
+      end
+
+      # GET /auth/tv/lookup?user_code= — autenticado: só o nome da TV e o vencimento de um código pendente.
+      def tv_lookup
+        login = TvLogin.find_pending(params[:user_code]) or return tv_code_invalid!
+
+        render_data({ device_name: login.device_name, expires_at: login.expires_at })
+      end
+
+      # POST /auth/tv/approve { user_code, decision: approve|deny|lookup } — autenticado, só token do app (chave de
+      # integração = 403: fora de key_actions). Grava quem confirmou; não pede a senha de novo (o SecurityWatch avisa).
+      def tv_approve
+        decision = params[:decision].to_s
+        return tv_lookup if decision == "lookup"
+        return render_error(:invalid_decision, "Decisão inválida: use approve ou deny.", status: :unprocessable_content) unless %w[approve deny].include?(decision)
+
+        login = TvLogin.decide!(params[:user_code], current_user, approve: decision == "approve") or return tv_code_invalid!
+
+        render_data({ status: login.status, device_name: login.device_name })
+      end
+
       # DELETE /auth/logout
       def logout
         @current_api_token&.revoke!
@@ -128,6 +169,9 @@ module Api
       end
 
       private
+
+      # Desconhecido, vencido ou já decidido: a mesma resposta (não diz se o código existiu).
+      def tv_code_invalid! = render_error(:invalid_code, I18n.t("tv_logins.invalid"), status: :unprocessable_content)
 
       def signup_closed! = render_error(:signup_closed, I18n.t("flash.signup_closed"), status: :forbidden)
 
@@ -159,10 +203,11 @@ module Api
 
       # Toda entrada pela API passa aqui (o refresh não: não é entrada nova). Aparelho ou rede novos avisam
       # (SecurityWatch::login!, pelo device_name do app).
-      def issue(user, status, method:)
-        token, access, refresh = ApiToken.issue(user, device_name: params[:device_name])
+      # `device_name`: o da TV no tv_poll (o do pedido, não o que vier no poll).
+      def issue(user, status, method:, device_name: params[:device_name])
+        token, access, refresh = ApiToken.issue(user, device_name: device_name)
         AuditEvent.login!(user, "app")
-        SecurityWatch.login!(user, ip: request.remote_ip, user_agent: request.user_agent, via: "app", method: method, device: params[:device_name])
+        SecurityWatch.login!(user, ip: request.remote_ip, user_agent: request.user_agent, via: "app", method: method, device: device_name)
         render_tokens(token, access, refresh, status: status)
       end
 

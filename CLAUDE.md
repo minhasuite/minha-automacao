@@ -165,6 +165,25 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   suíte (o **Meu Gestor**, `MeuGestorPlugin`) só se conecta, edita e desconecta com `User#owner?`; o `:manage` do
   local não basta (checado no `Web::IntegrationsController#owner_only!`). O chamado sai pelo `MeuGestorCallJob`,
   à parte do aviso do alerta, e só na regra com `maintenance_call` ligado (ver `docs/integracoes.md`, "Meu Gestor").
+  A volta (issues#327) é por consulta: o `MeuGestorLookupJob` (5 em 5 min) fecha o alerta do chamado concluído ou
+  cancelado lá por `Alert#close_from_gestor!` (`closed_source = "meu_gestor"`, `closed_outcome`, `closed_by_name`),
+  e o callback do `Alert` não devolve evento ao Gestor nesse caso.
+- **Movimento da loja no Meu Gestor** (`MeuGestorTrafficPlugin`, issues#325): integração à parte da dos chamados,
+  configurada por **técnico ou dono** do local (não é `owner_only?`): endereço (vem `https://meugestor.minhasuite.com`),
+  chave `foot_traffic:write` (cifrada, nunca em tela/log), loja de destino lida do `GET /api/v1/stores` do Gestor e os
+  pontos que contam (`FootTraffic.kind`: linha ONVIF, pessoa ONVIF/DVR, helper Contador; movimento comum com aviso de
+  contagem inflada). `FootTraffic.record` (em `Automations.primitives`, só valor fresco) soma em `FootTrafficHour`
+  (banco, por integração e hora do fuso do local; entra no Zerar e no exportar). O `tick` aos 3 min de cada hora põe o
+  `MeuGestorTrafficJob` na fila: horas fechadas das últimas 48 h (desde o último envio bom, até 7 dias, lotes de 200),
+  zero inclusive, `starts_at` ISO com offset; sombra não manda; falha vai para `last_error` (Saúde), sem push.
+  Só número sai da instalação: nada de imagem, rosto nem identificador.
+- **Horário da loja do Meu Gestor** (`MeuGestorHoursPlugin`, issues#329): técnico ou dono; chave `people:read` ou
+  `shifts:read`, loja do `GET /api/v1/stores`. Cria o aparelho "Horário da loja" com **Loja aberta** (`onoff`,
+  `writable: false`) e **Feriados da loja** (`calendar`, só `closed_days` com `reason: "holiday"`). O
+  `MeuGestorHoursJob` (aos 7 e 37 min, no Sincronizar e ao salvar) lê `/stores/:id/opening` de hoje a hoje+30 e guarda os
+  intervalos ISO e o `valid_until` em `settings["opening"]`; o `tick` vira o ponto só pelo guardado (nunca HTTP no tick).
+  Sem horário no Gestor ou com a janela vencida o ponto fica **indisponível com valor nil**, nunca `false` (o
+  `StateCondition` compara só o valor: `false` dispararia o alarme com a loja aberta). `docs/integracoes.md`.
 - **Papel por local** (`SiteMembership::ROLES`, crescente): guest < operator <
   resident < technician < owner. Ver: qualquer; cadastro: technician+; local e
   membros: owner; comando conforme o risco do ponto (normal guest+, sensitive
@@ -275,7 +294,11 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `Notifier.notify!` (push + `dedup_key`).
 - **Canais e push (Lote 1)**: canal do aviso = plugin em `Notifier::Channels`
   (`owns?`, `choices`, `label`, `capabilities`, `deliver`); transporte de push
-  = módulo em `Push::TRANSPORTS` (`Browser` = Web Push, `Fcm`), com
+  = módulo em `Push::TRANSPORTS` (`Browser` = Web Push, `Fcm` só para `android`/`ios`, `Tv` = a TV pelo
+  /cable, minha-automacao-app#30: `DeviceToken` `tv` com o id de instalação, `TvChannel` com stream por aparelho,
+  "Mostrar na TV" = `device_tokens.show_on_tv` em Meus aparelhos, `clear` quando o aviso é lido em outro
+  aparelho pelo `after_update_commit` do `read_at` e à mão nos `update_all`; `docs/push.md` "Avisos na tela da
+  TV"; a TV recebe o que a pessoa logada recebe, então conta de membro não recebe os avisos da casa), com
   `capabilities` (`Notifier::FEATURES`): `Push::Message#to_h` corta o que o
   transporte não suporta. Nada de `case` por canal. Resposta de botão: uma vez
   (`responded_at`), token assinado por notificação + pessoa no service worker
@@ -364,7 +387,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `Transient.retryable?` (conexão que nem abriu ou 429/5xx marcado com
   `Transient::Busy`; ponto crítico só a conexão); erro de rede novo de
   cliente = embrulhe dentro do `rescue` (a `cause` fica) ou inclua
-  `Transient::NotSent`/`Busy`, nunca repita `ReadTimeout`. O comando volta a
+  `Transient::NotSent`/`Busy`, nunca repita `ReadTimeout`. Tuya local ligado à
+  conta cai na nuvem quando não tem IP ou a conexão nem abriu (`NotSent`); depois
+  de algo sair, o erro sobe. O reparo das 07:30 tem o passo `probe` (sonda da
+  sub-rede, uma por instalação por dia) para o IP que o DHCP trocou. O comando volta a
   `pending` (`attempts`) e o `ExecuteCommandJob` se reagenda dentro do TTL;
   push repete só o aparelho que falhou (`deliver_some`). Alexa: vários
   `alexa:<ponto>` da mesma conta = um `announce` (`call_group`, `batch_id` =
@@ -406,9 +432,13 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `rake 'tuya:importar[arquivo.json,Casa]'` (JSON de `core.config_entries` →
   `data.devices` do LocalTuya; área "Importados do HA"; idempotente por
   device_id; nome com portão/sirene vira risco crítico).
-- **Ouvinte Tuya (`devices.listen`) fica DESLIGADO por padrão até a migração
-  (F10)**: o LocalTuya do HA está conectado nos mesmos aparelhos e muitos
-  aceitam uma conexão só. Ligue só para teste e desligue no fim. Ele roda no
+- **Ouvinte Tuya (`devices.listen`)**: o corte da F10 foi em 09/11/2026; o
+  ouvinte é **ligado ao levar o aparelho da nuvem para a rede local**
+  (`Tuya::GoLocal`, issues#416), salvo com o ajuste da instalação
+  `tenants.settings["tuya"]["listen_on_local"]` desligado (quem ainda tem o
+  LocalTuya do HA conectado: muitos aparelhos aceitam uma conexão só). Ouvinte
+  que não conecta não derruba nada: o comando cai na nuvem e o MQTT da conta
+  segue atualizando. Em teste, nunca ligue o ouvinte num aparelho real. Ele roda no
   processo worker (`SolidQueue.on_worker_start`, `TUYA_LISTENER=off`
   desliga), uma thread por aparelho, heartbeat 10 s, reconexão até 60 s; caiu
   = pontos `unavailable`. Com ele ligado o comando sai pela conexão aberta.
@@ -531,7 +561,10 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   "Sem conexão". Importação: `... | rake 'go2rtc:importar[Casa]'` com o JSON
   na entrada padrão (senha nunca em arquivo nem argumento).
   Widget `camera` com `autoplay: true` abre o WebRTC sozinho quando visível (limite
-  `autoplay_max`/`CameraWidget::AUTOPLAY_MAX` por página; `docs/dashboards.md`). `sound`/`talk` no
+  `autoplay_max`/`CameraWidget::AUTOPLAY_MAX` por página; `docs/dashboards.md`). Modo leve (app#29): widget
+  `mode: "still"` ou aparelho com `PanelDevice#camera_lite` = foto a cada `snapshot_interval` (5 s), nada sozinho,
+  ao vivo tocado um por vez sem WebRTC (web MSE/HLS, app HLS); `Dashboards::CameraMode` depois do cache, e
+  `meta.camera_mode` em `/api/v1/sites/:id/cameras`. Sem ele, tudo como antes. `sound`/`talk` no
   card: som do ao vivo e Falar (o servidor decide `data.talk`; áudio gravado vira WAV em `Cameras::Talk`,
   web `POST /cameras/:id/falar`, app `/api/v1/points/:id/talk`). Visão com `visible_if` (só `role`/
   `screen`/`device`, `Dashboards::VIEW_VISIBILITY`): papel some do JSON; tela some a aba e a web troca
@@ -602,9 +635,38 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   adotável com `address.via`, tempo real pelo MQTT da conta
   (`Tuya::CloudListener`, `TUYA_CLOUD_LISTENER=off`), `match_drivers` casa
   com o `tuya_local` do mesmo device_id (não duplica; comando local, sem IP
-  vai pela nuvem). Estado depois da varredura/adoção pelo `Plugin.refresh`.
+  vai pela nuvem). O `tuya_cloud` com local_key (sem `via`) achado na rede
+  (anúncio UDP ou sonda da 6668 pela `MDNS_SUBNET`/`APP_HOST`) **vira
+  `tuya_local`** com host, versão e ouvinte, mesmos pontos (`Tuya::GoLocal`,
+  `Tuya::Probe`, `GoLocalJob`; adoção, varredura, anúncio, reparo e o botão
+  "Usar a rede local"; ajustes `auto_local`/`listen_on_local` em
+  `tenants.settings["tuya"]`; selo `connection_mode`; `docs/integracoes.md`). Estado depois da varredura/adoção pelo `Plugin.refresh`.
   Ponto `event` dispara a cada aviso (clique repetido). Login QR próprio: não
   derruba o HA. Nunca comande de teste fechadura, sirene ou AR pela nuvem.
+  Ar IR (`infrared_ac`, issues#402 e #414): pontos do bloco `ir_acs` do `tuya.yml`
+  (`address.ir_ac` = campo, `ir_hub`, `ir_remote`). **Caminho principal = local**
+  (issues#414, `IrClimate`): conjunto da biblioteca aberta (`config/ir_codes/`,
+  JSON de climate do SmartIR, MIT; índice e mapa como dado; somar marca por PR)
+  e transporte (ponto `remote` com `send_code` + `IR_FORMAT` no driver) no
+  endereço do **aparelho** (`ir_codes`, `ir_transport`; a varredura não mexe);
+  `Drivers.for` devolve o `IrClimate::Driver`, o código passa pelo
+  `IrCodes::Convert` (Broadlink ↔ pulsos µs ↔ Tuya 16 bits LE), estado = último
+  comando (só o Ligado liga/desliga; desligado, mudar ajuste só grava;
+  combinação inexistente = a mais próxima) e a qualidade segue o hub
+  (`IrClimate.follow!`). Com conjunto nunca vai pela nuvem, o `IrAc.refresh` e a
+  Saúde `ir_ac_credential` pulam o ar. Web na página do aparelho, API
+  `/api/v1/devices/:id/ir_climate`. Modelo fora da biblioteca (issues#415,
+  `IrClimate::Learn`): assistente `/dispositivos/:id/ar-ir/aprender` (técnico+;
+  no app pelo AppScreen) aprende um código por vez, Desligar primeiro, pela fila
+  (`learn` com nome `ar-ir:<aparelho>:<chave>`, que o `Remotes` entrega ao
+  aparelho); códigos em `address.ir_learn.commands` no formato do SmartIR,
+  `ir_codes` = `learned` com o Desligar, pontos só com o que tem código e
+  combinação sem código = 422 `no_ir_code` (`docs/integracoes.md`). **Sem conjunto** (recurso): comando e leitura pela
+  OpenAPI do projeto Tuya IoT (`Tuya::OpenApi`: Access ID/Secret/região nos
+  `credentials` da integração Tuya, opcionais; `Tuya::IrAc`): o comando leva
+  o estado inteiro e só o Ligado liga/desliga; a leitura é só GET (varredura,
+  Sincronizar, conferência de 10 min). Sem projeto = indisponível + Saúde
+  `ir_ac_credential`. Spec só com WebMock (docs/integracoes.md).
 - **Helpers (F8e)**: helper = ponto (`points.helper` = tipo, configuração em
   `address`) do dispositivo virtual "Helpers" do local (`external_id:
   "helpers"`, fora da lista de dispositivos). Cada tipo é um plugin em
@@ -740,7 +802,12 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   ação `command_query` do `Dashboards::Actions` (`Dashboards::Batch`: consulta só da definição publicada,
   papel x risco por ponto, crítico nunca); botões rápidos = `quick_actions` (ou o padrão do local por tipo);
   busca e favoritos pós-cache em `Dashboards::Personal`; painel por aparelho = `PanelDevice` (cookie
-  `ma_device` / cabeçalho `X-MA-Device`); link de convidado = `GuestLink` (`viewer`/`guest`, só widgets com
+  `ma_device` / cabeçalho `X-MA-Device`); rodízio no quiosque = `PanelDevice#rotation` (passos, efeito, pausa),
+  filtrado pelo `Dashboards::Rotation`, web por `?rodizio=<n>` + `Ss::SwapComponent`, app por
+  `GET /api/v1/panel_devices/current`; efeito novo = entrada no registro do componentes-ui, nunca `case` (issues#409);
+  salto = `PanelDevice#jumps` ("Pontos que chamam um painel" em Aparelhos), decidido pelo servidor no `Automations.on_change`
+  (`PanelJumps`, só valor fresco), avisado por `panel_jump` no stream `[aparelho, :jump]` (web `turbo_stream_from` no
+  quiosque, app `jump_stream` do `panel_devices/current`), vale o último e volta sozinho depois dos segundos (issues#411); link de convidado = `GuestLink` (`viewer`/`guest`, só widgets com
   `guest: true`, nunca crítico, auditado); "Saúde da casa" = `Presets::HealthPreset`. Ver
   `docs/dashboards.md` ("Painel do dia a dia").
 - **Beleza dos painéis (aberto/fechado, `docs/dashboards.md` "Beleza")**: noite do tema pelo sol
@@ -875,6 +942,11 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   credencial, sem repetir. **Título e texto nunca vão para argumento de job, log, meulog nem `last_error`.** Ligar e
   desligar só dono/administrador: `manage_action :admin` no plugin (o `IntegrationsController` pergunta ao plugin;
   os outros seguem `:manage`). Remover no MA não avisa a Eva.
+  **Caixa da Eva (issues#328, `docs/push.md` "Caixa da Minha Eva")**: `EvaInbox` manda alerta aberto (`alerta:<id>`)
+  e aviso com `pending_actions` não arquivado (`aviso:<id>`) por `POST /api/v1/caixa/itens` (`abrir`/`resolver`), só
+  o que o dono do vínculo vê; gancho no model (Alert, Notification; `respond!`/`evaluate!` chamam à mão porque gravam
+  com `update_all`); o `EvaInboxJob` recebe só ids e lê o estado na hora; retry ~24 h; reenvio ao ligar e diário
+  (`EvaInboxSyncJob`, até 50). `SafeHttp.request` aceita `open_timeout:` (3 s aqui, leitura 5 s).
 - **Corte (aberto/fechado)**: verificação de saúde = classe `< Health::Check`
   (`describe key:, label:, icon:`, `items(tenant)` → `Health::Item`) + nome em
   `Health::CHECKS` (tela Configurações → Saúde, só administradores; erro vira
@@ -986,6 +1058,11 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   formulário da agenda), nunca publica. `docs/automacoes.md`.
 - Nunca acione de teste portão, sirene, ar-condicionado, irrigação ou
   bomba/filtro da piscina; leitura de estado pode.
+- **Entrar na TV** (minha-automacao-app#35, `docs/app.md` "Entrar na TV sem digitar"): `TvLogin` é tabela sem
+  tenant (como `api_tokens`), com os dois códigos só em digest, e cai com a pessoa (FK cascade + `has_many
+  dependent: :delete_all`), sem passar pelo `Accounts::WipeData`. Aprovar e trocar por token são uso único por UPDATE
+  condicional (como o `ApiToken.claim_code!`). O GET de `/tv` (`Web::TvLoginsController`) nunca aprova: só mostra o
+  nome da TV; quem decide é o POST.
 
 ## Servidor local (casa)
 
@@ -1024,9 +1101,40 @@ de `/opt/minha-automacao`. Acesso inicial do dono em `acesso-inicial.txt`.
   em criar conta, convite, ponte do app nem primeira configuração; nunca no quiosque, no embed, no convidado nem nas
   telas lidas pelo app). API do app: `GET /portal` + `POST /portal/news_seen` e `GET /news` + `POST /news/seen`, só com
   token do app (chave de integração = 403).
+- **Título que se decifra (24/12/2026, minhasuite/issues#398, parte 3 da #378; componentes-ui v1.113.0, a v1.103.0 trouxe o efeito e a
+  v1.112.2 mede a camada de novo quando a fonte chega no meio):** o layout `auth` daqui é próprio (não usa o
+  `Ss::AuthLayoutComponent`, que traria o efeito sozinho), então o texto de cada h1 das telas dele é
+  `render(Ss::ScrambleTextComponent.new(text: t(...), mono: false, once: true))` dentro do h1 de sempre, com as mesmas
+  classes: Entrar, Criar conta, Segunda etapa (`sessions/mfa`), Esqueci a senha, Convite e Convite inválido e a
+  autorização OAuth (`oauth/new`). Se decifra uma vez ao abrir, na fonte e na cor do h1; o 422 (senha errada) mostra o
+  título pronto (`once: true`); com Reduzir movimento aparece pronto e o leitor de tela lê só o texto final (`.ss-sr`).
+  Tela nova no layout `auth` segue o mesmo molde (`spec/requests/titulo_decifra_spec.rb`).
 - Controllers em `app/controllers/web/`, finos, chamando os mesmos serviços
   da API. Caminhos em português (`/entrar`, `/notificacoes`, `/configuracoes`).
-- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.80.0`; o app usa o pacote na mesma `v1.80.0`):
+- Lista Clara vem da gem `componentes_ui` (tag no `Gemfile`, hoje `v1.118.0`, minha-automacao-app#40: o `confirm:`/`confirm_title:` nos botões de resposta da central de avisos, ver "Botões de comando do aviso" abaixo; v1.117.0, minhasuite/issues#409: o `Ss::SwapComponent`/`SsSwap` do rodízio de painéis; v1.113.0, minhasuite/issues#398: o título que se decifra nas telas de entrada, ver abaixo; v1.112.1: os avisos empilhados da v1.83.0, minhasuite/issues#357, sem ajuste de API: o `AppScreen` lê `#ss-toasts .ss-toast` igual; o carrossel de cenas (`depth: true`, sem `select:`) não muda; v1.110.0: o arrastar com ações na central de avisos, minhasuite/issues#373; v1.105.0: o coração de curtir dos favoritos, `Ss::LikeButtonComponent` ↔ `SsLikeButton`, minhasuite/issues#371; v1.100.0: o balão de valor do slider, minhasuite/issues#370; v1.86.0: o número que gira com desfoque nos KPIs, nas estatísticas e no total do widget de energia, minhasuite/issues#377; v1.112.0: o botão-barra que cabe o texto do fim em `block: false` e o `confirm:` do `SsMorphButton`, minhasuite/issues#391; o app usa o pacote na `v1.119.0`, que inclui a `v1.118.0`).
+- **Botões de comando do aviso (minha-automacao-app#40):** o botão com `point_id` + `command` só aparece para quem
+  pode comandar o ponto (`Notification#action_allowed?`, a regra papel x risco do `run_command`), na API
+  (`NotificationSerializer.for(records, current_user)`, pontos da página numa consulta por `Notification.action_points`),
+  na central da web e na TV (`Push::Tv.payload` leva `actions` e `alert_id`). Responder um deles sem o papel levanta
+  `SiteMembership::Forbidden` antes de gravar: 403 na API e no `/push/resposta`, alerta na web, nada gravado. Cada
+  botão leva `confirm`/`confirm_title` pelo risco do ponto (`Notification#action_confirm`, a regra do `dw_confirm`).
+  Contrato em `docs/push.md`; specs em `spec/requests/aviso_botao_comando_spec.rb`.
+  **Botão-barra** (`Ss::MorphButtonComponent(variant: :bar, block: false)`, issues#391) em "Fazer backup" (Backups) e
+  "Atualizar agora" (Sistema, um `ss_form_with` com o `tag` oculto e o `data-turbo-confirm`): o wrap do botão leva id
+  fixo e `data-turbo-permanent` (o ✓/✗ fica os 1,6 s depois do morph), e o erro (`Backups::Error`/`Updates::Error`)
+  volta com `flash.now[:alert]` e render da tela com 422, porque o ss-morph só dá ✗ com o `turbo:submit-end` sem
+  sucesso (redirect conta como sucesso). O ícone do componente é o **nome** da gem (`icon: "download"`), não o SVG do
+  `icon()`. O `AppScreen` manda o submit com `morph: "bar"`, `done` e `failed` (rótulo pelo `data-ss-morph-label-value`).
+  **Avisos com arrastar:** `/notificacoes` usa `Ss::NotificationCenterComponent(swipe: true)`: no toque, arrastar o aviso
+  para a esquerda mostra Lida (`read_swipe_only: true`, porque abrir já marca como lido e o mouse não tem o ✓),
+  Silenciar (as horas num balão) e Arquivar (com o desfazer); nas Arquivadas, Desarquivar. Com o mouse nada muda.
+  No app, `SsNotificationCenter(swipeActions: true)` na tela de Avisos.
+  **Slider:** `Ss::RangeComponent(bubble: true)` só nos ranges de linha (controle de ponto `points/_control`, recurso
+  `dashboards/features/_slider` e desfoque/escurecer do `_theme_form`): o balão com o mesmo texto do `<output>`
+  (`dw_range_format`) segue o polegar e o `submit: :release` continua mandando um comando só, ao soltar
+  (`spec/requests/balao_slider_spec.rb`). Os ranges `variant: :fill` (`widgets/_tile`, `features/_bar`) ficam sem:
+  a gem não desenha o balão no fill e o valor já vem escrito na barra. No app o par é o `SsSlider` (`showBubble`, ligado
+  por padrão). Lista Clara:
   tokens, `.ss-*`, `Ss::*Component` e os controllers `ss-*` (`controllers/index.js`
   carrega os da gem). **Componente primeiro**: tela nova ou mexida usa o
   `Ss::*Component` (exemplos na vitrine da gem, `rails/sample/app/views/vitrine/`);

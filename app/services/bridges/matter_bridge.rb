@@ -32,6 +32,44 @@ module Bridges
     def self.temperature?(p) = p.device_class == "temperature" || p.unit.to_s.match?(/°?C\z/)
     def self.centi(v) = v.is_a?(Numeric) ? (v * 100).round : nil
 
+    # Modo do ar (issues#403) ↔ systemMode do termostato Matter, pelos rótulos
+    # comuns de config/device_maps/climate.yml e os sinônimos que outras bases
+    # usam (o ar IR da Tuya diz frio/quente/ventilar/secar), sem código por
+    # fabricante. 0 = desligado; Automático (e modo desconhecido) aparece como
+    # Refrigerar: o endpoint não tem a feature AutoMode (docs/integracoes.md).
+    SYSTEM_MODES = { 3 => %w[Refrigerar frio cool], 4 => %w[Aquecer quente heat], 7 => %w[Ventilar fan], 8 => %w[Desumidificar secar dry] }.freeze
+    SYSTEM_MODE_DEFAULT = 3
+    def self.mode_label?(label, mode) = SYSTEM_MODES.fetch(mode).any? { |l| l.casecmp?(label.to_s.strip) }
+    def self.system_mode_of(label) = SYSTEM_MODES.keys.find { |m| mode_label?(label, m) } || SYSTEM_MODE_DEFAULT
+
+    # Ponto Modo do ar: o enum irmão com `address.field == "mode"` (base climate) ou,
+    # sem ele, o enum cujas opções têm um rótulo de modo. Nunca o primeiro enum
+    # qualquer: o ar tem também a Ventilação.
+    def self.mode_point(p)
+      enums = p.device.points.select { |s| s.capability == "enum" && !s.disabled && s.id != p.id }
+      enums.find { |s| s.address.to_h["field"] == "mode" } ||
+        enums.find { |s| s.option_values.any? { |o| SYSTEM_MODES.keys.any? { |m| mode_label?(o, m) } } }
+    end
+
+    # systemMode do ar ou nil (sem Liga/desliga ou sem Modo: fica o padrão do index.js).
+    def self.system_mode(p)
+      (power = sibling(p, "onoff")) && (mode = mode_point(p)) or return nil
+      power.value == true ? system_mode_of(mode.value) : 0
+    end
+
+    # systemMode vindo de fora → comandos [cmd, arg, ponto] na ordem liga → modo, ou nil.
+    def self.system_mode_commands(p, v)
+      (power = sibling(p, "onoff")) && (mode = mode_point(p)) or return nil
+      sm = Integer(v.to_s, exception: false) or return nil
+      return power.value == true ? [ [ "off", nil, power ] ] : nil if sm.zero?
+
+      label = SYSTEM_MODES.key?(sm) && mode.option_values.find { |o| mode_label?(o, sm) } or return nil
+      cmds = []
+      cmds << [ "on", nil, power ] unless power.value == true
+      cmds << [ "select", label, mode ] unless mode.value.to_s == label
+      cmds.presence
+    end
+
     TYPES = {
       # Portão/fechadura (risco crítico: a exposição pede confirmação). Trancar = fechar.
       "door_lock" => {
@@ -52,10 +90,13 @@ module Bridges
         label: "Termostato", ecosystems: { "alexa" => true, "google" => true, "apple" => true }, applies: ->(p) { p.capability == "setpoint" && temperature?(p) },
         state: lambda { |p, v|
           temp = p.device.points.find { |s| s.capability == "measure" && s.device_class == "temperature" }&.value
-          { "thermostat" => { "occupiedHeatingSetpoint" => centi(v), "occupiedCoolingSetpoint" => centi(v), "localTemperature" => centi(temp) }.compact }
+          { "thermostat" => { "occupiedHeatingSetpoint" => centi(v), "occupiedCoolingSetpoint" => centi(v), "localTemperature" => centi(temp),
+                              "systemMode" => system_mode(p) }.compact }
         },
         commands: { "thermostat.occupiedHeatingSetpoint" => ->(_p, v) { [ "set", v.to_f / 100 ] },
-                    "thermostat.occupiedCoolingSetpoint" => ->(_p, v) { [ "set", v.to_f / 100 ] } }
+                    "thermostat.occupiedCoolingSetpoint" => ->(_p, v) { [ "set", v.to_f / 100 ] },
+                    # Liga, desliga ou troca o modo do ar (pode virar dois comandos).
+                    "thermostat.systemMode" => ->(p, v) { system_mode_commands(p, v) } }
       },
       # Cor (Points::Color, hs + brilho "v"); liga/desliga pelo ponto onoff da mesma lâmpada.
       "extended_color_light" => {

@@ -1,5 +1,11 @@
 <%# locals: (w:, uid:, types:, **) -%>
 <div class="sm:col-span-2 grid gap-3" data-ss-reveal-for="<%= types %>">
+  <%# minha-automacao-app#29: foto atualizada = nada abre sozinho e só a câmera tocada abre o ao vivo. %>
+  <div>
+    <%= ss_fields { |f| f.ss_radio_buttons "widget[mode]", [ [ t("dashboards.wf.camera_mode_live"), "live", { id: "cmd-live-#{uid}" } ], [ t("dashboards.wf.camera_mode_still"), "still", { id: "cmd-still-#{uid}" } ] ],
+                                           label: t("dashboards.wf.camera_mode"), checked: w["mode"] == "still" ? "still" : "live" } %>
+    <p class="text-xs text-muted mt-1"><%= t("dashboards.wf.camera_mode_hint", s: w["snapshot_interval"] || Dashboards::CameraMode::STILL_INTERVAL) %></p>
+  </div>
   <div>
     <%= ss_fields { |f| f.ss_check_box "widget[autoplay]", label: t("dashboards.wf.camera_autoplay"), checked: w["autoplay"] == true, id: "cap-#{uid}" } %>
     <p class="text-xs text-muted mt-1"><%= t("dashboards.wf.camera_autoplay_hint", max: w["autoplay_max"] || Dashboards::Widgets::CameraWidget::AUTOPLAY_MAX) %></p>

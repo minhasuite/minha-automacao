@@ -1,6 +1,6 @@
 <% content_for :title, t("invites.page_title") %>
 <div class="text-center">
-  <h1 class="text-2xl"><%= t("invites.invalid") %></h1>
+  <h1 class="text-2xl"><%= render(Ss::ScrambleTextComponent.new(text: t("invites.invalid"), mono: false, once: true)) %></h1>
   <p class="text-sm text-muted mt-2"><%= t("invites.invalid_hint") %></p>
   <%= link_to t("invites.sign_in"), login_path, class: "ss-btn ss-btn-primary mt-6" %>
 </div>

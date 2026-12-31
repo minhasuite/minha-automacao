@@ -14,5 +14,7 @@
 <div <%= tag.attributes(data: { ss_reveal_for: types }) %>>
   <%= f.ss_number_field "#{prefix}[unchanged_min]", label: t("dashboards.wf.q.unchanged"), value: q["unchanged_min"], min: 1, class: "num", id: "qi-#{uid}", placeholder: "60" %></div>
 <div <%= tag.attributes(data: { ss_reveal_for: types }) %>>
+  <%= f.ss_number_field "#{prefix}[signal_below]", label: t("dashboards.wf.q.signal_below"), value: q["signal_below"], min: 1, max: 100, class: "num", id: "qg-#{uid}", placeholder: "50" %></div>
+<div <%= tag.attributes(data: { ss_reveal_for: types }) %>>
   <%= f.ss_text_field "#{prefix}[exclude]", label: t("dashboards.wf.q.exclude"), value: q["exclude"], id: "qx-#{uid}", placeholder: t("dashboards.wf.q.exclude_placeholder") %></div>
 <% end %>

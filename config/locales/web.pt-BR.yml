@@ -228,6 +228,18 @@ pt-BR:
       delete_aria: Confirmação para excluir
       delete_button: Excluir conta
     system:
+      tuya:
+        title: "Tuya na rede local"
+        text: "Aparelho Tuya adotado pela conta que tem a chave local e está na rede da casa passa a receber comando pela rede local. A nuvem fica de reserva."
+        auto_local: "Levar para a rede local sozinho"
+        auto_local_hint: "Na adoção, na varredura da conta, no anúncio do aparelho e no reparo das 07:30. O botão Usar a rede local funciona sempre."
+        listen_on_local: "Ligar o ouvinte ao levar"
+        listen_on_local_hint: "Desligue se o LocalTuya do Home Assistant ainda estiver conectado: muitos aparelhos aceitam uma conexão só."
+        save: "Salvar"
+        saved: "Ajustes do Tuya salvos."
+        admin_only: "Só administrador ou dono muda isso."
+        enabled: "Ligado"
+        disabled: "Desligado"
       integrator:
         title: Central do integrador
         text: 'Quem instalou acompanha a saúde do servidor por uma central (só contagens e situações, nunca imagens ou nomes). Para ligar, digite o código de registro que o integrador passou.'
@@ -332,6 +344,20 @@ pt-BR:
     removed: Sumiu da conta da integração em %{at}. Nada foi apagado; remova aqui se não for voltar.
     last_error: 'Último erro:'
     tuya_no_ip: 'Sem IP: a conta da Tuya não informa o IP da rede local. Preencha em Editar (veja no roteador) e use Reconectar.'
+    go_local:
+      badge_local: "Rede local"
+      badge_cloud: "Nuvem"
+      action: "Usar a rede local"
+      searching: "Procurando o aparelho na rede…"
+      searching_hint: "Pode levar até 2 minutos. Só leitura: nenhum comando é enviado ao aparelho."
+      ok: "Agora pela rede local"
+      ok_ip: "No IP %{host}."
+      not_found: "Não achei na rede"
+      not_found_hint: "Confira se o aparelho está ligado e no Wi-Fi da casa. Os comandos continuam pela nuvem."
+      started: "Procurando o aparelho na rede local."
+      busy: "Já há uma busca na rede nesta instalação. Tente de novo em alguns minutos."
+      not_tuya: "Este aparelho não é Tuya."
+      not_eligible: "Este aparelho não tem a chave local da Tuya ou fica atrás de um hub: só funciona pela nuvem."
     failures: Falhas recentes
     no_answer: sem resposta
     usages: Onde é usado
@@ -360,9 +386,6 @@ pt-BR:
     edl:
       save_failed: 'Não deu para salvar o widget'
       loading_form: 'Carregando os ajustes do widget…'
-      load_failed: 'Os ajustes não carregaram'
-      load_failed_hint: 'Confira a conexão com o servidor e tente de novo.'
-      retry: 'Tentar de novo'
       the_widget: 'o widget %{name}'
       more: 'Mais'
       settings: 'Ajustes'
@@ -448,6 +471,7 @@ pt-BR:
     how: Antes de trocar, o servidor faz backup do banco; se o /up não responder em 5 minutos, volta para a versão anterior sozinho.
     bad_tag: Versão inválida.
     started: Atualização começou. Acompanhe aqui.
+    started_short: Atualização iniciada
     bad_channel: Canal inválido.
     bad_window: Horário inválido.
     saved: Atualização salva.
@@ -786,6 +810,9 @@ pt-BR:
       scan:
         requested: "Varredura da conta pedida"
         already: "Varredura da conta já pedida hoje"
+      probe:
+        ok: "Achado na rede: %{detail}"
+        none: "Não achei na rede"
     see_device: "Abrir %{name}"
     push:
       title:
@@ -1498,6 +1525,91 @@ pt-BR:
       status: "O Meu Gestor respondeu %{status}."
       unavailable: "O Meu Gestor está fora do ar agora (%{status})."
       network: "Sem conexão com o Meu Gestor: %{error}"
+  # Meu Gestor · Movimento da loja (issues#325).
+  meu_gestor_traffic:
+    kinds:
+      line: cruzamento de linha
+      person: pessoa
+      counter: contador
+      motion: movimento
+    form:
+      api_key_hint: Crie no Meu Gestor em Configurações › Integrações, com a permissão “Enviar o movimento da loja” (foot_traffic:write).
+      store: Loja de destino
+      store_blank: Escolha a loja
+      store_hint: Sem loja escolhida, nada é enviado.
+      no_stores: Cadastre a loja no Meu Gestor (Equipe › Pessoas › Lojas) e salve aqui de novo.
+      points: Pontos que contam entrada
+      points_hint: Cada vez que o ponto liga conta 1 entrada; no contador, conta o quanto ele subiu. Prefira o cruzamento de linha ou a detecção de pessoa da câmera da porta.
+      no_points: Nenhum ponto serve ainda. Adicione a câmera da porta (evento de linha ou de pessoa) ou crie um helper Contador.
+      motion_warning: "Movimento não é pessoa: a contagem fica inflada."
+    connect:
+      title: Movimento da loja no Meu Gestor
+      ok: "Mandando as entradas para %{store} no Meu Gestor (%{n} ponto(s) contando)."
+      no_store: Escolha a loja de destino em Dados da conta. Sem loja, nada é enviado.
+      no_points: Escolha em Dados da conta os pontos que contam entrada.
+      sent: "Enviado até %{at}."
+      what: "O que sai daqui:"
+      hourly: De hora em hora, quantas pessoas entraram em cada hora fechada (zero inclusive), com a hora no fuso do local.
+      privacy: Só o número. Nenhuma imagem, rosto nem identificação de pessoa sai do servidor.
+      how: Se a internet cair, o envio seguinte manda o que ficou para trás, até 7 dias.
+    flash:
+      connected: Meu Gestor conectado. Escolha a loja e os pontos que contam entrada.
+      saved: Movimento da loja salvo.
+      test_failed: "Não deu para conectar: %{error}"
+    errors:
+      need_key: Informe a chave de integração do Meu Gestor.
+      store: Escolha uma loja da lista.
+      forbidden: A chave não tem a permissão “Enviar o movimento da loja”. Crie uma chave com ela no Meu Gestor.
+      not_found: A loja não existe mais no Meu Gestor. Escolha outra.
+      refused: O Meu Gestor recusou as horas enviadas.
+  # Meu Gestor · Horário da loja (issues#329).
+  meu_gestor_hours:
+    device: Horário da loja
+    points:
+      open: Loja aberta
+      holidays: Feriados da loja
+    form:
+      api_key_hint: Crie no Meu Gestor em Configurações › Integrações, com o acesso “Ler a escala” ou “Ler a equipe”.
+      store: Loja
+      store_blank: Escolha a loja
+      store_hint: O horário e os feriados vêm do cadastro desta loja no Meu Gestor.
+      no_stores: Cadastre a loja no Meu Gestor (Equipe › Pessoas › Lojas) e salve aqui de novo.
+    connect:
+      title: Horário da loja
+      error: "A última leitura falhou: %{error}"
+      store: Loja
+      now: Agora
+      read_at: Última leitura
+      no_store: Escolha a loja em Dados da conta. Sem loja, o ponto Loja aberta não é criado.
+      open: Aberta
+      closed: Fechada
+      unavailable: Indisponível
+      open_until: "Aberta agora até %{time}"
+      open_until_day: "Aberta agora até %{day} às %{time}"
+      closed_opens: "Fechada, abre %{day} às %{time}"
+      closed_none: Fechada, sem abertura nos próximos 30 dias
+      not_configured: Horário da loja não cadastrado no Meu Gestor. Cadastre em Equipe › Pessoas › Lojas; até lá o ponto Loja aberta fica indisponível.
+      never_read: Horário indisponível. Ainda sem leitura do Meu Gestor; use Sincronizar ou aguarde a próxima (a cada 30 min).
+      expired: "Horário indisponível. O horário guardado valia até %{at}; o ponto volta na próxima leitura que der certo."
+      offline: "Sem leitura nova: seguindo o horário guardado, que vale até %{at}."
+      upcoming: Próximas aberturas
+      no_upcoming: Nenhuma abertura nos próximos 30 dias.
+      holidays: Próximos feriados
+      no_holidays: Nenhum feriado com a loja fechada nos próximos 30 dias.
+      today: hoje
+      tomorrow: amanhã
+      how: O ponto Loja aberta e a agenda Feriados da loja servem de gatilho e condição nas automações (Ponto está, Ponto mudou, Há evento agora). Sem horário válido, o ponto fica indisponível, nunca desligado.
+    flash:
+      connected: Meu Gestor conectado. Escolha a loja.
+      connected_store: Meu Gestor conectado. Horário da loja lido.
+      saved: Horário da loja salvo.
+      test_failed: "Não deu para conectar: %{error}"
+      read_failed: "Loja salva, mas a leitura do horário falhou: %{error}"
+    errors:
+      store: Escolha uma loja da lista.
+      forbidden: A chave precisa do acesso “Ler a escala” ou “Ler a equipe”. Crie uma chave com um deles no Meu Gestor.
+      not_found: A loja não existe mais no Meu Gestor. Escolha outra.
+      invalid: O Meu Gestor mandou um horário que não deu para ler.
   # Etiquetas e-ink do OpenEPaperLink (issues#333).
   e_paper_tags:
     nav: "Etiquetas"
@@ -1543,3 +1655,216 @@ pt-BR:
     invalid_money: "Use o formato %{example}."
     no_refresh: "Esta etiqueta não tem o ponto Reenviar."
     time_format: "%d/%m às %H:%M"
+  tv_logins:
+    title: "Entrar numa TV"
+    subtitle: "Confirme o código que aparece na tela da TV para ela entrar na sua conta."
+    code_label: "Código da TV"
+    code_help: "São 8 letras e números, com ou sem o hífen."
+    code_on_tv: "Código na TV"
+    continue: "Continuar"
+    invalid: "Código inválido ou vencido. Confira na TV ou gere outro código lá."
+    confirm_title: "Entrar na TV %{name}?"
+    confirm_hint: "Só confirme se você está diante desta TV. Se alguém mandou este código ou QR para você, recuse."
+    until: "Vale até %{time}"
+    signed_in: "A TV vai entrar como %{email}."
+    approve: "Entrar na TV"
+    deny: "Recusar"
+    another: "Entrar em outra TV"
+    approved:
+      title: "Pronto, a TV já entrou"
+      text: "Ela abre o Início em alguns segundos. Para tirar a TV da conta, encerre a sessão dela em Segurança."
+    denied:
+      title: "Entrada recusada"
+      text: "A TV não entrou na sua conta. Ela mostra um código novo para tentar de novo."
+  # Ar IR pela rede local (issues#414): conjunto de códigos da biblioteca aberta e o transporte (hub IR).
+  ir_climate:
+    title: Controle pela rede local
+    intro: Pelo hub IR da casa, sem nuvem.
+    set: Conjunto de códigos
+    choose_set: Marca e modelo
+    transport: Transporte (hub IR)
+    transport_hint: Controles remotos deste local que mandam código IR.
+    no_model: modelo não informado
+    cloud: Sem conjunto, o ar segue pelo projeto Tuya IoT (nuvem), se ele estiver preenchido na integração.
+    state_note: O estado aqui é o último comando mandado. Se alguém usar o controle na mão, o ar pode ficar diferente do que aparece.
+    no_transport_title: Nenhum hub IR neste local
+    no_transport: Adicione o hub IR da Tuya (pela integração Tuya, com a chave local) ou um Broadlink para controlar o ar pela rede local.
+    search: Buscar marca ou modelo
+    search_placeholder: 'Ex.: Midea, MSY-12HRDN1'
+    search_button: Buscar
+    no_results: 'Nenhum conjunto para “%{q}”. Hoje a biblioteca tem os aparelhos Midea; outra marca entra pelo servidor.'
+    save: Usar este conjunto
+    change: Trocar conjunto
+    remove: Tirar conjunto
+    remove_confirm: O ar volta ao caminho sem conjunto (pela nuvem, se houver o projeto Tuya IoT).
+    saved: Conjunto gravado. Os comandos do ar saem pela rede local.
+    removed: Conjunto tirado. O ar voltou ao caminho sem conjunto.
+    hub_offline: '%{transport} está fora da rede: os comandos do ar falham até ele voltar.'
+    errors:
+      not_ir: Este aparelho não é um ar-condicionado IR.
+      invalid_set: Conjunto de códigos inválido ou fora da biblioteca.
+      invalid_transport: Escolha um hub IR deste local.
+      empty_code: Código IR vazio.
+      invalid_code: Código IR inválido.
+      format: 'Formato de código IR desconhecido: %{name}.'
+      no_off: O conjunto não tem o código de desligar.
+      no_modes: O conjunto não tem nenhum modo que o Minha Automação reconhece.
+      no_combo: 'O conjunto não tem código para o modo %{mode}.'
+  # Assistente de aprender o ar IR botão a botão (issues#415).
+  ir_learn:
+    title: Aprender os códigos do ar
+    subtitle: '%{name} · um código por vez, pelo hub IR'
+    manufacturer: Aprendido no controle
+    set_label: 'Aprendidos no controle (%{learned} de %{total})'
+    entry: Meu modelo não está na lista
+    entry_hint: Se a marca ou o modelo não aparece na busca, o assistente aprende os códigos do seu controle, um por vez.
+    entry_progress: 'Códigos aprendidos no controle: %{learned} de %{total}. Continue de onde parou ou refaça um código.'
+    entry_resume: Abrir o assistente de aprender
+    steps:
+      choice: O que o controle tem
+      learn: Aprender os códigos
+      finish: Concluir
+    choice_intro: Marque só o que você usa. Cada combinação de modo, ventilação e temperatura é um código, e o primeiro é o Desligar.
+    transport_hint: O hub IR que vai ouvir o controle. Para aprender, o ouvinte Tuya deste hub precisa estar desligado.
+    modes_label: Modos
+    modes_hint: Os modos que o controle tem e você quer usar.
+    fans_label: Ventilação
+    fans_hint: As velocidades do ventilador.
+    temps_label: Temperatura
+    temps_hint: A faixa que você usa, de 1 em 1 grau.
+    temp_from: De
+    temp_to: Até
+    choice_total: Com o padrão (Refrigerar, ventilação Auto, 18 a 26 °C) são 10 códigos. O total aparece antes do primeiro código.
+    continue: Continuar
+    choice_saved:
+      one: 'Pronto: 1 código para aprender.'
+      other: 'Pronto: %{count} códigos para aprender.'
+    no_transport: Adicione o hub IR da Tuya (pela integração Tuya, com a chave local) ou um Broadlink para aprender os códigos do controle.
+    progress: Códigos aprendidos
+    progress_caption: 'Aprendidos: %{learned} · pulados: %{skipped} · faltam: %{missing}'
+    total_title:
+      one: É 1 código
+      other: 'São %{count} códigos'
+    total_text: 'Modos × ventilações × temperaturas + Desligar: %{modes} × %{fans} × %{temps} + 1. Comece pelo Desligar: com ele o ar já desliga pelo Minha Automação.'
+    total_long: 'Passa de %{max} códigos e vai demorar. Dá para parar e continuar depois, ou desmarcar o que você não usa.'
+    no_signal_title: Hub sem sinal
+    no_signal: '%{transport} está fora da rede. O código não chega até ele voltar.'
+    step_title: 'Código %{n} de %{total}: %{label}'
+    first: Primeiro código
+    how_off: Aponte o controle para o hub, clique em Aprender e aperte Desligar no controle.
+    how: 'Deixe o controle em %{label} (a tela dele mostra isso). Clique em Aprender e aperte Ligar apontando para o hub.'
+    states:
+      waiting: Esperando o controle. Aponte para o hub e aperte o botão; a tela atualiza sozinha (até 20 s).
+      retrying: 'O hub não respondeu (%{error}). Tentando de novo.'
+      received: Código recebido.
+      learned: Código já aprendido. Teste no ar ou refaça.
+      no_code_title: Nenhum código
+      no_code: Nenhum código recebido. Aponte o controle e tente de novo.
+      failed_title: O comando falhou
+      failed: 'O hub não aprendeu: %{error}'
+      expired: o comando não saiu a tempo.
+      skipped: Pulado
+      skipped_note: Você pulou este código. Aprenda agora ou siga para o próximo.
+    list:
+      learned: Aprendido
+      skipped: Pulado
+      missing: Falta
+    learn: Aprender
+    retry: Tentar de novo
+    skip: Pular
+    next: Próximo
+    test: Testar
+    redo: Refazer
+    back: Voltar
+    tested: Código mandado. Confira se o ar respondeu.
+    finish: Concluir
+    finish_blocked: Aprenda o código de Desligar para concluir. Sem ele, o ar não desliga pelo Minha Automação.
+    finished:
+      one: 'Pronto: o ar usa o código aprendido.'
+      other: 'Pronto: o ar usa os %{count} códigos aprendidos.'
+    all_codes: Todos os códigos
+    all_done: 'Nenhum código faltando (aprendidos: %{learned}, pulados: %{skipped}).'
+    skipped_title:
+      one: 1 código pulado
+      other: '%{count} códigos pulados'
+    'off': Desligar
+    modes:
+      frio: Refrigerar
+      quente: Aquecer
+      auto: Automático
+      ventilar: Ventilar
+      secar: Desumidificar
+    fans:
+      auto: Auto
+      baixa: Baixa
+      media: Média
+      alta: Alta
+    errors:
+      no_mode: Marque ao menos um modo.
+      no_fan: Marque ao menos uma ventilação.
+      temps: 'Escolha a faixa entre %{min} e %{max} °C, com o De menor ou igual ao Até.'
+      unknown_key: Este código não faz parte do que foi marcado.
+      busy: Espere o código anterior chegar (ou falhar) antes de pedir outro.
+      not_learned: Este código ainda não foi aprendido.
+      no_off: Aprenda o código de Desligar antes de concluir.
+      no_code: 'Sem código para %{combo}. Aprenda essa combinação no assistente ou escolha outra.'
+  # Rodízio de painéis do aparelho (minhasuite/issues#409); o resto de panel_devices está em experiencia.*.yml.
+  panel_devices:
+    # Pontos que chamam um painel (minhasuite/issues#411).
+    jumps:
+      title: "Pontos que chamam um painel"
+      subtitle: "Quando um destes pontos acende ou a campainha toca, o quiosque abre o painel por alguns segundos e depois volta."
+      empty: "Nenhum ponto chama um painel"
+      empty_hint: "Adicione a campainha ou um sensor de movimento para o painel certo aparecer sozinho."
+      point: "Ponto %{n}"
+      target: "Painel e visão"
+      seconds: "Tempo (s)"
+      add: "Adicionar ponto"
+      remove: "Remover o ponto %{n}"
+      save: "Salvar pontos"
+      saved: "Pontos que chamam um painel em \"%{name}\" salvos."
+      full: "Já são %{max} pontos, o máximo."
+      no_points: "Nenhum ponto de liga, movimento, porta ou campainha nos locais dos painéis que você vê."
+      invalid: "Confira os campos marcados em Pontos que chamam um painel."
+      missing_point: "Ponto que não existe mais"
+      missing_target: "Painel ou visão que não existe mais"
+      note: "Vale o último aviso: outro ponto que acende no meio troca o painel e reinicia o tempo. Um toque na tela segura o painel, como no rodízio."
+      errors:
+        too_many: "Use no máximo %{max} pontos."
+        seconds: "Use de %{min} a %{max} segundos."
+        point: "Escolha um ponto de liga, movimento, porta ou campainha de um local que você vê."
+        other_site: "O ponto precisa ser do mesmo local do painel."
+        dashboard: "Escolha um painel que você vê."
+        view: "Visão inválida."
+        gone_point: "Esse ponto não existe mais. Escolha outro ou remova a linha."
+        gone_dashboard: "Esse painel não existe mais. Escolha outro ou remova a linha."
+    rotation:
+      title: "Rodízio"
+      subtitle: "Painéis que se alternam sozinhos no quiosque, cada um no seu tempo."
+      empty: "Sem rodízio, abre o painel escolhido."
+      target: "Passo %{n} · painel e visão"
+      open_view: "visão que abre"
+      missing_view: "%{view} (não existe mais)"
+      seconds: "Tempo (s)"
+      add: "Adicionar passo"
+      up: "Subir o passo %{n}"
+      down: "Descer o passo %{n}"
+      remove: "Remover o passo %{n}"
+      effect: "Efeito de troca"
+      resume: "Pausa ao tocar (s)"
+      resume_hint: "Um toque pausa o rodízio; ele volta do mesmo passo depois desse tempo parado."
+      saver_note: "Com o protetor de tela do quiosque ligado, o rodízio para enquanto ele aparece e volta do mesmo passo quando a tela acorda."
+      save: "Salvar rodízio"
+      saved: "Rodízio de \"%{name}\" salvo."
+      full: "Já são %{max} passos, o máximo."
+      summary:
+        one: "rodízio de 1 passo"
+        other: "rodízio de %{count} passos"
+      invalid: "Confira os campos marcados no rodízio."
+      errors:
+        too_many: "Use no máximo %{max} passos."
+        effect: "Escolha um efeito da lista."
+        resume: "Use de %{min} a %{max} segundos."
+        seconds: "Use de %{min} a %{max} segundos."
+        dashboard: "Escolha um painel."
+        view: "Essa visão não existe mais no painel. Escolha outra."

@@ -9,3 +9,19 @@
 <% end %>
 <%= f.ss_text_field :user_code, label: t("integrations.forms.tuya.user_code"), class: "num", required: true, autocomplete: "off", value: integration&.secrets&.dig("user_code") %>
 <%= render(Ss::CalloutComponent.new) { t("integrations.forms.tuya.note") } %>
+<% project = Tuya::OpenApi.configured?(integration) %>
+<%= f.ss_fieldset legend: t("integrations.forms.tuya.ir_title"), help: t("integrations.forms.tuya.ir_help"), class: "grid gap-4" do %>
+  <% if project %>
+    <%= render(Ss::CalloutComponent.new(tone: Tuya::OpenApi.denied?(integration) ? :danger : :success)) do %>
+      <%= t(Tuya::OpenApi.denied?(integration) ? "integrations.forms.tuya.ir_denied" : "integrations.forms.tuya.ir_saved") %>
+    <% end %>
+  <% end %>
+  <div class="grid gap-4 md:grid-cols-2">
+    <div><%= f.ss_text_field :access_id, label: t("integrations.forms.tuya.access_id"), class: "font-mono text-sm", autocomplete: "off", spellcheck: false, value: nil,
+                             placeholder: (t("integrations.forms.common.keep") if project) %></div>
+    <div><%= f.ss_password_field :access_secret, label: t("integrations.forms.tuya.access_secret"), class: "font-mono text-sm", autocomplete: "new-password", value: nil,
+                                 placeholder: (t("integrations.forms.common.keep") if project) %></div>
+  </div>
+  <div class="w-fit"><%= f.ss_select :region, Tuya::OpenApi::REGIONS.keys.index_by { |k| t("integrations.forms.tuya.regions.#{k}") }, label: t("integrations.forms.tuya.region"),
+                                     selected: integration&.secrets&.dig("region").presence || Tuya::OpenApi::DEFAULT_REGION %></div>
+<% end %>

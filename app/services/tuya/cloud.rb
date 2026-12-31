@@ -147,7 +147,12 @@ module Tuya
     def inventory
       list = devices
       vias = self.class.vias(list)
-      list.map { |d| entry(d).merge("address" => { "via" => vias[d["id"]] }.compact) }
+      list.map do |d|
+        e = entry(d).merge("address" => { "via" => vias[d["id"]] }.compact)
+        # Ar IR (issues#402): pontos do mapa, comando e leitura pela OpenAPI (Tuya::IrAc).
+        e["points"] += IrAc.points(d["category"], d["id"], vias[d["id"]]) if IrAc.conf(d["category"])
+        e
+      end
     end
 
     # Estado atual ({device_id → {online, state}}) com 2 pedidos, sem varrer os dps.

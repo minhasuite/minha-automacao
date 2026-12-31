@@ -68,8 +68,22 @@ module Web
     # Ideia 13: liga/desliga o ponto na linha de favoritos do painel da pessoa (qualquer papel que vê).
     def favorite
       load_for(:view)
-      on = Dashboards::Personal.toggle!(current_user, @point)
-      redirect_back_or_to point_path(@point), notice: t(on ? "favorites.added" : "favorites.removed", name: @point.name), status: :see_other
+      # issues#371: o coração manda o valor explícito (favorite "1"/"0", como a API): repetir não inverte. Sem ele, alterna.
+      wanted = params.key?(:favorite) ? ActiveModel::Type::Boolean.new.cast(params[:favorite]) : nil
+      on = Dashboards::Personal.toggle!(current_user, @point, wanted)
+      notice = t(on ? "favorites.added" : "favorites.removed", name: @point.name)
+      respond_to do |format|
+        # Pedido Turbo: só o aviso. Trocar o botão cortaria a animação do coração (~700 ms).
+        format.turbo_stream { render turbo_stream: Ss::ToastStackComponent.append(turbo_stream, message: notice, tone: :good) }
+        format.html { redirect_back_or_to point_path(@point), notice: notice, status: :see_other }
+      end
+    rescue ActiveRecord::RecordInvalid => e
+      raise unless request.format.turbo_stream? && @point
+      # Recusou: o coração volta ao estado do servidor e o erro fica na pilha de avisos.
+      render turbo_stream: [ turbo_stream.replace("point-favorite", partial: "web/points/favorite",
+                                                                     locals: { point: @point, favorite: Dashboards::Personal.favorite?(current_user.reload, @point) }),
+                             Ss::ToastStackComponent.append(turbo_stream, message: e.record.errors.full_messages.to_sentence, tone: :bad, sticky: true) ],
+             status: :unprocessable_content
     end
 
     # "Redefinir estado": sensor que perdeu o evento (técnico+, vira AuditEvent).

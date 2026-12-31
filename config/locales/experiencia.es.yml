@@ -50,6 +50,9 @@ es:
     person_default: El predeterminado de quien entre
     view: Vista (opcional)
     view_hint: ruta o id de la vista
+    camera_lite: Modo ligero de cámaras
+    camera_lite_hint: 'Para aparatos lentos (TV box, Fire TV, tableta antigua): las cámaras quedan en foto actualizada y solo abre en vivo la que toques.'
+    camera_lite_on: modo ligero de cámaras
     save_this: Guardar este aparato
     save: Guardar
     list: Aparatos

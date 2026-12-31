@@ -204,4 +204,160 @@ RSpec.describe "Meu Gestor: alerta vira chamado" do
       expect(within(tenant) { Integration.find_by!(driver: "meu_gestor").status }).to eq("ok")
     end
   end
+
+  # A volta (minhasuite/issues#327): o MeuGestorLookupJob pergunta ao Gestor a situação dos chamados e o concluído
+  # ou cancelado lá dá ciente e fecha o alerta aqui, sem devolver evento.
+  describe "a volta: chamado concluído ou cancelado no Gestor" do
+    let(:lookup_url) { "#{base}/api/v1/maintenance_calls/lookup" }
+
+    # situações: { alert_id => { closed:, outcome:, closed_by: } }; ref fora do hash = Gestor não conhece.
+    def stub_lookup(states = {}, status: 200, api_key: key)
+      asked = []
+      stub_request(:post, lookup_url).with(headers: { "X-Api-Key" => api_key }).to_return do |r|
+        refs = JSON.parse(r.body)["refs"]
+        asked << refs
+        data = refs.filter_map do |ref|
+          st = states[ref.split(":").last] or next
+          { ref: ref, phase: { key: "x", name: "X" }, closed: st[:closed], outcome: st[:outcome], closed_at: Time.current.iso8601,
+            closed_by: st[:closed_by] }
+        end
+        { status: status, body: (status == 200 ? { data: data } : { error: { message: "corpo do gestor #{api_key}" } }).to_json }
+      end
+      asked
+    end
+
+    def open_alert!(**rule_attrs)
+      integration!
+      stub_open
+      rule!(**rule_attrs)
+      heat!
+      perform_enqueued_jobs(only: MeuGestorCallJob)
+      clear_enqueued_jobs
+      within(tenant) { Alert.sole }
+    end
+
+    it "concluído fecha com ciente e a origem, para o escalonamento e não devolve evento; gatilhos continuam" do
+      alert = open_alert!
+      asked = stub_lookup({ alert.id => { closed: true, outcome: "done", closed_by: "Seu Zé" } })
+      events = stub_events
+      allow(Automations::Triggers).to receive(:alert).and_call_original
+
+      travel 5.minutes
+      MeuGestorLookupJob.perform_now
+      alert.reload
+      expect(asked).to eq([ [ "ma:inst-1:#{alert.id}" ] ])
+      expect(alert).to have_attributes(closed_source: "meu_gestor", closed_outcome: "done", closed_by_name: "Seu Zé", acked_by_id: nil)
+      expect(alert.resolved_at).to be_present
+      expect(alert.acked_at).to eq(alert.resolved_at)
+      expect(alert.acked_here?).to be(false)
+
+      expect(gestor_jobs).to be_empty
+      perform_enqueued_jobs(only: MeuGestorCallJob)
+      expect(events).to be_empty
+      expect(a_request(:post, "#{base}/api/v1/maintenance_calls/events")).not_to have_been_made
+      expect(Automations::Triggers).to have_received(:alert).with(alert, "ack")
+      expect(Automations::Triggers).to have_received(:alert).with(alert, "resolve")
+
+      expect { within(tenant) { alert.step!(alert.level) } }.not_to change { within(tenant) { Notification.count } }
+      expect(within(tenant) { Integration.find_by!(driver: "meu_gestor").status }).to eq("ok")
+
+      MeuGestorLookupJob.perform_now # sem alerta ativo elegível, não chama o Gestor
+      expect(asked.size).to eq(1)
+    end
+
+    it "cancelado num alerta que já tinha ciente aqui (auto_resolve) mantém quem deu ciente e só fecha" do
+      alert = open_alert!(auto_resolve: true)
+      stub_events
+      within(tenant) { alert.ack!(owner) }
+      acked_at = alert.reload.acked_at
+      expect(alert.resolved_at).to be_nil
+      perform_enqueued_jobs(only: MeuGestorCallJob)
+      clear_enqueued_jobs
+
+      stub_lookup({ alert.id => { closed: true, outcome: "cancelled", closed_by: nil } })
+      travel 5.minutes
+      MeuGestorLookupJob.perform_now
+      alert.reload
+      expect(alert).to have_attributes(acked_by_id: owner.id, acked_at: acked_at, closed_source: "meu_gestor",
+                                       closed_outcome: "cancelled", closed_by_name: nil)
+      expect(alert.resolved_at).to be > acked_at
+      expect(alert.acked_here?).to be(true)
+      expect(gestor_jobs).to be_empty
+    end
+
+    it "chamado aberto ou desconhecido não muda nada" do
+      alert = open_alert!
+      stub_lookup({ alert.id => { closed: false, outcome: nil } })
+      MeuGestorLookupJob.perform_now
+      expect(alert.reload).to have_attributes(resolved_at: nil, acked_at: nil, closed_source: nil)
+
+      stub_lookup({})
+      MeuGestorLookupJob.perform_now
+      expect(alert.reload.resolved_at).to be_nil
+    end
+
+    it "não pisa no fechamento feito aqui durante a consulta" do
+      alert = open_alert!
+      within(tenant) { Alert.where(id: alert.id).update_all(resolved_at: 1.minute.ago) }
+      expect(within(tenant) { alert.close_from_gestor!(outcome: "done", by: "Seu Zé") }).to be(false)
+      expect(alert.reload.closed_source).to be_nil
+    end
+
+    it "local em sombra ou sem a integração não consulta; lotes de até 100 refs" do
+      alert = open_alert!
+      asked = stub_lookup
+      within(tenant) { site.update!(shadow: true) }
+      MeuGestorLookupJob.perform_now
+      within(tenant) { site.update!(shadow: false) && tenant.update!(settings: tenant.settings.merge("shadow" => true)) }
+      MeuGestorLookupJob.perform_now
+      expect(asked).to be_empty
+
+      within(tenant) { tenant.update!(settings: tenant.settings.except("shadow")) }
+      within(tenant) do
+        rule = AlertRule.create!(site: site, point: temp, name: "Freezer muito quente", operator: "gt", value: "-10", maintenance_call: true)
+        rule.alerts.active.first || Alert.create!(site: site, alert_rule: rule, point: temp, opened_at: Time.current)
+      end
+      stub_const("MeuGestorLookupJob::BATCH", 1)
+      MeuGestorLookupJob.perform_now
+      expect(asked.size).to eq(2)
+      expect(asked.flatten.size).to eq(2)
+
+      asked.clear
+      within(tenant) { Integration.delete_all }
+      MeuGestorLookupJob.perform_now
+      expect(asked).to be_empty
+    end
+
+    it "503 não marca erro nem reenfileira; 401 marca erro sem corpo nem chave e o outro local segue" do
+      alert = open_alert!
+      stub_lookup(status: 503)
+      MeuGestorLookupJob.perform_now
+      expect(enqueued_jobs.select { _1["job_class"] == "MeuGestorLookupJob" }).to be_empty
+      expect(within(tenant) { Integration.find_by!(driver: "meu_gestor").status }).to eq("ok")
+      expect(alert.reload.resolved_at).to be_nil
+
+      # Segundo local, com outra chave, que o Gestor aceita.
+      other_key = "svc_outra_chave_de_teste"
+      other = within(tenant) { create(:site, name: "Loja Norte") }
+      other_point = within(tenant) { create(:point, site: other, device: create(:device, site: other, name: "Freezer 2"), name: "Temperatura", capability: "measure", value: -8) }
+      other_alert = within(tenant) do
+        other.integrations.create!(driver: "meu_gestor", name: "Meu Gestor", poll_s: 0,
+                                   settings: { "url" => base, "instance_ref" => "inst-2" }, credentials: { "api_key" => other_key }.to_json)
+        rule = AlertRule.create!(site: other, point: other_point, name: "Freezer 2 quente", operator: "gt", value: "-15", maintenance_call: true)
+        rule.alerts.active.first || Alert.create!(site: other, alert_rule: rule, point: other_point, opened_at: Time.current)
+      end
+      stub_lookup(status: 401)
+      stub_lookup({ other_alert.id => { closed: true, outcome: "done", closed_by: "Bia" } }, api_key: other_key)
+      within(tenant) { other.integrations.sole.error!("antes") }
+
+      MeuGestorLookupJob.perform_now
+      first = within(tenant) { site.integrations.sole }
+      expect(first.status).to eq("error")
+      expect(first.last_error).to eq(I18n.t("meu_gestor.errors.unauthorized"))
+      expect(first.last_error).not_to include(key, "corpo")
+      expect(other_alert.reload).to have_attributes(closed_source: "meu_gestor", closed_by_name: "Bia")
+      expect(within(tenant) { other.integrations.sole.status }).to eq("ok") # sucesso tira o "Com erro"
+      expect(alert.reload.resolved_at).to be_nil
+    end
+  end
 end

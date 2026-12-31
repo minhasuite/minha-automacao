@@ -10,6 +10,7 @@ module Web
     WS_KEY = %r{\A[A-Za-z0-9+/]{22}==\z}
 
     before_action :load_camera, except: :index
+    before_action :load_camera_mode, only: %i[index show]
 
     # Grade de todas as câmeras do local, ao vivo automático.
     def index
@@ -137,6 +138,12 @@ module Web
     end
 
     private
+
+    # app#29: o modo leve de câmeras do aparelho (PanelDevice#camera_lite): grade em foto, ao vivo só o tocado.
+    def load_camera_mode
+      @camera_meta = Dashboards::CameraMode.meta(PanelDevice.current(request, cookies))
+      @camera_still = @camera_meta.present?
+    end
 
     # Leitor (viewer) vê o painel e o que ele abre; comando e cadastro barram pelo papel.
     def viewer_allowed? = true

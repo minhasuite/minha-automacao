@@ -1,0 +1,26 @@
+<%# locals: (integration:) -%>
+<%# Meu Gestor · Movimento da loja (issues#325): a situação do envio e o que sai daqui (só número por hora). -%>
+<% plugin = Integrations::MeuGestorTrafficPlugin %>
+<% s = integration.settings %>
+<section class="ss-card ss-card-pad grid gap-3">
+  <h2 class="font-bold"><%= t("meu_gestor_traffic.connect.title") %></h2>
+  <% if integration.status == "error" %>
+    <p class="text-sm text-danger" role="alert"><%= t("meu_gestor.connect.error", error: integration.last_error) %></p>
+  <% elsif s["store_id"].blank? %>
+    <p class="text-sm text-warn" role="status"><%= t("meu_gestor_traffic.connect.no_store") %></p>
+  <% elsif plugin.point_ids(integration).empty? %>
+    <p class="text-sm text-warn" role="status"><%= t("meu_gestor_traffic.connect.no_points") %></p>
+  <% else %>
+    <p class="text-sm"><%= t("meu_gestor_traffic.connect.ok", store: s["store_name"], n: plugin.point_ids(integration).size) %></p>
+  <% end %>
+  <% if (sent = plugin.time(s["sent_through"])) %>
+    <p class="text-sm text-ink-2"><%= t("meu_gestor_traffic.connect.sent", at: l(sent.in_time_zone(FootTraffic.zone(integration.site)), format: :short)) %></p>
+  <% end %>
+  <p class="text-sm text-ink-2"><%= t("meu_gestor_traffic.connect.what") %></p>
+  <ul class="text-sm text-ink-2 list-disc pl-5 grid gap-1">
+    <li><%= t("meu_gestor_traffic.connect.hourly") %></li>
+    <li><%= t("meu_gestor_traffic.connect.privacy") %></li>
+    <li><%= t("meu_gestor.connect.shadow") %></li>
+  </ul>
+  <p class="text-xs text-muted"><%= t("meu_gestor_traffic.connect.how") %></p>
+</section>

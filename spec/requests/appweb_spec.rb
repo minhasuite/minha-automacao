@@ -191,6 +191,39 @@ RSpec.describe "Telas do servidor no app (appweb)" do
     end
   end
 
+  # issues#391: o botão-barra (Ss::MorphButtonComponent(variant: :bar)) do backup e do atualizar vira submit com
+  # morph: "bar", os textos do fim e o rótulo limpo (sem o "Pronto"/"Não deu certo" de dentro do botão). O form segue
+  # com a confirmação e o hidden tag. APPWEB_DUMP grava sistema_atualizar.json (com versão nova e o supervisor).
+  it "botão-barra do backup e do atualizar: submit com morph bar, done e failed, rótulo limpo" do
+    screen("/configuracoes/backups")
+    sub = all_blocks.find { |b| b["t"] == "submit" && b["morph"] }
+    expect(sub).to include("s" => I18n.t("resto.backup.now"), "morph" => "bar", "done" => "Pronto", "failed" => "Não deu certo", "icon" => "download")
+    expect(sub["s"]).not_to include("Pronto")
+
+    old = ENV.values_at("SUPERVISOR_URL", "SUPERVISOR_TOKEN", "IMAGE")
+    ENV["SUPERVISOR_URL"], ENV["SUPERVISOR_TOKEN"], ENV["IMAGE"] = "http://supervisor:8099", "x" * 40, "ghcr.io/minhasuite/minha-automacao:v1.0.0"
+    Rails.cache.delete(Updates::CACHE_KEY)
+    stub_request(:get, "https://api.github.com/repos/minhasuite/minha-automacao/releases/latest")
+      .to_return(status: 200, body: { tag_name: "v1.1.0", name: "1.1", body: "Novidades", html_url: "https://x", published_at: "2026-11-01T10:00:00Z" }.to_json)
+    screen("/configuracoes/sistema")
+    dir = ENV["APPWEB_DUMP"].presence
+    File.write("#{dir}/sistema_atualizar.json", JSON.pretty_generate(response.parsed_body)) if dir
+    form = all_blocks.find { |b| b["t"] == "form" && b["action"] == "/configuracoes/sistema/atualizar" }
+    expect(form).to include("method" => "post", "hidden" => [ [ "tag", "v1.1.0" ] ])
+    expect(form["confirm"]).to include("v1.1.0")
+    sub = []
+    walk(form["c"]) { |b| sub << b if b["t"] == "submit" }
+    expect(sub.sole).to include("s" => "Atualizar agora", "morph" => "bar", "done" => "Atualização iniciada", "failed" => "Não deu certo")
+
+    # A recusa do supervisor volta com 422 (o app termina em ✗) e o aviso em tom de erro.
+    stub_request(:post, "http://supervisor:8099/system/update").to_return(status: 409, body: { error: "Já há uma atualização em andamento." }.to_json)
+    submit("/configuracoes/sistema/atualizar", [ [ "tag", "v1.1.0" ] ])
+    expect(response.parsed_body.dig("meta", "status")).to eq(422)
+    expect(page["flash"]).to include(a_hash_including("tone" => "danger", "text" => "Já há uma atualização em andamento."))
+  ensure
+    ENV["SUPERVISOR_URL"], ENV["SUPERVISOR_TOKEN"], ENV["IMAGE"] = old
+  end
+
   # issues#117: a aba Matter nos estados que o app desenha (bloco qr, código com copiar, ligar/desligar).
   # APPWEB_DUMP grava cada estado como fixture (ponte_matter_<estado>.json).
   it "ponte Matter: desligada, aguardando pareamento, pareada e sem supervisor" do

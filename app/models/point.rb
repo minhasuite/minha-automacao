@@ -161,6 +161,7 @@ class Point < ApplicationRecord
     Recordings.motion!(self) if value_changed && new_value == true && capability == "motion" # ondaC2: câmera em "por evento" grava
     # Só a qualidade mudou (caiu, voltou): os helpers calculados também refazem (Pacote 2).
     HelperTypes.on_change(self) if !value_changed && quality != quality_was
+    IrClimate.follow!(self) if capability == "remote" && quality != quality_was # ar IR local: hub caiu ou voltou (issues#414)
   end
 
   # Limite do "aberto" em minutos no formulário (Points::Stale; `address.stale_open_s`).

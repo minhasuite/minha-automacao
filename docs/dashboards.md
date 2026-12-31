@@ -118,7 +118,7 @@ ou `key` do ponto.
 | `gauge` | `bind`, `min`, `max` (padrão: do ponto, senão 0–100) | medidor em arco |
 | `soil_moisture` (plugin) | `bind`, `dry?` (padrão 15), `ok?` (padrão 30), de 0 a 100 com `dry` < `ok` | umidade do solo com planta (`ss_soil_moisture`/`SsSoilMoisture` do componentes-ui, v1.80.0): água no vaso até o valor e a planta viçosa (a partir de `ok`), meio caída (entre os dois) ou murcha (abaixo de `dry`); sem leitura (valor não numérico ou qualidade ≠ `good`) = "—" e planta neutra. `data`: `point_ids`, `ratio` (valor/100, 0..1; nil sem leitura), `band` (`dry`/`warn`/`ok`/`unknown`), `dry`, `ok`. Toque abre o ponto. Feito para o AY-303Z (`device_class` `soil_moisture`, selo de dado velho em 6 h) |
 | `chart` | `binds`, `range` (`24h`/`7d`/`30d`) | linhas na mesma escala (booleano: faixas ligado) |
-| `query_list` | `query`, `empty_text`, `or?` (outras consultas somadas, até 30), `display?` (`rows`/`tiles`), `labels?` ({id do ponto → nome}) | lista automática (até 24), em lista ou grade de tiles; `empty_text` `" "` = some quando vazia. `or` e `labels` vêm do auto-entities do HA e ficam ao editar pelo formulário (`QueryListWidget.keep`) |
+| `query_list` | `query`, `empty_text`, `or?` (outras consultas somadas, até 30), `display?` (`rows`/`tiles`), `labels?` ({id do ponto → nome}) | lista automática (até 24), em lista ou grade de tiles (modo sinal: `data.signal`, abaixo); `empty_text` `" "` = some quando vazia. `or` e `labels` vêm do auto-entities do HA e ficam ao editar pelo formulário (`QueryListWidget.keep`) |
 | `ask` (plugin) | `placeholder?` | "Perguntar à casa" no painel: a pergunta vai para `Ai::Ask` (só leitura; a tela `/perguntar` saiu em 14/11/2026) e a resposta aparece no card (web `POST /perguntar/painel`, no frame do widget; API `POST /api/v1/sites/:id/ask` → `{answer, provider, model}`). Sem provedor de IA ligado, o card leva a Configurações → IA |
 | `ai_usage` (plugin) | — | Uso de IA do local (`AiCall`): chamadas hoje, no mês, falhas em 30 dias e, para técnico ou dono, o gasto estimado do mês; abaixo, as automações que mais chamaram em 30 dias |
 | `ai_log` (plugin) | `limit?` (3 a 30, padrão 8) | Linha do tempo da IA: as últimas chamadas no formato do Diário (`items` com `at`, `icon`, `tone`, `title`, `state`, `detail`), sem prompt nem resposta |
@@ -126,7 +126,7 @@ ou `key` do ponto.
 | `area_card` | `area`, `facts?` | cartão da área com os itens (`facts`, consultas; sem eles, o padrão do local, que nasce com ligados, abertos, movimento, potência e sem sinal); tocar num item abre a lista dos pontos dele; o resto navega para a view com `area` igual |
 | `scene_bar` | `scenes` (ids; vazio = todas), `size` (`"large"` = botões grandes, issues#126) | botões de cena (fichas; com `size: "large"`, botões com o ícone, toque de 48 px no mínimo e dois por linha no celular, na web e no app) |
 | `alerts` | — | alertas abertos com "Ciente" |
-| `camera` | `bind` (ponto `stream` de dispositivo `go2rtc`), `live` (padrão true), `snapshot_interval` (2–300 s, padrão 10), `autoplay` (padrão false), `autoplay_max` (1–16, padrão 8), `sound` (padrão false), `talk` (padrão false) | quadro periódico e "Ao vivo" (WebRTC); sem conexão, o aviso no lugar da imagem; com `autoplay` o ao vivo abre sozinho (ver "Câmera ao vivo automático"); `sound` = ao vivo com som e `talk` = botão Falar no card (ver "Câmera: ouvir e falar no card") |
+| `camera` | `bind` (ponto `stream` de dispositivo `go2rtc`), `live` (padrão true), `snapshot_interval` (2–300 s, padrão 10), `autoplay` (padrão false), `autoplay_max` (1–16, padrão 8), `sound` (padrão false), `talk` (padrão false), `mode` (`live`, padrão, ou `still`) | quadro periódico e "Ao vivo" (WebRTC); sem conexão, o aviso no lugar da imagem; com `autoplay` o ao vivo abre sozinho (ver "Câmera ao vivo automático"); `sound` = ao vivo com som e `talk` = botão Falar no card (ver "Câmera: ouvir e falar no card"); `mode: "still"` = foto que se atualiza a cada `snapshot_interval` (5 s se não houver), nada abre sozinho (nem com `autoplay`) e o ao vivo tocado abre um por vez, sem WebRTC (ver "Modo leve de câmeras") |
 | `vacuum` | `bind` (ponto `vacuum` de dispositivo `xiaomi_miot`) | estado, bateria, aviso de erro, Limpar a casa/Pausar/Parar/Voltar à base, cômodos do mapa em pílulas + ajustes (modo, potência, água, caminho, vezes) e "Limpar selecionados" (`clean_rooms`), base (lavar, secar, esvaziar) e peças com barra; os irmãos do aparelho entram pelo `address.role` |
 | `energy` | `binds` (pontos kWh/Wh acumulados ou W/kW, somados), `period` (`today`/`week`/`month`/`cycle`), `cycle_day` (1–28), `tariff` (R$/kWh) **ou** `tariff_point` (ponto, ex. helper Número), `goal` (kWh), `compare` | "Consumo e custo" (F9): consumo, custo, projeção linear até o fim do período, meta, comparação com o mesmo trecho do período anterior e barras por hora (hoje) ou dia, pelos rollups de hora (`Dashboards::Energy`) |
 | `heading` | `title` | título |
@@ -165,9 +165,27 @@ também pega medição em W), `tag`, `quality`, `integration` (driver do
 aparelho: `tuya_local`, `virtual`…), `device` e `name` (contém),
 `exclude` (nome, chave ou aparelho contém; vírgula = vários), `above`/`below`
 (número), `unchanged_min` (sem mudar há N minutos), `changed_min` (mudou nos
-últimos N minutos), `sort` (`name`, `value`, `changed_at`; `-` na frente =
-decrescente) e `limit`. Lista = vírgula ou JSON. Ponto oculto ou desativado
-nunca entra.
+últimos N minutos), `signal_below` (sinal do aparelho abaixo de N%; ver
+abaixo), `sort` (`name`, `value`, `changed_at`, `signal`, `area`; `-` na frente =
+decrescente; até duas chaves separadas por vírgula, a segunda desempata a
+primeira: `sort=area,signal`), `per_device` e `limit`. Lista = vírgula ou JSON.
+Ponto oculto ou desativado nunca entra.
+
+Sinal (issues#400): `signal_below=<N>` deixa o ponto cujo aparelho tem sinal
+abaixo de N%, com % = round(LQI × 100 / 255) do último LQI gravado em
+`devices.address.mesh.lqi` (hoje só Zigbee pelo z2m, `Mqtt::Z2m::Bridge`). Só
+entra aparelho com sinal medido; o valor é o último gravado, sem prazo (o
+aparelho sumido há dias conta com o sinal de antes), e só é regravado quando
+muda `LQI_STEP` ou passa `LQI_EVERY`, então pode estar atrasado. Wi-Fi/RSSI não
+entra. `sort=signal` vai do pior sinal para o melhor e `sort=area` pelo nome da
+área efetiva; nos dois, quem não tem sinal/área fica no fim, também com `-`.
+`per_device=true` (ou `"1"`; outro valor = desligado) deixa um ponto por
+aparelho, o primeiro na ordem, aplicado depois do `sort` e antes do `limit`
+(que passa a contar aparelhos); ponto sem aparelho fica. Precisa porque o z2m
+não cria ponto de linkquality e todo ponto do aparelho casa com o filtro. No
+`query_list` com `or`, o `per_device` da primeira consulta vale para a soma.
+Exemplo da visão "Sinal baixo" (Manutenção):
+`{"type":"query_list","query":{"signal_below":50,"per_device":true,"sort":"area,signal"}}`.
 
 ### Tipo novo de widget (aberto para extensão, Lote 4)
 
@@ -214,7 +232,11 @@ A definição publicada (ou o rascunho com `?draft=1`, para quem edita) com:
 - `data` por tipo: `tile`/`group`/`chart`/`camera` → `point_ids`, `missing`; `vacuum` → `point_ids`,
   `rooms`, `actions`, `detail`, `battery`, `fault`, `settings` ({papel → id}), `parts`; `stat` →
   `value`, `unit`, `text`, `point_ids`; `gauge` → `min`, `max`, `ratio`; `soil_moisture` → `ratio`, `band`, `dry`, `ok`;
-  `query_list` → `point_ids`, `count`; `energy` → `kwh`, `cost`, `projection_kwh`,
+  `query_list` → `point_ids`, `count` e, no modo sinal (alguma consulta, a primeira ou as do `or`, com
+  `signal_below` ou `sort` por `signal`/`-signal`), `signal` ({id do ponto → {`pct`, `tone`
+  (`danger`/`warn`/`success`, a régua da tela de rede: `Pairing::MapLayout.tone` sobre o LQI), `area`
+  (nome ou nil)}}), só dos pontos listados com sinal medido; a web e o app mostram aparelho · área e o
+  selo "Sinal 13%" no lugar do valor; `energy` → `kwh`, `cost`, `projection_kwh`,
   `projection_cost`, `tariff`, `goal`, `goal_ratio`, `previous_kwh`, `delta_pct`, `bars`
   ([{at, label, kwh}]), `period_label`, `point_ids`, `missing`; `area_card` → `area`, `view_id`, `facts`
   ([{id, text, icon, tone, value, count, num, url}]), `caption`, `total` e, para o app antigo, `on`,
@@ -829,6 +851,81 @@ aparelho em Configurações → Painéis → Aparelhos (`/configuracoes/paineis/
 (`dashboard_prefs`) > padrão do local. API: `GET /sites/:id/dashboards` marca `device_default` e
 `GET /dashboards/:id` devolve a visão do aparelho em `open_view`. Cada pessoa gerencia os aparelhos que nomeou;
 dono e administrador, todos. Auditado (`AuditEvent`).
+
+#### Rodízio de painéis (`rotation`, minhasuite/issues#409)
+
+Num aparelho de parede (tablet, monitor, Fire TV), os painéis e visões se alternam sozinhos, cada um no seu tempo.
+Só no **modo quiosque** (web `?quiosque=1`, app no modo quiosque); fora dele nada muda.
+
+- **Formato** (`panel_devices.rotation`, jsonb, vazio por padrão): `{"steps": [{"dashboard_id", "view", "seconds"}],
+  "effect", "resume_s"}`. `view` nulo = a visão que abre (`open_if`/inicial); `seconds` de 5 a 3600; no máximo 20
+  passos; `effect` é uma chave do registro de efeitos (padrão `fade`); `resume_s` de 10 a 1800 (padrão 60). O model
+  valida (erro por passo: `rotation_step_<i>_seconds/_view/_dashboard_id`); a visão só é conferida quando o rodízio
+  muda. Sem passos = o painel/visão fixos de sempre. Auditado (`audited_attributes`) e no exportar.
+- **Tela**: Configurações → Painéis → Aparelhos, seção "Rodízio" de cada aparelho, um formulário do servidor sem JS
+  (o `AppScreen` desenha no app): cada passo é um select "painel e visão" (grupo por painel; só as visões publicadas,
+  sem aba-link) e o tempo; os botões subir/descer/remover e "Adicionar passo" mandam `op` (`up-<i>`, `down-<i>`,
+  `remove-<i>`, `add`); o submit escondido do Enter é `save`. Painel que a pessoa não vê é descartado ao salvar.
+- **Regra de pular** (`Dashboards::Rotation`): passo cujo painel sumiu, num local que a pessoa não vê, num painel que o
+  papel dela não vê, ou numa visão que sumiu, que o papel não vê ou que virou aba-link, é pulado sem erro. Todos
+  inválidos = o painel de sempre.
+- **Prioridade**: no passo, a visão do passo vence o `open_if`. `?view=`/`?local=` aberto pela pessoa desliga o
+  rodízio até recarregar a página sem eles; a navegação do próprio rodízio usa `?rodizio=<n>` (n = posição na lista
+  válida, com laço).
+- **Web**: o conteúdo do Início vai num `Ss::SwapComponent` (`#ma-rotation`); o `kiosk_controller` busca o próximo
+  passo e troca só o painel (`el.ssSwap`), com o efeito do aparelho. O painel que sai deixa o DOM e as câmeras ao
+  vivo dele fecham (nada fica aberto no go2rtc entre voltas); o ao vivo do passo novo segue o `autoplay` do widget.
+- **Pausa**: toque, mouse ou tecla pausa (o toque que pausa não aciona nada); cada toque reinicia a contagem e, depois
+  de `resume_s` parado, o rodízio volta do mesmo passo, com o tempo inteiro dele. Igual na web e no app. Mouse conta só
+  pelo movimento do ponteiro de mouse (`pointerType === "mouse"`); na TV com controle remoto (Fire TV) quem pausa é a
+  tecla.
+- **Protetor de tela**: não muda (segue o ajuste do quiosque). Enquanto ele está ativo o rodízio para e, quando a tela
+  acorda, volta do mesmo passo. Quem quer rodízio contínuo desliga o protetor (a tela de configuração avisa).
+- **App**: `GET /api/v1/panel_devices/current` (`docs/app.md`) devolve os passos já filtrados; o app só obedece e
+  relê o rodízio ao voltar do segundo plano (sem mudança, segue do mesmo passo).
+- **Registro de efeitos**: `none`, `fade`, `slide`, `zoom` vêm do componentes-ui (v1.117.0): `Ss::SwapComponent.effects`
+  e o `registerSwapEffect` do `ss_swap_controller` no web, `SsSwapEffects` no app. **Efeito novo = uma entrada nos
+  dois lados** (`Ss::SwapComponent.register` + `registerSwapEffect` e `SsSwapEffects.register`, no componentes-ui);
+  o quiosque e a validação leem do registro, sem `case` por efeito. Reduzir movimento = `none`.
+
+#### Pontos que chamam um painel (`jumps`, minhasuite/issues#411)
+
+- **Onde**: Configurações → Painéis → Aparelhos, seção "Pontos que chamam um painel" de cada aparelho (com ou sem
+  rodízio), formulário do servidor sem JS (o app desenha pelo AppScreen). Cada linha: ponto (liga, movimento, porta
+  ou `event`, dos locais dos painéis que a pessoa vê), painel e visão de destino (do mesmo local do ponto) e tempo
+  (padrão 30, de 5 a 600 s); até 20 linhas. `PanelDevice#jumps` (jsonb), auditado e no exportar; ponto ou painel
+  apagado depois fica marcado na tela e a linha é ignorada no disparo.
+- **Quem decide é o servidor**: `PanelJumps.fire` no `Automations.primitives` (só valor fresco, com rescue próprio):
+  liga/movimento/porta ao passar a verdadeiro, `event` (campainha) a cada aviso, repetido também; desligar e o valor
+  que volta com a conexão não saltam. Não depende do `point_changed` nem da janela do `Points::Broadcast`; na sombra
+  sai igual (não comanda nada).
+- **Stream por aparelho**: `panel_jump` (atributos `dashboard-id`, `site-id`, `view`, `seconds`) em
+  `[aparelho, :jump]` pelo `PointsChannel` (papel no local de um painel do aparelho). A web assina no quiosque do
+  Início (`turbo_stream_from`); o app recebe o nome assinado em `jump_stream` do `GET /api/v1/panel_devices/current`
+  e assina pelo `PointsCable`.
+- **No aparelho**: o painel abre na hora com o efeito do rodízio (web pelo Início `?salto=<painel>&visao=<visão>`,
+  404 = ignorado; app pelo `HomeController.openJump`, erro = ignorado), e depois dos segundos volta para onde estava
+  (o passo do rodízio em que parou ou o painel fixo). **Vale o último**: outro salto no meio reinicia o tempo e troca
+  o destino se for outro. Toque no salto segue a regra do rodízio (pausa; `resume_s` parado e volta). Recarregar ou
+  reabrir volta ao normal. Movimento contínuo mantém o painel na tela (decisão: sem trava extra).
+
+#### Modo leve de câmeras (`camera_lite`, minha-automacao-app#29)
+
+Chave "Modo leve de câmeras" no aparelho (desligada por padrão), para aparelho fraco (TV box, Fire TV, tablet
+antigo), onde vários ao vivo de uma vez derrubavam o app (SIGABRT no WebRTC) e travavam o Silk. Modo efetivo de
+um widget `camera` = `still` quando ele tem `mode: "still"` **ou** o aparelho do pedido tem `camera_lite`;
+`Dashboards::CameraMode.apply!` põe `mode: "still"` e `snapshot_interval` (o do widget ou 5) em todo widget
+`camera` do payload (badges, seções, pilhas), **depois** do `Resolver.cached` (o cache é por papel, nunca por
+aparelho), na API (`GET /dashboards/:id`, com e sem `?lazy=1&view=`) e na web (Início, `/paineis/:id` e o quadro
+`/paineis/:id/w/:widget_id`). A tela Câmeras segue o aparelho: `GET /api/v1/sites/:id/cameras` ganha
+`meta: {camera_mode: "still", snapshot_interval: 5}` e a web `/cameras` fica sem autoplay. Sem modo leve (e sem
+widget `still`), a resposta é idêntica à de antes (sem `mode` nem `meta`). Nada é detectado sozinho.
+
+No modo `still`: a web (`camera_controller.js`, `data-camera-still-value`) fica na foto, o botão Ao vivo fecha
+antes qualquer outro ao vivo da página e abre pelo MSE (HLS sem MSE), sem WebRTC; se falhar, volta para a foto.
+Em `/cameras/:id` só a câmera aberta fica ao vivo, também pelo MSE. O app deixa cards e grade no quadro e abre
+um ao vivo por vez, HLS primeiro (`minha-automacao-app/CLAUDE.md`, "Câmera ao vivo"). Specs:
+`spec/requests/cameras_modo_leve_spec.rb`.
 
 ### Link de convidado (`GuestLink`, ideia 11)
 

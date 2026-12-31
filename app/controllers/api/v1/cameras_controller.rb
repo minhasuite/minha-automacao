@@ -17,7 +17,8 @@ module Api
       def index
         site = Site.find(params[:site_id])
         authorize_site!(site, :view)
-        render_data(Cameras.for_site(site).map { |p| item(p) })
+        # app#29: `meta.camera_mode` = `still` no aparelho em modo leve (sem `meta`, o ao vivo de sempre).
+        render_data(Cameras.for_site(site).map { |p| item(p) }, meta: Dashboards::CameraMode.meta(PanelDevice.current(request)))
       end
 
       def hls
