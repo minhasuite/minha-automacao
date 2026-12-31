@@ -563,7 +563,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
-      # Minha Eva (minhasuite/issues#323): só leitura, pela chave de integração `read` que a pessoa cola na Eva.
+      # Minha Eva (minhasuite/issues#323): só leitura, pela chave `read` que a instalação manda à Eva na troca do código.
       namespace :eva do
         get "conta", to: "contas#show"
         get "ferramentas", to: "ferramentas#index"

@@ -183,10 +183,20 @@ RSpec.describe "API v1 · Minha Eva", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
-    it "o link usa o endereço https do acesso remoto" do
-      tenant.update!(settings: tenant.settings.to_h.merge("remote_access" => { "url" => "https://ma-casa.exemplo.com/" }))
+    it "o link usa o endereço https do acesso remoto ligado" do
+      tenant.update!(settings: tenant.settings.to_h.merge("remote_access" => { "enabled" => true, "url" => "https://ma-casa.exemplo.com/" }))
       chamar("resumo_do_local")
       expect(data["link"]).to eq("https://ma-casa.exemplo.com/locais/#{site.id}")
+    end
+
+    it "acesso remoto desligado não vira link, e o APP_HOST com https:// não dobra o esquema" do
+      tenant.update!(settings: tenant.settings.to_h.merge("remote_access" => { "enabled" => false, "url" => "https://ma-casa.exemplo.com" }))
+      chamar("resumo_do_local")
+      expect(data["link"]).to be_nil
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("APP_HOST").and_return("https://casa.exemplo.com/")
+      chamar("resumo_do_local")
+      expect(data["link"]).to eq("https://casa.exemplo.com/locais/#{site.id}")
     end
   end
 end

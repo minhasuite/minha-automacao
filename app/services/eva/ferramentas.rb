@@ -1,5 +1,6 @@
 # Ferramentas de LEITURA que a Minha Eva oferece ao modelo (contrato em minha-eva/docs/INTEGRACAO.md, seções 3.1 e
-# 3.2; minhasuite/issues#323). A Eva chama com a chave de integração (`read`) que o Dono gerou e a pessoa colou lá.
+# 3.2; minhasuite/issues#323). A Eva chama com a chave de leitura (`read`) que a instalação emite e manda à Eva na
+# troca do código de ligação (`Integrations::EvaPlugin`).
 #
 # Regras duras:
 # - Só lê: nada de Command, AuditEvent ou Ai::Request. O estado vem do `Points::Query` (o que existe, área, nome) e

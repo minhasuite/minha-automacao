@@ -30,12 +30,14 @@ module Api
 
         private
 
-        # Endereço https da instalação: o do acesso remoto, senão o APP_HOST (nome, não IP). Sem nenhum, vai sem link.
+        # Endereço https da instalação: o do acesso remoto ligado, senão o APP_HOST (nome, não IP; aceita com ou sem
+        # https://). Sem nenhum, vai sem link.
         def base_url
-          remoto = RemoteAccess.settings(current_user.tenant)["url"].to_s
-          return remoto.delete_suffix("/") if remoto.start_with?("https://")
+          remoto = RemoteAccess.settings(current_user.tenant)
+          url = remoto["url"].to_s.strip
+          return url.delete_suffix("/") if remoto["enabled"] == true && url.start_with?("https://")
 
-          host = ENV["APP_HOST"].to_s.strip
+          host = ENV["APP_HOST"].to_s.strip.delete_prefix("https://").delete_prefix("http://").delete_suffix("/")
           "https://#{host}" if host.present? && !host.match?(/\A(localhost|[\d.]+)(:\d+)?\z/i) # IP da rede de casa não abre de fora
         end
       end
