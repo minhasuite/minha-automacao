@@ -38,7 +38,7 @@ module Api
           return url.delete_suffix("/") if remoto["enabled"] == true && url.start_with?("https://")
 
           host = ENV["APP_HOST"].to_s.strip.delete_prefix("https://").delete_prefix("http://").delete_suffix("/")
-          "https://#{host}" if host.present? && !host.match?(/\A(localhost|[\d.]+)(:\d+)?\z/i) # IP da rede de casa não abre de fora
+          "https://#{host}" if host.present? && !host.match?(/\A(localhost|[\d.]+|\[[\h:]+\])(:\d+)?\z/i) # IP da rede de casa não abre de fora
         end
       end
     end

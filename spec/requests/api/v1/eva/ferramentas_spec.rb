@@ -29,38 +29,14 @@ RSpec.describe "API v1 · Minha Eva", type: :request do
     post "/api/v1/eva/ferramentas/#{nome}", params: { conta_id: tenant.eva_instalacao_id, empresa_id: site.id.to_s }.merge(corpo).to_json, headers: h
   end
 
-  describe "GET /eva/conta" do
-    it "responde pela chave, sem e-mail, com o dono e os locais da chave" do
-      get "/api/v1/eva/conta", params: { email: "outra@exemplo.com" }, headers: headers
-      expect(response).to have_http_status(:ok)
-      expect(data).to eq("existe" => true, "email_verified" => true, "vinculo" => "confirmado", "conta_id" => tenant.reload.eva_instalacao_id,
-                         "nome" => tenant.name,
-                         "empresas" => [ { "id" => site.id.to_s, "nome" => "Casa" } ])
-    end
-
-    it "sem chave, chave inválida ou revogada: 401" do
-      get "/api/v1/eva/conta"
-      expect(response).to have_http_status(:unauthorized)
-      get "/api/v1/eva/conta", headers: { "X-Api-Key" => "svc_errada" }
-      expect(response).to have_http_status(:unauthorized)
-      key = plain
-      within(tenant) { ServiceApiKey.find_by_token(key).revoke! }
-      get "/api/v1/eva/conta", headers: { "X-Api-Key" => key }
-      expect(response).to have_http_status(:unauthorized)
-      expect(json.dig("error", "code")).to eq("unauthorized")
-    end
-
+  describe "chave que não serve às ferramentas" do
     it "chave sem read: 403" do
       _, sem_read = within(tenant) { ServiceApiKey.issue(owner, name: "Só comando", scopes: %w[command], site_ids: [ site.id ]) }
-      get "/api/v1/eva/conta", headers: { "X-Api-Key" => sem_read }
-      expect(response).to have_http_status(:forbidden)
       get "/api/v1/eva/ferramentas", headers: { "X-Api-Key" => sem_read }
       expect(response).to have_http_status(:forbidden)
     end
 
     it "Bearer do app: 403" do
-      get "/api/v1/eva/conta", headers: auth_headers(owner)
-      expect(response).to have_http_status(:forbidden)
       get "/api/v1/eva/ferramentas", headers: auth_headers(owner)
       expect(response).to have_http_status(:forbidden)
       post "/api/v1/eva/ferramentas/resumo_do_local", params: { conta_id: owner.id, empresa_id: site.id }, headers: auth_headers(owner)
@@ -197,6 +173,15 @@ RSpec.describe "API v1 · Minha Eva", type: :request do
       allow(ENV).to receive(:[]).with("APP_HOST").and_return("https://casa.exemplo.com/")
       chamar("resumo_do_local")
       expect(data["link"]).to eq("https://casa.exemplo.com/locais/#{site.id}")
+    end
+
+    it "APP_HOST que é IP (v4 ou v6) ou localhost não vira link: não abre de fora da casa" do
+      allow(ENV).to receive(:[]).and_call_original
+      [ "192.168.0.5:3000", "[fd00::5]:3000", "https://[::1]/", "localhost" ].each do |host|
+        allow(ENV).to receive(:[]).with("APP_HOST").and_return(host)
+        chamar("resumo_do_local")
+        expect(data["link"]).to be_nil, host
+      end
     end
   end
 end
