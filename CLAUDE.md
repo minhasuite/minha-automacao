@@ -284,7 +284,7 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   em ponto de dispositivo `virtual`. A **Minha Eva** usa uma chave comum só
   `read` ("Minha Eva (perguntas)", emitida pelo canal Minha Eva na troca do
   código e mandada à Eva com o endereço público; conta = `Tenant#eva_instalacao_id`)
-  nas rotas `/api/v1/eva` (`conta`, `ferramentas`; só chave, Bearer = 403; só
+  nas rotas `/api/v1/eva` (revogável em Configurações → Chaves; `conta`, `ferramentas`; só chave, Bearer = 403; só
   leitura, sem portão, fechadura, sirene, alarme nem ponto crítico;
   `Eva::Ferramentas`, `docs/api-integracoes.md`).
 - **Zerar / exportar / excluir**: tabela nova do domínio entra em

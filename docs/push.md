@@ -209,8 +209,9 @@ app da Minha Eva (a assistente da suíte). É um mensageiro como os outros
   público sob `*.minhasuite.com`, o `endereco`, uma chave só `read` ("Minha Eva
   (perguntas)") e os `locais` que quem ligou vê. A Eva pergunta o estado pelas
   rotas `/api/v1/eva` (só leitura; docs/api-integracoes.md). O `EvaInboxSyncJob`
-  reenvia tudo por dia em `PATCH /api/v1/instalacao`. Remover a integração revoga
-  a chave de leitura.
+  reenvia tudo por dia em `PATCH /api/v1/instalacao`. O Dono revoga a chave em
+  Configurações → Chaves (o reenvio vai sem endereço e a Eva fica só com avisos;
+  não é reemitida sozinha); remover a integração também revoga a chave de leitura.
 - **Quem liga e desliga**: só o dono e o administrador da instalação (papel "Dono"
   no local, `manage_action :admin` do plugin). O técnico não vê no catálogo, não
   reconfigura nem remove. Remover a integração no MA **não** avisa a Eva (o vínculo
