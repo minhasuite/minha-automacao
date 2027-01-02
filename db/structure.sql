@@ -763,6 +763,32 @@ CREATE TABLE public.digest_diagnoses (
 
 
 --
+-- Name: eva_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.eva_items (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    service_api_key_id uuid NOT NULL,
+    idempotency_key character varying,
+    kind character varying NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    cartao jsonb DEFAULT '{}'::jsonb NOT NULL,
+    versao character varying NOT NULL,
+    estado character varying DEFAULT 'pendente'::character varying NOT NULL,
+    expira_em timestamp(6) without time zone NOT NULL,
+    resolvido_em timestamp(6) without time zone,
+    command_ids jsonb DEFAULT '[]'::jsonb NOT NULL,
+    erro character varying,
+    motivo character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2486,6 +2512,14 @@ ALTER TABLE ONLY public.digest_diagnoses
 
 
 --
+-- Name: eva_items eva_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.eva_items
+    ADD CONSTRAINT eva_items_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: events events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3635,6 +3669,55 @@ CREATE INDEX index_digest_diagnoses_on_tenant_id_and_date ON public.digest_diagn
 
 
 --
+-- Name: index_eva_items_on_resolvido_em; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_eva_items_on_resolvido_em ON public.eva_items USING btree (resolvido_em);
+
+
+--
+-- Name: index_eva_items_on_service_api_key_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_eva_items_on_service_api_key_id ON public.eva_items USING btree (service_api_key_id);
+
+
+--
+-- Name: index_eva_items_on_service_api_key_id_and_idempotency_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_eva_items_on_service_api_key_id_and_idempotency_key ON public.eva_items USING btree (service_api_key_id, idempotency_key) WHERE (idempotency_key IS NOT NULL);
+
+
+--
+-- Name: index_eva_items_on_site_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_eva_items_on_site_id ON public.eva_items USING btree (site_id);
+
+
+--
+-- Name: index_eva_items_on_site_id_and_estado; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_eva_items_on_site_id_and_estado ON public.eva_items USING btree (site_id, estado);
+
+
+--
+-- Name: index_eva_items_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_eva_items_on_tenant_id ON public.eva_items USING btree (tenant_id);
+
+
+--
+-- Name: index_eva_items_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_eva_items_on_user_id ON public.eva_items USING btree (user_id);
+
+
+--
 -- Name: index_events_on_point_id_and_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4652,6 +4735,22 @@ ALTER TABLE ONLY public.digest_diagnoses
 
 
 --
+-- Name: eva_items fk_rails_3098140026; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.eva_items
+    ADD CONSTRAINT fk_rails_3098140026 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: eva_items fk_rails_4e17404ffb; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.eva_items
+    ADD CONSTRAINT fk_rails_4e17404ffb FOREIGN KEY (service_api_key_id) REFERENCES public.service_api_keys(id) ON DELETE CASCADE;
+
+
+--
 -- Name: digest_diagnoses fk_rails_4e64bdcb4a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4729,6 +4828,14 @@ ALTER TABLE ONLY public.device_repairs
 
 ALTER TABLE ONLY public.device_repairs
     ADD CONSTRAINT fk_rails_66300e9a16 FOREIGN KEY (site_id) REFERENCES public.sites(id) ON DELETE CASCADE;
+
+
+--
+-- Name: eva_items fk_rails_a58b4bd3fb; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.eva_items
+    ADD CONSTRAINT fk_rails_a58b4bd3fb FOREIGN KEY (site_id) REFERENCES public.sites(id) ON DELETE CASCADE;
 
 
 --
@@ -5700,6 +5807,14 @@ ALTER TABLE ONLY public.ai_calls
 
 
 --
+-- Name: eva_items fk_rails_c6f1690159; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.eva_items
+    ADD CONSTRAINT fk_rails_c6f1690159 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: dashboard_versions fk_rails_cc7233754b; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6026,6 +6141,7 @@ ALTER TABLE ONLY public.foot_traffic_hours
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20270102120000'),
 ('20261229120000'),
 ('20261224180000'),
 ('20261224150000'),

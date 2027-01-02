@@ -8,7 +8,7 @@ class Command < ApplicationRecord
   acts_as_tenant :tenant
 
   STATUSES = LocalizedLabel.for("labels.command_statuses", %w[pending sent confirmed failed expired skipped])
-  SOURCES = LocalizedLabel.for("labels.command_sources", %w[web api automation alexa voice push bridge google guest])
+  SOURCES = LocalizedLabel.for("labels.command_sources", %w[web api automation alexa voice push bridge google guest eva])
   # De onde veio o comando de origem interna (`origin_kind` + `origin_id`, issues#125): cena (id da
   # cena), agenda (id da agenda), desligar automático (id do ponto), helper (id do ponto do helper) e
   # automação (id da automação; fica quando a execução é apagada e o automation_run_id vira nulo).

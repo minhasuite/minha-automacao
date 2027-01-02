@@ -56,6 +56,8 @@ module Accounts
           web_sessions: WebSession.order(:created_at).map { |r| r.as_json(only: %w[id user_id created_at last_seen_at revoked_at]) },
           # Entradas por hora da loja (issues#325): só o número, por integração e hora.
           foot_traffic_hours: FootTrafficHour.order(:starts_at).map { |r| r.as_json(except: "tenant_id") },
+          # Cartões de comando da Minha Eva (minhasuite/issues#330): ids, comando, estado e o cartão mostrado.
+          eva_items: EvaItem.order(:created_at).map { |r| r.as_json(except: "tenant_id") },
           # Integrações (F8): sem as credenciais.
           integrations: Integration.order(:created_at).map { |r| r.as_json(except: %w[tenant_id credentials inventory]) }
         }

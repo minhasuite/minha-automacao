@@ -286,7 +286,14 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   código e mandada à Eva com o endereço público; conta = `Tenant#eva_instalacao_id`)
   nas rotas `/api/v1/eva` (revogável em Configurações → Chaves; `conta`, `ferramentas`; só chave, Bearer = 403; só
   leitura, sem portão, fechadura, sirene, alarme nem ponto crítico;
-  `Eva::Ferramentas`, `docs/api-integracoes.md`).
+  `Eva::Ferramentas`, `docs/api-integracoes.md`). Com `command` na mesma chave
+  (`bin/rails "eva:comandos[ligar]"`), a Eva também comanda com cartão (issues#330).
+- **Minha Eva comandando (issues#330, `docs/api-integracoes.md` "Comandar pela Eva")**: `comandar_ponto` e
+  `acionar_cena` só criam o item (`EvaItem`, tabela `eva_items`, 10 min, teto de 10 pendentes por local) e devolvem
+  o cartão; o comando sai em `POST /api/v1/eva/itens/:id/confirmar` pelo `Points::Command`/`Scene#activate!` com
+  `source: "eva"` e o dono da chave como autor. **Bloqueio no servidor** (`Eva::Comandos#bloqueado?`, nunca no
+  prompt): portão, fechadura, sirene, alarme, risco sensível ou crítico, aparelhos virtuais Automações/Scripts/Helpers
+  (fora o `switch_as_x`) e cena que os toque. Nada do pedido em log (`argumentos`, `versao`, `motivo` filtrados).
 - **Zerar / exportar / excluir**: tabela nova do domínio entra em
   `Accounts::WipeData::MODELS` (filhos antes dos pais) e em
   `Accounts::ExportData`.

@@ -1,7 +1,7 @@
 # Manutenção diária do histórico: cria a partição do mês seguinte, apaga as
 # partições velhas, as leituras além do `retention_days` de cada ponto e os
 # comandos/eventos com mais de um ano, as execuções de automação velhas e os
-# quadros de câmera dos avisos vencidos.
+# quadros de câmera dos avisos vencidos e os cartões de comando da Minha Eva resolvidos há 30 dias.
 class ReadingsMaintenanceJob < ApplicationJob
   include SlowJob
 
@@ -19,5 +19,6 @@ class ReadingsMaintenanceJob < ApplicationJob
     AutomationRun.prune!(now)
     Notification.purge_old_images!(now)
     Dataset.purge_old! # retenção dos conjuntos de dados (Lote 2)
+    EvaItem.podar!(now) # cartões da Minha Eva: vence os pendentes e apaga o resolvido há 30 dias (issues#330)
   end
 end

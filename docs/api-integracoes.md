@@ -175,13 +175,13 @@ sem copiar endereço nem chave.
 
 Revogar a chave "Minha Eva (perguntas)" no MA corta as perguntas na hora
 (401) e ela não volta sozinha (o reenvio vai sem chave; só ligando de novo
-com código). Remover a integração Minha Eva revoga a chave. As rotas da Eva
-só leem.
+com código). Remover a integração Minha Eva revoga a chave. Com a chave só
+`read`, as rotas da Eva só leem; o comando com cartão está logo abaixo.
 
 | Rota | O que faz |
 |---|---|
 | `GET /eva/conta` | `{existe, email_verified, vinculo: "confirmado", conta_id, nome, empresas}`: a conta é a instalação (`ma-<uuid>`, com o nome) e as empresas são os locais da chave que o dono dela vê. Ignora `?email` |
-| `GET /eva/ferramentas` | `estado_dos_pontos` e `resumo_do_local`, as duas `acesso: "le"`, papel `guest` |
+| `GET /eva/ferramentas` | `estado_dos_pontos` e `resumo_do_local`, as duas `acesso: "le"`, papel `guest` (com `command`, mais as duas de escrita abaixo) |
 | `POST /eva/ferramentas/<nome>` | `{conta_id, empresa_id (o local), argumentos}` → `{resultado, link}` |
 
 - `estado_dos_pontos` (filtros opcionais `area`, `tipo` = temperatura,
@@ -201,6 +201,77 @@ só leem.
   sem nenhum dos dois a resposta vai sem link.
 - Código: `Api::V1::Eva::*` e `Eva::Ferramentas`; specs em
   `spec/requests/api/v1/eva/`.
+
+### Comandar pela Eva com cartão de aprovação (minhasuite/issues#330)
+
+A pessoa pede "apaga as luzes do salão" e confirma num cartão, no app da Eva ou
+no WhatsApp, sem abrir o MA. A chave da Eva com **`read` + `command`** liga a
+escrita (no MA, `command` vale no lugar do `tools:write` do contrato). Ela
+nasce só `read`: o dono liga com `bin/rails "eva:comandos[ligar]"` (e desliga
+com `eva:comandos[desligar]`); a chave refeita pelo reenvio diário mantém o
+escopo. Com `command`, o `GET /eva/ferramentas` devolve também:
+
+- `comandar_ponto` {`nome`?, `area`?, `acao` ligar|desligar|alternar|ajustar,
+  `valor`? (só ajustar)}: ligar/desligar/alternar = `on`/`off`/`toggle` de
+  `onoff`; ajustar = `set` de `dimmer`, `setpoint` ou `color`, com o valor
+  validado pelo próprio `Points::Command#new_value`. Com só a área, ligar e
+  desligar pegam as luzes dela (até 10 num cartão); alternar e ajustar são de
+  um ponto. Nome que casa com mais de um ponto: `422 validation_failed` com até
+  5 nomes em `error.opcoes`. Fora desta parte: script, automação, mídia,
+  aspirador, câmera, botão (`press`) e opções (`enum`).
+- `acionar_cena` {`nome`}: uma cena do local.
+
+Chamar a ferramenta **não comanda**: cria um `EvaItem` (tabela `eva_items`:
+ids dos pontos ou da cena, comando, valor, versão, estado, validade e os ids
+dos comandos criados) e devolve o cartão
+`{pendente, item_id, resumo, link, cartao: {item_id, titulo, porque: null, campos, expira_em, editar_url: null, versao}}`.
+O título vem em linguagem de uso, com o local ("Desligar Luz do salão — Loja
+Centro"); cada campo é o ponto e a área, com o valor de agora e o pedido.
+
+- **Bloqueado no servidor**, não no prompt (`Eva::Comandos#bloqueado?`):
+  portão, fechadura, sirene, alarme (o mesmo `fora?` da leitura), todo ponto
+  de risco **sensível** ou crítico, os pontos dos aparelhos virtuais
+  Automações, Scripts e Helpers (fora o `switch_as_x` que não é dessas
+  classes) e a cena que toca algum deles ou não é de risco normal. Resposta:
+  `422 validation_failed` "Isso só pelo Minha Automação.", sem item. Por quê:
+  comando remoto sem estar na tela pede margem (segurança física; AC, bomba e
+  irrigação são sensíveis).
+- **Validade de 10 min** (`EvaItem::VALIDADE`): comando de aparelho não pode
+  rodar horas depois. **Teto** de 10 pendentes por local (`422 too_many_pending`).
+- `Idempotency-Key` (header): a mesma chave da mesma chave de API devolve o
+  mesmo item (200), em qualquer estado.
+- `versao` = SHA-256 do payload e do cadastro (nome, risco, capacidade, área e
+  classe de cada ponto; a definição e o risco da cena). Nunca o valor nem o
+  `updated_at`, que mudam a cada leitura.
+
+Rotas do item (só a chave com `command`; `conta_id` = id da instalação,
+`empresa_id` = o local do item; fora disso, ou item de outra chave, `404 nao_encontrado`):
+
+| Rota | O que faz |
+|---|---|
+| `GET /eva/itens/:id` | `{item_id, estado, expira_em, resolvido_em}`; pendente vencido volta `vencido` |
+| `POST /eva/itens/:id/confirmar` {versao} | comanda e responde `{item_id, estado: "confirmado", mensagem: "Enviado: …", criado_id}` |
+| `POST /eva/itens/:id/recusar` {versao, motivo?} | fecha `cancelado` sem comandar |
+
+Confirmar comanda pelo serviço da tela (`Points::Command.call` por ponto,
+`Scene#activate!`), com o **dono da chave** como autor e `source: "eva"`: o
+histórico e o "Por que isso aconteceu?" dizem "Pela Minha Eva, por <pessoa>".
+A mensagem diz "Enviado", não "feito": o comando segue assíncrono como na
+tela. O item fica travado (`with_lock`): dois confirmar comandam uma vez.
+Erros: já resolvido `409 ja_resolvido` {estado}; passou da validade, ponto ou
+cena apagado, ou ponto que virou bloqueado `410 item_expirado`; versão ou
+cadastro diferente `409 dado_mudou` (sem cartão novo); papel que não comanda
+(inclusive Leitor) `403 sem_permissao`; aparelho sem sinal, comando que não
+valida ou local em sombra `422 execucao_falhou` (nada enviado: "… Nada foi feito.", item `falhou`).
+Não há `/editar`: o cartão vai com `editar_url: null` e a Eva recusa com
+"editado" e refaz o pedido.
+
+Nada do pedido vai para log: `argumentos`, `versao` e `motivo` estão no
+`filter_parameters`, o job só leva ids e o `erro` do item é só um código.
+Zerar e Exportar levam os itens; a poda diária (`ReadingsMaintenanceJob`)
+vence os pendentes e apaga o resolvido há mais de 30 dias. Código:
+`Eva::Comandos`, `EvaItem`, `Api::V1::Eva::ItensController`; spec em
+`spec/requests/api/v1/eva/comandos_spec.rb`.
 
 ## Saída: ação "Chamar HTTP / webhook"
 
