@@ -358,6 +358,17 @@ RSpec.describe "API v1 · Minha Eva · comandos", type: :request do
     expect(criados.map(&:point_id)).to contain_exactly(luz.id, luz2.id)
   end
 
+  it "acionar_cena: ponto da cena desativado depois do cartão dá 422 execucao_falhou sem enviar nada" do
+    within(tenant) { site.scenes.create!(name: "Boa noite", items: [ { "point_id" => luz.id, "command" => "off" }, { "point_id" => luz2.id, "command" => "off" } ]) }
+    pedir("acionar_cena", { nome: "boa noite" })
+    within(tenant) { luz2.update!(disabled: true) }
+    confirmar(data["item_id"], data["cartao"]["versao"])
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json.dig("error", "code")).to eq("execucao_falhou")
+    expect(comandos).to eq(0)
+    expect(ActsAsTenant.without_tenant { EvaItem.last.estado }).to eq("falhou")
+  end
+
   it "o log do pedido não tem o nome do ponto, a área, o título nem a versão" do
     io = StringIO.new
     logger = ActiveSupport::Logger.new(io)

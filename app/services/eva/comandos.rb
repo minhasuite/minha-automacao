@@ -292,6 +292,15 @@ module Eva
     def executar_cena!(item, cena)
       sem_envio!(item, :sem_sinal) if cena.points.values.any? { |p| p.quality == "unavailable" }
       sem_envio!(item, :sombra) if Shadow.active?(cena)
+      por_id = cena.points
+      begin
+        cena.items.each do |i| # valida todos antes de acionar: o activate! engole o erro de cada ponto
+          ponto = por_id[i["point_id"]] or vencido!(item)
+          Points::Command.new(ponto, i["command"], i["value"]).new_value
+        end
+      rescue Points::Command::Error => e
+        sem_envio!(item, e.code, Sensitive.scrub(e.message))
+      end
 
       comandos, = cena.activate!(source: "eva", user: @user)
       item.resolver!("confirmado", command_ids: comandos.map(&:id))
