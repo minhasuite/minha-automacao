@@ -33,6 +33,9 @@ concurrency:
 jobs:
   promover:
     runs-on: ${{ vars.RUNNER_LABEL || 'self-hosted' }}
+    # Job travado só caía em 6 h e segurava um dos dois runners (minhasuite/issues#529). 20: o maior entre 20 e
+    # o dobro da execução verde mais lenta medida (0,2 min).
+    timeout-minutes: 20
     permissions:
       contents: write
       actions: write
