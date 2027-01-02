@@ -212,6 +212,10 @@ app da Minha Eva (a assistente da suíte). É um mensageiro como os outros
   reenvia tudo por dia em `PATCH /api/v1/instalacao`. O Dono revoga a chave em
   Configurações → Chaves (o reenvio vai sem endereço e a Eva fica só com avisos;
   não é reemitida sozinha); remover a integração também revoga a chave de leitura.
+- **Comandos pela Eva (issues#330)**: com `bin/rails "eva:comandos[ligar]"` a mesma
+  chave ganha `command` e a Eva passa a preparar comandos (luzes, brilho, ar, cenas)
+  com cartão de confirmação; portão, fechadura, sirene, alarme e o que é sensível
+  ficam só no MA. Detalhe em docs/api-integracoes.md, "Comandar pela Eva".
 - **Quem liga e desliga**: só o dono e o administrador da instalação (papel "Dono"
   no local, `manage_action :admin` do plugin). O técnico não vê no catálogo, não
   reconfigura nem remove. Remover a integração no MA **não** avisa a Eva (o vínculo

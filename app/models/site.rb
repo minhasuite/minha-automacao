@@ -25,6 +25,7 @@ class Site < ApplicationRecord
   has_many :datasets, dependent: nil
   has_many :packages, dependent: nil
   has_many :card_templates, dependent: nil # P1.3 (cascade no banco)
+  has_many :eva_items, dependent: nil # cartões de comando da Minha Eva (issues#330; cascade no banco)
 
   # Ponte Matter ligada pela tela: o local novo entra na chave do serviço.
   after_create_commit -> { Bridges::MatterService.site_added(self) }

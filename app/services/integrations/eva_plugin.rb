@@ -23,6 +23,9 @@ module Integrations
   # EvaInboxSyncJob: `PATCH /api/v1/instalacao`), que também levou os vínculos do #322 para o id da instalação. Chave
   # revogada pelo Dono em Configurações → Chaves não volta sozinha: o reenvio vai sem endereço e a Eva para de
   # perguntar. Remover a integração revoga a chave.
+  #
+  # Comandos pela Eva (minhasuite/issues#330): a mesma chave com `command` (`eva:comandos[ligar]`, `command_scope!`)
+  # libera as ferramentas de escrita, que só criam o cartão (Eva::Comandos, EvaItem); a chave refeita mantém o escopo.
   class EvaPlugin < Plugin
     DEFAULT_URL = "https://eva.minhasuite.com".freeze
     CODE = /\A[A-Z0-9]{6}\z/
@@ -171,6 +174,15 @@ module Integrations
         nil
       end
 
+      # Liga (ou desliga) o escopo `command` na chave da Eva (minhasuite/issues#330): com ele, a Eva lista as ferramentas
+      # de escrita e o cartão de comando passa a valer. Nasce desligado: `bin/rails "eva:comandos[ligar]"`. => a chave ou nil.
+      def command_scope!(integration, on)
+        id = integration.secrets["leitura_id"] or return
+        key = ActsAsTenant.without_tenant { ServiceApiKey.active.find_by(id: id) } or return
+        key.update!(scopes: on ? (key.scopes | %w[command]) : (key.scopes - %w[command]))
+        key
+      end
+
       # Revoga a chave de leitura da Eva (remover a integração, ligação recusada).
       def revoke_key(integration)
         id = integration.secrets["leitura_id"] or return
@@ -186,8 +198,9 @@ module Integrations
         return if key&.revoked_at && !fresh
         return integration.secrets["leitura"] if key && !key.revoked_at && !key.expired? && key.site_ids.sort == sites.map(&:id).sort && integration.secrets["leitura"].present?
 
+        escopos = key && !key.revoked_at ? key.scopes : %w[read] # a chave nova mantém o `command` ligado (issues#330)
         key&.revoke! unless key&.revoked_at
-        key, plain = ServiceApiKey.issue(user, name: "Minha Eva (perguntas)", scopes: %w[read], site_ids: sites.map(&:id))
+        key, plain = ServiceApiKey.issue(user, name: "Minha Eva (perguntas)", scopes: escopos, site_ids: sites.map(&:id))
         integration.credentials = integration.secrets.merge("leitura" => plain, "leitura_id" => key.id).to_json
         integration.save! if integration.persisted?
         plain

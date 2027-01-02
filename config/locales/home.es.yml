@@ -148,6 +148,7 @@ es:
       bridge: puente (Matter, HomeKit)
       google: Google Home
       guest: enlace de invitado
+      eva: Minha Eva
     media:
       "off": Apagada
       "on": Encendida

@@ -975,6 +975,7 @@ en:
       push: By the notification button%{by}
       bridge: By the bridge%{by}
       guest: By a guest%{by}
+      eva: Through Minha Eva%{by}
       device: On the device itself (physical button, manufacturer app or another system)
   packages:
     export:

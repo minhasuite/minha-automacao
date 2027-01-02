@@ -187,6 +187,17 @@ RSpec.describe Integrations::EvaPlugin do
         expect(i.reload.secrets["leitura_id"]).to eq(nova.id)
       end
 
+      it "comandos pela Eva (issues#330): eva:comandos liga o command na chave, e a chave refeita pelos locais o mantém" do
+        i = ligar_com_endereco
+        expect(described_class.command_scope!(i, true).scopes).to eq(%w[read command])
+        create(:site, name: "Loja")
+        stub_request(:patch, "#{eva}/api/v1/instalacao").to_return(status: 200, body: { data: { conta: tenant.eva_instalacao_id } }.to_json)
+        with_env("APP_HOST" => "ma-silva.minhasuite.com") { described_class.sync_installation!(i, owner) }
+        nova = ServiceApiKey.find(i.reload.secrets["leitura_id"])
+        expect(nova.scopes).to eq(%w[read command])
+        expect(described_class.command_scope!(i, false).scopes).to eq(%w[read])
+      end
+
       it "chave revogada pelo Dono não volta sozinha: o reenvio vai sem endereço nem chave" do
         i = ligar_com_endereco
         ServiceApiKey.find(i.secrets["leitura_id"]).revoke!

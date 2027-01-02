@@ -27,14 +27,16 @@ module Points
     # Registro das causas: chave → rótulo no idioma da tela (com %{name}/%{scene}/%{by}).
     CAUSES = LocalizedLabel.for("point_why.causes", %w[person_web person_app api_key automation automation_removed automation_generic
                                                        scene scene_by scene_automation scene_schedule schedule auto_off helper mirror
-                                                       alexa google voice push bridge guest device])
+                                                       alexa google voice push bridge guest eva device])
     # Origem interna gravada no comando (Command::ORIGIN_KINDS) → método que explica.
     ORIGINS = { "scene" => :scene_cause, "schedule" => :schedule_cause, "auto_off" => :auto_off_cause, "helper" => :helper_cause,
                 "automation" => :automation_cause }.freeze
     # Fonte do comando → [causa com pessoa, causa sem pessoa].
     SOURCES = { "web" => %w[person_web api_key], "api" => %w[person_app api_key], "automation" => %w[automation_generic automation_generic],
                 "alexa" => %w[alexa alexa], "google" => %w[google google], "voice" => %w[voice voice], "push" => %w[push push],
-                "bridge" => %w[bridge bridge], "guest" => %w[guest guest] }.freeze
+                "bridge" => %w[bridge bridge], "guest" => %w[guest guest],
+                # Minha Eva (minhasuite/issues#330): o dono da chave que a pessoa ligou à Eva confirmou o cartão.
+                "eva" => %w[eva eva] }.freeze
 
     Item = Struct.new(:at, :from, :to, :cause, :label, :user, :automation, :scene, :schedule, :origin_point, :helper,
                       keyword_init: true) do
