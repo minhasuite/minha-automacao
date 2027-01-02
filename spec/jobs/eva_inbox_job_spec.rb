@@ -172,7 +172,6 @@ RSpec.describe EvaInboxSyncJob do
   before do
     allow(SafeHttp).to receive(:lookup).and_return([ "93.184.216.34" ])
     stub_request(:post, url).to_return(status: 200, body: { data: { status: "atualizado" } }.to_json)
-    stub_request(:patch, "https://eva.minhasuite.com/api/v1/instalacao").to_return(status: 200, body: { data: { conta: "x" } }.to_json)
   end
 
   def actions = { "site_id" => site.id, "actions" => [ { "id" => "ok", "title" => "Ok" } ] }

@@ -151,57 +151,6 @@ curl -X POST "$BASE/hooks/automations/<token>" -H "Content-Type: application/jso
 Sem login (o token é o segredo), até 10 KB, 60/min. O corpo chega em
 `{{ trigger.data.campo }}` nos textos da automação.
 
-### Minha Eva pergunta o estado da casa ou da loja (`/api/v1/eva`)
-
-A Minha Eva (a assistente da suíte) lê o estado da instalação pelo contrato
-dela (`minha-eva/docs/INTEGRACAO.md`, seção 7, "Produto por instalação"). A
-ligação é a mesma dos avisos (docs/push.md, "Minha Eva"): **um código só**,
-sem copiar endereço nem chave.
-
-1. Na Eva, **Produtos ligados → Ligar Minha Automação** gera um código de 6
-   caracteres.
-2. No MA, **Integrações → Minha Eva** (dono ou administrador): cole o código.
-   Na troca (`POST /api/v1/instalacoes`) o MA manda junto quem é a instalação
-   (`instalacao: {id, nome}`: `Tenant#eva_instalacao_id`, `ma-<uuid>`, que vira
-   o `conta_id` do vínculo) e, quando há endereço público sob
-   `*.minhasuite.com` (acesso remoto ou `APP_HOST`), o `endereco`, uma chave
-   **só `read`** nos locais que quem ligou vê (nome "Minha Eva (perguntas)",
-   aparece em Configurações → Chaves) e os `locais`. Sem endereço público a
-   Eva só recebe avisos.
-3. Uma vez por dia (`EvaInboxSyncJob`) o MA reenvia o mesmo por
-   `PATCH /api/v1/instalacao` (chave da instalação): endereço novo, locais
-   novos e a migração dos vínculos ligados antes (conta aleatória do #322 →
-   id da instalação).
-
-Revogar a chave "Minha Eva (perguntas)" no MA corta as perguntas na hora
-(401) e ela não volta sozinha (o reenvio vai sem chave; só ligando de novo
-com código). Remover a integração Minha Eva revoga a chave. As rotas da Eva
-só leem.
-
-| Rota | O que faz |
-|---|---|
-| `GET /eva/conta` | `{existe, email_verified, vinculo: "confirmado", conta_id, nome, empresas}`: a conta é a instalação (`ma-<uuid>`, com o nome) e as empresas são os locais da chave que o dono dela vê. Ignora `?email` |
-| `GET /eva/ferramentas` | `estado_dos_pontos` e `resumo_do_local`, as duas `acesso: "le"`, papel `guest` |
-| `POST /eva/ferramentas/<nome>` | `{conta_id, empresa_id (o local), argumentos}` → `{resultado, link}` |
-
-- `estado_dos_pontos` (filtros opcionais `area`, `tipo` = temperatura,
-  umidade, porta, luz ou movimento, e `nome`): até 30 pontos com nome, área,
-  valor no texto do servidor, unidade, qualidade e há quanto tempo mudou.
-- `resumo_do_local`: luzes acesas, portas e janelas abertas, aparelhos sem
-  sinal e a temperatura de cada área.
-- **Nunca** entram portão, fechadura, sirene, o painel de alarme e ponto de
-  risco crítico (regra da ideia: nada disso pela Eva). Nada sensível (IP,
-  host, chave técnica, driver, credencial) sai, nem para o dono. Nada é
-  gravado nem comandado.
-- Erros: sem chave, inválida ou revogada 401; chave sem `read` ou **Bearer do
-  app** 403; `conta_id` que não é o desta instalação, local fora da chave ou sem
-  papel 403 `forbidden` (sem dado do local); ferramenta que não existe 404;
-  argumento fora do schema 422 `validation_failed`.
-- `link`: `https://` do acesso remoto, senão o `APP_HOST` (nome, não IP);
-  sem nenhum dos dois a resposta vai sem link.
-- Código: `Api::V1::Eva::*` e `Eva::Ferramentas`; specs em
-  `spec/requests/api/v1/eva/`.
-
 ## Saída: ação "Chamar HTTP / webhook"
 
 No editor de automação ou script: **Chamar HTTP / webhook** (`type: "http"`).

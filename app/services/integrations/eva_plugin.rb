@@ -14,15 +14,6 @@ module Integrations
   #
   # Caixa da Eva (minhasuite/issues#328): alertas abertos e avisos com botões vão como itens pelo EvaInbox
   # (`POST /api/v1/caixa/itens`), com a resolução voltando da casa; ao ligar, o EvaInboxSyncJob manda os abertos.
-  #
-  # Perguntas da Eva (minhasuite/issues#323): na troca do código a instalação manda também quem ela é (`instalacao`:
-  # o id estável `Tenant#eva_instalacao_id`, que vira o `conta_id` do vínculo, e o nome) e, quando tem endereço público
-  # sob *.minhasuite.com (o do acesso remoto ou o APP_HOST), esse endereço, uma ServiceApiKey só `read` nos locais que
-  # quem ligou vê (nome "Minha Eva (perguntas)") e os locais. A Eva chama /api/v1/eva com ela (só leitura;
-  # Api::V1::Eva). A chave fica cifrada nas `credentials` para o reenvio diário (`sync_instalacao!`, pelo
-  # EvaInboxSyncJob: `PATCH /api/v1/instalacao`), que também levou os vínculos do #322 para o id da instalação. Chave
-  # revogada pelo Dono em Configurações → Chaves não volta sozinha: o reenvio vai sem endereço e a Eva para de
-  # perguntar. Remover a integração revoga a chave.
   class EvaPlugin < Plugin
     DEFAULT_URL = "https://eva.minhasuite.com".freeze
     CODE = /\A[A-Z0-9]{6}\z/
@@ -140,82 +131,25 @@ module Integrations
         url if remote["enabled"] == true && url.start_with?("https://") && url.delete_prefix("https://").match?(PUBLIC_HOST)
       end
 
-      # O que a instalação manda à Eva além do código (e no reenvio): quem ela é e, com endereço público e algum local
-      # visível a quem ligou, o endereço, a chave de leitura e os locais. Sem endereço, só avisos (a Eva não pergunta).
-      def installation(integration, user, fresh: false)
-        tenant = integration.tenant || user&.tenant
-        data = { instalacao: { id: tenant.eva_instalacao_id, nome: tenant.name.to_s.truncate(80) } }
-        base = public_base(tenant)
-        sites = user ? Site.visible_to(user).where(tenant_id: tenant.id).order(:name).to_a : []
-        plain = base && sites.any? ? read_key!(integration, user, sites, fresh) : nil
-        return data unless plain
-
-        data.merge(endereco: base, chave: plain, locais: sites.map { |s| { id: s.id.to_s, nome: s.name.to_s } })
-      end
-
-      # Reenvio diário (EvaInboxSyncJob): `PATCH /api/v1/instalacao` com a chave da instalação. A Eva troca a conta do
-      # vínculo pelo id da instalação (vínculos do #322) e grava endereço, chave e locais (ou apaga, se vierem sem).
-      # Guarda a conta que voltar. Nunca derruba quem chamou.
-      def sync_installation!(integration, user)
-        chave = integration.secrets["chave"].to_s
-        return if chave.blank? || integration.auth_error?
-
-        res = SafeHttp.request("PATCH", "#{base_url}/api/v1/instalacao", body: installation(integration, user).to_json, timeout: 15,
-                                                                         headers: { "Content-Type" => "application/json", "Accept" => "application/json", "X-Api-Key" => chave })
-        return integration.error!(Integrations.auth(Integrations::Error.new(text(:revoked)))) if res.status.in?([ 401, 403 ])
-        return unless res.status == 200
-
-        conta = (JSON.parse(res.body).dig("data", "conta") rescue nil) # rubocop:disable Style/RescueModifier
-        integration.update!(credentials: integration.secrets.merge("conta" => conta.to_s).to_json) if conta.present? && conta != integration.secrets["conta"]
-      rescue SafeHttp::Error
-        nil
-      end
-
-      # Revoga a chave de leitura da Eva (remover a integração, ligação recusada).
-      def revoke_key(integration)
-        id = integration.secrets["leitura_id"] or return
-        ActsAsTenant.without_tenant { ServiceApiKey.active.find_by(id: id)&.revoke! }
-      end
-
       private
-
-      # A chave `read` guardada, se ainda vale para os mesmos locais; senão uma nova (revogando a anterior). Revogada
-      # pelo Dono: nil (não emite outra sozinha; só ao ligar de novo, `fresh`).
-      def read_key!(integration, user, sites, fresh)
-        key = ActsAsTenant.without_tenant { ServiceApiKey.find_by(id: integration.secrets["leitura_id"]) } if integration.secrets["leitura_id"]
-        return if key&.revoked_at && !fresh
-        return integration.secrets["leitura"] if key && !key.revoked_at && !key.expired? && key.site_ids.sort == sites.map(&:id).sort && integration.secrets["leitura"].present?
-
-        key&.revoke! unless key&.revoked_at
-        key, plain = ServiceApiKey.issue(user, name: "Minha Eva (perguntas)", scopes: %w[read], site_ids: sites.map(&:id))
-        integration.credentials = integration.secrets.merge("leitura" => plain, "leitura_id" => key.id).to_json
-        integration.save! if integration.persisted?
-        plain
-      end
 
       def link!(integration, form, back)
         code = form[:codigo].to_s.upcase.gsub(/[\s-]/, "")
         return failed(integration, back, :need_code) unless code.match?(CODE)
 
-        integration.settings = integration.settings.merge("user_id" => Current.user&.id).compact
-        before = integration.secrets["leitura_id"]
-        res = post("/api/v1/instalacoes", { codigo: code }.merge(installation(integration, Current.user, fresh: true)))
-        unless res.status == 201
-          revoke_key(integration) unless integration.secrets["leitura_id"] == before # só a chave nova desta tentativa
-          return failed(integration, back, res.status.in?([ 400, 404, 410, 422 ]) ? :invalid_code : :unavailable)
-        end
+        res = post("/api/v1/instalacoes", { codigo: code })
+        return failed(integration, back, res.status.in?([ 400, 404, 410, 422 ]) ? :invalid_code : :unavailable) unless res.status == 201
 
         data = (JSON.parse(res.body)["data"] rescue nil) || {} # rubocop:disable Style/RescueModifier
         return failed(integration, back, :unavailable) if data["chave"].blank? || data["conta"].blank?
 
-        integration.settings = integration.settings.merge("linked_at" => Time.current.iso8601)
+        integration.settings = integration.settings.merge("user_id" => Current.user&.id, "linked_at" => Time.current.iso8601).compact
         integration.credentials = integration.secrets.merge("chave" => data["chave"].to_s, "conta" => data["conta"].to_s).to_json
         integration.save!
         integration.ok!
         EvaInboxSyncJob.perform_later(integration.id) # os itens abertos vão para a Caixa da Eva (issues#328)
         outcome(:index, integration: integration, notice: text(:ready, name: "#{title}: #{integration.name}"))
       rescue SafeHttp::Error
-        revoke_key(integration) unless integration.secrets["leitura_id"] == before
         failed(integration, back, :unavailable)
       end
 

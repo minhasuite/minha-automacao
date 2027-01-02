@@ -281,12 +281,7 @@ rodar spec que renderiza layout. Cobertura mínima 90%.
   `scopes` read/command/write. Controller da API libera ação para chave só via
   `key_actions` ({ação → permissão}); `authorize_site!` da API dá 404 em local
   fora da chave e `visible_sites` filtra listas. `POST /points/:id/value` só
-  em ponto de dispositivo `virtual`. A **Minha Eva** usa uma chave comum só
-  `read` ("Minha Eva (perguntas)", emitida pelo canal Minha Eva na troca do
-  código e mandada à Eva com o endereço público; conta = `Tenant#eva_instalacao_id`)
-  nas rotas `/api/v1/eva` (revogável em Configurações → Chaves; `conta`, `ferramentas`; só chave, Bearer = 403; só
-  leitura, sem portão, fechadura, sirene, alarme nem ponto crítico;
-  `Eva::Ferramentas`, `docs/api-integracoes.md`).
+  em ponto de dispositivo `virtual`.
 - **Zerar / exportar / excluir**: tabela nova do domínio entra em
   `Accounts::WipeData::MODELS` (filhos antes dos pais) e em
   `Accounts::ExportData`.

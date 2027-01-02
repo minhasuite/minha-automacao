@@ -36,17 +36,6 @@ class Tenant < ApplicationRecord
   def update_alexa_redirects!(text) = update!(settings: settings.merge("alexa" => alexa.merge("redirect_uris" => self.class.redirect_list(text))))
   def self.redirect_list(text) = text.to_s.split(/\s+/).select { |u| u.start_with?("https://") }.uniq.first(5)
 
-  # Id estável desta instalação para a Minha Eva (minhasuite/issues#323): é o `conta_id` do vínculo lá e o que as
-  # rotas /api/v1/eva conferem. Nasce na primeira vez, fica em `settings["eva"]` e não muda.
-  def eva_instalacao_id
-    id = settings.dig("eva", "instalacao_id")
-    return id if id.present?
-
-    id = "ma-#{SecureRandom.uuid}"
-    update!(settings: settings.merge("eva" => (settings["eva"] || {}).merge("instalacao_id" => id)))
-    id
-  end
-
   # Endereços internos liberados para a saída HTTP (SafeHttp): host ou CIDR.
   def http_allow = Array(settings["http_allow"])
   def http_allow_text = http_allow.join("\n")
