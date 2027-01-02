@@ -41,7 +41,7 @@ RSpec.describe Integrations::EvaPlugin do
 
   describe "ligar por código" do
     it "troca o código pela chave e pela conta, guardadas cifradas; o código não fica" do
-      req = stub_request(:post, "#{eva}/api/v1/instalacoes").with(body: { codigo: "ABC234" }.to_json).to_return(created)
+      req = stub_request(:post, "#{eva}/api/v1/instalacoes").with(body: hash_including("codigo" => "ABC234", "instalacao" => { "id" => tenant.eva_instalacao_id, "nome" => tenant.name })).to_return(created)
       Current.user = owner
       o = described_class.setup(site, form(codigo: " abc-234 "))
       Current.user = nil
@@ -100,6 +100,91 @@ RSpec.describe Integrations::EvaPlugin do
       stub_request(:post, "#{eva}/api/v1/instalacoes").to_return(status: 201, body: { data: { chave: "eva_NOVA", conta: conta } }.to_json)
       described_class.login(i, form(codigo: "ZZZ999"))
       expect(i.reload.secrets["chave"]).to eq("eva_NOVA")
+    end
+
+    describe "perguntas da Eva (minhasuite/issues#323)" do
+      let!(:casa) { site }
+      let(:remoto) { "https://ma-silva.minhasuite.com" }
+
+      def ligar_com_endereco
+        stub_request(:post, "#{eva}/api/v1/instalacoes").to_return(created)
+        Current.user = owner
+        with_env("APP_HOST" => "ma-silva.minhasuite.com") { described_class.setup(site, form(codigo: "ABC234")) }
+        site.integrations.find_by!(driver: "eva")
+      ensure
+        Current.user = nil
+      end
+
+      it "com endereço público manda o id e o nome da instalação, o endereço, uma chave só read e os locais" do
+        i = ligar_com_endereco
+        corpo = nil
+        expect(a_request(:post, "#{eva}/api/v1/instalacoes").with { |r| corpo = JSON.parse(r.body) }).to have_been_made
+        expect(corpo["instalacao"]).to eq("id" => tenant.reload.eva_instalacao_id, "nome" => tenant.name)
+        expect(corpo["instalacao"]["id"]).to start_with("ma-")
+        expect(corpo["endereco"]).to eq(remoto)
+        expect(corpo["locais"]).to eq([ { "id" => site.id.to_s, "nome" => site.name } ])
+        key = ServiceApiKey.find_by_token(corpo["chave"])
+        expect(key).to have_attributes(scopes: %w[read], site_ids: [ site.id ], user_id: owner.id, name: "Minha Eva (perguntas)")
+        expect(i.secrets).to include("leitura" => corpo["chave"], "leitura_id" => key.id)
+        expect(i.read_attribute_before_type_cast(:credentials)).not_to include(corpo["chave"])
+      end
+
+      it "sem endereço público vai só o código e a instalação (só avisos), sem chave" do
+        linked
+        expect(a_request(:post, "#{eva}/api/v1/instalacoes").with { |r| !JSON.parse(r.body).key?("chave") && !JSON.parse(r.body).key?("endereco") }).to have_been_made
+        expect(ServiceApiKey.count).to eq(0)
+      end
+
+      it "código recusado revoga a chave nova; Reconfigurar recusado mantém a que vale" do
+        stub_request(:post, "#{eva}/api/v1/instalacoes").to_return(status: 422)
+        Current.user = owner
+        with_env("APP_HOST" => "ma-silva.minhasuite.com") { described_class.setup(site, form(codigo: "ABC234")) }
+        Current.user = nil
+        expect(ServiceApiKey.active.count).to eq(0)
+
+        i = ligar_com_endereco
+        stub_request(:post, "#{eva}/api/v1/instalacoes").to_return(status: 422)
+        Current.user = owner
+        with_env("APP_HOST" => "ma-silva.minhasuite.com") { described_class.login(i, form(codigo: "ZZZ999")) }
+        Current.user = nil
+        expect(ServiceApiKey.active.pluck(:id)).to eq([ i.reload.secrets["leitura_id"] ])
+      end
+
+      it "reenvio diário: PATCH /instalacao com a chave da instalação, guarda a conta que voltar e reaproveita a chave" do
+        i = ligar_com_endereco
+        req = stub_request(:patch, "#{eva}/api/v1/instalacao").with(headers: { "X-Api-Key" => "eva_SEGREDO123" })
+                                                             .to_return(status: 200, body: { data: { conta: tenant.eva_instalacao_id } }.to_json)
+        with_env("APP_HOST" => "ma-silva.minhasuite.com") { described_class.sync_installation!(i, owner) }
+        expect(req).to have_been_requested
+        expect(i.reload.secrets["conta"]).to eq(tenant.eva_instalacao_id)
+        expect(ServiceApiKey.count).to eq(1)
+        expect(a_request(:patch, "#{eva}/api/v1/instalacao").with { |r| JSON.parse(r.body)["chave"] == i.secrets["leitura"] }).to have_been_made
+      end
+
+      it "chave revogada pelo Dono não volta sozinha: o reenvio vai sem endereço nem chave" do
+        i = ligar_com_endereco
+        ServiceApiKey.find(i.secrets["leitura_id"]).revoke!
+        stub_request(:patch, "#{eva}/api/v1/instalacao").to_return(status: 200, body: { data: { conta: "x" } }.to_json)
+        with_env("APP_HOST" => "ma-silva.minhasuite.com") { described_class.sync_installation!(i, owner) }
+        expect(a_request(:patch, "#{eva}/api/v1/instalacao").with { |r| !JSON.parse(r.body).key?("chave") }).to have_been_made
+        expect(ServiceApiKey.active.count).to eq(0)
+      end
+
+      it "401 no reenvio marca erro de credencial; rede fora não derruba" do
+        i = ligar_com_endereco
+        stub_request(:patch, "#{eva}/api/v1/instalacao").to_timeout
+        expect { described_class.sync_installation!(i, owner) }.not_to raise_error
+        stub_request(:patch, "#{eva}/api/v1/instalacao").to_return(status: 401)
+        described_class.sync_installation!(i, owner)
+        expect(i.reload.status).to eq("error")
+      end
+
+      it "remover a integração revoga a chave de leitura" do
+        i = ligar_com_endereco
+        id = i.secrets["leitura_id"]
+        i.destroy!
+        expect(ServiceApiKey.find(id).revoked_at).to be_present
+      end
     end
 
     it "ligar e desligar é do dono e do administrador" do
