@@ -441,7 +441,8 @@ RSpec.describe "Catálogo de integrações (grupo 9)" do
       expect(cal.capability).to eq("calendar")
       expect(cal.address["events"].pluck("summary")).to eq([ "Proclamação da República", "Consciência Negra" ])
       expect(cal.address["events"].first).to include("all_day" => true, "start" => "2026-11-15T00:00:00-03:00")
-      expect(Integrations::HolidayPlugin.setup(site, form(country: "ZZ")).alert).to include("ZZ")
+      bad = travel_to(Time.zone.parse("2026-11-03 10:00 -03:00")) { Integrations::HolidayPlugin.setup(site, form(country: "ZZ")) }
+      expect(bad.alert).to include("ZZ")
     end
 
     it "Google Tradutor: fala grátis como provedor de voz (TTS), em pedaços de 200 caracteres" do
