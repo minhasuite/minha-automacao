@@ -109,6 +109,23 @@ RSpec.describe "API v1 · Minha Eva", type: :request do
       expect(response.body).not_to include("Portão", "Sirene", "Fechadura")
     end
 
+    it "painel de alarme e switch_as_x mostrado como fechadura ficam fora, mesmo sem risco crítico" do
+      within(tenant) do
+        create(:point, device: device, name: "Painel do alarme", key: "sala.alarme", capability: "enum", value: "armed_away",
+                       options: %w[disarmed armed_away], helper: "alarm_panel")
+        create(:point, device: device, name: "Tranca do portãozinho", key: "sala.tranca", value: true,
+                       helper: "switch_as_x", address: { "source" => luz.id, "kind" => "lock" })
+        create(:point, device: device, name: "Abajur", key: "sala.abajur", value: true,
+                       helper: "switch_as_x", address: { "source" => luz.id, "kind" => "light" })
+      end
+      chamar("estado_dos_pontos")
+      nomes = data["resultado"]["pontos"].pluck("nome").join
+      expect(nomes).to include("Abajur")
+      expect(nomes).not_to include("Painel do alarme", "Tranca do portãozinho")
+      chamar("resumo_do_local")
+      expect(response.body).not_to include("Painel do alarme", "Tranca do portãozinho")
+    end
+
     it "só lê: nada de comando, auditoria ou pedido de IA" do
       chamar("resumo_do_local") # primeiro uso da chave (o vigia aprende a rede)
       expect do

@@ -161,6 +161,22 @@ RSpec.describe Integrations::EvaPlugin do
         expect(a_request(:patch, "#{eva}/api/v1/instalacao").with { |r| JSON.parse(r.body)["chave"] == i.secrets["leitura"] }).to have_been_made
       end
 
+      it "locais mudaram: o reenvio leva uma chave nova com os locais de agora e revoga a anterior" do
+        i = ligar_com_endereco
+        antiga = ServiceApiKey.find(i.secrets["leitura_id"])
+        loja = create(:site, name: "Loja")
+        stub_request(:patch, "#{eva}/api/v1/instalacao").to_return(status: 200, body: { data: { conta: tenant.eva_instalacao_id } }.to_json)
+        with_env("APP_HOST" => "ma-silva.minhasuite.com") { described_class.sync_installation!(i, owner) }
+        corpo = nil
+        expect(a_request(:patch, "#{eva}/api/v1/instalacao").with { |r| corpo = JSON.parse(r.body) }).to have_been_made
+        nova = ServiceApiKey.find_by_token(corpo["chave"])
+        expect(nova.id).not_to eq(antiga.id)
+        expect(nova.site_ids.sort).to eq([ site.id, loja.id ].sort)
+        expect(corpo["locais"].pluck("id")).to contain_exactly(site.id.to_s, loja.id.to_s)
+        expect(antiga.reload.revoked_at).to be_present
+        expect(i.reload.secrets["leitura_id"]).to eq(nova.id)
+      end
+
       it "chave revogada pelo Dono não volta sozinha: o reenvio vai sem endereço nem chave" do
         i = ligar_com_endereco
         ServiceApiKey.find(i.secrets["leitura_id"]).revoke!
