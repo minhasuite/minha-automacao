@@ -206,7 +206,10 @@ module Integrations
         end
 
         data = (JSON.parse(res.body)["data"] rescue nil) || {} # rubocop:disable Style/RescueModifier
-        return failed(integration, back, :unavailable) if data["chave"].blank? || data["conta"].blank?
+        if data["chave"].blank? || data["conta"].blank?
+          revoke_key(integration) unless integration.secrets["leitura_id"] == before
+          return failed(integration, back, :unavailable)
+        end
 
         integration.settings = integration.settings.merge("linked_at" => Time.current.iso8601)
         integration.credentials = integration.secrets.merge("chave" => data["chave"].to_s, "conta" => data["conta"].to_s).to_json

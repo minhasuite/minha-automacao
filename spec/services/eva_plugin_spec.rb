@@ -150,6 +150,16 @@ RSpec.describe Integrations::EvaPlugin do
         expect(ServiceApiKey.active.pluck(:id)).to eq([ i.reload.secrets["leitura_id"] ])
       end
 
+      it "201 sem chave ou conta no corpo revoga a chave nova desta tentativa" do
+        stub_request(:post, "#{eva}/api/v1/instalacoes").to_return(status: 201, body: "{}")
+        Current.user = owner
+        o = with_env("APP_HOST" => "ma-silva.minhasuite.com") { described_class.setup(site, form(codigo: "ABC234")) }
+        Current.user = nil
+        expect(o.alert).to eq("Não deu para falar com a Minha Eva. Tente de novo.")
+        expect(ServiceApiKey.count).to eq(1)
+        expect(ServiceApiKey.active.count).to eq(0)
+      end
+
       it "reenvio diário: PATCH /instalacao com a chave da instalação, guarda a conta que voltar e reaproveita a chave" do
         i = ligar_com_endereco
         req = stub_request(:patch, "#{eva}/api/v1/instalacao").with(headers: { "X-Api-Key" => "eva_SEGREDO123" })
