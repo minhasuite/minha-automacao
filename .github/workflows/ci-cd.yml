@@ -30,6 +30,9 @@ concurrency:
 jobs:
   quality:
     runs-on: ${{ vars.RUNNER_LABEL || 'self-hosted' }}
+    # Job travado só caía em 6 h e segurava um dos dois runners (minhasuite/issues#529). 30: o maior entre 30 e
+    # o dobro da execução verde mais lenta medida (11,4 min).
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18-alpine
@@ -101,6 +104,9 @@ jobs:
     needs: quality
     if: github.event_name != 'pull_request' && (github.ref_name == 'master' || github.ref_type == 'tag')
     runs-on: ${{ vars.RUNNER_LABEL || 'self-hosted' }}
+    # Job travado só caía em 6 h e segurava um dos dois runners (minhasuite/issues#529). 30: o maior entre 30 e
+    # o dobro da execução verde mais lenta medida (4,0 min).
+    timeout-minutes: 30
     permissions:
       packages: write
       contents: write # release da tag
@@ -215,6 +221,9 @@ jobs:
     needs: build
     if: github.ref_name == 'master'
     runs-on: ${{ vars.RUNNER_LABEL || 'self-hosted' }}
+    # Job travado só caía em 6 h e segurava um dos dois runners (minhasuite/issues#529). 20: o maior entre 20 e
+    # o dobro da execução verde mais lenta medida (1,6 min).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: minhasuite/.github/.github/actions/deploy-vps@master
@@ -231,6 +240,9 @@ jobs:
     needs: build
     if: github.ref_name == 'master'
     runs-on: ${{ vars.RUNNER_LABEL || 'self-hosted' }}
+    # Job travado só caía em 6 h e segurava um dos dois runners (minhasuite/issues#529). 20: o maior entre 20 e
+    # o dobro da execução verde mais lenta medida (1,5 min).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: minhasuite/.github/.github/actions/deploy-vps@master
